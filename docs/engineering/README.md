@@ -10,6 +10,7 @@ A shop can have a story, a power connection, a door that swings into the street 
 | [Which stair is under my feet?](lighthouse.md) | A Blender export, four overlapping turns and a physical landing test | `node commonstreet/tests/lighthouse-test.js` |
 | [Does a roof change the stopping distance?](driving.md) | Weather, shader inputs, wheel contact and traffic paths | `node commonstreet/tests/physics-test.js` |
 | [What happens after a slow frame?](runtime.md) | Simulation time, resource ownership and graphics quality | `node commonstreet/tests/frame-test.js` |
+| [How should a replacement reach the street?](renewal.md) | Site planning, multi-view references, assemblies, independent review and low-memory checks | [Verification matrix](../development.md#focused-game-checks) |
 
 ## Trace a change across files
 

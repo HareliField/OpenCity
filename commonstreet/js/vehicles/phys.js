@@ -8,20 +8,30 @@ const LOCAL_FORWARD=new CV(-1,0,0),LOCAL_UP=new CV(0,1,0);
 
 class StreetBroadphase extends CANNON.SAPBroadphase {
  nextDynamic=[];
+ moving=[];
+ rightEdge=[];
 
  collisionPairs(world,pairsA,pairsB){
   // Poses and streamed bodies can change since the last wheel raycast.
   this.sortList();this.dirty=false;
   const bodies=this.axisList,nextDynamic=this.nextDynamic;
   const axis=['x','y','z'][this.axisIndex];
+  this.moving.length=0;
+  let right=-Infinity;
+  const {STATIC,DYNAMIC,SLEEPING}=CANNON.Body;
   // Doors, lifts and other scenery are positioned by the city. Only a dynamic body can respond to their contacts.
   nextDynamic[bodies.length]=bodies.length;
   for(let i=bodies.length-1;i>=0;i--){
-   nextDynamic[i]=bodies[i].type===CANNON.Body.DYNAMIC?i:nextDynamic[i+1];
+   nextDynamic[i]=bodies[i].type===DYNAMIC?i:nextDynamic[i+1];
   }
   for(let i=0;i<bodies.length;i++){
    const a=bodies[i],end=a.aabb.upperBound[axis];
-   const dynamic=a.type===CANNON.Body.DYNAMIC;
+   const dynamic=a.type===DYNAMIC;
+   // A sleeping dynamic may be woken by a collision during this very solve.
+   if(dynamic||a.type!==STATIC&&a.sleepState!==SLEEPING)this.moving.push(a);
+   // Prefix maximum permits a binary search even for long, overlapping compounds.
+   if(end>right&&a!==PH.ground)right=end;
+   this.rightEdge[i]=right;
    for(let j=dynamic?i+1:nextDynamic[i+1];j<bodies.length;j=dynamic?j+1:nextDynamic[j+1]){
     const b=bodies[j];
     // The list is sorted by AABB start. Flat, long terrain tiles have large bounding spheres.
@@ -30,6 +40,178 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
     pairsA.push(a);pairsB.push(b);
    }
   }
+ }
+}
+
+// Cast the actual children of compounds. Sweeping their enclosing boxes would seal
+// gaps between posts, doorways and the truck's open cargo bay.
+const contactAxes=[new CV(1,0,0),new CV(0,1,0),new CV(0,0,1)];
+function contactShape(b,i,q=b.previousQuaternion,position=b.previousPosition){
+ const shape=b.shapes[i];
+ const center=q.vmult(b.shapeOffsets[i]),rotation=q.mult(b.shapeOrientations[i]);
+ center.vadd(position,center);
+ return contactPart(shape,center,rotation);
+}
+function contactPart(shape,center,rotation){
+ const axes=shape.halfExtents?contactAxes:shape.uniqueAxes||shape.faceNormals||[];
+ const normals=axes.map(n=>rotation.vmult(n));
+ const edges=shape.halfExtents?normals:(shape.uniqueEdges||[]).map(n=>rotation.vmult(n));
+ const points=shape.vertices?.map(v=>rotation.vmult(v));
+ return {center,shape,normals,edges,points};
+}
+function contactExtent(part,axis){
+ const h=part.shape.halfExtents;
+ if(h){
+  const [x,y,z]=part.normals;
+  return h.x*Math.abs(x.dot(axis))+h.y*Math.abs(y.dot(axis))+h.z*Math.abs(z.dot(axis));
+ }
+ if(part.points){
+  let max=-Infinity;
+  for(const v of part.points)max=Math.max(max,v.dot(axis));
+  return max;
+ }
+ return part.shape.radius;
+}
+
+// Time interval during which all face and edge projections overlap. A tiny
+// overlap lets Cannon own the normal impulse, friction, wake-up and hit events
+// at the next fixed tick. Never synthesize duplicate damage.
+function contactInterval(a,b,travel,includeOverlap=false){
+ const start=a.center.vsub(b.center);
+ let enter=-Infinity,leave=1,gap=-Infinity,closing=0,depth=0;
+ const neg=new CV(),normal=new CV(),entryNormal=new CV();
+ function clip(n){
+  const p=start.dot(n),v=travel.dot(n);
+  n.negate(neg);
+  const lo=-contactExtent(a,n)-contactExtent(b,neg)-p;
+  const hi=contactExtent(a,neg)+contactExtent(b,n)-p;
+  const length=n.length(),distance=Math.max(lo,-hi)/length;
+  if(distance>gap){
+   gap=distance;
+   depth=(hi-lo)*.5/length;
+   n.scale((lo>-hi?1:-1)/length,normal);
+   closing=travel.dot(normal);
+  }
+  if(Math.abs(v)<1e-10)return lo<=0&&hi>=0;
+  const arrival=(v>0?lo:hi)/v;
+  if(arrival>enter){
+   enter=arrival;
+   n.scale(Math.sign(v)/length,entryNormal);
+  }
+  leave=Math.min(leave,(v>0?hi:lo)/v);
+  return enter<=leave&&leave>=0;
+ }
+ for(const n of a.normals)if(!clip(n))return null;
+ for(const n of b.normals)if(!clip(n))return null;
+ const axis=new CV();
+ for(const u of a.edges)for(const v of b.edges){
+  u.cross(v,axis);
+  if(axis.lengthSquared()>1e-12&&!clip(axis))return null;
+ }
+ if(!a.normals.length||!b.normals.length){
+  // Refine spherical corners using the separating direction to the closest
+  // point, instead of treating the expanded box as square at its edges.
+  const box=a.normals.length?a:b;
+  const h=box.shape.halfExtents;
+  if(h||!box.normals.length)for(let i=0;i<10;i++){
+   start.addScaledVector(Math.max(0,enter),travel,axis);
+   if(h)for(const [k,n] of box.normals.entries()){
+    const extent=k===0?h.x:k===1?h.y:h.z;
+    axis.addScaledVector(-Math.max(-extent,Math.min(extent,n.dot(axis))),n,axis);
+   }
+   if(axis.normalize()<=(h?(a.shape.radius||b.shape.radius):a.shape.radius+b.shape.radius)+1e-8)break;
+   if(!clip(axis))return null;
+  }
+ }
+ // An off-centre impact can leave inward COM motion even after the impulse
+ // spins the contact point away. Do not let that residual step cross the face.
+ if(enter<0){
+  if(includeOverlap)return {t:0,depth:-gap};
+  return closing>Math.max(.005,depth*.4)?{t:0,normal,closing}:null;
+ }
+ if(enter>1)return null;
+ return {t:Math.min((enter+leave)/2,enter+.0005/Math.max(.001,travel.length())),entryNormal};
+}
+
+function sweepRigidContacts(bp){
+ const {moving,axisList:bodies,rightEdge}=bp;
+ const axis=['x','y','z'][bp.axisIndex];
+ let reach=0;
+ for(const b of moving)reach=Math.max(reach,b.position.distanceSquared(b.previousPosition));
+ // Lower than half the span of even the small loose fixtures and door panels.
+ if(reach<.025**2)return;
+ reach=Math.sqrt(reach);
+ const stops=new Map(),offset=new CV();
+ for(const a of moving){
+  const delta=a.position.vsub(a.previousPosition);
+  if(delta.lengthSquared()<.025**2||!a.collisionResponse)continue;
+  if((a.prop||a.assembly)&&typeof sweepPropWalker==='function'){
+   const hit=sweepPropWalker(a,delta);
+   if(hit)stops.set(a,hit);
+  }
+  const lo=a.aabb.lowerBound,hi=a.aabb.upperBound;
+  // The infinite ground plane is deliberately absent from the prefix index.
+  const ground=PH.ground;
+  if(a.type===CANNON.Body.DYNAMIC&&ground?.world&&ground.collisionResponse&&
+     lo.y>0&&lo.y+delta.y<0&&bp.needBroadphaseCollision(a,ground)){
+   const t=Math.min(1,(lo.y+.0005)/-delta.y);
+   if(t<(stops.get(a)?.t??1))stops.set(a,{t});
+  }
+  const left=lo[axis]+Math.min(0,delta[axis])-reach,right=hi[axis]+Math.max(0,delta[axis])+reach;
+  let l=0,u=bodies.length;
+  while(l<u){const mid=(l+u)>>1;if(rightEdge[mid]<left)l=mid+1;else u=mid;}
+  for(let k=l;k<bodies.length;k++){
+   const b=bodies[k],min=b.aabb.lowerBound,max=b.aabb.upperBound;
+   if(min[axis]>right)break;
+   if(a===b||!b.collisionResponse||!bp.needBroadphaseCollision(a,b))continue;
+   if(a.type!==CANNON.Body.DYNAMIC&&b.type!==CANNON.Body.DYNAMIC)continue;
+   if(lo.x-reach*2>max.x||hi.x+reach*2<min.x||lo.z-reach*2>max.z||hi.z+reach*2<min.z||
+      lo.y-reach*2>max.y||hi.y+reach*2<min.y)continue;
+   const other=b.position.vsub(b.previousPosition),travel=delta.vsub(other);
+   if(lo.x+Math.min(0,travel.x)>max.x||hi.x+Math.max(0,travel.x)<min.x||
+      lo.y+Math.min(0,travel.y)>max.y||hi.y+Math.max(0,travel.y)<min.y||
+      lo.z+Math.min(0,travel.z)>max.z||hi.z+Math.max(0,travel.z)<min.z)continue;
+   if(a.id>b.id&&other.lengthSquared()>=.025**2)continue;
+   for(let i=0;i<a.shapes.length;i++){
+    const sa=a.shapes[i];
+    if(!sa.collisionResponse||!(sa.halfExtents||sa.vertices||sa.radius))continue;
+    const pa=contactShape(a,i);
+    for(let j=0;j<b.shapes.length;j++){
+     const sb=b.shapes[j];
+     if(!sb.collisionResponse||!(sb.halfExtents||sb.vertices||sb.radius)||
+       !(sa.collisionFilterMask&sb.collisionFilterGroup)||!(sb.collisionFilterMask&sa.collisionFilterGroup))continue;
+     b.previousQuaternion.vmult(b.shapeOffsets[j],offset);
+     offset.vadd(b.previousPosition,offset);
+     if(pa.center.distanceSquared(offset)>(sa.boundingSphereRadius+sb.boundingSphereRadius+2*reach)**2)continue;
+     const hit=contactInterval(pa,contactShape(b,j),travel);
+     if(!hit)continue;
+     const {t,normal,closing}=hit;
+     for(const body of [a,b]){
+      if(body.type!==CANNON.Body.DYNAMIC||t>=(stops.get(body)?.t??1))continue;
+      const partner=body===a?b:a;
+      const residual=normal?.scale((body===a?-1:1)*closing*body.invMass/(a.invMass+b.invMass));
+      stops.set(body,{t,residual,follow:partner.type===CANNON.Body.KINEMATIC?(body===a?other:delta):null});
+     }
+    }
+   }
+  }
+ }
+ for(const [body,{t,follow,residual,walker}] of stops){
+  if(walker){
+   const speed=Math.max(0,body.velocity.dot(walker));
+   body.position.addScaledVector(-(1-t)*speed*PHYS_DT,walker,body.position);
+   body.velocity.addScaledVector(-speed,walker,body.velocity);
+  }else if(residual){
+   // Keep the tangential motion and spin. Split the remaining normal impulse by inverse mass.
+   body.position.vadd(residual,body.position);
+   body.velocity.addScaledVector(1/PHYS_DT,residual,body.velocity);
+  }else{
+   body.previousPosition.lerp(body.position,t,body.position);
+   if(follow)body.position.addScaledVector(1-t,follow,body.position);
+   body.previousQuaternion.slerp(body.quaternion,t,body.quaternion);
+   body.updateInertiaWorld();
+  }
+  body.aabbNeedsUpdate=true;
  }
 }
 
@@ -79,6 +261,7 @@ function physStep(dt){
   if(typeof animateDoorBodies==='function')animateDoorBodies(PHYS_DT);
   if(typeof updateFreightCranes==='function')updateFreightCranes(time-PH.accumulator+PHYS_DT,PHYS_DT);
   PH.w.step(PHYS_DT);
+  sweepRigidContacts(PH.w.broadphase);
   PH.accumulator=Math.max(0,PH.accumulator-PHYS_DT);
  }
 }
@@ -222,6 +405,7 @@ function physCarOff(c){
 
 function physCarRead(c){
  const b=c.body;
+ rememberCarPose(c);
  b.quaternion.vmult(LOCAL_FORWARD,_forward);
  b.quaternion.vmult(LOCAL_UP,_up);
  const hl=Math.hypot(_forward.x,_forward.z)||1;
@@ -233,7 +417,14 @@ function physCarRead(c){
  c.air=c.veh.numWheelsOnGround===0;
 }
 
+function rememberCarPose(c){
+ const start=c.motionStart??={};
+ start.x=c.pos.x;start.y=c.pos.y;start.z=c.pos.z;start.h=c.h;
+ start.time=typeof time==='number'?time:0;
+}
+
 function physCarSet(c,x,z,h,speed=0){
+ c.motionStart=null;
  c.pos.set(x,0,z);
  c.h=h;
  c.speed=speed;

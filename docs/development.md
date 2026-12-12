@@ -47,7 +47,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 
 | Changed area | Focused commands |
 | --- | --- |
-| Frame timing and automatic quality | `node tests/frame-test.js` |
+| Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
+| Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Debug controller | `node tests/agent-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js` |

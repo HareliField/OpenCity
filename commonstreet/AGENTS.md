@@ -7,3 +7,4 @@ This directory is the root served by [tools/serve.py](tools/serve.py). The game 
 - Follow the root [muted browser instructions](../AGENTS.md#launching-and-inspecting-the-game) whenever testing the game. Use the [agent controller](README.md#agent-controller) for reproducible scenes after checking the ordinary player entry point.
 - For on-screen changes read the relevant [design system](../docs/design-system.md) section. Check keyboard and touch paths when they are affected.
 - Update the player manual or controller reference when a supported control, entry point, or output changes.
+- For realism work, follow the [replacement procedure](../docs/engineering/renewal.md#replacement-procedure). On an 8 GB host, isolate one asset or scene at a time and avoid concurrent full-city tabs or heavy exporters. Use a short muted city run for integration after component checks.

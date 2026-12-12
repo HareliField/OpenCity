@@ -121,3 +121,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c0a;color:#fff;fon
  #btns{transform:scale(.77);transform-origin:right bottom}#joy{width:106px;height:106px}
  #touchViews{left:140px;bottom:14px}#speedo{left:50%;bottom:10px;transform:translateX(-50%)}
 }
+#frameProfile {
+ position: fixed;
+ z-index: 90;
+ bottom: max(8px, env(safe-area-inset-bottom));
+ left: 50%;
+ transform: translateX(-50%);
+ background: rgba(8,16,21,.86);
+ color: #f2fbff;
+ pointer-events: none;
+ font: 11px/1.45 ui-monospace, monospace;
+ padding: 8px 12px;
+ border-radius: 6px;
+ margin: 0;
+}
+#frameProfile:empty { display: none; }

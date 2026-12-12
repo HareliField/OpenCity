@@ -229,6 +229,56 @@ function collideDoors(pos,r){
  return normal;
 }
 
+// Test the leaf at its hinge, not a circle around the car's centre. At 90 Hz
+// a wide leaf can move more than its thickness at the latch in one tick.
+function doorwayBlocked(d,next,dt){
+ const a=doorwayPose(d,d.phase),b=doorwayPose(d,next);
+ const travel=Math.abs(b.y-a.y)+d.w*Math.abs(b.yaw-a.yaw);
+ const count=Math.max(1,Math.ceil(travel/(d.thickness*.5)));
+ const closing=next<d.phase;
+ function obstructs(pos,r){
+  if(!pos||Math.abs(pos.x-d.ox)>d.w+r||Math.abs(pos.z-d.oz)>d.w+r)return false;
+  const start=!closing&&doorOverlap(d,d.phase,pos,r,1.66);
+  const depth=start?Math.hypot(start.x-pos.x,start.z-pos.z):0;
+  for(let i=1;i<=count;i++){
+   const overlap=doorOverlap(d,d.phase+(next-d.phase)*i/count,pos,r,1.66);
+   if(overlap&&Math.hypot(overlap.x-pos.x,overlap.z-pos.z)>depth+1e-7)return true;
+  }
+  return false;
+ }
+ if(player&&!player.car&&obstructs(player.pos,.36))return true;
+ if(typeof peds!=='undefined')for(const p of peds)if(!p.dead&&obstructs(p.pos,.30))return true;
+ const body=d.body;
+ if(!body.world)return false;
+ const poses=[];
+ for(let i=0;i<=count;i++){
+  const p=doorwayPose(d,d.phase+(next-d.phase)*i/count);
+  const q=new CANNON.Quaternion();q.setFromEuler(0,p.yaw,0);
+  poses.push(contactShape(body,0,q,new CV(p.x,p.y,p.z)));
+ }
+ for(const other of body.world.bodies){
+  if(other.type!==CANNON.Body.DYNAMIC||!other.collisionResponse)continue;
+  const range=d.w/2+travel+other.boundingRadius+other.velocity.length()*dt;
+  if(Math.abs(other.position.x-a.x)>range||Math.abs(other.position.z-a.z)>range||
+   Math.abs(other.position.y-a.y)>range+d.h/2)continue;
+  for(let j=0;j<other.shapes.length;j++){
+   const shape=other.shapes[j];
+   if(!shape.collisionResponse||!(shape.halfExtents||shape.vertices||shape.radius))continue;
+   const part=contactShape(other,j,other.quaternion,other.position);
+   const depth=closing?0:contactInterval(poses[0],part,new CV(),true)?.depth||0;
+   for(let i=1;i<=count;i++){
+    const move=poses[i].center.vsub(poses[i-1].center);
+    move.addScaledVector(-dt/count,other.velocity,move);
+    const hit=contactInterval(poses[i-1],part,move,true);
+    part.center.addScaledVector(dt/count,other.velocity,part.center);
+    if(hit&&(closing||!depth||hit.depth>depth+1e-7))return true;
+   }
+   if((contactInterval(poses[count],part,new CV(),true)?.depth||0)>depth+1e-7)return true;
+  }
+ }
+ return false;
+}
+
 function animateDoorBodies(dt){
  for(const d of ACCESS.active){
   const body=d.body;
@@ -245,9 +295,14 @@ function animateDoorBodies(dt){
   }
   const change=clamp(d.target-d.phase,-dt*1.87,dt*1.87);
   const next=d.phase+change;
-  if(change<0&&player&&Math.hypot(player.pos.x-d.ox,player.pos.z-d.oz)<d.w+1.2&&
-   doorOverlap(d,next,player.pos,player.car?1.1:.36,player.car?1.45:1.66)){
-   d.target=1;
+  if(doorwayBlocked(d,next,dt)){
+   // Cancel the last motor command as well as the phase change.
+   const p=doorwayPose(d,d.phase);
+   body.position.set(p.x,p.y,p.z);
+   body.quaternion.setFromEuler(0,p.yaw,0);
+   body.velocity.setZero();body.angularVelocity.setZero();
+   body.aabbNeedsUpdate=true;
+   if(change<0)d.target=1;
    continue;
   }
   const p=doorwayPose(d,d.phase),q=doorwayPose(d,next);

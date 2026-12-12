@@ -76,9 +76,99 @@ function staticPartsBody(group){
  }
  PH.w.addBody(body);return body;
 }
+// Sweep a walking circle against an oriented footprint. Test the four round
+// corners separately so an open door or a near miss doesn't catch a shoulder.
+function sweepFootprint(x,z,dx,dz,r,cx,cz,hx,hz,yaw=0){
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
+ const du=dx*c-dz*s,dv=dx*s+dz*c;
+ if(Math.min(u,u+du)>hx+r||Math.max(u,u+du)<-hx-r||
+    Math.min(v,v+dv)>hz+r||Math.max(v,v+dv)<-hz-r)return null;
+ const speed2=du*du+dv*dv;
+ if(speed2<1e-15)return null;
+ let best=null;
+ function record(t,nx,nz){
+  if(t< -1e-7||t>1||t>=(best?.t??Infinity)||nx*du+nz*dv>=-1e-9)return;
+  best={t:Math.max(0,t),nx:nx*c+nz*s,nz:-nx*s+nz*c};
+ }
+ if(du){
+  const sign=-Math.sign(du),t=(sign*(hx+r)-u)/du;
+  if(Math.abs(v+t*dv)<=hz)record(t,sign,0);
+ }
+ if(dv){
+  const sign=-Math.sign(dv),t=(sign*(hz+r)-v)/dv;
+  if(Math.abs(u+t*du)<=hx)record(t,0,sign);
+ }
+ for(const i of [-1,1])for(const j of [-1,1]){
+  const a=u-i*hx,b=v-j*hz,dot=a*du+b*dv;
+  const disc=dot*dot-speed2*(a*a+b*b-r*r);
+  if(disc<=0)continue;
+  const t=(-dot-Math.sqrt(disc))/speed2,px=a+t*du,pz=b+t*dv;
+  if(px*i>=0&&pz*j>=0)record(t,px/r,pz/r);
+ }
+ return best;
+}
+
+function sweepWalk(pos,r,motion){
+ let x=motion.startX,z=motion.startZ,dx=pos.x-x,dz=pos.z-z,result=null;
+ if(!Number.isFinite(dx+dz)||dx*dx+dz*dz<(.65*r)**2)return null;
+ const y=groundY(x,z,pos.y??null);
+ for(let pass=0;pass<3;pass++){
+  const x0=Math.min(x,x+dx)-r,x1=Math.max(x,x+dx)+r;
+  const z0=Math.min(z,z+dz)-r,z1=Math.max(z,z+dz)+r;
+  let best=null;
+  function test(cx,cz,hx,hz,yaw=0,radius=0,prop=false){
+   const hit=sweepFootprint(x,z,dx,dz,r+radius,cx,cz,hx,hz,yaw);
+   if(hit&&hit.t<(best?.t??Infinity))best={...hit,prop};
+  }
+  function rect(p){
+   if(p.role==='floor'||p.leaf||p.walkIgnore||p.x1<x0||p.x0>x1||p.z1<z0||p.z0>z1||
+    (p.y0??0)>y+1.67||(p.h??12)<y+.15)return;
+   if(p.construction||p.glazing){forConstructionParts(p,y+.15,y+1.67,rect);return;}
+   const cx=(p.x0+p.x1)/2,cz=(p.z0+p.z1)/2;
+   if(p.radius)test(cx,cz,0,0,0,p.radius);
+   else if(p.obb){
+    const {w,d,p:center,q}=p.obb;
+    test(center.x,center.z,w/2,d/2,Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.z*q.z)));
+   }else test(cx,cz,(p.x1-p.x0)/2,(p.z1-p.z0)/2);
+  }
+  const first=cellKey(x0,z0),last=cellKey(x1,z1);
+  for(let i=Math.floor(first/N);i<=Math.floor(last/N);i++)for(let j=first%N;j<=last%N;j++){
+   const block=blocks[i*N+j];
+   for(const p of block.bld)rect(p);
+   for(const p of block.residual)rect(p);
+  }
+  forDoorsNear(x,z,d=>{
+   if(d.ox<x0-d.w||d.ox>x1+d.w||d.oz<z0-d.w||d.oz>z1+d.w)return;
+   const p=doorwayPose(d,d.phase);
+   if(p.y-d.h/2<=y+1.62&&p.y+d.h/2>=y+.13)test(p.x,p.z,d.w/2,d.thickness/2,p.yaw);
+  },y);
+  if(typeof visitPropFootprints==='function')visitPropFootprints(x0,x1,z0,z1,y,(body,center,radius,hull)=>{
+   if(radius){test(center.x,center.z,0,0,0,radius,true);return;}
+   for(let i=0;i<hull.length;i++){
+    const a=hull[i],b=hull[(i+1)%hull.length];
+    test((a.x+b.x)/2,(a.z+b.z)/2,Math.hypot(b.x-a.x,b.z-a.z)/2,0,Math.atan2(a.z-b.z,b.x-a.x),0,true);
+   }
+  });
+  if(!best){x+=dx;z+=dz;break;}
+  const {t,nx,nz}=best;
+  x+=dx*t;z+=dz*t;result=[nx,nz];
+  if(best.prop){
+   // Leave the final fraction of a millimetre to collideProps and its nudge.
+   x-=nx*.0001;z-=nz*.0001;break;
+  }
+  const inward=dx*nx+dz*nz;
+  dx=(dx-inward*nx)*(1-t);dz=(dz-inward*nz)*(1-t);
+  if(dx*dx+dz*dz<1e-12)break;
+ }
+ pos.x=x;pos.z=z;
+ return result;
+}
+
 function collideWorld(p,r,motion=null){
+ let hit=motion?sweepWalk(p,r,motion):null;
  const key=cellKey(p.x,p.z),i=Math.floor(key/N),j=key%N;
- const y=groundY(p.x,p.z,p.y??null);let hit=null;
+ const y=groundY(p.x,p.z,p.y??null);
  for(let a=Math.max(0,i-1);a<=Math.min(N-1,i+1);a++){
   for(let b=Math.max(0,j-1);b<=Math.min(N-1,j+1);b++){
    const block=blocks[a*N+b];
@@ -447,7 +537,9 @@ function explodeAt(x,z,r,src,y=src?.pos.y??groundY(x,z),playerCaused=!!src?.play
  for(const arr of[cops,gang,guards,departmentPeople])for(const u of arr)if(!u.dead&&distance(u.pos)<r&&exposed(u.pos))hitUnit(u,999,u.pos.x-x,u.pos.z-z,false,true,null,playerCaused);
  scare(x,z,45);}
 /* ---- driving ---- */
-function kinematicDrive(c,thr,steer,dt){const s=c.spec;const tgt=thr*s.max;c.speed+=(clamp(tgt-c.speed,-12*dt,6*dt));c.h+=steer*clamp(c.speed/7,-1,1)*1.6*dt;const fx=Math.sin(c.h),fz=Math.cos(c.h),step=c.speed*dt,x=c.pos.x+fx*step,z=c.pos.z+fz*step;
+function kinematicDrive(c,thr,steer,dt){
+ rememberCarPose(c);
+ const s=c.spec;const tgt=thr*s.max;c.speed+=(clamp(tgt-c.speed,-12*dt,6*dt));c.h+=steer*clamp(c.speed/7,-1,1)*1.6*dt;const fx=Math.sin(c.h),fz=Math.cos(c.h),step=c.speed*dt,x=c.pos.x+fx*step,z=c.pos.z+fz*step;
  const nose=Math.sign(step)*s.L*.5;
  if(step&&rayWorld(c.pos.x+fx*nose,c.pos.z+fz*nose,x+fx*nose,z+fz*nose,c.pos.y+s.hb,c.pos.y+s.hb,.10)<1)c.speed=0;
  else{c.pos.x=x;c.pos.z=z;c.pos.y=groundY(x,z,c.pos.y);}
@@ -668,7 +760,29 @@ function hitPed(p,dmg,dx,dz,melee){if(p.dead)return;p.hp-=dmg;globalThis.commons
  if(melee&&p.tough){p.mode='fight';p.fightCd=.6;}else{p.mode='flee';p.fleeT=rnd(5,8);const a=Math.atan2(p.pos.x-player.pos.x,p.pos.z-player.pos.z);p.fv.set(Math.sin(a),0,Math.cos(a));}p.pos.x+=dx/l*.25;p.pos.z+=dz/l*.25;}
 function ejectPed(x,z,fromX,fromZ,y=0,personId=null){let best=null,bd=-1;for(const p of peds){if(streetPedReserved(p)||LAW.recognition.has(p.personId))continue;const d=dist2(p.pos,player.pos)+(p.dead?500:0);if(d>bd){bd=d;best=p;}}if(!best)return;
  newStreetIdentity(best);if(best.c)removeChar(best.c);best.c=makeChar(pickChar(Math.random()<.5?'m':'f'),{});globalThis.ResidentCast?.assign(best,'any',personId);assignCivilianIdentity(best);best.dead=false;best.hp=60;best.pos.set(x,y,z);best.c.root.position.copy(best.pos);best.mode='flee';best.fleeT=6;const a=Math.atan2(x-fromX,z-fromZ);best.fv.set(Math.sin(a),0,Math.cos(a));best.cash=rint(10,60);return best;}
-function carHitsBody(pos,r){for(const k of cars){if(Math.hypot(k.vel.x,k.vel.z)>=4&&bodyInsideCar(k,pos,r))return k;}return null;}
+function carHitsBody(pos,r,sx=pos.x,sz=pos.z){
+ let first=null,earliest=Infinity;
+ for(const c of cars){
+  if(c.vel.x*c.vel.x+c.vel.z*c.vel.z<16)continue;
+  const start=c.motionStart;
+  if(!start||start.time!==(typeof time==='number'?time:0)){
+   if(bodyInsideCar(c,pos,r)&&earliest>1){first=c;earliest=1;}
+   continue;
+  }
+  const reach=(c.spec.L+c.spec.W)/2+r;
+  if(Math.min(sx,pos.x)>Math.max(start.x,c.pos.x)+reach||Math.max(sx,pos.x)<Math.min(start.x,c.pos.x)-reach||
+     Math.min(sz,pos.z)>Math.max(start.z,c.pos.z)+reach||Math.max(sz,pos.z)<Math.min(start.z,c.pos.z)-reach||
+     pos.y>Math.max(start.y,c.pos.y)+c.spec.r||pos.y+1.6<Math.min(start.y,c.pos.y))continue;
+  const dx=pos.x-sx-(c.pos.x-start.x),dz=pos.z-sz-(c.pos.z-start.z);
+  const yaw=start.h+.5*Math.atan2(Math.sin(c.h-start.h),Math.cos(c.h-start.h));
+  const hit=sweepFootprint(sx,sz,dx,dz,r,start.x,start.z,c.spec.W/2,c.spec.L/2,yaw);
+  if(hit&&hit.t<earliest){
+   const y=start.y+(c.pos.y-start.y)*hit.t;
+   if(pos.y<=y+c.spec.r&&pos.y+1.6>=y){first=c;earliest=hit.t;}
+  }else if(earliest>1&&bodyInsideCar(c,pos,r)){first=c;earliest=1;}
+ }
+ return first;
+}
 function bodyInsideCar(k,pos,r){if(pos.y>k.pos.y+k.spec.r||pos.y+1.6<k.pos.y)return false;const dx=pos.x-k.pos.x,dz=pos.z-k.pos.z;const fx=Math.sin(k.h),fz=Math.cos(k.h);const f=dx*fx+dz*fz,l=dx*fz-dz*fx;return Math.abs(f)<k.spec.L/2+r&&Math.abs(l)<k.spec.W/2+r;}
 function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
  for(const p of peds){const c=p.c;const dP=dist2(p.pos,pp);
@@ -684,7 +798,7 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
    p.downT+=dt;
    if(p.downT>=(globalThis.ResidentMotion?.duration('get_up')||3)){p.downT=0;attachPed(p);p.spd=Math.min(p.spd,.92);globalThis.ResidentMotion?.play(c,'hurt_walk',true);}
   }
-  else if(p.mode==='flee'){p.fleeT-=dt;p.pos.addScaledVector(p.fv,(p.fem?4.6:5.4)*dt);c.hands=0;const n=collideWorld(p.pos,.3);if(n){const a=Math.atan2(p.fv.x,p.fv.z)+(Math.random()<.5?1.5:-1.5);p.fv.set(Math.sin(a),0,Math.cos(a));}if(p.fleeT<=0)attachPed(p);}
+  else if(p.mode==='flee'){p.fleeT-=dt;p.pos.addScaledVector(p.fv,(p.fem?4.6:5.4)*dt);c.hands=0;const n=collideWorld(p.pos,.3,{startX:ox,startZ:oz});if(n){const a=Math.atan2(p.fv.x,p.fv.z)+(Math.random()<.5?1.5:-1.5);p.fv.set(Math.sin(a),0,Math.cos(a));}if(p.fleeT<=0)attachPed(p);}
   else if(p.mode==='fight'){const dx=player.pos.x-p.pos.x,dz=player.pos.z-p.pos.z,d=Math.hypot(dx,dz);c.guard=1;
    if(player.car||d>25||state!=='play'){p.mode='flee';p.fleeT=4;c.guard=0;}
    else if(d>1.25){p.pos.x+=dx/d*4.5*dt;p.pos.z+=dz/d*4.5*dt;collideWorld(p.pos,.3);}
@@ -701,12 +815,12 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
     const q=perimPos(p.R,p.t),dx=q[0]-p.pos.x,dz=q[1]-p.pos.z,d=Math.hypot(dx,dz);
     if(d>.01){const step=Math.min(d,p.spd*1.8*dt);p.pos.x+=dx/d*step;p.pos.z+=dz/d*step;}
     if(d>3)p.t-=stride;
-    if(collideWorld(p.pos,.29)){p.dir*=-1;p.t=perimT(p.R,p.pos.x,p.pos.z);}
+    if(collideWorld(p.pos,.29,{startX:ox,startZ:oz})){p.dir*=-1;p.t=perimT(p.R,p.pos.x,p.pos.z);}
    }
   }
   if(dP<25&&p.c.resident&&(ox!==p.pos.x||oz!==p.pos.z)&&p.mode!=='encounter')globalThis.ResidentContact?.push(p.pos,.245,p.pos.y,{startX:ox,startZ:oz},p);
   const mx=p.pos.x-ox,mz=p.pos.z-oz,spd=Math.hypot(mx,mz)/Math.max(dt,1e-4);if(spd>.2&&p.mode!=='fight')c.yaw=lerpA(c.yaw,Math.atan2(mx,mz),1-Math.exp(-9*dt));
-  const hit=carHitsBody(p.pos,.3);if(hit&&time>=(p.impactUntil||0)){const s=Math.hypot(hit.vel.x,hit.vel.z);p.impactUntil=time+.8;p.hp-=Math.max(4,(s-2)*5);if(p.hp<=0)killPed(p,hit.vel.x*1.1,2+s*.25,hit.vel.z*1.1,false);else{scare(p.pos.x,p.pos.z,3);p.pos.x+=hit.vel.x/s*.65;p.pos.z+=hit.vel.z/s*.65;collideWorld(p.pos,.3);}if(hit===player.car){reportTrafficDamage('pedestrian',p,p.pos,'Vehicle struck a pedestrian.');if(p.dead)registerIncident('Homicide',p.pos,{victim:p,vehicle:hit});scare(p.pos.x,p.pos.z,18);crime(p.dead?36:18,p.pos.x,p.pos.z,false,{kind:p.dead?'Homicide':'Hit and run'});shake=Math.max(shake,.3);}noise(.2,400,distVol(p.pos.x,p.pos.z,.6));continue;}
+  const hit=carHitsBody(p.pos,.3,ox,oz);if(hit&&time>=(p.impactUntil||0)){const s=Math.hypot(hit.vel.x,hit.vel.z);p.impactUntil=time+.8;p.hp-=Math.max(4,(s-2)*5);if(p.hp<=0)killPed(p,hit.vel.x*1.1,2+s*.25,hit.vel.z*1.1,false);else{scare(p.pos.x,p.pos.z,3);const startX=p.pos.x,startZ=p.pos.z;p.pos.x+=hit.vel.x/s*.65;p.pos.z+=hit.vel.z/s*.65;collideWorld(p.pos,.3,{startX,startZ});}if(hit===player.car){reportTrafficDamage('pedestrian',p,p.pos,'Vehicle struck a pedestrian.');if(p.dead)registerIncident('Homicide',p.pos,{victim:p,vehicle:hit});scare(p.pos.x,p.pos.z,18);crime(p.dead?36:18,p.pos.x,p.pos.z,false,{kind:p.dead?'Homicide':'Hit and run'});shake=Math.max(shake,.3);}noise(.2,400,distVol(p.pos.x,p.pos.z,.6));continue;}
   if(!p.c.resident&&!player.car&&dP<.7&&Math.abs(p.pos.y-player.pos.y)<1.3){const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=dP||1;p.pos.x=player.pos.x+dx/d*.7;p.pos.z=player.pos.z+dz/d*.7;}
   const gy=groundY(p.pos.x,p.pos.z,p.pos.y);p.pos.y=gy;const vis=updatePersonVisibility(c.root,p.pos,dP,125);c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,dt,vis);if(vis)poseStreetProps(p);}}
 /* ---- law, gang, guards ---- */

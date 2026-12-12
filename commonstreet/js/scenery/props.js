@@ -101,7 +101,7 @@ function streamProp(p){
 
 const _propCenter=new CV();
 const _propUp=new CV(0,1,0);
-const _propRight=new CV(1,0,0),_propAxis=new CV(),_propVertical=new CV();
+const _propVertical=new CV();
 function updProps(dt,px,pz){
  propT-=dt;
  if(propT<=0){
@@ -137,44 +137,120 @@ function updProps(dt,px,pz){
  }
 }
 
-function collideProps(pos,r,y,motion){
- let result=null;
+// The walking player is not a Cannon body. Sweep fast fixtures each fixed tick
+// so even a stationary player has a solid footprint between input frames.
+let propWalker;
+function sweepPropWalker(body,delta){
+ if(typeof player==='undefined'||!player||player.car||player.down>0)return null;
+ const pos=player.pos,reach=body.boundingRadius+.36+delta.length();
+ if(Math.abs(body.previousPosition.x-pos.x)>reach||Math.abs(body.previousPosition.z-pos.z)>reach||
+    Math.abs(body.previousPosition.y-pos.y-.855)>reach+.755)return null;
+ if(!propWalker)propWalker=contactPart(new CANNON.Cylinder(.36,.36,1.51,16),new CV(),new CANNON.Quaternion());
+ propWalker.center.set(pos.x,pos.y+.855,pos.z);
+ let best=null;
+ for(let i=0;i<body.shapes.length;i++){
+  if(!body.shapes[i].collisionResponse)continue;
+  const hit=contactInterval(contactShape(body,i),propWalker,delta);
+  if(!hit||hit.t>=(best?.t??1))continue;
+  best={t:hit.t,walker:hit.entryNormal||hit.normal};
+ }
+ return best;
+}
+
+// Clip tilted faces at foot and shoulder height before projecting onto the
+// pavement. This leaves real gaps below and between parts of a fallen fixture.
+function propHull(shape,q,center,bottom,top){
+ const poly=shape.convexPolyhedronRepresentation||shape;
+ if(!poly.vertices)return [];
+ const points=poly.vertices.map(v=>q.vmult(v).vadd(center));
+ const slice=points.filter(p=>p.y>=bottom&&p.y<=top);
+ for(const face of poly.faces){
+  for(let i=0;i<face.length;i++){
+   const a=points[face[i]],b=points[face[(i+1)%face.length]];
+   if(a.y>=b.y)continue; // Each undirected edge belongs to two opposite faces.
+   for(const y of [bottom,top])if(a.y<y&&b.y>y){
+    const p=new CV();a.lerp(b,(y-a.y)/(b.y-a.y),p);slice.push(p);
+   }
+  }
+ }
+ slice.sort((a,b)=>a.x-b.x||a.z-b.z);
+ function chain(points){
+  const out=[];
+  for(const p of points){
+   while(out.length>=2){
+    const a=out[out.length-2],b=out[out.length-1];
+    if((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x)>1e-10)break;
+    out.pop();
+   }
+   out.push(p);
+  }
+  out.pop();return out;
+ }
+ return chain(slice).concat(chain(slice.reverse()));
+}
+
+function visitPropFootprints(x0,x1,z0,z1,y,visit){
+ const bottom=y+.10,top=y+1.61;
+ const near=(lo,hi)=>lo.y<=top&&hi.y>=bottom&&lo.x<=x1&&hi.x>=x0&&lo.z<=z1&&hi.z>=z0;
  for(const p of PROPS.active){
   const b=p.body;
-  if(Math.abs(b.position.x-pos.x)>4.6||Math.abs(b.position.z-pos.z)>4.6)continue;
+  if(!b?.collisionResponse)continue;
   if(b.aabbNeedsUpdate)b.updateAABB();
-  const lo=b.aabb.lowerBound,hi=b.aabb.upperBound;
-  if(lo.y>y+1.61||hi.y<y+.10||pos.x+r<lo.x||pos.x-r>hi.x||pos.z+r<lo.z||pos.z-r>hi.z)continue;
-  const shape=b.shapes[0];
-  b.quaternion.vmult(_propUp,_propVertical);
-  let normal;
-  if(_propVertical.y>.91&&shape.halfExtents){
-   const {x:ex,z:ez}=shape.halfExtents;
-   b.quaternion.vmult(_propRight,_propAxis);
-   const len=Math.hypot(_propAxis.x,_propAxis.z)||1,dx=pos.x-b.position.x,dz=pos.z-b.position.z;
-   const c=_propAxis.x/len,s=-_propAxis.z/len;
-   const local={x:dx*c-dz*s,z:dx*s+dz*c};
-   const n=pushOut(local,r,{x0:-ex,x1:ex,z0:-ez,z1:ez});
-   if(n){
-    pos.x=b.position.x+local.x*c+local.z*s;
-    pos.z=b.position.z-local.x*s+local.z*c;
-    normal=[n[0]*c+n[1]*s,-n[0]*s+n[1]*c];
-   }
-  }else{
-   const radius=_propVertical.y>.91&&shape.radiusTop?Math.max(shape.radiusTop,shape.radiusBottom):undefined;
-   normal=pushOut(pos,r,{x0:lo.x,x1:hi.x,z0:lo.z,z1:hi.z,radius});
+  if(!near(b.aabb.lowerBound,b.aabb.upperBound))continue;
+  for(let i=0;i<b.shapes.length;i++){
+   const shape=b.shapes[i];
+   if(!shape.collisionResponse)continue;
+   const center=b.pointToWorldFrame(b.shapeOffsets[i]),q=b.quaternion.mult(b.shapeOrientations[i]);
+   const lo=new CV(),hi=new CV();
+   shape.calculateWorldAABB(center,q,lo,hi);
+   if(!near(lo,hi))continue;
+   q.vmult(_propUp,_propVertical);
+   const radius=shape.radius||Math.abs(_propVertical.y)>.9999&&shape.radiusTop&&Math.max(shape.radiusTop,shape.radiusBottom);
+   if(radius){visit(b,center,radius,null);continue;}
+   const hull=propHull(shape,q,center,bottom,top);
+   if(hull.length>=3)visit(b,center,0,hull);
   }
-  if(!normal)continue;
+ }
+}
+
+function pushPropHull(pos,r,hull){
+ let gap=-Infinity,nx,nz,nearest=Infinity,px,pz;
+ for(let i=0;i<hull.length;i++){
+  const a=hull[i],b=hull[(i+1)%hull.length];
+  const x=pos.x-a.x,z=pos.z-a.z,ex=b.x-a.x,ez=b.z-a.z,length=Math.hypot(ex,ez);
+  const d=(x*ez-z*ex)/length;
+  if(d>=r)return null;
+  if(d>gap){gap=d;nx=ez/length;nz=-ex/length;}
+  const t=clamp((x*ex+z*ez)/(length*length),0,1),dx=x-t*ex,dz=z-t*ez;
+  const dd=dx*dx+dz*dz;
+  if(dd<nearest){nearest=dd;px=dx;pz=dz;}
+ }
+ if(gap>1e-8){
+  if(nearest>=r*r)return null;
+  gap=Math.sqrt(nearest);nx=px/gap;nz=pz/gap;
+ }
+ pos.x+=(r-gap)*nx;pos.z+=(r-gap)*nz;
+ return [nx,nz];
+}
+
+function collideProps(pos,r,y,motion){
+ let result=null,lastNudged=null;
+ visitPropFootprints(pos.x-r,pos.x+r,pos.z-r,pos.z+r,y,(b,center,radius,hull)=>{
+  const normal=hull?pushPropHull(pos,r,hull):
+   pushOut(pos,r,{x0:center.x,x1:center.x,z0:center.z,z1:center.z,radius});
+  if(!normal)return;
   result=normal;
-  if(motion&&b.mass<74){
+  if(motion?.dt>0&&b.mass<74&&b!==lastNudged){
    const speedInto=-(motion.dx*normal[0]+motion.dz*normal[1])/Math.max(.001,motion.dt);
    if(speedInto>.10){
     const force=Math.min(29,b.mass*speedInto*5)*motion.dt;
     b.wakeUp();
-    b.applyImpulse(new CV(-normal[0]*force,0,-normal[1]*force),new CV(0,Math.min(.26,Math.max(.01,hi.y-b.position.y)),0));
+    b.applyImpulse(new CV(-normal[0]*force,0,-normal[1]*force),
+     new CV(center.x-b.position.x,Math.min(.26,Math.max(.01,b.aabb.upperBound.y-b.position.y)),center.z-b.position.z));
+    lastNudged=b;
    }
   }
- }
+ });
  return result;
 }
 

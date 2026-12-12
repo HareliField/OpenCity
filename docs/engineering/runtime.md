@@ -30,6 +30,16 @@ The diagram follows a stall during active play with Auto sampling enabled and an
 
 In [agent mode](../../commonstreet/README.md#agent-controller), the browser loop yields while paused. Each requested tick advances the same `step` function by 1/30 s. The [controller](../../commonstreet/js/agent-controller.js) draws after the command. This makes it possible to inspect changes between ticks without evaluating the automatic quality policy on the command’s wall time.
 
+## Measure active frames
+
+Use [the optional meter](http://127.0.0.1:8765/index.html?profile=1) in a muted local session. Its [implementation](../../commonstreet/js/ui/frame-profile.js) keeps the last 360 active frame intervals in memory. It excludes four seconds of warmup and the interval across a pause. Graphics or drawing-buffer changes start a new sample. It includes stalls at their actual length even when simulation catches up for only 100 ms. The display reports mean frame rate, intervals longer than 41.67 ms, median, 95th percentile and worst interval, JavaScript update and render-submission times, draw calls and triangles across render passes. Submission time cannot isolate GPU work. Nothing is sent over the network. [Controlled meter test](../../commonstreet/tests/frame-profile-test.js)
+
+## Contact between frames
+
+The 90 Hz [physics pass](../../commonstreet/js/vehicles/phys.js) checks relative translation across each tick for moving rigid bodies. The broad phase uses sorted extents. A narrow check casts the individual children of compound shapes, keeping open gaps intact. Cannon handles the ensuing contact. This targets motion of at least 25 mm in one tick. A rapidly rotating tip with negligible centre movement and a heightfield still rely on the native solver.
+
+[Walking](../../commonstreet/js/game.js) uses rounded sweeps, with individual projected [fixture shapes](../../commonstreet/js/scenery/props.js) clipped to the walker's height. A [moving door](../../commonstreet/js/buildings/access.js) tests its path against occupants and nearby dynamic bodies before advancing. The [slab cases](../../commonstreet/tests/contact-stress-test.js) check both crossings and deliberate clearances. The [walking and door cases](../../commonstreet/tests/contact-motion-test.js) include a low passage and an obstructed shutter. Keep a near miss alongside a hit, since an oversized blocking box can pass a hit-only test.
+
 ## Three different lifetimes
 
 | System | What becomes active | What happens on departure |
