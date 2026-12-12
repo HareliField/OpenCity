@@ -50,6 +50,8 @@ async function exercise() {
   const lpt=(m,u,v)=>new V3(u,0,-v).applyMatrix4(m),lerpA=(a,b,t)=>a+(b-a)*t;
   const player={pos:new V3()},wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const cityPowerAt=()=>true,toast=()=>{},rayWorld=()=>1,crime=()=>{},registerIncident=()=>{};
+  const dialogue=[];
+  globalThis.commonstreetAgentEvent=(event,data)=>{if(event==='dialogue')dialogue.push(data);};
  `);
  run(text('js/residents/resident-secondary.js'));
  run(text('js/places/wash-house.js'));
@@ -195,6 +197,23 @@ async function exercise() {
   if(hasCarry){
    assert.deepEqual([...seen],['Idle','PickUp','Carry','SetDown','Walk']);assert(carried&&dropped);
    slip.sort((a,b)=>a-b);assert(slip.length>150);assert(slip[Math.floor(slip.length*.95)]<.065,'standing soles must stay planted through most of the walk');
+   // Interrupt the actual Carry clip twice. In the first visit, leave before the basket lands.
+   const waitForCarry=()=>{
+    for(let i=0;i<900&&WashHouse.record()[0].activity!=='Carry';i++)WashHouse.tick(1/30);
+    for(let i=0;i<10;i++)WashHouse.tick(1/30);
+    assert.equal(WashHouse.record()[0].activity,'Carry');
+    assert(WashHouse.record()[0].basketHeld);
+   };
+   waitForCarry();
+   player.pos.copy(WashHouse.record()[0].position).add(new V3(0,0,1.7));
+   WashHouse.interaction(player.pos).fn();
+   assert.equal(WashHouse.record()[0].activity,'SetDown');
+   player.pos.set(4,.174,0);
+   for(let i=0;i<70&&WashHouse.record()[0].activity==='SetDown';i++)WashHouse.tick(1/30);
+   assert.equal(WashHouse.record()[0].activity,'Idle');
+   assert(!WashHouse.record()[0].basketHeld);
+   waitForCarry();
+   assert.equal(dialogue.length,0,'A customer who left must not trigger delayed dialogue');
   }else assert.deepEqual([...seen],['Idle','Laundry','Walk']);
   const at=new V3().copy(WashHouse.record()[0].position),overlap=at.clone();
   assert(WashHouse.push(overlap,.36,.174));
@@ -206,6 +225,8 @@ async function exercise() {
   if(interrupted==='Carry')assert.equal(WashHouse.record()[0].activity,'SetDown');
   for(let i=0;i<70&&WashHouse.record()[0].activity!=='Talk';i++)WashHouse.tick(1/30);
   assert.equal(WashHouse.record()[0].activity,'Talk');assert(!WashHouse.record()[0].basketHeld);
+  assert.equal(dialogue.length,1);
+  assert.equal(dialogue[0].personId,'AH-R0001');
   for(let tick=0;tick<55;tick++){
    const yawBefore=root.rotation.y;WashHouse.tick(1/30);assert(Math.abs(wrapA(root.rotation.y-yawBefore))<.064);
   }

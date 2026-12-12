@@ -47,6 +47,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 
 | Changed area | Focused commands |
 | --- | --- |
+| Frame timing and automatic quality | `node tests/frame-test.js` |
 | Debug controller | `node tests/agent-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js` |
@@ -56,6 +57,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Resident assets | `node tests/resident-cast-test.js`, `node tests/resident-secondary-test.js` |
 | Resident routines and roles | `node tests/resident-test.js`, `node tests/officer-rig-test.js` |
 | Police, traffic tickets and cases | `node tests/police-test.js`, `node tests/traffic-ticket-test.js`, `node tests/street-case-test.js`, `node tests/scene-response-test.js` |
+
+The [frame check](../commonstreet/tests/frame-test.js) supplies synthetic intervals to the runtime loop. The [physics check](../commonstreet/tests/physics-test.js) repeats the braking run under cover. The [lighthouse check](../commonstreet/tests/lighthouse-test.js) probes stacked floors at one horizontal position. The [resident check](../commonstreet/tests/resident-test.js) compares staying and leaving while Ida puts her basket down. These are controlled cases. They do not measure live frame rates or prove visual quality.
 
 For a gameplay or visual change, first use the normal entry point. Start from a known location and try the regular path plus one condition likely to expose a regression. Examples include rain on a ramp, a lift door with an obstruction, or a service with power off and restored. Use agent mode to set up, isolate and reproduce the scene. Record starting conditions, commands and events for a scripted reproduction. Traffic and pedestrians can vary between sessions.
 

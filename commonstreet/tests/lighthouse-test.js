@@ -50,6 +50,15 @@ run(`prepareCove(layout);
  const body=coveBody();assert.equal(body.shapes.length,layout.solids.length);
  // Drop a small parcel into the middle of the 49th tread. No neighbouring support is vertically reachable.
  const at=stairPoint(48.51),height=layout.door.floor+tread*49;
+ // A single horizontal query must resolve to a different tread on each revolution.
+ const stacked=[];
+ for(let step=1;step<=layout.steps;step+=layout.stepsPerTurn){
+  const previous=layout.door.floor+(step-1)*tread;
+  const surface=coveFloorAt(at.x,at.z,previous,.02);
+  assert(Math.abs(surface-previous-tread)<.00001,'Wrong stair turn at tread '+step);
+  stacked.push(surface);
+ }
+ console.log('Tread heights at one x,z pair (m)',stacked);
  const ball=new CANNON.Body({mass:1,shape:new CANNON.Box(new CV(.038,.049,.042)),position:new CV(at.x,height+.48,at.z)});
  PH.w.addBody(ball);
  for(let tick=0;tick<230;tick++)PH.w.step(1/90);

@@ -93,6 +93,12 @@ vm.runInContext('weather.wetness=1;weather.snowCover=0',context);
 const saturated=simulate(1 / 60,vector);
 vm.runInContext('weather.wetness=.05;weather.snowCover=.88',context);
 const snowy=simulate(1 / 60,vector);
+// Isolate overhead cover from the weather. The car runs the same braking line at x=0.
+vm.runInContext(`weather.wetness=1;weather.snowCover=0;
+ weatherCover.stamp({x0:-6,x1:6,z0:90,z1:170,h:5});`,context);
+const sheltered=simulate(1 / 60,vector);
+assert(Math.abs(sheltered.brakingDistance-dry.brakingDistance)<.01,
+ 'The sheltered lane should retain dry braking even when the city is saturated');
 assert(regular.brakingDistance>dry.brakingDistance+1);
 assert(saturated.brakingDistance>regular.brakingDistance+1);
 assert(snowy.brakingDistance>saturated.brakingDistance+8);
@@ -112,7 +118,8 @@ assert(Math.abs(regular.brakingDistance - mobile.brakingDistance) < .25);
 console.log({
  acceleration_0_to_100_seconds: regular.acceleration.toFixed(2),
  stop_from_100_metres: regular.brakingDistance.toFixed(1),
- stopping_metres_by_weather: {dry:dry.brakingDistance.toFixed(1),rain:saturated.brakingDistance.toFixed(1),snow:snowy.brakingDistance.toFixed(1)},
+ stopping_metres_by_weather: {dry:dry.brakingDistance.toFixed(1),damp:regular.brakingDistance.toFixed(1),
+  rain:saturated.brakingDistance.toFixed(1),snow:snowy.brakingDistance.toFixed(1),sheltered:sheltered.brakingDistance.toFixed(1)},
  wet_road_and_sand_kmh_at_3_2_seconds: [regular.roadSpeed, regular.sandSpeed].map(v=>(v*3.6).toFixed(1)),
  curb_wheels_in_contact: regular.curb.wheels,
  wall_impact_mps: regular.impact.toFixed(1),
