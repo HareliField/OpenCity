@@ -2,6 +2,8 @@
 
 The game is a browser application served from `commonstreet/`. It loads checked-in scripts, models, textures and audio directly. The contribution site at `/city/` has an optional [model inbox](#model-submission-boundary). Play and the agent prompt work independently of the inbox.
 
+For a guided route through the implementation, [follow a player interaction](engineering/residents.md#follow-the-input) or [trace a frame](engineering/runtime.md). See [credits](credits.md) for the origin of the libraries and assets.
+
 ## Stack
 
 | Layer | What the repository uses |
@@ -14,43 +16,59 @@ The game is a browser application served from `commonstreet/`. It loads checked-
 | Development | Python loopback HTTP server. Focused Node scripts exercise browser source in a VM and use the shipped libraries where applicable. Conversion tools have a separate npm lockfile. [Development guide](development.md) |
 | Asset production | Blender and Python tools for native models and exports. The Meshy source library preserves references, raw generations, and reviewed exports. The character pipeline fits individual assets and packages shared resources. [Production sources](README.md#repository-layout) |
 
-## Model submission boundary
-
-The [browser form](../commonstreet/city/models.js) checks the GLB header locally. The [inbox API](../submissions/api.py) streams submissions into private storage and records the queue in SQLite. The preview server and WSGI application use the same checks. The web service cannot authorize a submission or invoke Git.
-
-A [maintainer command](../submissions/review.py) rechecks the chosen file, stages its Git LFS pointer and source record, and updates the receipt. The browser never loads a pending file as a game model. The [artist and operator guide](../submissions/README.md) owns the size rules, deployment configuration and review procedure.
-
 ## Runtime flow
 
+The player, world and renderer share a browser tab. Arrows show the flow of inputs and state during play.
+
+```mermaid
+flowchart TD
+    Input["Keyboard and touch"] --> Game["Interaction and city updates"]
+    Controller["Optional agent controller"] --> Game
+    Data["City layout and model records"] --> Game
+    Game <-->|"Controls and body poses"| Physics["cannon-es physics"]
+    Game --> View["Three.js scene"]
+    Game --> Panels["HUD, map and directory"]
+    Game --> Controller
+    Assets["Models and textures"] --> View
+```
+
 1. **Boot.** `index.html` defines the UI and loads libraries and feature scripts. `core.js` establishes the renderer, world constants and graphics settings. `main.js` loads required assets, builds the city, and initializes player and simulation state.
-2. **Simulate.** `main.js` advances weather, local geometry, interactions, vehicles, residents, and incidents. `phys.js` consumes accumulated simulation time at 90 Hz. Realtime updates then draw the HUD, map and scene as needed. The loop limits catch-up after a stall.
+2. **Simulate.** `main.js` advances weather, local geometry, interactions, vehicles, residents, and incidents. `phys.js` consumes accumulated simulation time at 90 Hz. Real-time updates then draw the HUD, map and scene as needed. The loop limits catch-up after a stall.
 3. **Stream.** Proximity and graphics settings control what needs to be active. Scenery can reuse mesh and material data. Building fittings and collision are brought into range, and the resident loader shares and releases resources. Keep identity and gameplay state separate from replaceable render instances.
 4. **Inspect.** Normal controls, the city map, and the resident and police panels use game state. The opt-in agent controller uses the same simulation and interaction entry points, with 1/30-second command ticks. The session starts paused between commands. [Controller reference](../commonstreet/README.md#agent-controller)
 
 ## System ownership
 
-Paths below are relative to `commonstreet/`. Each feature directory in [js/](../commonstreet/js/) owns a system. Top-level scripts coordinate startup, the world, services and cross-system interactions. Use the script list in `index.html` to check load order before moving or adding runtime code. Look at the focused test for how it loads the same modules.
+The links open the implementation in [commonstreet/](../commonstreet/). Start with the [script list](../commonstreet/index.html) for load order, then use the [focused checks](development.md#focused-game-checks) to see which scripts a test loads together.
 
 | Area | Inspect first | Boundary to preserve |
 | --- | --- | --- |
-| Boot, player, camera and interaction routing | `js/main.js`, `js/game.js`, `index.html` | Input and UI share the existing action resolver. Keep Play, player movement, help and debug entry points consistent. |
-| Render, atmosphere and weather | `js/core.js`, `js/environment/weather.js`, `js/environment/weather-cover.js`, `js/environment/atmosphere.js`, `js/environment/precipitation.js`, `js/environment/coast.js` | Weather feeds lighting, shelter, precipitation, traction and coastal materials. |
-| Scenery artwork and decoration | `js/scenery/scenery-library.js`, `models/scenery/library/`, `js/scenery/city-decorations.js`, `world/decorations/`, `js/scenery/scenery.js` | A model ID selects artwork. A site record places it. The renderer decides when to show detail. |
-| World and streets | `js/world.js`, `js/streets/roads.js`, `js/streets/street-plan.js`, `js/streets/street-surface.js`, `js/streets/street-signals.js`, `js/streets/city-traffic.js` | Road design, collision, elevation, lanes, crossings and routes agree. |
-| Vehicles and collision | `js/vehicles/phys.js`, `js/vehicles/fleet.js`, `js/vehicles/cargen.js`, `js/vehicles/vehicle-components.js`, `js/scenery/props.js` | Vehicle definitions, instance state, geometry, moving parts and rigid bodies stay aligned. |
-| Buildings and access | `js/buildings/interiors.js`, `js/buildings/access.js`, `js/buildings/building-construction.js`, `js/buildings/suite-interiors.js`, `js/buildings/fire-escapes.js` | Floors, stairs, doors, lifts and fittings use compatible surfaces and clearances. |
-| Shops, networks and fixtures | `js/city-services.js`, `js/city-works.js`, `js/scenery/civic-fittings.js`, `js/buildings/domestic-fittings.js`, `js/places/wash-house.js` | Interactions use the relevant service and update the state the rest of the game reads. |
-| Coastal landmarks and logistics | `js/places/lighthouse.js`, `js/places/dock-yard.js`, `js/places/freight.js`, `js/places/harbor.js`, `js/places/harbor-supply.js` | Preserve grades, entrances, utility connections, cargo clearances and designated routes. |
-| Residents and performance | `assets/residents/cast.json`, `js/residents/resident-cast.js`, `js/residents/resident-assets.js`, `js/residents/resident-rig.js`, `js/residents/resident-motion.js`, `js/residents/resident-directory.js` | Preserve person IDs, fit, package references, resource ownership and state across appearance swaps. |
-| Police and incidents | `js/police/department.js`, `js/police/dispatch.js`, `js/police/police-world.js`, `js/police/street-incidents.js`, `js/police/traffic-police.js`, `js/police/police-desk.js`, `js/police/case-camera.js` | Separate records and observed evidence from response logic, active units and presentation. |
-| Map and agent access | `js/ui/city-map.js`, `js/agent-controller.js`, `js/main.js` | Use shared destinations and coordinates. Preserve documented commands, units and output fields. |
+| Boot, player, camera and interaction routing | [main.js](../commonstreet/js/main.js), [game.js](../commonstreet/js/game.js), [index.html](../commonstreet/index.html) | Input and UI share the existing action resolver. Keep Play, player movement, help and debug entry points consistent. |
+| Render, atmosphere and weather | [core.js](../commonstreet/js/core.js), [weather.js](../commonstreet/js/environment/weather.js), [weather-cover.js](../commonstreet/js/environment/weather-cover.js), [atmosphere.js](../commonstreet/js/environment/atmosphere.js), [precipitation.js](../commonstreet/js/environment/precipitation.js), [coast.js](../commonstreet/js/environment/coast.js) | Weather feeds lighting, shelter, precipitation, traction and coastal materials. |
+| Scenery artwork and decoration | [scenery-library.js](../commonstreet/js/scenery/scenery-library.js), [models/scenery/library/](../commonstreet/models/scenery/library/), [city-decorations.js](../commonstreet/js/scenery/city-decorations.js), [world/decorations/](../commonstreet/world/decorations/), [scenery.js](../commonstreet/js/scenery/scenery.js) | A model ID selects artwork. A site record places it. The renderer decides when to show detail. |
+| World and streets | [world.js](../commonstreet/js/world.js), [roads.js](../commonstreet/js/streets/roads.js), [street-plan.js](../commonstreet/js/streets/street-plan.js), [street-surface.js](../commonstreet/js/streets/street-surface.js), [street-signals.js](../commonstreet/js/streets/street-signals.js), [city-traffic.js](../commonstreet/js/streets/city-traffic.js) | Road design, collision, elevation, lanes, crossings and routes agree. |
+| Vehicles and collision | [phys.js](../commonstreet/js/vehicles/phys.js), [fleet.js](../commonstreet/js/vehicles/fleet.js), [cargen.js](../commonstreet/js/vehicles/cargen.js), [vehicle-components.js](../commonstreet/js/vehicles/vehicle-components.js), [props.js](../commonstreet/js/scenery/props.js) | Vehicle definitions, instance state, geometry, moving parts and rigid bodies stay aligned. |
+| Buildings and access | [interiors.js](../commonstreet/js/buildings/interiors.js), [access.js](../commonstreet/js/buildings/access.js), [building-construction.js](../commonstreet/js/buildings/building-construction.js), [suite-interiors.js](../commonstreet/js/buildings/suite-interiors.js), [fire-escapes.js](../commonstreet/js/buildings/fire-escapes.js) | Floors, stairs, doors, lifts and fittings use compatible surfaces and clearances. |
+| Shops, networks and fixtures | [city-services.js](../commonstreet/js/city-services.js), [city-works.js](../commonstreet/js/city-works.js), [civic-fittings.js](../commonstreet/js/scenery/civic-fittings.js), [domestic-fittings.js](../commonstreet/js/buildings/domestic-fittings.js), [wash-house.js](../commonstreet/js/places/wash-house.js) | Interactions use the relevant service and update the state the rest of the game reads. |
+| Coastal landmarks and logistics | [lighthouse.js](../commonstreet/js/places/lighthouse.js), [dock-yard.js](../commonstreet/js/places/dock-yard.js), [freight.js](../commonstreet/js/places/freight.js), [harbor.js](../commonstreet/js/places/harbor.js), [harbor-supply.js](../commonstreet/js/places/harbor-supply.js) | Preserve grades, entrances, utility connections, cargo clearances and designated routes. |
+| Residents and performance | [cast.json](../commonstreet/assets/residents/cast.json), [resident-cast.js](../commonstreet/js/residents/resident-cast.js), [resident-assets.js](../commonstreet/js/residents/resident-assets.js), [resident-rig.js](../commonstreet/js/residents/resident-rig.js), [resident-motion.js](../commonstreet/js/residents/resident-motion.js), [resident-directory.js](../commonstreet/js/residents/resident-directory.js) | Preserve person IDs, fit, package references, resource ownership and state across appearance swaps. |
+| Police and incidents | [department.js](../commonstreet/js/police/department.js), [dispatch.js](../commonstreet/js/police/dispatch.js), [police-world.js](../commonstreet/js/police/police-world.js), [street-incidents.js](../commonstreet/js/police/street-incidents.js), [traffic-police.js](../commonstreet/js/police/traffic-police.js), [police-desk.js](../commonstreet/js/police/police-desk.js), [case-camera.js](../commonstreet/js/police/case-camera.js) | Separate records and observed evidence from response logic, active units and presentation. |
+| Map and agent access | [city-map.js](../commonstreet/js/ui/city-map.js), [agent-controller.js](../commonstreet/js/agent-controller.js), [main.js](../commonstreet/js/main.js) | Use shared destinations and coordinates. Preserve documented commands, units and output fields. |
 
 ## State, assets, and compatibility
+
+The [lighthouse floor calculation](engineering/lighthouse.md#walk-through-the-calculation), [weather map](engineering/driving.md#where-the-road-gets-its-state) and [resource lifetimes](engineering/runtime.md#three-different-lifetimes) show how these conventions apply to specific runtime queries.
 
 - **Time and coordinates.** Simulation durations are seconds. One simulation second advances the city clock by one minute. World positions are metres, y is up, +x is east, and +z is south. Agent angles are radians. Include y for a stacked surface.
 - **Browser storage.** Graphics settings use local storage, with a legacy key fallback in `core.js`. The department uses session storage for records such as cases and tickets. Test same-tab reload and fresh-session behavior when changing these contracts. A full city save format is an open project question.
 - **Asset references.** Use the source library and catalog for each asset. Preserve relative references in glTF and avoid duplicating shared resident buffers or textures. Review loading, rotation, scale, pivots and collision in the browser, with an asset check to catch missing or stale files.
 - **Local serving.** The game server decodes a stored `.glb.gz` when its plain `.glb` URL is requested and the plain file is absent. Verify the equivalent delivery path on a release host if it ships those packages. Keep script ordering, relative asset paths and existing local behavior intact when changing hosting.
+
+## Model submission boundary
+
+The [browser form](../commonstreet/city/models.js) checks the GLB header locally. The [inbox API](../submissions/api.py) streams submissions into private storage and records the queue in SQLite. The preview server and WSGI application use the same checks. The web API exposes no review action. Only the maintainer command stages files in Git.
+
+A [maintainer command](../submissions/review.py) rechecks the chosen file, stages its Git LFS pointer and source record, and updates the receipt. The browser never loads a pending file as a game model. The [artist and operator guide](../submissions/README.md) owns the size rules, deployment configuration and review procedure.
 
 ## Contribution architecture
 

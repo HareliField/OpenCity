@@ -164,8 +164,6 @@ A star can clear after the searches below and a quiet period with no fresh leads
 | 4 | 4 | 80 seconds |
 | 5 | 4 | 105 seconds |
 
-Credits include Microsoft Rocketbox avatars (MIT), Poly Haven textures and sky (CC0), three.js, and cannon-es.
-
 ## City residents
 
 Open **Residents** during play. Search 1,500 people by name, occupation, neighborhood or ID. Each profile includes its casting photograph, a render of the standing Blender model, family links, work, agenda and three decisions under pressure. **Meet in the city** finds a resident on foot or in their assigned vehicle. **Watch movement** plays a selected motion on that resident in the game. Ida works at the Wash House.
@@ -213,3 +211,7 @@ See the [city rulebook](../docs/collaboration.md#city-rulebook) for review scope
 ### Scheduled GitHub review handoff
 
 The [review automation proposal](../docs/review-automation.md) awaits setup.
+
+## Credits and implementation
+
+The game uses [Microsoft Rocketbox avatars](models/ROCKETBOX-LICENSE.md) (MIT license), Poly Haven textures and sky (CC0), Three.js and cannon-es. [Credits and sources](../docs/credits.md) · [Engineering walkthroughs](../docs/engineering/README.md)

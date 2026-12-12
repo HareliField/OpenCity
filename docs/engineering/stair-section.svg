@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="470" viewBox="0 0 1000 470" role="img" aria-labelledby="title desc">
+  <title id="title">One position, four stair heights at Lighthouse Cove</title>
+  <desc id="desc">In plan, the four turns overlap. At a radius of 1.08 metres the test point sits above treads 1, 25, 49 and 73. Their tops are 0.3325, 4.2325, 8.1325 and 12.0325 metres high.</desc>
+  <defs>
+    <!-- One tread from cove-layout.json, projected at 100 pixels per metre. -->
+    <path id="step" d="M-18 0H-146L-141.025 37.788L-17.387 4.659Z" stroke="#102b2f" stroke-width="2"/>
+    <g id="quarter" fill="#55807c">
+      <use xlink:href="#step"/><use xlink:href="#step" transform="rotate(-15)"/>
+      <use xlink:href="#step" transform="rotate(-30)"/><use xlink:href="#step" transform="rotate(-45)"/>
+      <use xlink:href="#step" transform="rotate(-60)"/><use xlink:href="#step" transform="rotate(-75)"/>
+    </g>
+    <g id="level">
+      <path d="M0 0H140" stroke="#ffa65b" stroke-width="6"/>
+      <circle cx="36" r="7" fill="#ffa65b" stroke="#102b2f" stroke-width="2"/>
+      <path d="M154 0H186" stroke="#658786" stroke-dasharray="3 4"/>
+    </g>
+  </defs>
+  <rect width="1000" height="470" rx="12" fill="#102b2f"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#fff6e1">
+    <g font-weight="bold" font-size="24">
+      <text x="38" y="49">Plan</text>
+      <text x="475" y="49">Heights at the marked point</text>
+    </g>
+    <path d="M425 34V432" stroke="#477072"/>
+    <g transform="translate(211 236)">
+      <circle r="153" fill="none" stroke="#93b9b1" stroke-dasharray="2 6"/>
+      <use xlink:href="#quarter"/><use xlink:href="#quarter" transform="rotate(90)"/>
+      <use xlink:href="#quarter" transform="rotate(180)"/><use xlink:href="#quarter" transform="rotate(270)"/>
+      <circle r="16" fill="#93b9b1"/>
+      <use xlink:href="#step" fill="#ffa65b"/>
+      <path d="M0 0L-107.04 14.38" stroke="#fff6e1" stroke-width="2"/>
+      <circle cx="-107.04" cy="14.38" r="7" fill="#102b2f" stroke="#fff6e1" stroke-width="3"/>
+    </g>
+    <g transform="translate(477 100)">
+      <path d="M36 -20V265" stroke="#93b9b1" stroke-width="2" stroke-dasharray="5 6"/>
+      <use xlink:href="#level"/><use xlink:href="#level" y="82"/>
+      <use xlink:href="#level" y="164"/><use xlink:href="#level" y="246"/>
+      <g font-size="21" dominant-baseline="central">
+        <text x="200" y="0">Tread 73</text><text x="200" y="82">Tread 49</text>
+        <text x="200" y="164">Tread 25</text><text x="200" y="246">Tread 1</text>
+        <g text-anchor="end" font-family="Menlo, Consolas, monospace" fill="#ffa65b">
+          <text x="475" y="0">12.0325 m</text><text x="475" y="82">8.1325 m</text>
+          <text x="475" y="164">4.2325 m</text><text x="475" y="246">0.3325 m</text>
+        </g>
+      </g>
+    </g>
+    <g fill="#b0d2cc" font-size="19">
+      <text x="38" y="433">24 treads · test radius 1.08 m</text>
+      <text x="475" y="433">One turn lifts the player 3.90 m.</text>
+    </g>
+  </g>
+</svg>

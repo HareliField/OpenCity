@@ -2,6 +2,12 @@
 
 [Start the game](../README.md#play-locally) · [Contribute](../CONTRIBUTING.md) · [Review rules](collaboration.md#city-rulebook) · [Agent instructions](../AGENTS.md)
 
+## Explore the systems
+
+Start with [one model used at two counters](engineering/README.md#trace-a-change-across-files), then follow a question into the runtime.
+
+[Interrupt a laundry shift](engineering/residents.md) · [Climb the lighthouse](engineering/lighthouse.md) · [Brake after rain](engineering/driving.md) · [Handle a slow frame](engineering/runtime.md)
+
 ## Choose the right guide
 
 | Question | Read first | Follow up |
@@ -13,6 +19,7 @@
 | How do I use art in the game? | [Game model library](../commonstreet/models/scenery/library/README.md) | [Decorative placements](../commonstreet/world/decorations/README.md) |
 | How do I change a system? | [Runtime ownership](architecture.md#system-ownership) | [Local setup and checks](development.md) |
 | Who can approve or release? | [Roles and authority](collaboration.md#roles-and-authority) | [Review checklist](collaboration.md#what-a-reviewer-checks) and [release checks](development.md#release-handoff) |
+| Where did the code, movement and art come from? | [Credits and production sources](credits.md) | [Project terms](decisions.md#public-code-and-asset-terms) |
 | Where does a rule belong? | [Knowledge maintenance](knowledge.md) | [Decisions and open questions](decisions.md) |
 
 ## Repository layout
@@ -46,4 +53,4 @@ The native libraries sit beside the game. Some Blender masters and glTF files re
 
 ## Maintainers
 
-Read [the review and rollback procedure](development.md#release-handoff) before publication. The [scheduled review handoff](review-automation.md) is a proposal. [Project decisions](decisions.md) tracks what remains open.
+Read [the review and rollback procedure](development.md#release-handoff) before publication. The [scheduled review handoff](review-automation.md) is a proposal. See [project decisions](decisions.md) for open questions.
