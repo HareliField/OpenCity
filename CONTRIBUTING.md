@@ -2,11 +2,28 @@
 
 Build a believable coastal city whose people have lives of their own. A shop, parked car, back door, or game in the park should make sense on an ordinary day, even when the player never uses it.
 
-Use the [copy-ready agent prompt](commonstreet/city/contribute.txt) to start. The [collaboration guide](docs/collaboration.md) covers preview, submission, and review. Its [city rulebook](docs/collaboration.md#city-rulebook) sets the scope for new mechanics, shared systems, and landmark changes.
+## Choose your first step
 
-For a model on its own, follow the [model library guide](commonstreet/models/scenery/library/README.md). For pure decoration in a place, follow the [placement guide](commonstreet/world/decorations/README.md). For work on city scenes or systems, use the design guidance below.
+| Contribution | Where to start |
+| --- | --- |
+| Share a source model | [Drop a GLB for review](submissions/README.md#for-artists). No modeling code or map placement is required. |
+| Add game-ready art | [Build a library model](commonstreet/models/scenery/library/README.md) and check the [local preview](http://127.0.0.1:8765/model-preview.html). |
+| Decorate a location | [Place an existing model](commonstreet/world/decorations/README.md). Check the support surface and nearby movement. |
+| Write a story or adventure | [Find the residents](commonstreet/stories/residents/directory.md) and [draft the visit](docs/product.md#adventure-brief). |
+| Improve the city or its tools | [Find the system](docs/architecture.md#system-ownership) and [choose a check](docs/development.md#verify-the-change). |
+| Report a problem or coordinate a larger idea | [Open an issue](https://github.com/HareliField/OpenCity/issues/new/choose). Give a starting point and an example. |
 
-The rules below guide the design of new contributions. Check the [player rules](docs/play-rules.md) and the relevant implementation to see what the game supports today.
+## From idea to review
+
+1. **Check the scope.** The [city rulebook](docs/collaboration.md#city-rulebook) sets the review route. Discuss shared systems, new mechanics, major canon decisions and releases with a maintainer early.
+2. **Build and preview.** Use the [agent prompt](commonstreet/city/contribute.txt) or [work locally](docs/development.md#start-a-local-preview). Try an ordinary visit and one relevant variation. For a standalone file, use the dedicated model route above.
+3. **Submit the previewed change.** Public agent contributions need the contributor’s explicit approval before pushing or opening a PR. Include the [review evidence](docs/collaboration.md#a-reviewable-proposal). Maintainers own merging and publication.
+
+## City design guide
+
+Use the sections that apply to the change. [Player rules](docs/play-rules.md) describe current behavior.
+
+[Residents](#residents-homes-jobs-and-personality) · [Streets](#vehicles-traffic-and-streets) · [Shops](#buildings-shops-and-trade) · [Utilities](#physics-water-weather-and-utilities) · [Activities](#activities-games-incidents-and-police)
 
 ## Place the change in the existing city
 
@@ -50,4 +67,4 @@ Use the [world map](docs/world-map.md) to locate the change, the [runtime owners
 
 ## Show how it fits
 
-Preview a standalone asset with the [model preview](http://127.0.0.1:8765/model-preview.html). For a city change, use the [agent controller](commonstreet/README.md#agent-controller) in your own Codex in-app browser tab. Press **Play**, verify **Sound off**, and leave it off. Give the contributor a landmark or coordinates, the in-game day and time if relevant, and steps to see the normal behavior and a plausible variation. Include the affected residents or systems, what you verified, any known gaps, and the source and redistribution rights for added assets. For example, show a resident arriving to sell at a Saturday pop-up, then visit outside its hours and check the posted hours and the clear sidewalk.
+Preview a standalone asset with the [model preview](http://127.0.0.1:8765/model-preview.html). For a city change, show the ordinary player view. Coding agents follow the [muted preview rules](AGENTS.md#launching-and-inspecting-the-game) and can reproduce scenes with the [controller](commonstreet/README.md#agent-controller). Give the contributor a landmark or coordinates, the in-game day and time if relevant, and steps to see the normal behavior and a plausible variation. Include the affected residents or systems, what you verified, any known gaps, and the source and redistribution rights for added assets. For example, show a resident arriving to sell at a Saturday pop-up, then visit outside its hours and check the posted hours and the clear sidewalk.

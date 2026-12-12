@@ -1,21 +1,21 @@
-## Change
+## Change and location
 
-Choose a [contribution path](https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#choose-a-contribution-path). Describe the change and name the model ID, place, or system it affects. Link a shared issue and related PRs for a collaborative feature.
+Name the [contribution path](https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#choose-a-contribution-path), place, model ID, resident or system. Link the issue or related PRs. Explain what changes for the player or contributor.
 
-## Try it
+## How to try it
 
-Include the model preview ID or game start location and the shortest steps to see the change. Give weather or time when relevant.
+Give the shortest route to the change, one variation, and the expected result. Include time, weather, device or graphics mode if relevant. For a model, provide the source ID or game preview ID.
 
-## Evidence
+## Evidence and limits
 
-Record the checks you ran and their results. Include a screenshot or clip when it shows a visible change. List any paths, systems or conditions you could not verify.
+List checks and results, screenshots or clips, and any untested conditions. For docs, include the staged repository check.
 
-## Asset sources
+## Art and credit
 
-List new or revised assets, their sources and redistribution terms. Write “None” if there are no asset changes.
+List the source, credit and redistribution terms for each asset, or write “None”. For an accepted source, verify the LFS pointer and record. Exclude private receipt links and queue paths.
 
-## Review scope
+## Review and rollback
 
-Choose standard or maintainer review using the [city rulebook](https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#city-rulebook). Call out any shared systems, street geometry, or release changes and how to undo them.
+Choose standard or maintainer review using the [city rulebook](https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#city-rulebook). Describe shared effects and how to undo the change.
 
-- [ ] I tried the local preview or reviewed its evidence and approved submitting this change.
+- [ ] The contributor approved the preview or evidence and authorized submission.

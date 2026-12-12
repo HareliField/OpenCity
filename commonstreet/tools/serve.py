@@ -4,12 +4,21 @@ from functools import partial
 import gzip
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sys
+
+# A game-only checkout can still serve the player and static site.
+root = Path(__file__).resolve().parents[2]
+if (root / "submissions/api.py").is_file():
+    sys.path.insert(0, str(root))
+    from submissions import api
+else:
+    api = None
 
 
 class GameHandler(SimpleHTTPRequestHandler):
     def send_head(self):
         path = Path(self.translate_path(self.path))
-        self.game_source = path.is_dir() or path.suffix in {".html", ".js"}
+        self.game_source = path.is_dir() or path.suffix in {".html", ".js", ".css", ".txt"}
         if path.suffix == ".glb" and not path.exists():
             compressed = path.with_suffix(".glb.gz")
             if compressed.is_file():
@@ -39,6 +48,37 @@ class GameHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class PreviewHandler(GameHandler):
+    """Only the main development server accepts local review submissions."""
+
+    def do_GET(self):
+        if self.path == api.ENDPOINT:
+            return self.inbox()
+        super().do_GET()
+
+    def do_POST(self):
+        if self.path != api.ENDPOINT:
+            self.send_error(404)
+            return
+        self.inbox()
+
+    def inbox(self):
+        host = self.headers.get("Host")
+        port = self.server.server_port
+        if (host not in {f"127.0.0.1:{port}", f"localhost:{port}"} or "Transfer-Encoding" in self.headers
+                or len(self.headers.get_all("Content-Length", [])) > 1):
+            self.send_error(400)
+            return
+        self.connection.settimeout(60)
+        code, payload = api.handle(self.command, self.headers, self.rfile, f"http://{host}", local=True)
+        data, headers = api.response(payload)
+        self.send_response(code)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+
 class GameServer(ThreadingHTTPServer):
     request_queue_size = 128
 
@@ -48,7 +88,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     game_dir = Path(__file__).resolve().parents[1]
-    handler = partial(GameHandler, directory=str(game_dir))
+    handler = partial(PreviewHandler if api else GameHandler, directory=str(game_dir))
     with GameServer(("127.0.0.1", args.port), handler) as server:
         print(f"Play Commonstreet at http://127.0.0.1:{args.port}/index.html", flush=True)
         try:

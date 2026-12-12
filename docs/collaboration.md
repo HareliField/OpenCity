@@ -2,6 +2,8 @@
 
 Commonstreet grows through changes people can try, discuss, and review together. A contribution can be a repaired curb, a better chair, a resident story, a local adventure, a playtest, an asset audit, or a code change. A contributor can describe an idea in ordinary language and use a coding agent to build it.
 
+[Choose a path](#choose-a-contribution-path) · [Submit](#how-contributions-work) · [City rulebook](#city-rulebook) · [Review](#what-a-reviewer-checks)
+
 ## Roles and authority
 
 | Role | Responsibility |
@@ -18,6 +20,8 @@ A person can fill several roles. A contributor's approval authorizes submission.
 | Path | Start here | Evidence and review |
 | --- | --- | --- |
 | **Report or playtest** | File a report with a place, starting conditions, and a short reproduction. A screenshot, clip or controller event sequence can be enough. | Triage by the affected area. |
+| **Submit an original** | [Drop a GLB](../submissions/README.md#for-artists) with its origin, artist credit and terms. No checkout is required on a hosted inbox. | Standard or large-file review. The reviewer stages the approved original in the source library. |
+| **Write a story** | Check [existing identities](../commonstreet/stories/residents/directory.md) and the [resident design guide](../CONTRIBUTING.md#residents-homes-jobs-and-personality). | Cross-check relationships and schedules. Flag new canon decisions and mechanics for maintainers. |
 | **Add a library model** | Add a GLB and a [model record](../commonstreet/models/scenery/library/README.md). Preview it on its own. A second contributor can propose a city placement later. | Standard review for art, provenance, scale and performance. |
 | **Dress a place** | Use an existing asset or add one independently. Add a [placement record](../commonstreet/world/decorations/README.md) for pure decoration. Reuse the world system for solid or usable objects. | Standard review for local changes covered by the rulebook. Show the scene and an adjacent route. |
 | **Build a feature together** | Start with a shared issue for a shop, resident routine, vehicle, or activity. Agree on place and entity IDs, who owns each part, and one shared playtest. Link independently reviewable art, site, story, and behavior PRs. | Review the assembled preview alongside individual changes. Apply the rulebook to each dependency. |
@@ -26,6 +30,10 @@ A person can fill several roles. A contributor's approval authorizes submission.
 Try speculative designs in a local checkout or fork. Bring a scoped proposal and its preview to the shared city when it fits the rulebook. See the [architecture boundaries](architecture.md#contribution-architecture) for how to split larger work.
 
 ## How contributions work
+
+For a source file alone, use the [model inbox](../submissions/README.md). The artist submits the file directly for review. A maintainer checks it before any repository addition. A local preview inbox only tests that process on the local computer.
+
+For changes to the shared repository, use this sequence.
 
 1. **Pick a change someone can try.** Choose a contribution path. Name the place or system if the contribution affects the city. Check existing PRs before starting a large or overlapping change. Discuss direction early for shared rules, major canon changes, or release work that needs maintainer review.
 2. **Build and try it locally.** Use the [copy-ready prompt](../commonstreet/city/contribute.txt), [project map](README.md), and [city design guide](../CONTRIBUTING.md). Build a small change around a normal visit and one relevant variation. For visible or interactive work, show the local game, where to go, and what to do. Reports and documentation can use reproducible evidence appropriate to the change.
@@ -50,6 +58,7 @@ Build a believable, lived-in coastal city. A change should fit its location, hav
 
 | Change | What reviewers look for |
 | --- | --- |
+| Source models | Confirm the [size tier](../submissions/README.md#for-artists), model integrity, credit and redistribution rights. Large files require explicit maintainer approval. |
 | Library models | A reusable model fits the city's scale and art direction, loads in the standalone preview, and includes verifiable provenance and redistribution terms. |
 | Props, shopfronts and interiors | Appropriate scale and materials. A street bench leaves space to walk past, a door opens without clipping and a furnished room can be reached and exited. |
 | Shops, NPCs and everyday interactions | Believable hours, roles and prices for the setting. Reuse existing interactions when possible. A diner order uses the existing purchase and eating flow. People appear from plausible entrances or outside the player's view and keep their identity. |
@@ -57,6 +66,8 @@ Build a believable, lived-in coastal city. A change should fit its location, hav
 | Local visual and sound improvements | Match the district and time of day. Lights respect power and exposure, weather effects respect shelter, and audio respects the sound control. |
 
 ### Requires maintainer review
+
+- **Large source files.** Use the [large-file review route](../submissions/README.md#for-reviewers). Check storage, usefulness and licensing before accepting the original.
 
 - **Shared simulation.** Changes to citywide weather, water, electricity, tunnels, traffic, navigation, collision, police response, progression, or the economy. Show which systems and districts are affected and what happens under normal use and failure. For example, a tunnel needs an entrance, a way out, clearance, and a plan for drainage or flooding.
 - **New gameplay rules or code paths.** New missions, NPC behaviors, controls, dependencies, and mechanics that change other players' expectations. A fictional Old Town chase can use the existing wanted system. Changes to how the wanted system works, how a chase starts, or how it recovers need a maintainer to play through and approve them.

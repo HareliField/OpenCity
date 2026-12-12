@@ -1,6 +1,6 @@
 # City reference review
 
-The review pairs all 137 supplied images with views of the running city. **Natural Photos** contains 112 images, the reference root contains 12, and **Daylight** contains 13. Each photograph opens at its original resolution. The paired view identifies the camera position and simulated time. [Browse all 137 comparisons](City%20Review/Photo%20comparisons.html)
+Browse [137 reference images](../commonstreet/Visual%20Target%20References/) by folder. The table uses the numbers from [Natural Photos](../commonstreet/Visual%20Target%20References/Natural%20Photos/) (112 images). Another 12 are at the reference root and 13 are in [Daylight](../commonstreet/Visual%20Target%20References/Daylight/). See the [comparison sheet](City%20Review/Reference%20comparisons.jpg) and [city screenshots](City%20Review/) for recorded views.
 
 | District or subject | Natural Photos | In the city |
 | --- | --- | --- |

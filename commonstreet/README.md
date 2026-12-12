@@ -2,21 +2,7 @@
 
 An original browser-based 3D coastal city. The 16 × 16 city blocks cover 1,024 × 1,024 metres, and the freight terminal extends south from the warehouse district. Two graded roads add a second level and a curved route across the grid. Follow a storm across the waterfront, pull over to visit the shops, or head east to the boardwalk and lighthouse.
 
-## Collaborative city website
-
-With the game server running, open the [city website](http://127.0.0.1:8765/city/). Choose **Copy agent prompt** or open the [copy-ready prompt](city/contribute.txt). Short clips show examples of what you can contribute. Read the [city design guide](../CONTRIBUTING.md) for the rules that connect additions to the existing city. Submissions use GitHub pull requests.
-
-## How contributions work
-
-Use the [collaboration guide](../docs/collaboration.md#how-contributions-work) for local previews, submission, review, and release. The [contributor prompt](city/contribute.txt) starts the workflow.
-
-## Scheduled GitHub review handoff
-
-See the [review automation handoff](../docs/review-automation.md).
-
-## City rulebook
-
-See the [full city rulebook](../docs/collaboration.md#city-rulebook) for review scope, fit with the shared city, and the evidence reviewers need.
+[Play locally](#play-locally) · [Time and weather](#time-and-weather) · [Places](#places-to-look) · [Driving](#streets-and-traffic) · [Residents](#city-residents) · [Agent controller](#agent-controller) · [Contribute](#collaborative-city-website)
 
 ## Play locally
 
@@ -92,7 +78,7 @@ Run `node tests/street-test.js` to check all 16 speed humps, opposing pedestrian
 
 The same test sweeps all 1,376 straight ground lanes against the actual bridge decks, rails, supports and signposts. It drives the F-150, panel van and Harbor Supply delivery truck south on Coastal Avenue. Both commercial vehicles also drive over Harbor Viaduct and Coast Ridge Road in both directions.
 
-Run `node tests/roadster-test.js` to check the floor clearance and steering-wheel reach of all 32 character meshes in the MX-5.
+Run `node tests/roadster-test.js` to check the floor clearance and steering-wheel reach of the seated character meshes in the MX-5.
 
 ## Ferry Street cottages
 
@@ -211,3 +197,19 @@ One tick advances 1/30 second. A step accepts 1–120 ticks and releases its inp
 World queries sort by distance and return a `nextOffset` for the next page. Entity IDs are stable within a session. For a bug report, capture the starting observation, run the commands, then request events after the starting `cursor`. The last 512 events are retained. `missed` counts older entries that expired. Random traffic and pedestrians can differ between launches.
 
 The panel and `window.commonstreetAgent.run(command)` use the same dispatcher. Browsers with WebMCP support also expose the page tool `commonstreet` with a `command` object.
+
+## Collaborative city website
+
+Open the [local contribution site](http://127.0.0.1:8765/city/) to watch examples, [copy the agent prompt](city/contribute.txt) or try the [model drop](../submissions/README.md). The local inbox stays on this computer.
+
+### How contributions work
+
+[Choose a contribution path](../CONTRIBUTING.md#choose-your-first-step) and follow the [preview and submission workflow](../docs/collaboration.md#how-contributions-work).
+
+### City rulebook
+
+See the [city rulebook](../docs/collaboration.md#city-rulebook) for review scope and evidence.
+
+### Scheduled GitHub review handoff
+
+The [review automation proposal](../docs/review-automation.md) awaits setup.

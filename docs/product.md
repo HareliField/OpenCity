@@ -17,7 +17,7 @@ Commonstreet is an original 3D coastal city game that grows through contribution
 | People | A named cast and written city stories, fitted appearances, contact, selected routines, and police watches. | Give more residents coherent days, choices and follow-through without duplicating identities or commitments. |
 | Objects and services | Walkable buildings, moving doors and lifts, physics props, shops and selected water, power, and sanitary services. | Make objects useful and consistent across their look, placement, collision, access, and changing conditions. |
 | Adventures | Open exploration, everyday interactions, and playable police-case examples. | Add outcomes and alternate paths that fit the shared city. Reuse existing mechanics where they cover the experience. |
-| Collaboration | A contributor site, local game preview, a copy-ready agent prompt, and GitHub PR workflow. | Make it easy to propose a small change, try it, explain it, and get feedback before it becomes part of the city. |
+| Collaboration | A contributor site, local game preview, a copy-ready agent prompt, a source model review inbox and a GitHub PR workflow. | Make it easy to propose a small change, try it, explain it, and get feedback before it becomes part of the city. |
 
 The scope is a grounded fictional coastal city. The current play session runs in one browser tab. “Shared city” means contributors build the same project. Multiplayer, a universal schedule for every resident, and a persistent citywide economy are outside current implemented behavior.
 

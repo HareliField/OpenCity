@@ -31,6 +31,8 @@ Use native controls and dialogs where the existing surface uses them. Provide ke
 
 The site uses [city.css](../commonstreet/city/city.css) as its style owner. Barlow Condensed gives headings and buttons their profile, and Inter handles body text, with fallback fonts available. Tokens include `--ink` (`#101213`), `--surface` (`#1b1d1e`), `--paper` (`#f6f4f0`), `--muted` (`#b5b7b6`), `--line` (`#464a4b`), and `--amber` (`#ffbf46`).
 
+The model drop sits by the agent prompt. Keep it keyboard accessible, offer a file picker and show the file size, review tier and destination before transfer. Keep errors and the receipt readable without color. [Model review flow](../submissions/README.md)
+
 Use actual scenes and clips to show what contributors can build. Keep the copy prompt, play link, rules, and release links clear. Make the prompt readable when clipboard access fails and clips usable with the site's sound and playback controls. Verify narrow and wide layouts and keyboard navigation when changing the site.
 
 ## Review a visible change

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="city.css?v=gallery-only">
+  <link rel="stylesheet" href="city.css?v=model-drop-1">
 </head>
 <body>
   <header class="topbar" id="city">
@@ -28,12 +28,24 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="shell hero-content">
         <h1 id="hero-title">The city<br>is yours to build.</h1>
-        <p class="hero-description">Commonstreet is a collaborative game anyone can help build. Use the agent prompt to add something new or improve what’s already there. Refine how residents move and react to collisions, tune a car’s handling, or fix a door that clips through a wall.</p>
+        <p class="hero-description">Anyone can help build Commonstreet. Use the agent prompt to open a shop, give a resident a story, or fix a door that sticks.</p>
         <div class="actions">
           <button class="button primary" type="button" id="copy-starter">Copy agent prompt <span aria-hidden="true">↗</span></button>
           <a class="button quiet" id="prompt-link" href="contribute.txt" target="_blank" rel="noopener">View prompt</a>
         </div>
         <div class="notice prompt-notice" id="prompt-status" role="status" hidden></div>
+        <div id="models" class="model-entry">
+          <button id="model-drop" class="model-drop" type="button" aria-describedby="model-limit">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z M3 9.5 16 17l13-7.5M16 17v13M9.5 5.75l13 7.5"/>
+            </svg>
+            <span>Or drop a 3D model here for review<span id="model-limit">One .glb file · Up to 250 MB for standard review</span></span>
+            <span class="browse">Browse</span>
+          </button>
+          <input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden>
+          <p id="model-status" class="notice" role="status" hidden></p>
+          <noscript>Enable JavaScript to submit a model.</noscript>
+        </div>
         <span class="hero-location">Old Town</span>
       </div>
     </section>
@@ -87,7 +99,8 @@
     <section class="shell lower" id="rules" aria-labelledby="rules-title">
       <h2 id="rules-title">City rules</h2>
       <p><a href="https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#choose-a-contribution-path">Choose a contribution path</a> · <a href="../model-preview.html">Preview a 3D model</a> · <a href="https://github.com/HareliField/OpenCity/blob/main/CONTRIBUTING.md">Read the city design guide</a></p>
-      <p><a href="https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#city-rulebook">Read the full rulebook</a></p>
+      <p><a href="https://github.com/HareliField/OpenCity/blob/main/docs/collaboration.md#city-rulebook">Read the full rulebook</a> · <a href="#models">Submit a 3D model</a></p>
+      <p class="model-policy">Send a self-contained GLB up to 250 MB for standard review. Files up to 500 MB need extra approval. <a href="https://github.com/HareliField/OpenCity/issues/new?template=proposal.md&amp;title=Large%20model%20proposal">Ask first about larger files</a>. Approved originals go into the source library. Placing one in the game takes a separate review.</p>
       <div class="rule-list">
         <article>
           <h3>Eligible for standard review</h3>
@@ -110,10 +123,35 @@
     </section>
   </main>
 
+  <dialog id="model-review" aria-labelledby="review-title">
+    <form id="model-form">
+      <div class="review-header">
+        <h2 id="review-title">Share a 3D model</h2>
+        <button type="button" id="review-close" aria-label="Close">×</button>
+      </div>
+      <p id="model-summary"></p>
+      <p id="review-scope"></p>
+      <label>Model name<input name="title" required maxlength="80" placeholder="Harbor bench"></label>
+      <label>Artist credit<input name="credit" required maxlength="80" placeholder="Your public name or alias"></label>
+      <label>Source<input name="source" required maxlength="300" placeholder="Original work or source URL"></label>
+      <label>Redistribution terms<input name="terms" required maxlength="160" placeholder="License or permission to share and adapt"></label>
+      <label class="permission"><input name="rights" type="checkbox" required>
+        <span>I can share this model and its textures under these terms. The file and details may become public after approval.</span>
+      </label>
+      <div id="review-status" role="status" hidden></div>
+      <progress id="model-progress" aria-label="Upload progress" hidden></progress>
+      <div class="actions">
+        <button class="button primary" type="submit" id="review-submit">Submit for review</button>
+        <button class="button quiet" type="button" id="review-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="shell footer">
     <span>Commonstreet</span>
     <a href="https://github.com/HareliField/OpenCity" target="_blank" rel="noopener">Game repository <span aria-hidden="true">↗</span></a>
   </footer>
-  <script type="module" src="city.js?v=gallery-only"></script>
+  <script type="module" src="city.js?v=model-drop-1"></script>
+  <script type="module" src="models.js?v=model-drop-1"></script>
 </body>
 </html>

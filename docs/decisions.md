@@ -10,6 +10,14 @@ Record durable decisions here when the reason will matter to future contributors
 | Use previews and PRs for public contributions, with maintainers responsible for release. | Contributors can revise a preview before submitting, and review applies to a known revision. | [Collaboration](collaboration.md#how-contributions-work) |
 | Keep agent instructions scoped by directory and route detail to owning guides. | A story edit and a rendering edit need different context. The repository map makes both routes discoverable. | [Agent instructions](../AGENTS.md#read-by-scope) · [Knowledge maintenance](knowledge.md) |
 
+### Source model intake
+
+**Accepted · 2026-12-12.** Keep the original outside the playable tree. Artists can submit a single embedded GLB for standard review through 250 MB. Larger files through 500 MB require explicit size approval. Discuss exceptions before transfer. The size tiers let contributors retain high-resolution work while keeping player downloads independent. The [submission guide](../submissions/README.md) owns the process. [Size and review tests](../submissions/test_inbox.py) cover the boundaries.
+
+### Repository organization
+
+**Accepted · 2026-12-12.** Group browser files by system, tests by entry point, and art tools by current or historical use. Keep the server command and public entry URLs stable. Preserve the native library roots because character masters reference runtime files. See the [migration table](development.md#updating-an-older-checkout) and the [character pipeline](../Character%20Sources/README.md).
+
 ## Open decisions
 
 ### Public code and asset terms

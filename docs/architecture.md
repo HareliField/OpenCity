@@ -1,18 +1,24 @@
 # Architecture and technical stack
 
-The game is a browser application served from `commonstreet/`. It loads checked-in scripts, models, textures and audio directly. The contribution site is a separate static entry point at `/city/`. The local game has no application backend or account service.
+The game is a browser application served from `commonstreet/`. It loads checked-in scripts, models, textures and audio directly. The contribution site at `/city/` has an optional [model inbox](#model-submission-boundary). Play and the agent prompt work independently of the inbox.
 
 ## Stack
 
 | Layer | What the repository uses |
 | --- | --- |
 | Game shell and controls | HTML and CSS, a full-screen canvas, and classic JavaScript scripts in the order defined by [index.html](../commonstreet/index.html). Specialized panels have their own stylesheets. |
-| Contribution site | HTML and CSS with a browser ES module, video clips, and a plain-text prompt. [Site source](../commonstreet/city/index.html) |
+| Contribution site | HTML, CSS, browser ES modules, video clips, a plain-text prompt and a same-origin upload form. [Site source](../commonstreet/city/index.html) |
 | Rendering and assets | Vendored Three.js r128, GLTFLoader and SkeletonUtils. WebGL draws the scene with WebGL2 enabling additional post-processing. GLB/glTF packages, texture atlases, procedural geometry, and instancing cover different parts of the city. [Runtime libraries](../commonstreet/lib/) |
 | Simulation | Vendored cannon-es for rigid bodies and vehicle suspension. JavaScript implements game state, resident behavior, streets, environment, access, utilities and fictional incidents. |
 | Audio | Web Audio supplies synthesized game sounds. Checked-in media supplies recorded material. The game sound control starts off. |
 | Development | Python loopback HTTP server. Focused Node scripts exercise browser source in a VM and use the shipped libraries where applicable. Conversion tools have a separate npm lockfile. [Development guide](development.md) |
 | Asset production | Blender and Python tools for native models and exports. The Meshy source library preserves references, raw generations, and reviewed exports. The character pipeline fits individual assets and packages shared resources. [Production sources](README.md#repository-layout) |
+
+## Model submission boundary
+
+The [browser form](../commonstreet/city/models.js) checks the GLB header locally. The [inbox API](../submissions/api.py) streams submissions into private storage and records the queue in SQLite. The preview server and WSGI application use the same checks. The web service cannot authorize a submission or invoke Git.
+
+A [maintainer command](../submissions/review.py) rechecks the chosen file, stages its Git LFS pointer and source record, and updates the receipt. The browser never loads a pending file as a game model. The [artist and operator guide](../submissions/README.md) owns the size rules, deployment configuration and review procedure.
 
 ## Runtime flow
 
@@ -23,7 +29,7 @@ The game is a browser application served from `commonstreet/`. It loads checked-
 
 ## System ownership
 
-Paths below are relative to `commonstreet/`. Use the script list in `index.html` to check load order before moving or adding runtime code. Look at the focused test for how it loads the same modules.
+Paths below are relative to `commonstreet/`. Each feature directory in [js/](../commonstreet/js/) owns a system. Top-level scripts coordinate startup, the world, services and cross-system interactions. Use the script list in `index.html` to check load order before moving or adding runtime code. Look at the focused test for how it loads the same modules.
 
 | Area | Inspect first | Boundary to preserve |
 | --- | --- | --- |

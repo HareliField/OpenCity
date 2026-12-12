@@ -1,10 +1,12 @@
 # License notes
 
+> These are the upstream CharacterCreator notes. “This repository” below refers to [CharacterCreator at the recorded revision](https://github.com/kblood/CharacterCreator/tree/852e48f316b90a0937234886630e4fb4cdfd1f78). See [Commonstreet project terms](../../docs/decisions.md#public-code-and-asset-terms) for the separate project decision.
+
 This is a summary, not legal advice. Check the upstream licenses when in doubt.
 
 ## Code licence
 
-- **Code in this repository: GPL-3.0-or-later** (SPDX `GPL-3.0-or-later`), full text in [LICENSE](LICENSE).
+- **Code in this repository: GPL-3.0-or-later** (SPDX `GPL-3.0-or-later`), full text in [upstream LICENSE](https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE).
   Copyright (C) 2026 Kasper Olesen. Source files carry the header `SPDX-License-Identifier: GPL-3.0-or-later`.
 - **Relicensed from MIT on 2026-10-03** by the owner, who holds all copyright (the only other contributors are AI
   agents working for him). The change takes effect with the commit that adds this section (branch `license/gpl`).

@@ -2,11 +2,19 @@
 
 Commonstreet is an original browser-based 3D coastal city built by many contributors. Make changes that fit the people, places, and systems already in the city. Use [the project map](docs/README.md) to find the owner of a topic.
 
+## Start here
+
+1. Identify the [contribution path](docs/collaboration.md#choose-a-contribution-path) and the folder that owns the change.
+2. Check the branch, status, staged changes and relevant diffs. Check for a [sparse checkout](docs/development.md#choose-a-checkout) before treating absent art as missing.
+3. Read the applicable instructions below. Preserve other contributors’ tracked, staged and untracked work.
+4. Run the [focused checks](docs/development.md#verify-the-change) and verify the relevant entry point. Report exactly what you checked.
+
 ## Shared checkout and delivery
 
-- In Matan's original checkout, work directly on `main`. Use a separate worktree only if Matan explicitly asks for one. Check the branch, status, staged changes, and relevant diffs before editing. Preserve other agents' tracked, staged, and untracked work.
+- In Matan's original checkout, work directly on `main`. Use a separate worktree only if Matan explicitly asks for one.
 - For authorized work in that checkout, commit your own changes and push to `origin` on `main`. Stage specific files or hunks and inspect the commit. If the remote advances, integrate safely while preserving peer work. Never force-push or reset a shared branch to deliver a change.
 - For the public [copy-prompt contribution workflow](docs/collaboration.md#how-contributions-work), preview locally and get the contributor's approval to submit before pushing or opening a PR. Use a fork or authorized contribution branch. Maintainers control merging and publication.
+- On a model submission, keep review, source approval and game placement separate. Never publish a pending upload.
 - Serve and verify only what the task requires. Lead your handoff with the result, the checks and limitations that matter, and the commit or PR when applicable.
 
 ## Read by scope
@@ -20,6 +28,7 @@ Read this file first. For each area you will edit, read the applicable `AGENTS.m
 | Game, shell, browser preview or controller | [Game instructions](commonstreet/AGENTS.md) |
 | Simulation, rendering, UI logic or runtime data | [Runtime instructions](commonstreet/js/AGENTS.md) after the game instructions |
 | Contribution site or copy-ready prompt | [City website instructions](commonstreet/city/AGENTS.md) after the game instructions |
+| Model inbox, review commands or approved sources | [Submission instructions](submissions/AGENTS.md) and [review guide](submissions/README.md#for-reviewers) |
 | Runtime checks | [Test instructions](commonstreet/tests/AGENTS.md) after the game instructions |
 | Local server or generators | [Tool instructions](commonstreet/tools/AGENTS.md) after the game instructions |
 | Resident stories or runtime art | [Story instructions](commonstreet/stories/AGENTS.md), [resident asset instructions](commonstreet/assets/AGENTS.md), or [model instructions](commonstreet/models/AGENTS.md) after the game instructions |
@@ -34,7 +43,6 @@ For hands-free debugging add `?agent=1`, press **Play**, verify **Sound off**, e
 
 ## Leave the project easier to work on
 
-- When a change affects a documented contract, entry point, command, identity, workflow, or expectation, update the owning documentation in the same change. If the owner moves, repair the nearest index and preserve old inbound links where practical.
-- Before wrapping up, ask what a future contributor would otherwise need to rediscover. Record verified lessons, explicit corrections and preferences, and durable decisions where they apply. Cite the change, code, or reproduction. Keep assumptions and pending decisions identifiable. [Where to record knowledge](docs/knowledge.md#where-to-record-knowledge)
-- Promote a lesson into `AGENTS.md` when it gives future agents a concrete instruction. Put cross-project rules here and narrow rules in the smallest applicable scope. Keep examples and rationale in linked docs. Add a leaf guide when its directory has distinct recurring constraints.
-- Reconcile outdated instructions when you encounter them in scope. Keep one owner for each rule. Treat a one-off request as task context unless the user makes it a lasting preference. Keep private details, secrets, and chat transcripts out of repository documentation.
+- Update documented contracts, commands, identities and workflows with the implementation. Repair the nearest index and preserve inbound links where practical. Run `python3 commonstreet/tools/check_repo.py` after staging a move or guide change.
+- Ask what the next contributor would need to rediscover. [Record verified lessons, explicit corrections and durable preferences](docs/knowledge.md#where-to-record-knowledge) with a code pointer or reproduction. Distinguish assumptions and pending decisions. Keep private details, secrets, chat transcripts and one-off requests out of shared guidance.
+- Keep one owner per rule. Promote concrete recurring instructions to the narrowest applicable `AGENTS.md`. Add a leaf guide for distinct recurring constraints and link to the owning guide for examples. Reconcile stale guidance in scope.

@@ -71,8 +71,6 @@ h2 { font-weight: 800; font-size: clamp(34px, 3vw, 46px); line-height: 1.06; }
 .rule-list p, .release-section p { color: var(--muted); }
 .release-section p { margin-top: 12px; }
 .footer { margin-top: 48px; padding: 18px 0 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--muted); }
-@media (max-width: 940px) {
-}
 @media (max-width: 720px) {
   .shell { width: calc(100% - 36px); }
   .navigation { height: auto; min-height: 60px; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0 13px; }
@@ -82,11 +80,63 @@ h2 { font-weight: 800; font-size: clamp(34px, 3vw, 46px); line-height: 1.06; }
   .play { min-height: 34px; font-size: 17px; }
   .hero-content { padding: 44px 0 60px; min-height: 355px; }
   .hero h1 { font-size: clamp(44px, 10vw, 70px); }
-  .hero-location { right: 0; bottom: 12px; font-size: 16px; }
   .hero .button { font-size: 18px; }
   .section-heading { align-items: start; flex-direction: column; }
   .rule-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 440px) {
   .contribution-gallery { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Model intake stays beside the agent prompt. Details appear only after choosing a file. */
+.model-entry { width: min(100%, 484px); margin-top: 22px; }
+.model-drop {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px;
+  border: 1px dashed #d5ac61; border-radius: 8px; background: #101213dc;
+  color: var(--paper); text-align: left; font: 600 15px/1.4 Inter, system-ui, sans-serif;
+}
+.model-drop svg, .browse { flex: none; color: var(--amber); }
+.model-drop:hover, .model-drop.dragging { background: #392d16; border-color: var(--amber); }
+.model-drop.dragging { outline: 2px solid var(--amber); }
+#model-limit { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #dededb; }
+.browse { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
+#model-status, #review-status, .model-policy { font-size: 14px; }
+#model-status a, #review-status, #model-summary { color: var(--amber); }
+.model-policy { color: var(--muted); max-width: 74ch; margin-top: 14px; }
+#rules h2 { margin-bottom: 12px; }
+#model-review {
+  width: min(480px, 94vw); max-height: 92dvh; overflow: auto; padding: clamp(18px, 4vw, 30px);
+  background: var(--surface); color: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+}
+#model-review::backdrop { background: #000b; }
+#model-form { display: grid; gap: 14px; font-size: 14px; overflow-wrap: anywhere; }
+.review-header { display: flex; justify-content: space-between; align-items: center; }
+.review-header h2 { font-size: 34px; }
+#review-close { width: 40px; height: 40px; flex: none; background: none; border: 0; font-size: 28px; }
+#review-scope { color: var(--muted); }
+#model-form label { display: grid; gap: 5px; font-weight: 600; }
+#model-form input:not([type="checkbox"]) {
+  width: 100%; min-width: 0; padding: 10px; background: var(--ink); color: var(--paper);
+  font: 400 16px/1.3 Inter, system-ui, sans-serif; border: 1px solid #797d7c; border-radius: 5px;
+}
+#model-form .permission { grid-template-columns: auto 1fr; font-weight: 400; gap: 10px; cursor: pointer; }
+.permission input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--amber); }
+#model-progress { width: 100%; accent-color: var(--amber); }
+#review-submit:disabled { opacity: .6; }
+@media (max-width: 940px) {
+  .hero-location { right: 0; bottom: 12px; font-size: 16px; }
+}
+@media (max-width: 540px) {
+  .model-drop { gap: 10px; padding: 12px; font-size: 14px; }
+  .model-drop svg { width: 24px; }
+  .browse { display: none; }
+  .play { padding-inline: .5em; white-space: nowrap; }
+  #model-limit { font-size: 12px; }
+  .hero { background-image: linear-gradient(90deg, #0c0e0fe8, #0c0e0f65), url("south-a.jpg"); }
+}
+@media (max-width: 365px) {
+  .wordmark { font-size: 22px; }
+  .roadmark { width: 26px; height: 17px; }
+  .hero .actions { gap: 10px; }
+  .hero .button { font-size: 17px; }
 }
