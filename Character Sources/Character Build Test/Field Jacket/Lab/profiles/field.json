@@ -1,0 +1,45 @@
+{
+  "name": "Field jacket",
+  "units": "m",
+  "density": 0.34,
+  "drag": 1.14,
+  "skinFriction": 0.32,
+  "clothFriction": 0.36,
+  "bend": 0.126,
+  "hoops": [
+    {
+      "name": "Left sleeve",
+      "start": 1720,
+      "count": 32,
+      "rows": 29
+    },
+    {
+      "name": "Right sleeve",
+      "start": 4319,
+      "count": 32,
+      "rows": 29
+    }
+  ],
+  "reinforced": [
+    [
+      5247,
+      5659
+    ],
+    [
+      2520,
+      2648
+    ],
+    [
+      5119,
+      5247
+    ]
+  ],
+  "pairedTriangles": true,
+  "nativeBend": 0.019,
+  "finishPasses": 4,
+  "boundaryLengths": [
+    32,
+    32,
+    216
+  ]
+}

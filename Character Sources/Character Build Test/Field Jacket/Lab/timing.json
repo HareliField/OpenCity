@@ -1,0 +1,38 @@
+{
+  "lift": {
+    "hand": {
+      "pointCount": 1125,
+      "peakHeightChangeCM": 76.6732820766693,
+      "peakAtSeconds": 1.5333333333333334,
+      "firstHalfRiseSeconds": 0.9501756684829225
+    },
+    "outerSleeve": {
+      "pointCount": 190,
+      "peakHeightChangeCM": 57.172904161638336,
+      "peakAtSeconds": 1.5666666666666667,
+      "firstHalfRiseSeconds": 0.9308774747316791
+    },
+    "raisedSideHem": {
+      "pointCount": 124,
+      "peakHeightChangeCM": 9.611003245076827,
+      "peakAtSeconds": 2.533333333333333,
+      "firstHalfRiseSeconds": 1.1340596977948507
+    }
+  },
+  "jump": {
+    "maxChangeInHemHeightRelativeToTorsoCM": 5.146527290344238,
+    "peakFootClearanceCM": 31.19019889831543
+  },
+  "walk": {
+    "hemRelativeToTorsoRangeCM": [
+      8.730806350708008,
+      13.366681098937988,
+      2.571624517440796
+    ],
+    "axes": [
+      "lateral",
+      "longitudinal",
+      "vertical"
+    ]
+  }
+}

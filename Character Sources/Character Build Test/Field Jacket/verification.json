@@ -1,0 +1,124 @@
+{
+  "frames": 148,
+  "fps": 30.0,
+  "bodyTriangles": 52000,
+  "jacketTriangles": 11040,
+  "maxStretchPercent": 5.529092735128072,
+  "p99StretchPercent": 5.500029803810252,
+  "geometryPayloadSHA256": "63939f767dbcafe600c495037168cdc6ca38c8912caef91045fb230be5dfb081",
+  "armBake": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.28950728157966
+    },
+    "frames": 148,
+    "minDirectionalLengthBound": 0.9064279952510953,
+    "maxStretchPercent": 5.529092735128072,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0
+  },
+  "matchedComparison": {
+    "previousBodySHA256": "c3b236569f0c09356cc68559c347cb6c04690d08902b02e9ad95bc047df5a49c",
+    "currentBodySHA256": "c3b236569f0c09356cc68559c347cb6c04690d08902b02e9ad95bc047df5a49c",
+    "maxBodyDifferenceMM": 0.0,
+    "frames": 148,
+    "fps": 30.0,
+    "previous": {
+      "sleeveHinges": 2334,
+      "foldP95Degrees": 25.66157667157514,
+      "peakFoldDegrees": 132.91566957174746,
+      "foldChangeP95DegreesPerFrame": 1.5857238492746903,
+      "sleeveHingeSamplePercentAbove60": 0.5135598323258992,
+      "raisedSideHem": {
+        "points": 120,
+        "pathCM": 39.912187986217,
+        "peakDisplacementCM": 18.786987979224072,
+        "finalDisplacementCM": 1.2619468859557088,
+        "p95SpeedCMperSec": 27.231263800362107
+      },
+      "oppositeSleeve": {
+        "points": 669,
+        "pathCM": 5.145054997596022,
+        "peakDisplacementCM": 2.212719712985475,
+        "finalDisplacementCM": 1.3269671519081911,
+        "p95SpeedCMperSec": 3.1856594016307103
+      }
+    },
+    "revised": {
+      "sleeveHinges": 2334,
+      "foldP95Degrees": 30.60663771663139,
+      "peakFoldDegrees": 132.53262588564075,
+      "foldChangeP95DegreesPerFrame": 1.6784656646775755,
+      "sleeveHingeSamplePercentAbove60": 0.542798582644341,
+      "raisedSideHem": {
+        "points": 120,
+        "pathCM": 32.91780727123957,
+        "peakDisplacementCM": 15.810442601976218,
+        "finalDisplacementCM": 1.4613189626979244,
+        "p95SpeedCMperSec": 23.5702216092266
+      },
+      "oppositeSleeve": {
+        "points": 669,
+        "pathCM": 5.180284441097469,
+        "peakDisplacementCM": 3.1932282247603214,
+        "finalDisplacementCM": 1.7769406332135644,
+        "p95SpeedCMperSec": 2.9747621660125576
+      }
+    }
+  },
+  "blenderBVH": {
+    "frames": 148,
+    "bodyOverlaps": 0,
+    "selfOverlaps": 0,
+    "startInsideVertices": 0,
+    "cuffCentersInLimb": 214,
+    "cuffSamples": 296
+  },
+  "cuffAxisTests": [
+    {
+      "side": "L",
+      "rimPiercedByArmOrHand": 148,
+      "total": 148,
+      "misses": [],
+      "centerOffsetMM": [
+        8.09,
+        17.62,
+        26.32
+      ],
+      "wristDistanceMM": [
+        1.27,
+        27.64,
+        80.64
+      ]
+    },
+    {
+      "side": "R",
+      "rimPiercedByArmOrHand": 148,
+      "total": 148,
+      "misses": [],
+      "centerOffsetMM": [
+        16.3,
+        17.66,
+        20.44
+      ],
+      "wristDistanceMM": [
+        5.95,
+        22.43,
+        38.73
+      ]
+    }
+  ],
+  "gapFile": "measurements.json",
+  "labFile": "Lab/verification.json",
+  "workerFile": "Lab/worker-tests.json",
+  "coverageFile": "Lab/shoulders.json"
+}

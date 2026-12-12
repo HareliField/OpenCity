@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jacket Cloth Preview</title>
+<style>
+  :root { --bg: #1d1f22; --panel: #2a2d31; --text: #e8e6e1; --muted: #9a9790; --accent: #c9a46a; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  #view { position: fixed; inset: 0; }
+  .bar { position: fixed; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: center;
+         background: var(--panel); padding: 10px 14px; border-radius: 10px; flex-wrap: wrap; }
+  .bar input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+  button { background: var(--accent); color: #1d1f22; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+  label { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  #frame { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 92px; }
+  #status { position: fixed; top: 16px; left: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="status">Loading jacket-cloth-preview.glb…</div>
+<div class="bar">
+  <button id="play">Pause</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+  <span id="frame">frame –</span>
+  <label><input id="slow" type="checkbox"> Quarter speed</label>
+  <label><input id="hide" type="checkbox"> Hide jacket</label>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const FPS = 24, FIRST_FRAME = 20;
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1f22);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+camera.position.set(1.6, 0.6, 3.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.35, 0);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 3, 3); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 1.0); rim.position.set(-3, 2, -2); scene.add(rim);
+
+let mixer, actions = [], duration = 1, playing = true, jacket;
+new GLTFLoader().load("jacket-cloth-preview.glb", (gltf) => {
+  scene.add(gltf.scene);
+  gltf.scene.traverse((o) => { if (o.isMesh && o.name.startsWith("Jacket")) jacket = o; });
+  mixer = new THREE.AnimationMixer(gltf.scene);
+  actions = gltf.animations.map((clip) => { const a = mixer.clipAction(clip); a.play(); return a; });
+  duration = Math.max(...gltf.animations.map((c) => c.duration), 1e-3);
+  document.getElementById("status").textContent = "";
+}, undefined, (e) => { document.getElementById("status").textContent = "Could not load the GLB: " + e.message; });
+
+const scrub = document.getElementById("scrub"), frameEl = document.getElementById("frame");
+document.getElementById("play").onclick = (e) => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; };
+scrub.oninput = () => { if (mixer) mixer.setTime(scrub.value / 1000 * duration); };
+document.getElementById("hide").onchange = (e) => { if (jacket) jacket.visible = !e.target.checked; };
+const clock = new THREE.Clock();
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (mixer) {
+    if (playing) mixer.update(dt * (document.getElementById("slow").checked ? 0.25 : 1));
+    const t = mixer.time % duration;
+    if (playing) scrub.value = Math.round(t / duration * 1000);
+    frameEl.textContent = "frame " + Math.round(FIRST_FRAME + t * FPS);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

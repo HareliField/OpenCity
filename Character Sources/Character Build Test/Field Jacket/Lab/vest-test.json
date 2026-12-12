@@ -1,0 +1,33 @@
+{
+  "turn": {
+    "surface": {
+      "vertices": 3803,
+      "faces": 7328,
+      "edges": 11132,
+      "euler": -1,
+      "boundaries": {
+        "boundary1": 216,
+        "boundary2": 32,
+        "boundary3": 32
+      },
+      "lowerAreaBoundMM2": 34.84212998733988
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8642687585831647,
+    "maxStretchPercent": 5.8937565503911715,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "turn",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.058937668800354004,
+      "retried": 3,
+      "ms": 114.63087392500005
+    },
+    "maxShiftMM": 537.2775531952947,
+    "maxWindMS": 5.912905042437799
+  }
+}

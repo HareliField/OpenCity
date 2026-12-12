@@ -1,0 +1,2453 @@
+{
+  "clips": [
+    {
+      "label": "previous",
+      "bodySHA256": "c3b236569f0c09356cc68559c347cb6c04690d08902b02e9ad95bc047df5a49c"
+    },
+    {
+      "label": "revised",
+      "bodySHA256": "c3b236569f0c09356cc68559c347cb6c04690d08902b02e9ad95bc047df5a49c"
+    }
+  ],
+  "frames": 148,
+  "fps": 30.0,
+  "method": "Nearest visible body triangle at each vertex of each of 29 rings of 32. Cross section is half the magnitude of the oriented area sum, relative to the same ring at the first displayed pose. Elbow sums rows 8 through 15. Frame numbers start at 1.",
+  "results": {
+    "previous": {
+      "raisedSleeve": {
+        "minSectionAreaPercent": 83.29,
+        "minSectionFrame": 73,
+        "minSectionRowZeroBased": 10,
+        "minElbowAreaPercent": 87.17,
+        "all": {
+          "medianGapMM": 15.83,
+          "under6mmPercent": 12.33
+        },
+        "liftAndBendFrames31to90": {
+          "medianGapMM": 11.12,
+          "under6mmPercent": 21.15
+        },
+        "perFrame": [
+          {
+            "medianGapMM": 21.17,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 21.15,
+            "under6mmPercent": 3.02
+          },
+          {
+            "medianGapMM": 21.12,
+            "under6mmPercent": 3.02
+          },
+          {
+            "medianGapMM": 21.09,
+            "under6mmPercent": 3.02
+          },
+          {
+            "medianGapMM": 21.06,
+            "under6mmPercent": 3.12
+          },
+          {
+            "medianGapMM": 21.07,
+            "under6mmPercent": 3.02
+          },
+          {
+            "medianGapMM": 21.08,
+            "under6mmPercent": 3.02
+          },
+          {
+            "medianGapMM": 21.06,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 21.04,
+            "under6mmPercent": 2.8
+          },
+          {
+            "medianGapMM": 20.79,
+            "under6mmPercent": 2.69
+          },
+          {
+            "medianGapMM": 20.21,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 19.6,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 18.99,
+            "under6mmPercent": 2.26
+          },
+          {
+            "medianGapMM": 18.54,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 18.04,
+            "under6mmPercent": 2.26
+          },
+          {
+            "medianGapMM": 17.84,
+            "under6mmPercent": 2.16
+          },
+          {
+            "medianGapMM": 17.55,
+            "under6mmPercent": 1.83
+          },
+          {
+            "medianGapMM": 17.28,
+            "under6mmPercent": 2.26
+          },
+          {
+            "medianGapMM": 17.12,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 16.83,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 16.58,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 16.27,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 16.22,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 16.12,
+            "under6mmPercent": 7.0
+          },
+          {
+            "medianGapMM": 15.82,
+            "under6mmPercent": 11.21
+          },
+          {
+            "medianGapMM": 15.46,
+            "under6mmPercent": 16.06
+          },
+          {
+            "medianGapMM": 14.96,
+            "under6mmPercent": 19.29
+          },
+          {
+            "medianGapMM": 14.57,
+            "under6mmPercent": 20.91
+          },
+          {
+            "medianGapMM": 14.38,
+            "under6mmPercent": 22.41
+          },
+          {
+            "medianGapMM": 14.02,
+            "under6mmPercent": 23.71
+          },
+          {
+            "medianGapMM": 14.07,
+            "under6mmPercent": 23.81
+          },
+          {
+            "medianGapMM": 13.64,
+            "under6mmPercent": 24.78
+          },
+          {
+            "medianGapMM": 13.49,
+            "under6mmPercent": 24.89
+          },
+          {
+            "medianGapMM": 13.46,
+            "under6mmPercent": 25.11
+          },
+          {
+            "medianGapMM": 13.36,
+            "under6mmPercent": 26.08
+          },
+          {
+            "medianGapMM": 13.17,
+            "under6mmPercent": 26.51
+          },
+          {
+            "medianGapMM": 13.21,
+            "under6mmPercent": 26.51
+          },
+          {
+            "medianGapMM": 13.19,
+            "under6mmPercent": 26.4
+          },
+          {
+            "medianGapMM": 12.97,
+            "under6mmPercent": 26.51
+          },
+          {
+            "medianGapMM": 13.1,
+            "under6mmPercent": 26.62
+          },
+          {
+            "medianGapMM": 13.05,
+            "under6mmPercent": 26.4
+          },
+          {
+            "medianGapMM": 13.21,
+            "under6mmPercent": 25.97
+          },
+          {
+            "medianGapMM": 13.27,
+            "under6mmPercent": 25.54
+          },
+          {
+            "medianGapMM": 13.23,
+            "under6mmPercent": 25.54
+          },
+          {
+            "medianGapMM": 13.11,
+            "under6mmPercent": 24.89
+          },
+          {
+            "medianGapMM": 12.82,
+            "under6mmPercent": 24.03
+          },
+          {
+            "medianGapMM": 12.87,
+            "under6mmPercent": 21.88
+          },
+          {
+            "medianGapMM": 12.97,
+            "under6mmPercent": 19.4
+          },
+          {
+            "medianGapMM": 12.79,
+            "under6mmPercent": 16.59
+          },
+          {
+            "medianGapMM": 13.08,
+            "under6mmPercent": 15.41
+          },
+          {
+            "medianGapMM": 12.82,
+            "under6mmPercent": 15.3
+          },
+          {
+            "medianGapMM": 12.32,
+            "under6mmPercent": 15.09
+          },
+          {
+            "medianGapMM": 11.9,
+            "under6mmPercent": 15.3
+          },
+          {
+            "medianGapMM": 11.66,
+            "under6mmPercent": 16.38
+          },
+          {
+            "medianGapMM": 11.36,
+            "under6mmPercent": 18.21
+          },
+          {
+            "medianGapMM": 10.91,
+            "under6mmPercent": 19.18
+          },
+          {
+            "medianGapMM": 10.73,
+            "under6mmPercent": 19.18
+          },
+          {
+            "medianGapMM": 10.46,
+            "under6mmPercent": 19.29
+          },
+          {
+            "medianGapMM": 10.31,
+            "under6mmPercent": 19.4
+          },
+          {
+            "medianGapMM": 10.01,
+            "under6mmPercent": 18.97
+          },
+          {
+            "medianGapMM": 9.7,
+            "under6mmPercent": 18.53
+          },
+          {
+            "medianGapMM": 9.52,
+            "under6mmPercent": 18.97
+          },
+          {
+            "medianGapMM": 9.42,
+            "under6mmPercent": 19.4
+          },
+          {
+            "medianGapMM": 9.4,
+            "under6mmPercent": 19.72
+          },
+          {
+            "medianGapMM": 9.53,
+            "under6mmPercent": 20.58
+          },
+          {
+            "medianGapMM": 9.64,
+            "under6mmPercent": 21.34
+          },
+          {
+            "medianGapMM": 9.72,
+            "under6mmPercent": 21.88
+          },
+          {
+            "medianGapMM": 9.67,
+            "under6mmPercent": 22.31
+          },
+          {
+            "medianGapMM": 9.7,
+            "under6mmPercent": 23.06
+          },
+          {
+            "medianGapMM": 9.7,
+            "under6mmPercent": 23.81
+          },
+          {
+            "medianGapMM": 9.69,
+            "under6mmPercent": 24.03
+          },
+          {
+            "medianGapMM": 9.71,
+            "under6mmPercent": 23.71
+          },
+          {
+            "medianGapMM": 9.74,
+            "under6mmPercent": 23.71
+          },
+          {
+            "medianGapMM": 9.72,
+            "under6mmPercent": 24.14
+          },
+          {
+            "medianGapMM": 9.7,
+            "under6mmPercent": 24.14
+          },
+          {
+            "medianGapMM": 9.62,
+            "under6mmPercent": 23.38
+          },
+          {
+            "medianGapMM": 9.61,
+            "under6mmPercent": 23.28
+          },
+          {
+            "medianGapMM": 9.66,
+            "under6mmPercent": 22.84
+          },
+          {
+            "medianGapMM": 9.8,
+            "under6mmPercent": 21.55
+          },
+          {
+            "medianGapMM": 9.8,
+            "under6mmPercent": 21.44
+          },
+          {
+            "medianGapMM": 9.98,
+            "under6mmPercent": 20.47
+          },
+          {
+            "medianGapMM": 10.17,
+            "under6mmPercent": 19.94
+          },
+          {
+            "medianGapMM": 10.49,
+            "under6mmPercent": 18.43
+          },
+          {
+            "medianGapMM": 11.05,
+            "under6mmPercent": 17.56
+          },
+          {
+            "medianGapMM": 11.64,
+            "under6mmPercent": 16.59
+          },
+          {
+            "medianGapMM": 12.04,
+            "under6mmPercent": 16.27
+          },
+          {
+            "medianGapMM": 12.43,
+            "under6mmPercent": 15.52
+          },
+          {
+            "medianGapMM": 12.62,
+            "under6mmPercent": 14.66
+          },
+          {
+            "medianGapMM": 13.0,
+            "under6mmPercent": 14.76
+          },
+          {
+            "medianGapMM": 13.48,
+            "under6mmPercent": 14.12
+          },
+          {
+            "medianGapMM": 14.11,
+            "under6mmPercent": 14.12
+          },
+          {
+            "medianGapMM": 14.36,
+            "under6mmPercent": 13.79
+          },
+          {
+            "medianGapMM": 14.59,
+            "under6mmPercent": 13.58
+          },
+          {
+            "medianGapMM": 14.78,
+            "under6mmPercent": 13.47
+          },
+          {
+            "medianGapMM": 15.08,
+            "under6mmPercent": 12.93
+          },
+          {
+            "medianGapMM": 15.68,
+            "under6mmPercent": 12.39
+          },
+          {
+            "medianGapMM": 16.07,
+            "under6mmPercent": 11.42
+          },
+          {
+            "medianGapMM": 16.5,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 16.72,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 17.1,
+            "under6mmPercent": 10.56
+          },
+          {
+            "medianGapMM": 17.25,
+            "under6mmPercent": 10.34
+          },
+          {
+            "medianGapMM": 17.25,
+            "under6mmPercent": 9.7
+          },
+          {
+            "medianGapMM": 17.55,
+            "under6mmPercent": 9.05
+          },
+          {
+            "medianGapMM": 17.64,
+            "under6mmPercent": 7.97
+          },
+          {
+            "medianGapMM": 17.95,
+            "under6mmPercent": 6.03
+          },
+          {
+            "medianGapMM": 18.36,
+            "under6mmPercent": 3.66
+          },
+          {
+            "medianGapMM": 18.5,
+            "under6mmPercent": 3.12
+          },
+          {
+            "medianGapMM": 19.08,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 19.18,
+            "under6mmPercent": 1.62
+          },
+          {
+            "medianGapMM": 19.97,
+            "under6mmPercent": 1.94
+          },
+          {
+            "medianGapMM": 20.5,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 21.06,
+            "under6mmPercent": 3.12
+          },
+          {
+            "medianGapMM": 20.96,
+            "under6mmPercent": 4.2
+          },
+          {
+            "medianGapMM": 20.43,
+            "under6mmPercent": 5.39
+          },
+          {
+            "medianGapMM": 19.22,
+            "under6mmPercent": 6.36
+          },
+          {
+            "medianGapMM": 18.54,
+            "under6mmPercent": 6.68
+          },
+          {
+            "medianGapMM": 18.29,
+            "under6mmPercent": 7.33
+          },
+          {
+            "medianGapMM": 18.06,
+            "under6mmPercent": 9.27
+          },
+          {
+            "medianGapMM": 18.23,
+            "under6mmPercent": 9.81
+          },
+          {
+            "medianGapMM": 18.25,
+            "under6mmPercent": 10.34
+          },
+          {
+            "medianGapMM": 18.56,
+            "under6mmPercent": 9.81
+          },
+          {
+            "medianGapMM": 18.74,
+            "under6mmPercent": 9.05
+          },
+          {
+            "medianGapMM": 18.79,
+            "under6mmPercent": 7.65
+          },
+          {
+            "medianGapMM": 19.15,
+            "under6mmPercent": 5.71
+          },
+          {
+            "medianGapMM": 19.25,
+            "under6mmPercent": 4.85
+          },
+          {
+            "medianGapMM": 19.26,
+            "under6mmPercent": 4.63
+          },
+          {
+            "medianGapMM": 19.35,
+            "under6mmPercent": 4.63
+          },
+          {
+            "medianGapMM": 19.45,
+            "under6mmPercent": 4.63
+          },
+          {
+            "medianGapMM": 19.5,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 19.69,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 19.81,
+            "under6mmPercent": 4.42
+          },
+          {
+            "medianGapMM": 19.82,
+            "under6mmPercent": 4.31
+          },
+          {
+            "medianGapMM": 19.84,
+            "under6mmPercent": 4.31
+          },
+          {
+            "medianGapMM": 19.82,
+            "under6mmPercent": 4.2
+          },
+          {
+            "medianGapMM": 19.82,
+            "under6mmPercent": 3.88
+          },
+          {
+            "medianGapMM": 19.86,
+            "under6mmPercent": 3.88
+          },
+          {
+            "medianGapMM": 19.91,
+            "under6mmPercent": 3.88
+          },
+          {
+            "medianGapMM": 20.0,
+            "under6mmPercent": 3.88
+          },
+          {
+            "medianGapMM": 20.04,
+            "under6mmPercent": 3.77
+          },
+          {
+            "medianGapMM": 20.13,
+            "under6mmPercent": 3.77
+          },
+          {
+            "medianGapMM": 20.26,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.33,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.47,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.55,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.59,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.64,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.7,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.72,
+            "under6mmPercent": 3.23
+          }
+        ]
+      },
+      "otherSleeve": {
+        "minSectionAreaPercent": 95.21,
+        "minSectionFrame": 60,
+        "minSectionRowZeroBased": 27,
+        "minElbowAreaPercent": 99.66,
+        "all": {
+          "medianGapMM": 19.2,
+          "under6mmPercent": 6.27
+        },
+        "liftAndBendFrames31to90": {
+          "medianGapMM": 17.43,
+          "under6mmPercent": 9.97
+        },
+        "perFrame": [
+          {
+            "medianGapMM": 21.15,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 21.15,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 21.13,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 21.14,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.12,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.08,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.08,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.08,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.05,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.04,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.01,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.01,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.0,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.03,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.03,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.04,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.1,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 21.13,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 21.13,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 21.11,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 21.06,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 20.86,
+            "under6mmPercent": 2.69
+          },
+          {
+            "medianGapMM": 20.83,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 20.61,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 20.45,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 20.27,
+            "under6mmPercent": 2.91
+          },
+          {
+            "medianGapMM": 20.06,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 19.81,
+            "under6mmPercent": 3.77
+          },
+          {
+            "medianGapMM": 19.63,
+            "under6mmPercent": 3.99
+          },
+          {
+            "medianGapMM": 19.62,
+            "under6mmPercent": 4.09
+          },
+          {
+            "medianGapMM": 19.49,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 19.51,
+            "under6mmPercent": 4.74
+          },
+          {
+            "medianGapMM": 19.36,
+            "under6mmPercent": 5.06
+          },
+          {
+            "medianGapMM": 19.2,
+            "under6mmPercent": 5.82
+          },
+          {
+            "medianGapMM": 19.07,
+            "under6mmPercent": 6.79
+          },
+          {
+            "medianGapMM": 18.83,
+            "under6mmPercent": 7.22
+          },
+          {
+            "medianGapMM": 18.72,
+            "under6mmPercent": 7.65
+          },
+          {
+            "medianGapMM": 18.3,
+            "under6mmPercent": 7.97
+          },
+          {
+            "medianGapMM": 18.11,
+            "under6mmPercent": 8.3
+          },
+          {
+            "medianGapMM": 17.99,
+            "under6mmPercent": 9.16
+          },
+          {
+            "medianGapMM": 17.67,
+            "under6mmPercent": 9.7
+          },
+          {
+            "medianGapMM": 17.43,
+            "under6mmPercent": 10.45
+          },
+          {
+            "medianGapMM": 17.2,
+            "under6mmPercent": 10.34
+          },
+          {
+            "medianGapMM": 17.07,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 17.06,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.11,
+            "under6mmPercent": 11.21
+          },
+          {
+            "medianGapMM": 17.07,
+            "under6mmPercent": 11.42
+          },
+          {
+            "medianGapMM": 17.15,
+            "under6mmPercent": 11.21
+          },
+          {
+            "medianGapMM": 17.24,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 17.28,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.3,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.23,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.19,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.15,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.11,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 17.06,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 17.01,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.97,
+            "under6mmPercent": 11.21
+          },
+          {
+            "medianGapMM": 16.94,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.91,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.89,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.9,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.89,
+            "under6mmPercent": 11.1
+          },
+          {
+            "medianGapMM": 16.88,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 16.88,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 16.9,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 16.93,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 16.96,
+            "under6mmPercent": 10.99
+          },
+          {
+            "medianGapMM": 16.98,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 16.99,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 17.01,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 17.03,
+            "under6mmPercent": 10.88
+          },
+          {
+            "medianGapMM": 17.05,
+            "under6mmPercent": 10.78
+          },
+          {
+            "medianGapMM": 17.05,
+            "under6mmPercent": 10.78
+          },
+          {
+            "medianGapMM": 17.03,
+            "under6mmPercent": 10.78
+          },
+          {
+            "medianGapMM": 17.03,
+            "under6mmPercent": 10.78
+          },
+          {
+            "medianGapMM": 17.05,
+            "under6mmPercent": 10.67
+          },
+          {
+            "medianGapMM": 17.06,
+            "under6mmPercent": 10.67
+          },
+          {
+            "medianGapMM": 17.08,
+            "under6mmPercent": 10.34
+          },
+          {
+            "medianGapMM": 17.1,
+            "under6mmPercent": 10.24
+          },
+          {
+            "medianGapMM": 17.12,
+            "under6mmPercent": 10.24
+          },
+          {
+            "medianGapMM": 17.15,
+            "under6mmPercent": 10.24
+          },
+          {
+            "medianGapMM": 17.21,
+            "under6mmPercent": 10.13
+          },
+          {
+            "medianGapMM": 17.29,
+            "under6mmPercent": 9.91
+          },
+          {
+            "medianGapMM": 17.35,
+            "under6mmPercent": 9.91
+          },
+          {
+            "medianGapMM": 17.44,
+            "under6mmPercent": 9.59
+          },
+          {
+            "medianGapMM": 17.55,
+            "under6mmPercent": 9.27
+          },
+          {
+            "medianGapMM": 17.7,
+            "under6mmPercent": 8.94
+          },
+          {
+            "medianGapMM": 17.83,
+            "under6mmPercent": 8.62
+          },
+          {
+            "medianGapMM": 17.96,
+            "under6mmPercent": 8.41
+          },
+          {
+            "medianGapMM": 18.15,
+            "under6mmPercent": 8.08
+          },
+          {
+            "medianGapMM": 18.33,
+            "under6mmPercent": 8.08
+          },
+          {
+            "medianGapMM": 18.42,
+            "under6mmPercent": 7.87
+          },
+          {
+            "medianGapMM": 18.48,
+            "under6mmPercent": 7.65
+          },
+          {
+            "medianGapMM": 18.6,
+            "under6mmPercent": 7.54
+          },
+          {
+            "medianGapMM": 18.77,
+            "under6mmPercent": 7.0
+          },
+          {
+            "medianGapMM": 18.97,
+            "under6mmPercent": 6.79
+          },
+          {
+            "medianGapMM": 19.18,
+            "under6mmPercent": 6.57
+          },
+          {
+            "medianGapMM": 19.42,
+            "under6mmPercent": 6.36
+          },
+          {
+            "medianGapMM": 19.74,
+            "under6mmPercent": 6.14
+          },
+          {
+            "medianGapMM": 19.91,
+            "under6mmPercent": 5.93
+          },
+          {
+            "medianGapMM": 20.11,
+            "under6mmPercent": 5.39
+          },
+          {
+            "medianGapMM": 20.28,
+            "under6mmPercent": 4.63
+          },
+          {
+            "medianGapMM": 20.5,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 20.56,
+            "under6mmPercent": 4.42
+          },
+          {
+            "medianGapMM": 20.85,
+            "under6mmPercent": 4.53
+          },
+          {
+            "medianGapMM": 21.01,
+            "under6mmPercent": 4.2
+          },
+          {
+            "medianGapMM": 21.13,
+            "under6mmPercent": 4.2
+          },
+          {
+            "medianGapMM": 21.15,
+            "under6mmPercent": 3.88
+          },
+          {
+            "medianGapMM": 21.14,
+            "under6mmPercent": 3.77
+          },
+          {
+            "medianGapMM": 21.14,
+            "under6mmPercent": 3.77
+          },
+          {
+            "medianGapMM": 21.12,
+            "under6mmPercent": 3.66
+          },
+          {
+            "medianGapMM": 21.07,
+            "under6mmPercent": 3.66
+          },
+          {
+            "medianGapMM": 21.05,
+            "under6mmPercent": 3.66
+          },
+          {
+            "medianGapMM": 20.96,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.96,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.86,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.76,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.66,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.61,
+            "under6mmPercent": 3.23
+          },
+          {
+            "medianGapMM": 20.57,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.49,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.49,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.4,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.35,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.24,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.19,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.19,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.14,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.12,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.1,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.11,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.2,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.26,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.3,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.32,
+            "under6mmPercent": 3.34
+          },
+          {
+            "medianGapMM": 20.34,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.35,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.36,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.34,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.32,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.29,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.26,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.22,
+            "under6mmPercent": 3.45
+          },
+          {
+            "medianGapMM": 20.18,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.17,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.21,
+            "under6mmPercent": 3.56
+          },
+          {
+            "medianGapMM": 20.23,
+            "under6mmPercent": 3.45
+          }
+        ]
+      }
+    },
+    "revised": {
+      "raisedSleeve": {
+        "minSectionAreaPercent": 91.79,
+        "minSectionFrame": 67,
+        "minSectionRowZeroBased": 10,
+        "minElbowAreaPercent": 94.12,
+        "all": {
+          "medianGapMM": 19.46,
+          "under6mmPercent": 0.69
+        },
+        "liftAndBendFrames31to90": {
+          "medianGapMM": 15.21,
+          "under6mmPercent": 1.21
+        },
+        "perFrame": [
+          {
+            "medianGapMM": 22.77,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.76,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.74,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.72,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.73,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.74,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.73,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.8,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.68,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 22.51,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 22.42,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.18,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 22.19,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 22.19,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 22.21,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 21.92,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 21.79,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 21.7,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 21.75,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 21.59,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 21.44,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 21.31,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 20.99,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 20.72,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 20.46,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 20.18,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 19.78,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 19.24,
+            "under6mmPercent": 0.54
+          },
+          {
+            "medianGapMM": 19.23,
+            "under6mmPercent": 0.54
+          },
+          {
+            "medianGapMM": 19.15,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 18.52,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 18.33,
+            "under6mmPercent": 0.54
+          },
+          {
+            "medianGapMM": 18.22,
+            "under6mmPercent": 0.54
+          },
+          {
+            "medianGapMM": 18.15,
+            "under6mmPercent": 0.54
+          },
+          {
+            "medianGapMM": 17.69,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 17.35,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 17.18,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.78,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.59,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.36,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.17,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 15.98,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.0,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.12,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.22,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.1,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.15,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.37,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 16.38,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.32,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.34,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.15,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 15.97,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 15.64,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 15.31,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 15.12,
+            "under6mmPercent": 0.97
+          },
+          {
+            "medianGapMM": 14.95,
+            "under6mmPercent": 1.08
+          },
+          {
+            "medianGapMM": 14.71,
+            "under6mmPercent": 1.4
+          },
+          {
+            "medianGapMM": 14.5,
+            "under6mmPercent": 1.83
+          },
+          {
+            "medianGapMM": 14.44,
+            "under6mmPercent": 1.94
+          },
+          {
+            "medianGapMM": 14.21,
+            "under6mmPercent": 2.26
+          },
+          {
+            "medianGapMM": 14.09,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.0,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.03,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.05,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.12,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.13,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.15,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.17,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.17,
+            "under6mmPercent": 2.37
+          },
+          {
+            "medianGapMM": 14.19,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.17,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.14,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.1,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.12,
+            "under6mmPercent": 2.69
+          },
+          {
+            "medianGapMM": 14.12,
+            "under6mmPercent": 2.69
+          },
+          {
+            "medianGapMM": 14.11,
+            "under6mmPercent": 2.8
+          },
+          {
+            "medianGapMM": 14.17,
+            "under6mmPercent": 2.8
+          },
+          {
+            "medianGapMM": 14.28,
+            "under6mmPercent": 2.59
+          },
+          {
+            "medianGapMM": 14.31,
+            "under6mmPercent": 2.48
+          },
+          {
+            "medianGapMM": 14.38,
+            "under6mmPercent": 2.26
+          },
+          {
+            "medianGapMM": 14.55,
+            "under6mmPercent": 2.05
+          },
+          {
+            "medianGapMM": 14.81,
+            "under6mmPercent": 1.62
+          },
+          {
+            "medianGapMM": 15.04,
+            "under6mmPercent": 1.29
+          },
+          {
+            "medianGapMM": 15.3,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 15.54,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 15.97,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.35,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.61,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 16.7,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 16.8,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 17.1,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 17.23,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 17.31,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 17.37,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 17.74,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 17.78,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 18.0,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 18.18,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 18.45,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 18.6,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 18.93,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.36,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.53,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.72,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.91,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.77,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 19.8,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 20.22,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 20.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 21.18,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 22.21,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 22.77,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.41,
+            "under6mmPercent": 0.32
+          },
+          {
+            "medianGapMM": 23.73,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 23.53,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 22.87,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.44,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.3,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.43,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.45,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.63,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 22.73,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 23.05,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 23.24,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 23.56,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 23.77,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 23.98,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 24.27,
+            "under6mmPercent": 0.65
+          },
+          {
+            "medianGapMM": 24.42,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.59,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.68,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.77,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.76,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.7,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.78,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.82,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.76,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.57,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.47,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.38,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.32,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.3,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.32,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.38,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.33,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.27,
+            "under6mmPercent": 0.43
+          },
+          {
+            "medianGapMM": 24.32,
+            "under6mmPercent": 0.43
+          }
+        ]
+      },
+      "otherSleeve": {
+        "minSectionAreaPercent": 98.79,
+        "minSectionFrame": 82,
+        "minSectionRowZeroBased": 23,
+        "minElbowAreaPercent": 99.96,
+        "all": {
+          "medianGapMM": 23.69,
+          "under6mmPercent": 0.08
+        },
+        "liftAndBendFrames31to90": {
+          "medianGapMM": 23.07,
+          "under6mmPercent": 0.1
+        },
+        "perFrame": [
+          {
+            "medianGapMM": 22.73,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.69,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.69,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.72,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.74,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.74,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.72,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.71,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.69,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.66,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.62,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.65,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.66,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.61,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.56,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.64,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.59,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.63,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.58,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.61,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.68,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.77,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.82,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.67,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.7,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.79,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.62,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.65,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.61,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.62,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.59,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.57,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.56,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.53,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.58,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.64,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.75,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 22.82,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.87,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 22.95,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.03,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.1,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.16,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.18,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.18,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.2,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 23.25,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.31,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.34,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.35,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.39,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.41,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.45,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.48,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.49,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.48,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.49,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.49,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.48,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.47,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.45,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.45,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.44,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.41,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.4,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.43,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.42,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.39,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.38,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.37,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.37,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.4,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.38,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.4,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.33,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.39,
+            "under6mmPercent": 0.22
+          },
+          {
+            "medianGapMM": 23.49,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.65,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.8,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 23.99,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.03,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.16,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.36,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.58,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.57,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.79,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.93,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.28,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.47,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.54,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.63,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.84,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.97,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.12,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.12,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.29,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.22,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.26,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.17,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.15,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.08,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.04,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.04,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.08,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 26.11,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.98,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.9,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.81,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.7,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.79,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.67,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 25.5,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 25.56,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 25.52,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 25.42,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.34,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.25,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.21,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.13,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.09,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 25.03,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.9,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.84,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.85,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.85,
+            "under6mmPercent": 0.0
+          },
+          {
+            "medianGapMM": 24.86,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.82,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.8,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.69,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.61,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.53,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.47,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.46,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.44,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.42,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.4,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.39,
+            "under6mmPercent": 0.11
+          },
+          {
+            "medianGapMM": 24.35,
+            "under6mmPercent": 0.11
+          }
+        ]
+      }
+    }
+  }
+}

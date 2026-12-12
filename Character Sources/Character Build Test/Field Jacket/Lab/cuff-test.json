@@ -1,0 +1,41 @@
+{
+  "cuff": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "boundary1": 216,
+        "boundary2": 32,
+        "boundary3": 32
+      },
+      "lowerAreaBoundMM2": 37.2590862993556
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8673254115321254,
+    "maxStretchPercent": 4.971869473218105,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "cuff",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.04971873760223389,
+      "retried": 0,
+      "ms": 147.89831889333342,
+      "point": 840,
+      "maxForceN": 0.25686344504356384,
+      "travelMM": 25.618670609425777,
+      "endOffsetMM": 1.6500192400223153
+    },
+    "maxShiftMM": 58.342014457957646,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Cuff.L": 97.18146499536691,
+      "Cuff.R": 96.79797095467396
+    }
+  }
+}

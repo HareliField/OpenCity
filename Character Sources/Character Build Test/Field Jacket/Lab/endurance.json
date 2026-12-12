@@ -1,0 +1,37 @@
+{
+  "endurance": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 601,
+    "minDirectionalLengthBound": 0.8596979391140849,
+    "maxStretchPercent": 5.786896481018222,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "endurance",
+      "accepted": 600,
+      "expected": 600,
+      "simulatedSeconds": 20.000000000000153,
+      "peak": 0.05786895751953125,
+      "retried": 0,
+      "ms": 166.58224556666664
+    },
+    "maxShiftMM": 458.9778503825394,
+    "maxWindMS": 6.499580056661576,
+    "minRingAreaPercent": {
+      "Left sleeve": 93.88617325641549,
+      "Right sleeve": 93.65730846588175
+    }
+  }
+}

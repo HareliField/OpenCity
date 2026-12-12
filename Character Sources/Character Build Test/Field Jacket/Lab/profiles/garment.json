@@ -1,0 +1,18 @@
+{
+  "name": "New garment",
+  "garment": "Garment",
+  "body": "Body",
+  "units": "m",
+  "density": 0.34,
+  "drag": 1.14,
+  "skinFriction": 0.32,
+  "clothFriction": 0.36,
+  "bend": 0.126,
+  "hoops": [],
+  "reinforced": [],
+  "pairedTriangles": false,
+  "nativeBend": 0.019,
+  "finishPasses": 1,
+  "limitFoldSpeed": false,
+  "transport": false
+}

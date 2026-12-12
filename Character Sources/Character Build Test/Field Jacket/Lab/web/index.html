@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fabric Lab · Field jacket</title>
+<style>
+:root{--ink:#222c29;--fog:#676d69;--green:#164e40;--line:#26372d1f;--thin:#ffffff8a;--card:rgba(255,255,252,.88);--shadow:0 9px 26px #282b2310,0 1px 3px #282b2314;--bar:76px}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#deded9;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;user-select:none}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation}
+button,select{border:0;background:none;cursor:pointer;font-weight:520}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:9px;padding:0 13px;transition:background .16s,color .16s}
+button:hover{background:#19281d0e}
+button.active,button.primary{background:var(--green);color:white}
+button.primary:hover{background:#216553}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #6ba499;outline-offset:3px}
+[hidden]{display:none!important}
+svg{height:18px;width:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.65px;font-weight:670}
+header{position:fixed;z-index:3;top:0;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 26px;height:var(--bar);border-bottom:1px solid var(--line);background:#fafaf7}
+.brand,.row,.views,.group,.toolbar,.readout,.compareLabels,.transport,.badge{display:flex;align-items:center}
+.brand{gap:12px}
+.logo{width:36px;height:36px;color:white;display:grid;place-items:center;background:#164e40;border-radius:11px}
+.logo svg{width:25px;height:25px}
+.subtitle{font-size:12px;color:var(--fog);margin-top:2px}
+nav,.group{display:flex;gap:3px;border-radius:12px;padding:4px;background:#e9ece6}
+nav button{font-size:13px}
+.toolbar{justify-content:flex-end;gap:2px}
+.toolbar button{font-size:13px;padding:0 10px}
+#stage{position:fixed;top:var(--bar);left:0;right:0;bottom:0;background:radial-gradient(ellipse at 48% 24%,#f7f6f0,#e6e6e1 62%,#d3d6d1);overflow:hidden}
+#stage canvas:not(#trace){height:100%;width:100%;display:block;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+aside{max-height:calc(100% - 90px);overflow:auto;position:absolute;left:25px;top:26px;z-index:2;width:228px}
+.panel{border-radius:18px;padding:18px;background:var(--card);border:1px solid var(--thin);box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+.row,.readout{justify-content:space-between;gap:9px}
+.kicker,.badge{color:var(--green);font-size:10px;font-weight:690;text-transform:uppercase;letter-spacing:1.28px;line-height:1.4}
+.badge{gap:5px;letter-spacing:.65px;padding:3px 6px;background:#def1e5;border-radius:6px}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:#27976c}
+h2{font:normal 27px/1.12 Georgia,serif;letter-spacing:-.65px;margin:7px 0 10px}
+p{font-size:13px;line-height:1.5;color:#5c6561}
+.section{padding-top:14px;margin-top:15px;border-top:1px solid var(--line)}
+.label{font-weight:590;font-size:13px}
+.section .row{margin-bottom:10px}
+.value{font-weight:640;font-variant-numeric:tabular-nums;font-size:14px}
+#windvalue{color:var(--green)}
+input[type=range]{accent-color:var(--green);height:18px;cursor:pointer;margin:0;min-width:0;width:100%}
+input[type=checkbox]{accent-color:var(--green);height:16px;width:16px;margin:0}
+.ends{display:flex;justify-content:space-between;color:var(--fog);font-size:11px;margin-top:1px;font-variant-numeric:tabular-nums}
+.group{width:100%;gap:2px;padding:3px;border-radius:10px}
+.group button{flex:1;font-size:12px;padding:0 6px;min-height:30px;border-radius:7px;white-space:nowrap}
+.group button.active{background:white;box-shadow:0 1px 4px #25372f19;color:var(--green)}
+#direction button{padding:0}
+#direction svg{width:19px;height:19px}
+#gust{width:100%;margin-top:12px}
+.check{display:flex;gap:9px;align-items:center;font-size:12px;margin-top:12px;color:#3a4740;cursor:pointer}
+.small{font-size:11px;line-height:1.5;color:var(--fog)}
+#windnote{margin-top:8px;text-align:center;min-height:16px}#review{margin-top:10px;width:100%;min-height:30px;color:var(--green);background:#e9eee7;font-size:12px} #review:hover{background:#d9e9dc}
+.stat{font-size:23px;font-weight:560;letter-spacing:-.6px;color:var(--green);font-variant-numeric:tabular-nums}
+#trace{display:block;width:100%;height:48px;margin-top:8px;overflow:visible;stroke:none}
+#trace path{stroke-width:2;stroke:var(--green);fill:none}
+#trace .grid{stroke:#d1d6cd;stroke-width:1;stroke-dasharray:3 4}
+#trace circle{fill:#19634f;stroke:white;stroke-width:1.3}
+#legend{position:absolute;top:25px;right:24px;max-width:218px;padding:15px}
+.gradient{height:7px;border-radius:6px;background:linear-gradient(to right,#244363,#50b7ac,#f3df9a,#e17a48,#ae283f);margin:11px 0 6px}
+.readout{margin-top:9px;font-size:12px}
+#splitline{position:absolute;top:0;bottom:0;width:1px;background:#ffffffa6;pointer-events:none}
+.compareLabels{position:absolute;top:24px;pointer-events:none}
+.compareLabels strong{flex:1;display:flex;justify-content:center}
+.compareLabels span{padding:8px 13px;border-radius:30px;font-size:12px;background:#ffffffdc;font-weight:580;box-shadow:0 2px 6px #202b2910}
+#dock{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:10px;width:min(700px,94%);z-index:2}
+.transport,.views{background:var(--card);box-shadow:var(--shadow);border:1px solid var(--thin);backdrop-filter:blur(16px)}
+.transport{width:100%;padding:9px 13px 9px 10px;gap:12px;border-radius:40px}
+.transport button{padding:0 8px;min-width:32px}
+#play{padding:0;width:42px;height:42px;min-width:42px;border-radius:50%}
+#play svg{fill:currentColor;stroke-width:1}
+#restart,#home{border-radius:50%;padding:0 6px}
+#seek{flex:1}
+.num{font:12px ui-monospace,"SF Mono",monospace;white-space:nowrap}
+#total{color:#777f79}
+#speed{font-size:13px;min-width:50px}
+.views{gap:2px;padding:4px;border-radius:25px}
+.views button{border-radius:20px;font-size:12px;min-height:31px;padding:0 12px}
+.views button.active{color:#193a30;background:#dceae1}
+#hint{position:absolute;left:28px;bottom:31px;font-size:12px;color:#5a635e;line-height:1.6;pointer-events:none}
+#loader{position:absolute;inset:0;display:grid;place-items:center;z-index:10;background:#f3f3ed;transition:opacity .16s}
+#loader div{text-align:center;font-weight:600}
+#loader div:before{content:"";display:block;margin:0 auto 17px;width:26px;height:26px;border-radius:50%;border:2px solid #ced9cf;border-top-color:var(--green);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader.error div:before{display:none}
+#loader.error{padding:32px;color:#993621}
+#live{font-size:12px;border-radius:18px;padding:0 11px}
+#airChoice button{padding:0 5px}
+#dropInfo{margin-top:7px}
+#touchTimes{display:flex;align-items:center;gap:6px;margin-top:9px}
+#touchTimes button{display:flex;flex-direction:column;align-items:flex-start;flex:1;gap:3px;min-height:45px;padding:7px 9px;color:#2c5846;background:#e9efe7;font-size:11px;white-space:nowrap}
+#touchTimes button:hover{background:#d4e3d6}
+#touchTimes b{font-size:15px;font-weight:650;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+#touchTimes span{color:#54625a}
+#seek{touch-action:none}
+@media(max-width:1090px){
+ header{padding:0 14px}.brand{gap:8px}nav button{padding:0 10px}aside{left:15px;width:210px;top:17px}.panel{padding:15px}
+ #hint{display:none}.toolbar button{padding:0 8px}.toolbar button svg{display:none}
+ #legend{right:14px;top:16px}}
+@media(max-width:920px){
+ :root{--bar:108px}
+ header{grid-template-columns:1fr 1fr;grid-template-rows:55px 46px}
+ .logo{width:31px;height:31px}.subtitle{display:none}
+ nav{grid-row:2;grid-column:span 2;justify-self:center}
+ nav button{min-height:31px}
+ .toolbar button svg{display:inline}
+ aside{width:195px}.panel{padding:13px;border-radius:14px}h2{font-size:23px}p{font-size:12px}
+ #legend{max-width:170px}#dock{bottom:14px}}
+@media(max-width:700px),(max-height:620px){
+ .toolbar button svg{display:none}nav{width:100%}nav button{flex:1;padding:0 4px;gap:4px;white-space:nowrap;font-size:12px}
+ #dock{bottom:9px;gap:6px;width:calc(100% - 20px)}
+ .transport{padding:5px 10px 5px 6px;gap:6px}
+ #play{height:36px;width:36px;min-width:36px}.transport button{min-width:27px;padding:0 4px}
+ .views{padding:3px}.views button{padding:0 10px;min-height:28px}
+ aside{left:12px;top:10px;width:auto;max-width:calc(100% - 24px)}
+ aside.panel{background:#fffffff2;max-height:calc(100% - 105px);padding:9px 12px}
+ #intro,.kicker,#stats,#hint{display:none}.compactrow>.row:has(.badge[hidden]){display:none}h2{font:600 14px -apple-system,system-ui;letter-spacing:0;margin:0}
+ .compactrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ #toggle{display:inline-flex;padding:0 5px;min-height:22px;color:var(--green);font-size:12px}
+ aside.collapsed #options,aside.collapsed #dropControls{display:none}
+ #options,#dropControls{width:197px}
+ #legend{top:10px;right:10px;width:125px;padding:9px}.gradient{margin:7px 0 3px}
+ #legend .label,#legend .small{display:none}.readout{margin-top:2px;font-size:11px}.ends{font-size:10px}
+ .compareLabels{top:65px}.compareLabels span{font-size:11px;padding:6px 9px}}
+@media(min-width:701px) and (min-height:621px){#toggle{display:none!important}}
+@media(max-width:510px){nav svg{display:none}.brand .logo{width:28px;height:28px}.brand h1{font-size:17px}header{padding:0 10px}.num{font-size:11px}#total{display:none}.toolbar button{font-size:12px}}
+@media(max-height:620px) and (min-width:701px){:root{--bar:55px}nav{width:auto}.brand .subtitle{display:none}header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:1fr}nav{grid-column:2;grid-row:1}.toolbar{grid-column:3;grid-row:1}.views{display:none}#dock{width:66%}}
+#tinyStat,#shortWind{display:none;font-size:12px;font-variant-numeric:tabular-nums;color:var(--green);font-weight:600}
+.subtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14vw}
+@media(max-width:700px),(max-height:620px){
+ #tinyStat,aside.collapsed #shortWind{display:inline-block}aside .badge{font-size:9px;letter-spacing:.2px}
+ .compactrow:has(#badge:not([hidden])) h2{display:none}
+ .compareLabels{top:62px}
+}
+@media(max-width:414px){
+ nav button{font-size:11px;padding:0 3px}
+ .views button{font-size:11px;padding:0 8px}
+ .toolbar button{font-size:12px;padding:0 6px}
+ .compactrow{gap:5px}#legend{width:111px}
+}
+@media(max-width:370px){header{padding:0 6px}nav button{font-size:10px;padding:0 1px}#tinyStat,#shortWind{display:none!important}}
+@media(min-width:701px) and (max-width:1000px) and (max-height:620px){.brand h1{display:none}nav button svg,.toolbar button svg{display:none}header{padding:0 9px}}
+#pullMarker{position:absolute;z-index:1;top:0;left:0;pointer-events:none;will-change:transform}
+#pullMarker:before{content:'';position:absolute;border:2px solid white;box-shadow:0 0 0 2px #153e34aa;background:#2e7359bd;width:10px;height:10px;border-radius:50%;margin:-7px}
+#pullValue{position:absolute;top:-13px;left:13px;line-height:25px;background:#163b31eb;color:white;border-radius:14px;text-align:center;white-space:nowrap;min-width:56px;padding:0 8px;font-weight:600;font-size:12px;font-variant-numeric:tabular-nums}
+#pullStem{display:block;position:absolute;top:-1px;left:0;height:2px;border-bottom:2px dashed white;filter:drop-shadow(0 .5px 1px #18362999);transform-origin:0 0}
+#still{padding:0;min-height:18px;font-size:11px;color:var(--green)}
+#pullTip{display:none;color:#3b544b;position:absolute;top:22px;right:16px;font-size:12px;font-weight:550;pointer-events:none}
+@media(max-width:700px),(max-height:620px){#legend[hidden]~#pullTip{display:block}}
+@media(max-width:364px){#pullTip{font-size:10px}}
+@media(max-width:1200px){nav button{padding:0 10px}header{padding:0 16px}}
+@media(max-width:1060px){nav button{padding:0 7px}.brand h1{font-size:17px}.toolbar button{padding:0 6px}}
+@media(max-width:760px){nav button{font-size:12px;gap:4px}header{padding:0 11px}}
+@media(max-width:618px){nav svg{display:none}nav button{font-size:12px;padding:0 5px}}
+@media(max-width:464px){nav{gap:1px}nav button{font-size:11px;padding:0 2px}header{padding:0 8px}}
+@media(max-width:410px){nav button{font-size:10.5px;letter-spacing:-.18px;padding:0 2px}#tinyStat{font-size:10px}}
+@media(max-width:368px){nav button{font-size:10px;letter-spacing:-.3px;padding:0 1px}}
+@media(max-width:700px),(max-height:620px){#legend:not([hidden])~.compareLabels{top:84px}}
+</style></head>
+<body>
+<header>
+ <div class="brand"><div class="logo"><svg viewBox="0 0 32 32"><path d="M4 10Q8 5 16 9T28 8 M4 16Q8 11 16 15T28 14 M4 22Q8 17 16 21T28 20"/></svg></div><div><h1>Fabric Lab</h1><div class="subtitle">Field jacket</div></div></div>
+ <nav aria-label="Tests" id="modes"></nav>
+ <div class="toolbar"><button id="wire" aria-pressed="false"><i data-i="mesh"></i>Mesh</button><button id="strain" aria-pressed="false"><i data-i="strain"></i>Stretch</button></div>
+</header>
+<div id="stage">
+ <aside id="panel" class="panel">
+  <div class="compactrow"><div class="row"><span class="kicker" id="kind">Motion study</span><span class="badge" hidden id="badge">Live</span></div><h2 id="heading">Arm lift</h2><span id="tinyStat"></span><span id="shortWind" hidden>4.0 m/s</span><button id="toggle" hidden>Controls</button></div>
+  <p id="intro"></p>
+  <div id="options" hidden>
+   <div class="section">
+    <div class="row"><label for="wind" class="label">Wind speed</label><output id="windvalue" class="value">4.0 m/s</output></div>
+    <input aria-label="Wind speed" id="wind" type="range" min="0" max="6" step=".1" value="4">
+    <div class="ends"><button id="still" title="Set wind to zero">Still</button><span>6 m/s</span></div>
+   </div>
+   <div class="section">
+    <div class="row"><div class="label">Blow toward</div><span id="aim" class="small">Right</span></div>
+    <div id="direction" class="group" aria-label="Wind direction"></div>
+    <button class="primary" id="gust"><i data-i="gust"></i>Send gust</button>
+    <label class="check"><input type="checkbox" id="trails" checked>Show airflow</label>
+    <button id="review" disabled>Replay at 1×</button><div class="small" id="windnote" role="status">Solver starting…</div>
+   </div>
+  </div>
+  <div id="dropControls" hidden>
+   <div class="section"><div class="row label">Release height</div><div id="heights" class="group"></div></div>
+   <div class="section"><div class="row label">Air resistance</div><div id="airChoice" class="group"></div></div>
+   <div class="section">
+    <div class="label">Inspect first contact</div>
+    <div id="touchTimes"><button id="touchWith">Air on</button><button id="touchWithout">Air off</button></div>
+    <div class="small" id="dropInfo"></div>
+   </div>
+  </div>
+  <div id="stats" class="section">
+   <div class="row label" id="metric"></div><div class="stat" id="reading"></div>
+   <svg id="trace" viewBox="0 0 190 48" preserveAspectRatio="none" role="img" aria-label="Value over time"><path class="grid" d="M0 44H190 M0 4H190"/><path id="curve"/><circle id="marker" r="3.8"/></svg>
+   <div class="small" id="caption"></div>
+  </div>
+ </aside>
+ <div class="panel" id="legend" hidden><div class="label">Fabric stretch</div><div class="gradient"></div><div class="ends"><span>0%</span><span>3%</span><span>6%</span></div><div class="readout">Peak <strong id="peak"></strong></div></div>
+ <div id="splitline" hidden></div>
+ <div class="compareLabels" id="labels" hidden><strong><span>Air on</span></strong><strong><span>Air off</span></strong></div>
+ <div id="pullMarker" hidden><span id="pullStem"></span><span id="pullValue"></span></div>
+ <div id="pullTip" hidden>Drag fabric to pull</div>
+ <div id="hint">Drag to orbit · Scroll to zoom<br>Space to play or pause</div>
+ <div id="dock">
+  <div class="views" id="views"></div>
+  <div class="transport">
+   <button id="play" class="primary" aria-label="Pause"></button>
+   <button id="restart" aria-label="Restart" title="Restart"><i data-i="restart"></i></button>
+   <div class="num"><span id="elapsed">0.00</span><span id="total"></span></div>
+   <input id="seek" type="range" aria-label="Timeline" min="0" max="1" step=".001" value="0">
+   <button id="speed" title="Playback speed">1×</button><button id="live" hidden>Live</button>
+  </div>
+ </div>
+ <div id="loader"><div id="loadnote">Preparing the cloth…</div></div>
+</div>
+<!--PAYLOAD-->
+</body></html>

@@ -1,0 +1,142 @@
+{
+  "lift": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 92.47,
+      "minSampleZeroBased": 93,
+      "averagePercent": 97.43,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "jump": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "fall": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "walk": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "qa-combined": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "qa-hem": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  },
+  "qa-turn": {
+    "left": {
+      "landmarks": 95,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    },
+    "right": {
+      "landmarks": 93,
+      "initialPercent": 100.0,
+      "minPercent": 100.0,
+      "minSampleZeroBased": 0,
+      "averagePercent": 100.0,
+      "lastPercent": 100.0,
+      "samplesBelowHalf": 0
+    }
+  }
+}

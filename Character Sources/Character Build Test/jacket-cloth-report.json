@@ -1,0 +1,1725 @@
+{
+ "fit": {
+  "proxy_vertices": 3593,
+  "original_visible_inside_body_vertices": 11508,
+  "original_visible_min_clearance_mm": -39.204634726047516,
+  "fit_visible_min_clearance_mm": 4.001166671514511,
+  "fit_proxy_min_clearance_mm": 13.896957971155643,
+  "fit_offset_max_mm": 53.50728069105923,
+  "fit_offset_p95_mm": 31.184335847349672,
+  "clearance_iterations": 80,
+  "sleeve_fit_degrees": {
+   "L": {
+    "shoulder": [
+     25.5,
+     -5.2,
+     -23.6
+    ],
+    "elbow": [
+     3.0,
+     -2.2,
+     1.1
+    ]
+   },
+   "R": {
+    "shoulder": [
+     18.1,
+     6.0,
+     11.1
+    ],
+    "elbow": [
+     1.0,
+     0.0,
+     -8.0
+    ]
+   }
+  }
+ },
+ "fidelity": {
+  "first_frame_vs_fitted_original": {
+   "median_mm": 7.752448558807373,
+   "p95_mm": 41.28911590576172,
+   "max_mm": 86.86119842529297
+  },
+  "settled_vs_fitted_original": {
+   "median_mm": 10.408025741577148,
+   "p95_mm": 43.30086135864258,
+   "max_mm": 231.20704650878906
+  },
+  "end_vs_settled_before_motion": {
+   "median_mm": 157.41986083984375,
+   "p95_mm": 427.6010437011719,
+   "max_mm": 535.4280395507812
+  }
+ },
+ "worst": {
+  "proxy_speed_mm_per_frame": 20.1861572265625,
+  "proxy_strain_p99": 3.614154413003485,
+  "proxy_strain_max": 19.3289586842429,
+  "proxy_compress_p1": 0.9999987027740808,
+  "raw_preview_inside_body": 4948,
+  "raw_preview_depth_mm": 0.04999541863799095,
+  "raw_body_inside_preview": 1545,
+  "raw_preview_body_tri_crossings": 7403,
+  "preview_strain_p99": 6.1378068923950195,
+  "preview_inside_body": 434,
+  "preview_depth_mm": 0.04958236590027809,
+  "body_inside_preview": 1337,
+  "preview_body_tri_crossings": 21408,
+  "jacket_body_tri_crossings": 32146,
+  "preview_self_crossings": 313994,
+  "settle_speed_last_12_frames_mm": 8.891047159830729,
+  "preview_rest_self_crossings": 3572
+ },
+ "frames": [
+  {
+   "frame": 1,
+   "proxy_speed_mm_per_frame": 0.0,
+   "proxy_strain_p99": 1.0000010787331182,
+   "proxy_strain_max": 1.00000402708335,
+   "proxy_compress_p1": 0.9999987027740808,
+   "raw_preview_inside_body": 0,
+   "raw_preview_depth_mm": 0.0,
+   "raw_body_inside_preview": 349,
+   "raw_preview_body_tri_crossings": 0,
+   "preview_strain_p99": 1.0,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 349,
+   "preview_body_tri_crossings": 0,
+   "jacket_body_tri_crossings": 0,
+   "preview_self_crossings": 0
+  },
+  {
+   "frame": 2,
+   "proxy_speed_mm_per_frame": 1.8145045042037964,
+   "proxy_strain_p99": 1.0208831162970289,
+   "proxy_strain_max": 2.0154508738883345,
+   "proxy_compress_p1": 0.9867632585558337
+  },
+  {
+   "frame": 3,
+   "proxy_speed_mm_per_frame": 1.7079616785049438,
+   "proxy_strain_p99": 1.03122409672123,
+   "proxy_strain_max": 2.3586041326246407,
+   "proxy_compress_p1": 0.981305058268841
+  },
+  {
+   "frame": 4,
+   "proxy_speed_mm_per_frame": 1.7898966073989868,
+   "proxy_strain_p99": 1.0312250362004054,
+   "proxy_strain_max": 2.504393753505594,
+   "proxy_compress_p1": 0.9824359135385626,
+   "raw_preview_inside_body": 29,
+   "raw_preview_depth_mm": 0.014714693650603294,
+   "raw_body_inside_preview": 433,
+   "raw_preview_body_tri_crossings": 284,
+   "preview_strain_p99": 1.3887507915496826,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 404,
+   "preview_body_tri_crossings": 96,
+   "jacket_body_tri_crossings": 94,
+   "preview_self_crossings": 1391
+  },
+  {
+   "frame": 5,
+   "proxy_speed_mm_per_frame": 1.5125350952148438,
+   "proxy_strain_p99": 1.0368269466402726,
+   "proxy_strain_max": 2.514132577954117,
+   "proxy_compress_p1": 0.9822075531053646
+  },
+  {
+   "frame": 6,
+   "proxy_speed_mm_per_frame": 1.4396952390670776,
+   "proxy_strain_p99": 1.0385870757951505,
+   "proxy_strain_max": 2.8730310257923897,
+   "proxy_compress_p1": 0.981292483716137
+  },
+  {
+   "frame": 7,
+   "proxy_speed_mm_per_frame": 1.3039653301239014,
+   "proxy_strain_p99": 1.0396727657450155,
+   "proxy_strain_max": 2.868718248601284,
+   "proxy_compress_p1": 0.9790359572632995
+  },
+  {
+   "frame": 8,
+   "proxy_speed_mm_per_frame": 1.3688713312149048,
+   "proxy_strain_p99": 1.0387143073942204,
+   "proxy_strain_max": 3.086693701622528,
+   "proxy_compress_p1": 0.9808509391230696,
+   "raw_preview_inside_body": 140,
+   "raw_preview_depth_mm": 0.019503002986311913,
+   "raw_body_inside_preview": 498,
+   "raw_preview_body_tri_crossings": 612,
+   "preview_strain_p99": 1.6156944036483765,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 442,
+   "preview_body_tri_crossings": 221,
+   "jacket_body_tri_crossings": 187,
+   "preview_self_crossings": 2597
+  },
+  {
+   "frame": 9,
+   "proxy_speed_mm_per_frame": 1.2963240146636963,
+   "proxy_strain_p99": 1.0429402195058346,
+   "proxy_strain_max": 3.163465155655554,
+   "proxy_compress_p1": 0.9800288461544168
+  },
+  {
+   "frame": 10,
+   "proxy_speed_mm_per_frame": 1.1803759336471558,
+   "proxy_strain_p99": 1.0452091817405829,
+   "proxy_strain_max": 3.184833214341642,
+   "proxy_compress_p1": 0.9790181114585683
+  },
+  {
+   "frame": 11,
+   "proxy_speed_mm_per_frame": 1.055387258529663,
+   "proxy_strain_p99": 1.0498912704779193,
+   "proxy_strain_max": 3.660617854730369,
+   "proxy_compress_p1": 0.9802144249701827
+  },
+  {
+   "frame": 12,
+   "proxy_speed_mm_per_frame": 1.2729240655899048,
+   "proxy_strain_p99": 1.047102021598083,
+   "proxy_strain_max": 3.8476022492824633,
+   "proxy_compress_p1": 0.9812417488375748,
+   "raw_preview_inside_body": 188,
+   "raw_preview_depth_mm": 0.019507622346282005,
+   "raw_body_inside_preview": 646,
+   "raw_preview_body_tri_crossings": 890,
+   "preview_strain_p99": 1.8258755207061768,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 477,
+   "preview_body_tri_crossings": 322,
+   "jacket_body_tri_crossings": 271,
+   "preview_self_crossings": 3229
+  },
+  {
+   "frame": 13,
+   "proxy_speed_mm_per_frame": 1.1380046606063843,
+   "proxy_strain_p99": 1.044628112453773,
+   "proxy_strain_max": 3.664740974007067,
+   "proxy_compress_p1": 0.9803195351501169
+  },
+  {
+   "frame": 14,
+   "proxy_speed_mm_per_frame": 1.009677767753601,
+   "proxy_strain_p99": 1.0416819966681337,
+   "proxy_strain_max": 3.8454429750208465,
+   "proxy_compress_p1": 0.9815318377646012
+  },
+  {
+   "frame": 15,
+   "proxy_speed_mm_per_frame": 0.9772392511367798,
+   "proxy_strain_p99": 1.0444025495852147,
+   "proxy_strain_max": 3.6921062428197744,
+   "proxy_compress_p1": 0.9805806939513867
+  },
+  {
+   "frame": 16,
+   "proxy_speed_mm_per_frame": 0.9224898815155029,
+   "proxy_strain_p99": 1.044569406535582,
+   "proxy_strain_max": 3.878671519252517,
+   "proxy_compress_p1": 0.9811984836496597,
+   "raw_preview_inside_body": 262,
+   "raw_preview_depth_mm": 0.014664736576378345,
+   "raw_body_inside_preview": 522,
+   "raw_preview_body_tri_crossings": 707,
+   "preview_strain_p99": 1.687928557395935,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 420,
+   "preview_body_tri_crossings": 118,
+   "jacket_body_tri_crossings": 57,
+   "preview_self_crossings": 1906
+  },
+  {
+   "frame": 17,
+   "proxy_speed_mm_per_frame": 0.8214854598045349,
+   "proxy_strain_p99": 1.046133476375365,
+   "proxy_strain_max": 3.58911224373535,
+   "proxy_compress_p1": 0.980846947423039
+  },
+  {
+   "frame": 18,
+   "proxy_speed_mm_per_frame": 0.8312538266181946,
+   "proxy_strain_p99": 1.050274711638904,
+   "proxy_strain_max": 3.215754618802352,
+   "proxy_compress_p1": 0.9825666232512216
+  },
+  {
+   "frame": 19,
+   "proxy_speed_mm_per_frame": 0.8631056547164917,
+   "proxy_strain_p99": 1.0487666816610173,
+   "proxy_strain_max": 3.2845839237816823,
+   "proxy_compress_p1": 0.981916578162361
+  },
+  {
+   "frame": 20,
+   "proxy_speed_mm_per_frame": 0.9285999536514282,
+   "proxy_strain_p99": 1.0491291014625774,
+   "proxy_strain_max": 3.119255358476256,
+   "proxy_compress_p1": 0.9820262231446717,
+   "raw_preview_inside_body": 109,
+   "raw_preview_depth_mm": 0.01793515495955944,
+   "raw_body_inside_preview": 500,
+   "raw_preview_body_tri_crossings": 667,
+   "preview_strain_p99": 1.671186089515686,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 427,
+   "preview_body_tri_crossings": 127,
+   "jacket_body_tri_crossings": 82,
+   "preview_self_crossings": 2798
+  },
+  {
+   "frame": 21,
+   "proxy_speed_mm_per_frame": 0.901117742061615,
+   "proxy_strain_p99": 1.048289975307929,
+   "proxy_strain_max": 3.606477983096519,
+   "proxy_compress_p1": 0.9802721506012938
+  },
+  {
+   "frame": 22,
+   "proxy_speed_mm_per_frame": 0.8463647365570068,
+   "proxy_strain_p99": 1.0492603114952552,
+   "proxy_strain_max": 3.7599492470396045,
+   "proxy_compress_p1": 0.980412480312672
+  },
+  {
+   "frame": 23,
+   "proxy_speed_mm_per_frame": 1.0646873712539673,
+   "proxy_strain_p99": 1.0503851642979913,
+   "proxy_strain_max": 3.498973986471379,
+   "proxy_compress_p1": 0.9816626904472754
+  },
+  {
+   "frame": 24,
+   "proxy_speed_mm_per_frame": 1.0042880773544312,
+   "proxy_strain_p99": 1.0511739596604455,
+   "proxy_strain_max": 3.380627447881133,
+   "proxy_compress_p1": 0.9816527736330241,
+   "raw_preview_inside_body": 108,
+   "raw_preview_depth_mm": 0.018778860569000244,
+   "raw_body_inside_preview": 561,
+   "raw_preview_body_tri_crossings": 635,
+   "preview_strain_p99": 1.9002127647399902,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 472,
+   "preview_body_tri_crossings": 254,
+   "jacket_body_tri_crossings": 160,
+   "preview_self_crossings": 3540
+  },
+  {
+   "frame": 25,
+   "proxy_speed_mm_per_frame": 0.8874127864837646,
+   "proxy_strain_p99": 1.0476926696445452,
+   "proxy_strain_max": 3.452290675946677,
+   "proxy_compress_p1": 0.9802857667752638
+  },
+  {
+   "frame": 26,
+   "proxy_speed_mm_per_frame": 1.1907650232315063,
+   "proxy_strain_p99": 1.0486999033168658,
+   "proxy_strain_max": 3.5261617370682927,
+   "proxy_compress_p1": 0.9806594906081374
+  },
+  {
+   "frame": 27,
+   "proxy_speed_mm_per_frame": 1.683824896812439,
+   "proxy_strain_p99": 1.0553791653927387,
+   "proxy_strain_max": 3.4375701968145784,
+   "proxy_compress_p1": 0.9799825938282499
+  },
+  {
+   "frame": 28,
+   "proxy_speed_mm_per_frame": 2.1028966903686523,
+   "proxy_strain_p99": 1.0492337775526062,
+   "proxy_strain_max": 3.4032064912568005,
+   "proxy_compress_p1": 0.9806595596668114,
+   "raw_preview_inside_body": 160,
+   "raw_preview_depth_mm": 0.020080383867025375,
+   "raw_body_inside_preview": 585,
+   "raw_preview_body_tri_crossings": 948,
+   "preview_strain_p99": 1.7643016576766968,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 455,
+   "preview_body_tri_crossings": 260,
+   "jacket_body_tri_crossings": 187,
+   "preview_self_crossings": 2191
+  },
+  {
+   "frame": 29,
+   "proxy_speed_mm_per_frame": 2.4475953578948975,
+   "proxy_strain_p99": 1.0489897099575296,
+   "proxy_strain_max": 3.408993744300839,
+   "proxy_compress_p1": 0.9801669811294537
+  },
+  {
+   "frame": 30,
+   "proxy_speed_mm_per_frame": 2.8017773628234863,
+   "proxy_strain_p99": 1.0534904109248284,
+   "proxy_strain_max": 3.650202391342721,
+   "proxy_compress_p1": 0.9784793707640479
+  },
+  {
+   "frame": 31,
+   "proxy_speed_mm_per_frame": 3.280560255050659,
+   "proxy_strain_p99": 1.0499187405436177,
+   "proxy_strain_max": 3.755928817672491,
+   "proxy_compress_p1": 0.9773136756141639
+  },
+  {
+   "frame": 32,
+   "proxy_speed_mm_per_frame": 3.8655636310577393,
+   "proxy_strain_p99": 1.0497148882681322,
+   "proxy_strain_max": 3.92458584952405,
+   "proxy_compress_p1": 0.975879148684437,
+   "raw_preview_inside_body": 366,
+   "raw_preview_depth_mm": 0.019612159579992294,
+   "raw_body_inside_preview": 598,
+   "raw_preview_body_tri_crossings": 649,
+   "preview_strain_p99": 1.7201954126358032,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 443,
+   "preview_body_tri_crossings": 214,
+   "jacket_body_tri_crossings": 181,
+   "preview_self_crossings": 1901
+  },
+  {
+   "frame": 33,
+   "proxy_speed_mm_per_frame": 4.443569183349609,
+   "proxy_strain_p99": 1.052160011711028,
+   "proxy_strain_max": 4.056461584690631,
+   "proxy_compress_p1": 0.9743249358853536
+  },
+  {
+   "frame": 34,
+   "proxy_speed_mm_per_frame": 5.021214962005615,
+   "proxy_strain_p99": 1.0531890338687109,
+   "proxy_strain_max": 4.552648879208477,
+   "proxy_compress_p1": 0.9676040762735078
+  },
+  {
+   "frame": 35,
+   "proxy_speed_mm_per_frame": 5.572837829589844,
+   "proxy_strain_p99": 1.0606494907436252,
+   "proxy_strain_max": 4.722895614544073,
+   "proxy_compress_p1": 0.9622894842257579
+  },
+  {
+   "frame": 36,
+   "proxy_speed_mm_per_frame": 5.325312614440918,
+   "proxy_strain_p99": 1.0627381540969303,
+   "proxy_strain_max": 5.836146973779431,
+   "proxy_compress_p1": 0.957945021204685,
+   "raw_preview_inside_body": 54,
+   "raw_preview_depth_mm": 0.017976999282836914,
+   "raw_body_inside_preview": 513,
+   "raw_preview_body_tri_crossings": 552,
+   "preview_strain_p99": 1.8184617757797241,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 491,
+   "preview_body_tri_crossings": 254,
+   "jacket_body_tri_crossings": 255,
+   "preview_self_crossings": 2567
+  },
+  {
+   "frame": 37,
+   "proxy_speed_mm_per_frame": 5.759063720703125,
+   "proxy_strain_p99": 1.0780166560884044,
+   "proxy_strain_max": 6.134608827620945,
+   "proxy_compress_p1": 0.9504367798713563
+  },
+  {
+   "frame": 38,
+   "proxy_speed_mm_per_frame": 5.981410503387451,
+   "proxy_strain_p99": 1.0864486349574565,
+   "proxy_strain_max": 6.44369470885252,
+   "proxy_compress_p1": 0.9366373382641937
+  },
+  {
+   "frame": 39,
+   "proxy_speed_mm_per_frame": 5.784140110015869,
+   "proxy_strain_p99": 1.098106658514231,
+   "proxy_strain_max": 6.896719603466543,
+   "proxy_compress_p1": 0.9232211660041937
+  },
+  {
+   "frame": 40,
+   "proxy_speed_mm_per_frame": 5.654623508453369,
+   "proxy_strain_p99": 1.1163694402947195,
+   "proxy_strain_max": 5.433776464216958,
+   "proxy_compress_p1": 0.9215910318788313,
+   "raw_preview_inside_body": 153,
+   "raw_preview_depth_mm": 0.01760859228670597,
+   "raw_body_inside_preview": 687,
+   "raw_preview_body_tri_crossings": 1024,
+   "preview_strain_p99": 2.0189476013183594,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 594,
+   "preview_body_tri_crossings": 290,
+   "jacket_body_tri_crossings": 204,
+   "preview_self_crossings": 3824
+  },
+  {
+   "frame": 41,
+   "proxy_speed_mm_per_frame": 5.361234664916992,
+   "proxy_strain_p99": 1.1215150125536393,
+   "proxy_strain_max": 2.709030662922174,
+   "proxy_compress_p1": 0.9049081604265863
+  },
+  {
+   "frame": 42,
+   "proxy_speed_mm_per_frame": 5.9229559898376465,
+   "proxy_strain_p99": 1.1391676779450315,
+   "proxy_strain_max": 3.1090625889041617,
+   "proxy_compress_p1": 0.8944641428539245
+  },
+  {
+   "frame": 43,
+   "proxy_speed_mm_per_frame": 5.565138339996338,
+   "proxy_strain_p99": 1.1684232492660165,
+   "proxy_strain_max": 2.9614949997049336,
+   "proxy_compress_p1": 0.8962755167335099
+  },
+  {
+   "frame": 44,
+   "proxy_speed_mm_per_frame": 5.942160129547119,
+   "proxy_strain_p99": 1.1826308551623583,
+   "proxy_strain_max": 2.746602234085758,
+   "proxy_compress_p1": 0.8820489134343831,
+   "raw_preview_inside_body": 153,
+   "raw_preview_depth_mm": 0.024249866604804993,
+   "raw_body_inside_preview": 836,
+   "raw_preview_body_tri_crossings": 1005,
+   "preview_strain_p99": 2.2975523471832275,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 671,
+   "preview_body_tri_crossings": 315,
+   "jacket_body_tri_crossings": 251,
+   "preview_self_crossings": 5787
+  },
+  {
+   "frame": 45,
+   "proxy_speed_mm_per_frame": 5.52284049987793,
+   "proxy_strain_p99": 1.1793546380613675,
+   "proxy_strain_max": 2.748960519800059,
+   "proxy_compress_p1": 0.8778996492097944
+  },
+  {
+   "frame": 46,
+   "proxy_speed_mm_per_frame": 5.738649368286133,
+   "proxy_strain_p99": 1.1936220103205755,
+   "proxy_strain_max": 2.7763572324222903,
+   "proxy_compress_p1": 0.8772342205086862
+  },
+  {
+   "frame": 47,
+   "proxy_speed_mm_per_frame": 5.984461307525635,
+   "proxy_strain_p99": 1.1899737761807372,
+   "proxy_strain_max": 2.8102789335436578,
+   "proxy_compress_p1": 0.8797743038889232
+  },
+  {
+   "frame": 48,
+   "proxy_speed_mm_per_frame": 5.960839748382568,
+   "proxy_strain_p99": 1.1790743532804782,
+   "proxy_strain_max": 3.101320645371865,
+   "proxy_compress_p1": 0.8667430761378689,
+   "raw_preview_inside_body": 236,
+   "raw_preview_depth_mm": 0.02573280967772007,
+   "raw_body_inside_preview": 757,
+   "raw_preview_body_tri_crossings": 1301,
+   "preview_strain_p99": 2.5709216594696045,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 608,
+   "preview_body_tri_crossings": 497,
+   "jacket_body_tri_crossings": 508,
+   "preview_self_crossings": 10755
+  },
+  {
+   "frame": 49,
+   "proxy_speed_mm_per_frame": 5.425746917724609,
+   "proxy_strain_p99": 1.1868747082122972,
+   "proxy_strain_max": 3.0525642325445586,
+   "proxy_compress_p1": 0.8697071012616275
+  },
+  {
+   "frame": 50,
+   "proxy_speed_mm_per_frame": 4.629122734069824,
+   "proxy_strain_p99": 1.207585623599896,
+   "proxy_strain_max": 3.0228645593918726,
+   "proxy_compress_p1": 0.8661355391109767
+  },
+  {
+   "frame": 51,
+   "proxy_speed_mm_per_frame": 3.9985640048980713,
+   "proxy_strain_p99": 1.1973476849100808,
+   "proxy_strain_max": 2.910619114906547,
+   "proxy_compress_p1": 0.8424711993910544
+  },
+  {
+   "frame": 52,
+   "proxy_speed_mm_per_frame": 4.391568183898926,
+   "proxy_strain_p99": 1.206054147026789,
+   "proxy_strain_max": 3.0026935545936766,
+   "proxy_compress_p1": 0.8311333100024034,
+   "raw_preview_inside_body": 409,
+   "raw_preview_depth_mm": 0.025515666231513023,
+   "raw_body_inside_preview": 743,
+   "raw_preview_body_tri_crossings": 1308,
+   "preview_strain_p99": 2.4215972423553467,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 604,
+   "preview_body_tri_crossings": 535,
+   "jacket_body_tri_crossings": 544,
+   "preview_self_crossings": 17294
+  },
+  {
+   "frame": 53,
+   "proxy_speed_mm_per_frame": 4.066229343414307,
+   "proxy_strain_p99": 1.2255254017888937,
+   "proxy_strain_max": 3.0574272764023345,
+   "proxy_compress_p1": 0.8394896642722047
+  },
+  {
+   "frame": 54,
+   "proxy_speed_mm_per_frame": 2.8760530948638916,
+   "proxy_strain_p99": 1.2176336279574462,
+   "proxy_strain_max": 3.1205582864569754,
+   "proxy_compress_p1": 0.844977410520108
+  },
+  {
+   "frame": 55,
+   "proxy_speed_mm_per_frame": 3.0537171363830566,
+   "proxy_strain_p99": 1.2392843503517046,
+   "proxy_strain_max": 3.6505355365145133,
+   "proxy_compress_p1": 0.8583728622155484
+  },
+  {
+   "frame": 56,
+   "proxy_speed_mm_per_frame": 2.8808786869049072,
+   "proxy_strain_p99": 1.232273567318517,
+   "proxy_strain_max": 3.5794816815170867,
+   "proxy_compress_p1": 0.838796667850621,
+   "raw_preview_inside_body": 216,
+   "raw_preview_depth_mm": 0.027056075632572174,
+   "raw_body_inside_preview": 759,
+   "raw_preview_body_tri_crossings": 1207,
+   "preview_strain_p99": 2.441331148147583,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 606,
+   "preview_body_tri_crossings": 530,
+   "jacket_body_tri_crossings": 622,
+   "preview_self_crossings": 20622
+  },
+  {
+   "frame": 57,
+   "proxy_speed_mm_per_frame": 2.2483417987823486,
+   "proxy_strain_p99": 1.2704981805314015,
+   "proxy_strain_max": 4.111533625968851,
+   "proxy_compress_p1": 0.8539135878246913
+  },
+  {
+   "frame": 58,
+   "proxy_speed_mm_per_frame": 1.8710294961929321,
+   "proxy_strain_p99": 1.249153247807401,
+   "proxy_strain_max": 4.228453252443355,
+   "proxy_compress_p1": 0.8418680242261732
+  },
+  {
+   "frame": 59,
+   "proxy_speed_mm_per_frame": 2.3851852416992188,
+   "proxy_strain_p99": 1.2713507400311184,
+   "proxy_strain_max": 3.367436172751455,
+   "proxy_compress_p1": 0.8334757029799587
+  },
+  {
+   "frame": 60,
+   "proxy_speed_mm_per_frame": 1.652572751045227,
+   "proxy_strain_p99": 1.268309089471926,
+   "proxy_strain_max": 3.4489433033125394,
+   "proxy_compress_p1": 0.8442754706385736,
+   "raw_preview_inside_body": 406,
+   "raw_preview_depth_mm": 0.030152007937431335,
+   "raw_body_inside_preview": 720,
+   "raw_preview_body_tri_crossings": 1578,
+   "preview_strain_p99": 2.4314346313476562,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.030152007937431335,
+   "body_inside_preview": 595,
+   "preview_body_tri_crossings": 715,
+   "jacket_body_tri_crossings": 849,
+   "preview_self_crossings": 23770
+  },
+  {
+   "frame": 61,
+   "proxy_speed_mm_per_frame": 2.4494104385375977,
+   "proxy_strain_p99": 1.2534786664062747,
+   "proxy_strain_max": 4.027734281495757,
+   "proxy_compress_p1": 0.8490677723378942
+  },
+  {
+   "frame": 62,
+   "proxy_speed_mm_per_frame": 1.9901067018508911,
+   "proxy_strain_p99": 1.2607928181670967,
+   "proxy_strain_max": 4.051485502327731,
+   "proxy_compress_p1": 0.8396985201797151
+  },
+  {
+   "frame": 63,
+   "proxy_speed_mm_per_frame": 2.6778454780578613,
+   "proxy_strain_p99": 1.2583505670350106,
+   "proxy_strain_max": 4.433891182956987,
+   "proxy_compress_p1": 0.8315955349688418
+  },
+  {
+   "frame": 64,
+   "proxy_speed_mm_per_frame": 2.524153709411621,
+   "proxy_strain_p99": 1.258306048725828,
+   "proxy_strain_max": 4.635282414591751,
+   "proxy_compress_p1": 0.8278307730508373,
+   "raw_preview_inside_body": 411,
+   "raw_preview_depth_mm": 0.03817461058497429,
+   "raw_body_inside_preview": 778,
+   "raw_preview_body_tri_crossings": 1177,
+   "preview_strain_p99": 2.431267261505127,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.023829370737075806,
+   "body_inside_preview": 636,
+   "preview_body_tri_crossings": 663,
+   "jacket_body_tri_crossings": 810,
+   "preview_self_crossings": 23890
+  },
+  {
+   "frame": 65,
+   "proxy_speed_mm_per_frame": 2.172116756439209,
+   "proxy_strain_p99": 1.2756761763652398,
+   "proxy_strain_max": 4.57275580231891,
+   "proxy_compress_p1": 0.8324289132685482
+  },
+  {
+   "frame": 66,
+   "proxy_speed_mm_per_frame": 2.1160995960235596,
+   "proxy_strain_p99": 1.2808437052028976,
+   "proxy_strain_max": 4.237569569067885,
+   "proxy_compress_p1": 0.8309424841254855
+  },
+  {
+   "frame": 67,
+   "proxy_speed_mm_per_frame": 1.775114893913269,
+   "proxy_strain_p99": 1.314276056890675,
+   "proxy_strain_max": 4.304292934854917,
+   "proxy_compress_p1": 0.8285676068594634
+  },
+  {
+   "frame": 68,
+   "proxy_speed_mm_per_frame": 2.1332526206970215,
+   "proxy_strain_p99": 1.282992134767763,
+   "proxy_strain_max": 4.209364471924853,
+   "proxy_compress_p1": 0.8307551919610346,
+   "raw_preview_inside_body": 345,
+   "raw_preview_depth_mm": 0.026055512949824333,
+   "raw_body_inside_preview": 767,
+   "raw_preview_body_tri_crossings": 1489,
+   "preview_strain_p99": 2.3906614780426025,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.026055512949824333,
+   "body_inside_preview": 622,
+   "preview_body_tri_crossings": 636,
+   "jacket_body_tri_crossings": 714,
+   "preview_self_crossings": 23135
+  },
+  {
+   "frame": 69,
+   "proxy_speed_mm_per_frame": 2.27976655960083,
+   "proxy_strain_p99": 1.2822630436314733,
+   "proxy_strain_max": 3.953824612152321,
+   "proxy_compress_p1": 0.8234477332017213
+  },
+  {
+   "frame": 70,
+   "proxy_speed_mm_per_frame": 2.383450746536255,
+   "proxy_strain_p99": 1.308980856294732,
+   "proxy_strain_max": 4.047153023002809,
+   "proxy_compress_p1": 0.8215508945458093
+  },
+  {
+   "frame": 71,
+   "proxy_speed_mm_per_frame": 2.317455291748047,
+   "proxy_strain_p99": 1.3262359931247159,
+   "proxy_strain_max": 3.422700857115873,
+   "proxy_compress_p1": 0.8337344880351552
+  },
+  {
+   "frame": 72,
+   "proxy_speed_mm_per_frame": 2.3098831176757812,
+   "proxy_strain_p99": 1.3454012530111572,
+   "proxy_strain_max": 3.3886742769589406,
+   "proxy_compress_p1": 0.831313107875017,
+   "raw_preview_inside_body": 250,
+   "raw_preview_depth_mm": 0.030857451260089874,
+   "raw_body_inside_preview": 782,
+   "raw_preview_body_tri_crossings": 1262,
+   "preview_strain_p99": 2.425391674041748,
+   "preview_inside_body": 6,
+   "preview_depth_mm": 0.030857451260089874,
+   "body_inside_preview": 631,
+   "preview_body_tri_crossings": 562,
+   "jacket_body_tri_crossings": 659,
+   "preview_self_crossings": 22097
+  },
+  {
+   "frame": 73,
+   "proxy_speed_mm_per_frame": 2.4785144329071045,
+   "proxy_strain_p99": 1.3861639983258902,
+   "proxy_strain_max": 3.5971407637595108,
+   "proxy_compress_p1": 0.8156880082863969
+  },
+  {
+   "frame": 74,
+   "proxy_speed_mm_per_frame": 1.9342273473739624,
+   "proxy_strain_p99": 1.3814316006207212,
+   "proxy_strain_max": 3.7093346642785914,
+   "proxy_compress_p1": 0.8045830152146286
+  },
+  {
+   "frame": 75,
+   "proxy_speed_mm_per_frame": 1.9925483465194702,
+   "proxy_strain_p99": 1.4263412614521267,
+   "proxy_strain_max": 3.23997928788026,
+   "proxy_compress_p1": 0.7810988717790589
+  },
+  {
+   "frame": 76,
+   "proxy_speed_mm_per_frame": 1.8087202310562134,
+   "proxy_strain_p99": 1.4377724342394933,
+   "proxy_strain_max": 3.729593632138874,
+   "proxy_compress_p1": 0.7604319863238993,
+   "raw_preview_inside_body": 282,
+   "raw_preview_depth_mm": 0.025648463517427444,
+   "raw_body_inside_preview": 750,
+   "raw_preview_body_tri_crossings": 1233,
+   "preview_strain_p99": 2.609001398086548,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.021305754780769348,
+   "body_inside_preview": 623,
+   "preview_body_tri_crossings": 548,
+   "jacket_body_tri_crossings": 622,
+   "preview_self_crossings": 25967
+  },
+  {
+   "frame": 77,
+   "proxy_speed_mm_per_frame": 2.0232508182525635,
+   "proxy_strain_p99": 1.4331982226963214,
+   "proxy_strain_max": 3.625157198045399,
+   "proxy_compress_p1": 0.7773352391530424
+  },
+  {
+   "frame": 78,
+   "proxy_speed_mm_per_frame": 1.6971654891967773,
+   "proxy_strain_p99": 1.4450421882023554,
+   "proxy_strain_max": 4.039205699651344,
+   "proxy_compress_p1": 0.7676459604595754
+  },
+  {
+   "frame": 79,
+   "proxy_speed_mm_per_frame": 1.9668489694595337,
+   "proxy_strain_p99": 1.476609536391106,
+   "proxy_strain_max": 3.9796606769626077,
+   "proxy_compress_p1": 0.7617408866272832
+  },
+  {
+   "frame": 80,
+   "proxy_speed_mm_per_frame": 1.6244713068008423,
+   "proxy_strain_p99": 1.469553222084729,
+   "proxy_strain_max": 3.515256307484138,
+   "proxy_compress_p1": 0.7524829844401058,
+   "raw_preview_inside_body": 203,
+   "raw_preview_depth_mm": 0.025033483281731606,
+   "raw_body_inside_preview": 778,
+   "raw_preview_body_tri_crossings": 1269,
+   "preview_strain_p99": 2.6669108867645264,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.0012876209802925587,
+   "body_inside_preview": 649,
+   "preview_body_tri_crossings": 653,
+   "jacket_body_tri_crossings": 804,
+   "preview_self_crossings": 34665
+  },
+  {
+   "frame": 81,
+   "proxy_speed_mm_per_frame": 1.5567256212234497,
+   "proxy_strain_p99": 1.520600873755521,
+   "proxy_strain_max": 4.072199012345942,
+   "proxy_compress_p1": 0.7426627855785342
+  },
+  {
+   "frame": 82,
+   "proxy_speed_mm_per_frame": 1.6865224838256836,
+   "proxy_strain_p99": 1.5246745557921626,
+   "proxy_strain_max": 4.2755612534080845,
+   "proxy_compress_p1": 0.7211689664230061
+  },
+  {
+   "frame": 83,
+   "proxy_speed_mm_per_frame": 2.10054874420166,
+   "proxy_strain_p99": 1.5373882296547248,
+   "proxy_strain_max": 4.331391130298123,
+   "proxy_compress_p1": 0.7368099784692714
+  },
+  {
+   "frame": 84,
+   "proxy_speed_mm_per_frame": 2.0034143924713135,
+   "proxy_strain_p99": 1.53438749584556,
+   "proxy_strain_max": 4.546132448201806,
+   "proxy_compress_p1": 0.7285641034097917,
+   "raw_preview_inside_body": 281,
+   "raw_preview_depth_mm": 0.026314157992601395,
+   "raw_body_inside_preview": 770,
+   "raw_preview_body_tri_crossings": 1290,
+   "preview_strain_p99": 2.576554298400879,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 633,
+   "preview_body_tri_crossings": 658,
+   "jacket_body_tri_crossings": 791,
+   "preview_self_crossings": 36296
+  },
+  {
+   "frame": 85,
+   "proxy_speed_mm_per_frame": 1.75664222240448,
+   "proxy_strain_p99": 1.5277836546749843,
+   "proxy_strain_max": 4.580761237014559,
+   "proxy_compress_p1": 0.7130119373073454
+  },
+  {
+   "frame": 86,
+   "proxy_speed_mm_per_frame": 1.585255742073059,
+   "proxy_strain_p99": 1.6312665076854036,
+   "proxy_strain_max": 4.641725211360929,
+   "proxy_compress_p1": 0.7514020474734344
+  },
+  {
+   "frame": 87,
+   "proxy_speed_mm_per_frame": 1.763988971710205,
+   "proxy_strain_p99": 1.55428114215045,
+   "proxy_strain_max": 4.769157418811991,
+   "proxy_compress_p1": 0.743356024018186
+  },
+  {
+   "frame": 88,
+   "proxy_speed_mm_per_frame": 1.490233302116394,
+   "proxy_strain_p99": 1.6624841135264112,
+   "proxy_strain_max": 4.40109449357764,
+   "proxy_compress_p1": 0.741610220872481,
+   "raw_preview_inside_body": 312,
+   "raw_preview_depth_mm": 0.025063809007406235,
+   "raw_body_inside_preview": 803,
+   "raw_preview_body_tri_crossings": 1481,
+   "preview_strain_p99": 2.5648193359375,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 660,
+   "preview_body_tri_crossings": 673,
+   "jacket_body_tri_crossings": 777,
+   "preview_self_crossings": 38971
+  },
+  {
+   "frame": 89,
+   "proxy_speed_mm_per_frame": 2.034536361694336,
+   "proxy_strain_p99": 1.6263641998321214,
+   "proxy_strain_max": 4.199917398265963,
+   "proxy_compress_p1": 0.7238346805776775
+  },
+  {
+   "frame": 90,
+   "proxy_speed_mm_per_frame": 1.3219000101089478,
+   "proxy_strain_p99": 1.6441993943215327,
+   "proxy_strain_max": 4.1745931909119784,
+   "proxy_compress_p1": 0.7447535971442443
+  },
+  {
+   "frame": 91,
+   "proxy_speed_mm_per_frame": 1.5539908409118652,
+   "proxy_strain_p99": 1.6695325781524228,
+   "proxy_strain_max": 3.940336920781451,
+   "proxy_compress_p1": 0.7383052642945893
+  },
+  {
+   "frame": 92,
+   "proxy_speed_mm_per_frame": 1.5542787313461304,
+   "proxy_strain_p99": 1.6771341536851538,
+   "proxy_strain_max": 3.6661287118846624,
+   "proxy_compress_p1": 0.7629015834541174,
+   "raw_preview_inside_body": 467,
+   "raw_preview_depth_mm": 0.024754706770181656,
+   "raw_body_inside_preview": 771,
+   "raw_preview_body_tri_crossings": 1578,
+   "preview_strain_p99": 2.615910291671753,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 636,
+   "preview_body_tri_crossings": 685,
+   "jacket_body_tri_crossings": 837,
+   "preview_self_crossings": 34428
+  },
+  {
+   "frame": 93,
+   "proxy_speed_mm_per_frame": 1.4105883836746216,
+   "proxy_strain_p99": 1.7233492251434364,
+   "proxy_strain_max": 4.355499170428431,
+   "proxy_compress_p1": 0.7684046932393241
+  },
+  {
+   "frame": 94,
+   "proxy_speed_mm_per_frame": 2.040076494216919,
+   "proxy_strain_p99": 2.0447888684241393,
+   "proxy_strain_max": 6.546135273714156,
+   "proxy_compress_p1": 0.7962652095972722
+  },
+  {
+   "frame": 95,
+   "proxy_speed_mm_per_frame": 5.008277893066406,
+   "proxy_strain_p99": 2.615315212928432,
+   "proxy_strain_max": 6.4548615341719415,
+   "proxy_compress_p1": 0.8090297697833795
+  },
+  {
+   "frame": 96,
+   "proxy_speed_mm_per_frame": 8.803180694580078,
+   "proxy_strain_p99": 3.140245784617972,
+   "proxy_strain_max": 8.60609949519906,
+   "proxy_compress_p1": 0.7952944906400155,
+   "raw_preview_inside_body": 796,
+   "raw_preview_depth_mm": 0.03783044219017029,
+   "raw_body_inside_preview": 956,
+   "raw_preview_body_tri_crossings": 2388,
+   "preview_strain_p99": 3.6198923587799072,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 809,
+   "preview_body_tri_crossings": 3125,
+   "jacket_body_tri_crossings": 4393,
+   "preview_self_crossings": 33915
+  },
+  {
+   "frame": 97,
+   "proxy_speed_mm_per_frame": 11.715171813964844,
+   "proxy_strain_p99": 3.104386663368964,
+   "proxy_strain_max": 7.986771429993147,
+   "proxy_compress_p1": 0.8153352482607238
+  },
+  {
+   "frame": 98,
+   "proxy_speed_mm_per_frame": 12.832633972167969,
+   "proxy_strain_p99": 3.1669677483652254,
+   "proxy_strain_max": 6.657036037964906,
+   "proxy_compress_p1": 0.8071252365821753
+  },
+  {
+   "frame": 99,
+   "proxy_speed_mm_per_frame": 11.175027847290039,
+   "proxy_strain_p99": 2.6958881594775246,
+   "proxy_strain_max": 7.628328750541587,
+   "proxy_compress_p1": 0.8151246697155178
+  },
+  {
+   "frame": 100,
+   "proxy_speed_mm_per_frame": 7.10967493057251,
+   "proxy_strain_p99": 3.035140876196847,
+   "proxy_strain_max": 7.3073262071236496,
+   "proxy_compress_p1": 0.8624125065829996,
+   "raw_preview_inside_body": 1452,
+   "raw_preview_depth_mm": 0.0490950308740139,
+   "raw_body_inside_preview": 1290,
+   "raw_preview_body_tri_crossings": 2865,
+   "preview_strain_p99": 3.497490167617798,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.017603889107704163,
+   "body_inside_preview": 1112,
+   "preview_body_tri_crossings": 7925,
+   "jacket_body_tri_crossings": 12004,
+   "preview_self_crossings": 72218
+  },
+  {
+   "frame": 101,
+   "proxy_speed_mm_per_frame": 10.651021957397461,
+   "proxy_strain_p99": 2.6705992757729624,
+   "proxy_strain_max": 7.6356860537165945,
+   "proxy_compress_p1": 0.854821830742038
+  },
+  {
+   "frame": 102,
+   "proxy_speed_mm_per_frame": 14.772167205810547,
+   "proxy_strain_p99": 2.6932423374389023,
+   "proxy_strain_max": 6.172597238999109,
+   "proxy_compress_p1": 0.853476656789927
+  },
+  {
+   "frame": 103,
+   "proxy_speed_mm_per_frame": 12.794196128845215,
+   "proxy_strain_p99": 2.835687036684914,
+   "proxy_strain_max": 7.278354313728102,
+   "proxy_compress_p1": 0.8356402499844899
+  },
+  {
+   "frame": 104,
+   "proxy_speed_mm_per_frame": 15.682913780212402,
+   "proxy_strain_p99": 3.2939936329771617,
+   "proxy_strain_max": 16.78125864555319,
+   "proxy_compress_p1": 0.7921957844346526,
+   "raw_preview_inside_body": 2539,
+   "raw_preview_depth_mm": 0.049937497824430466,
+   "raw_body_inside_preview": 1438,
+   "raw_preview_body_tri_crossings": 3498,
+   "preview_strain_p99": 4.249495506286621,
+   "preview_inside_body": 5,
+   "preview_depth_mm": 0.030641160905361176,
+   "body_inside_preview": 1210,
+   "preview_body_tri_crossings": 11639,
+   "jacket_body_tri_crossings": 17946,
+   "preview_self_crossings": 156662
+  },
+  {
+   "frame": 105,
+   "proxy_speed_mm_per_frame": 20.12177848815918,
+   "proxy_strain_p99": 3.1897775525343324,
+   "proxy_strain_max": 11.316691527399934,
+   "proxy_compress_p1": 0.7688406064737447
+  },
+  {
+   "frame": 106,
+   "proxy_speed_mm_per_frame": 18.56656837463379,
+   "proxy_strain_p99": 2.8747835079268595,
+   "proxy_strain_max": 19.3289586842429,
+   "proxy_compress_p1": 0.7706619355976625
+  },
+  {
+   "frame": 107,
+   "proxy_speed_mm_per_frame": 19.580320358276367,
+   "proxy_strain_p99": 3.0001093751021455,
+   "proxy_strain_max": 8.50104804113774,
+   "proxy_compress_p1": 0.7414110554980238
+  },
+  {
+   "frame": 108,
+   "proxy_speed_mm_per_frame": 16.857702255249023,
+   "proxy_strain_p99": 3.1629670481000227,
+   "proxy_strain_max": 8.593601612919887,
+   "proxy_compress_p1": 0.677109227190857,
+   "raw_preview_inside_body": 3607,
+   "raw_preview_depth_mm": 0.049944862723350525,
+   "raw_body_inside_preview": 1545,
+   "raw_preview_body_tri_crossings": 4727,
+   "preview_strain_p99": 4.745037078857422,
+   "preview_inside_body": 67,
+   "preview_depth_mm": 0.046296752989292145,
+   "body_inside_preview": 1189,
+   "preview_body_tri_crossings": 16533,
+   "jacket_body_tri_crossings": 24960,
+   "preview_self_crossings": 214293
+  },
+  {
+   "frame": 109,
+   "proxy_speed_mm_per_frame": 18.872529983520508,
+   "proxy_strain_p99": 3.4461269953073073,
+   "proxy_strain_max": 6.88568145648331,
+   "proxy_compress_p1": 0.6398533608259721
+  },
+  {
+   "frame": 110,
+   "proxy_speed_mm_per_frame": 20.1861572265625,
+   "proxy_strain_p99": 3.614154413003485,
+   "proxy_strain_max": 12.305329308657,
+   "proxy_compress_p1": 0.6741937234375548
+  },
+  {
+   "frame": 111,
+   "proxy_speed_mm_per_frame": 18.022384643554688,
+   "proxy_strain_p99": 3.525148546958602,
+   "proxy_strain_max": 10.184136691277414,
+   "proxy_compress_p1": 0.6552453903360085
+  },
+  {
+   "frame": 112,
+   "proxy_speed_mm_per_frame": 18.18547821044922,
+   "proxy_strain_p99": 3.338267633833442,
+   "proxy_strain_max": 14.2694220585163,
+   "proxy_compress_p1": 0.6480921473251932,
+   "raw_preview_inside_body": 4189,
+   "raw_preview_depth_mm": 0.049993112683296204,
+   "raw_body_inside_preview": 1313,
+   "raw_preview_body_tri_crossings": 6115,
+   "preview_strain_p99": 5.418671131134033,
+   "preview_inside_body": 323,
+   "preview_depth_mm": 0.04937174916267395,
+   "body_inside_preview": 1093,
+   "preview_body_tri_crossings": 20924,
+   "jacket_body_tri_crossings": 32146,
+   "preview_self_crossings": 299391
+  },
+  {
+   "frame": 113,
+   "proxy_speed_mm_per_frame": 15.251317977905273,
+   "proxy_strain_p99": 3.3567431525169913,
+   "proxy_strain_max": 11.535340764568337,
+   "proxy_compress_p1": 0.6288773673279703
+  },
+  {
+   "frame": 114,
+   "proxy_speed_mm_per_frame": 11.803327560424805,
+   "proxy_strain_p99": 3.2796752879650297,
+   "proxy_strain_max": 13.422818958706126,
+   "proxy_compress_p1": 0.6154647766824585
+  },
+  {
+   "frame": 115,
+   "proxy_speed_mm_per_frame": 12.945080757141113,
+   "proxy_strain_p99": 3.3346839552242935,
+   "proxy_strain_max": 13.899047256275614,
+   "proxy_compress_p1": 0.6579621460281044
+  },
+  {
+   "frame": 116,
+   "proxy_speed_mm_per_frame": 10.8871431350708,
+   "proxy_strain_p99": 3.2847717010631037,
+   "proxy_strain_max": 7.073052101987566,
+   "proxy_compress_p1": 0.6401001538085644,
+   "raw_preview_inside_body": 4464,
+   "raw_preview_depth_mm": 0.04999431222677231,
+   "raw_body_inside_preview": 1328,
+   "raw_preview_body_tri_crossings": 6435,
+   "preview_strain_p99": 5.876805782318115,
+   "preview_inside_body": 244,
+   "preview_depth_mm": 0.04958236590027809,
+   "body_inside_preview": 1202,
+   "preview_body_tri_crossings": 21408,
+   "jacket_body_tri_crossings": 31943,
+   "preview_self_crossings": 313994
+  },
+  {
+   "frame": 117,
+   "proxy_speed_mm_per_frame": 9.654664039611816,
+   "proxy_strain_p99": 3.3119518654652444,
+   "proxy_strain_max": 6.376969235293306,
+   "proxy_compress_p1": 0.6469825703316534
+  },
+  {
+   "frame": 118,
+   "proxy_speed_mm_per_frame": 9.905183792114258,
+   "proxy_strain_p99": 3.383299813997236,
+   "proxy_strain_max": 8.324632283435953,
+   "proxy_compress_p1": 0.6541796507367692
+  },
+  {
+   "frame": 119,
+   "proxy_speed_mm_per_frame": 8.461761474609375,
+   "proxy_strain_p99": 3.3724478466405055,
+   "proxy_strain_max": 7.902165340914435,
+   "proxy_compress_p1": 0.6719482502013259
+  },
+  {
+   "frame": 120,
+   "proxy_speed_mm_per_frame": 8.927196502685547,
+   "proxy_strain_p99": 3.305409929532844,
+   "proxy_strain_max": 13.22269366482925,
+   "proxy_compress_p1": 0.6601306679990334,
+   "raw_preview_inside_body": 4948,
+   "raw_preview_depth_mm": 0.04998314380645752,
+   "raw_body_inside_preview": 1286,
+   "raw_preview_body_tri_crossings": 7077,
+   "preview_strain_p99": 6.1378068923950195,
+   "preview_inside_body": 434,
+   "preview_depth_mm": 0.019691789522767067,
+   "body_inside_preview": 1161,
+   "preview_body_tri_crossings": 20941,
+   "jacket_body_tri_crossings": 30394,
+   "preview_self_crossings": 309489
+  },
+  {
+   "frame": 121,
+   "proxy_speed_mm_per_frame": 8.30264663696289,
+   "proxy_strain_p99": 3.2890636448084822,
+   "proxy_strain_max": 15.222779774122259,
+   "proxy_compress_p1": 0.6714473506482047
+  },
+  {
+   "frame": 122,
+   "proxy_speed_mm_per_frame": 7.773774147033691,
+   "proxy_strain_p99": 3.151814336713656,
+   "proxy_strain_max": 13.45112194663922,
+   "proxy_compress_p1": 0.6807429292072545
+  },
+  {
+   "frame": 123,
+   "proxy_speed_mm_per_frame": 10.330826759338379,
+   "proxy_strain_p99": 3.1943225966622664,
+   "proxy_strain_max": 11.979271361621455,
+   "proxy_compress_p1": 0.677598944722886
+  },
+  {
+   "frame": 124,
+   "proxy_speed_mm_per_frame": 10.098973274230957,
+   "proxy_strain_p99": 3.199330476311539,
+   "proxy_strain_max": 12.15058669658097,
+   "proxy_compress_p1": 0.6988775879423326,
+   "raw_preview_inside_body": 4018,
+   "raw_preview_depth_mm": 0.049976646900177,
+   "raw_body_inside_preview": 1265,
+   "raw_preview_body_tri_crossings": 6318,
+   "preview_strain_p99": 5.658681392669678,
+   "preview_inside_body": 26,
+   "preview_depth_mm": 0.04336598515510559,
+   "body_inside_preview": 1304,
+   "preview_body_tri_crossings": 20333,
+   "jacket_body_tri_crossings": 28561,
+   "preview_self_crossings": 239115
+  },
+  {
+   "frame": 125,
+   "proxy_speed_mm_per_frame": 8.291512489318848,
+   "proxy_strain_p99": 3.1068830022862053,
+   "proxy_strain_max": 11.604101430794346,
+   "proxy_compress_p1": 0.6644065364677582
+  },
+  {
+   "frame": 126,
+   "proxy_speed_mm_per_frame": 7.350409030914307,
+   "proxy_strain_p99": 3.2107143484770435,
+   "proxy_strain_max": 16.023547592305142,
+   "proxy_compress_p1": 0.6743380065500187
+  },
+  {
+   "frame": 127,
+   "proxy_speed_mm_per_frame": 10.130276679992676,
+   "proxy_strain_p99": 3.222228339058304,
+   "proxy_strain_max": 14.242227086124913,
+   "proxy_compress_p1": 0.6751751170797172
+  },
+  {
+   "frame": 128,
+   "proxy_speed_mm_per_frame": 11.75590991973877,
+   "proxy_strain_p99": 3.162772140016115,
+   "proxy_strain_max": 13.961341845097895,
+   "proxy_compress_p1": 0.6316546051433429,
+   "raw_preview_inside_body": 3894,
+   "raw_preview_depth_mm": 0.04998309910297394,
+   "raw_body_inside_preview": 1183,
+   "raw_preview_body_tri_crossings": 6073,
+   "preview_strain_p99": 5.9444966316223145,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1337,
+   "preview_body_tri_crossings": 18104,
+   "jacket_body_tri_crossings": 24123,
+   "preview_self_crossings": 200198
+  },
+  {
+   "frame": 129,
+   "proxy_speed_mm_per_frame": 12.198142051696777,
+   "proxy_strain_p99": 3.236957486393838,
+   "proxy_strain_max": 16.379433535579526,
+   "proxy_compress_p1": 0.6522683968836079
+  },
+  {
+   "frame": 130,
+   "proxy_speed_mm_per_frame": 8.990802764892578,
+   "proxy_strain_p99": 3.1789915701117226,
+   "proxy_strain_max": 11.950908574273061,
+   "proxy_compress_p1": 0.6638187116604646
+  },
+  {
+   "frame": 131,
+   "proxy_speed_mm_per_frame": 8.581714630126953,
+   "proxy_strain_p99": 3.2384284340339886,
+   "proxy_strain_max": 13.54098946561909,
+   "proxy_compress_p1": 0.6731953126561668
+  },
+  {
+   "frame": 132,
+   "proxy_speed_mm_per_frame": 7.271615982055664,
+   "proxy_strain_p99": 3.250536015809131,
+   "proxy_strain_max": 16.59472595244073,
+   "proxy_compress_p1": 0.670318455912347,
+   "raw_preview_inside_body": 3730,
+   "raw_preview_depth_mm": 0.049972742795944214,
+   "raw_body_inside_preview": 1203,
+   "raw_preview_body_tri_crossings": 5996,
+   "preview_strain_p99": 6.019383430480957,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1268,
+   "preview_body_tri_crossings": 16819,
+   "jacket_body_tri_crossings": 22759,
+   "preview_self_crossings": 195081
+  },
+  {
+   "frame": 133,
+   "proxy_speed_mm_per_frame": 7.074177265167236,
+   "proxy_strain_p99": 3.2890078058859213,
+   "proxy_strain_max": 13.64317767562241,
+   "proxy_compress_p1": 0.674750081116009
+  },
+  {
+   "frame": 134,
+   "proxy_speed_mm_per_frame": 7.062467575073242,
+   "proxy_strain_p99": 3.1884497129215443,
+   "proxy_strain_max": 15.284105863255686,
+   "proxy_compress_p1": 0.7014182357381256
+  },
+  {
+   "frame": 135,
+   "proxy_speed_mm_per_frame": 7.17690896987915,
+   "proxy_strain_p99": 3.1708188410380296,
+   "proxy_strain_max": 13.090954224753666,
+   "proxy_compress_p1": 0.6711990700620731
+  },
+  {
+   "frame": 136,
+   "proxy_speed_mm_per_frame": 7.729676723480225,
+   "proxy_strain_p99": 3.3162818485741745,
+   "proxy_strain_max": 12.428507412364022,
+   "proxy_compress_p1": 0.6378171936956623,
+   "raw_preview_inside_body": 3623,
+   "raw_preview_depth_mm": 0.049968279898166656,
+   "raw_body_inside_preview": 1133,
+   "raw_preview_body_tri_crossings": 5994,
+   "preview_strain_p99": 5.791837215423584,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1196,
+   "preview_body_tri_crossings": 18227,
+   "jacket_body_tri_crossings": 24067,
+   "preview_self_crossings": 188716
+  },
+  {
+   "frame": 137,
+   "proxy_speed_mm_per_frame": 7.44188928604126,
+   "proxy_strain_p99": 3.081025570019826,
+   "proxy_strain_max": 12.14218109693585,
+   "proxy_compress_p1": 0.6876153310125396
+  },
+  {
+   "frame": 138,
+   "proxy_speed_mm_per_frame": 7.845917701721191,
+   "proxy_strain_p99": 3.1536734569712435,
+   "proxy_strain_max": 11.592668310919107,
+   "proxy_compress_p1": 0.6628706162670676
+  },
+  {
+   "frame": 139,
+   "proxy_speed_mm_per_frame": 7.336280345916748,
+   "proxy_strain_p99": 3.2361611110788933,
+   "proxy_strain_max": 10.2880167616163,
+   "proxy_compress_p1": 0.6741635218942825
+  },
+  {
+   "frame": 140,
+   "proxy_speed_mm_per_frame": 7.226066589355469,
+   "proxy_strain_p99": 3.178918075376308,
+   "proxy_strain_max": 14.475396915922614,
+   "proxy_compress_p1": 0.6844787088886387,
+   "raw_preview_inside_body": 3766,
+   "raw_preview_depth_mm": 0.04995928332209587,
+   "raw_body_inside_preview": 1115,
+   "raw_preview_body_tri_crossings": 6214,
+   "preview_strain_p99": 5.868167400360107,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1188,
+   "preview_body_tri_crossings": 18974,
+   "jacket_body_tri_crossings": 25320,
+   "preview_self_crossings": 196851
+  },
+  {
+   "frame": 141,
+   "proxy_speed_mm_per_frame": 8.258712768554688,
+   "proxy_strain_p99": 3.1550066519133657,
+   "proxy_strain_max": 12.116126558707006,
+   "proxy_compress_p1": 0.6628926411352745
+  },
+  {
+   "frame": 142,
+   "proxy_speed_mm_per_frame": 8.085865020751953,
+   "proxy_strain_p99": 3.189558033323824,
+   "proxy_strain_max": 10.74245883084153,
+   "proxy_compress_p1": 0.6729791596640591
+  },
+  {
+   "frame": 143,
+   "proxy_speed_mm_per_frame": 6.797702312469482,
+   "proxy_strain_p99": 3.2564307643149695,
+   "proxy_strain_max": 14.713802851360546,
+   "proxy_compress_p1": 0.6592149422027533
+  },
+  {
+   "frame": 144,
+   "proxy_speed_mm_per_frame": 8.056320190429688,
+   "proxy_strain_p99": 3.2668584442032897,
+   "proxy_strain_max": 13.611098184090888,
+   "proxy_compress_p1": 0.6459916577363791,
+   "raw_preview_inside_body": 4096,
+   "raw_preview_depth_mm": 0.04999072849750519,
+   "raw_body_inside_preview": 1127,
+   "raw_preview_body_tri_crossings": 6497,
+   "preview_strain_p99": 5.83640193939209,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1221,
+   "preview_body_tri_crossings": 20030,
+   "jacket_body_tri_crossings": 27543,
+   "preview_self_crossings": 222583
+  },
+  {
+   "frame": 145,
+   "proxy_speed_mm_per_frame": 7.001272678375244,
+   "proxy_strain_p99": 3.2495059072103687,
+   "proxy_strain_max": 12.294311167828402,
+   "proxy_compress_p1": 0.6845501758011906
+  },
+  {
+   "frame": 146,
+   "proxy_speed_mm_per_frame": 6.218776226043701,
+   "proxy_strain_p99": 3.1421954795105544,
+   "proxy_strain_max": 12.781654484076187,
+   "proxy_compress_p1": 0.6563803216214128
+  },
+  {
+   "frame": 147,
+   "proxy_speed_mm_per_frame": 6.079869270324707,
+   "proxy_strain_p99": 3.210800923456419,
+   "proxy_strain_max": 16.290185624000788,
+   "proxy_compress_p1": 0.6588072807304536
+  },
+  {
+   "frame": 148,
+   "proxy_speed_mm_per_frame": 8.172467231750488,
+   "proxy_strain_p99": 3.140022425101192,
+   "proxy_strain_max": 11.632304380118168,
+   "proxy_compress_p1": 0.6424466118337567,
+   "raw_preview_inside_body": 4066,
+   "raw_preview_depth_mm": 0.04998835548758507,
+   "raw_body_inside_preview": 1100,
+   "raw_preview_body_tri_crossings": 6782,
+   "preview_strain_p99": 5.725621700286865,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 0.028507355600595474,
+   "body_inside_preview": 1218,
+   "preview_body_tri_crossings": 21287,
+   "jacket_body_tri_crossings": 29679,
+   "preview_self_crossings": 241786
+  },
+  {
+   "frame": 149,
+   "proxy_speed_mm_per_frame": 7.147202968597412,
+   "proxy_strain_p99": 3.1513837436128402,
+   "proxy_strain_max": 10.771893473178228,
+   "proxy_compress_p1": 0.6480644101874654
+  },
+  {
+   "frame": 150,
+   "proxy_speed_mm_per_frame": 8.47514533996582,
+   "proxy_strain_p99": 3.1881010603649753,
+   "proxy_strain_max": 14.8656837629795,
+   "proxy_compress_p1": 0.6639827855508169
+  },
+  {
+   "frame": 151,
+   "proxy_speed_mm_per_frame": 6.904222011566162,
+   "proxy_strain_p99": 3.2886416361343183,
+   "proxy_strain_max": 15.08083232561859,
+   "proxy_compress_p1": 0.6508676228810212
+  },
+  {
+   "frame": 152,
+   "proxy_speed_mm_per_frame": 6.602100849151611,
+   "proxy_strain_p99": 3.2649869687213067,
+   "proxy_strain_max": 14.91942788840619,
+   "proxy_compress_p1": 0.6685524883024077,
+   "raw_preview_inside_body": 4350,
+   "raw_preview_depth_mm": 0.04999323934316635,
+   "raw_body_inside_preview": 1132,
+   "raw_preview_body_tri_crossings": 7287,
+   "preview_strain_p99": 5.958561897277832,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1189,
+   "preview_body_tri_crossings": 20730,
+   "jacket_body_tri_crossings": 29011,
+   "preview_self_crossings": 264479
+  },
+  {
+   "frame": 153,
+   "proxy_speed_mm_per_frame": 7.3873772621154785,
+   "proxy_strain_p99": 3.2345438996550415,
+   "proxy_strain_max": 12.315595951359295,
+   "proxy_compress_p1": 0.6841666004293192
+  },
+  {
+   "frame": 154,
+   "proxy_speed_mm_per_frame": 8.921514511108398,
+   "proxy_strain_p99": 3.2393555185357035,
+   "proxy_strain_max": 10.00894709250368,
+   "proxy_compress_p1": 0.6650986585824753
+  },
+  {
+   "frame": 155,
+   "proxy_speed_mm_per_frame": 9.765649795532227,
+   "proxy_strain_p99": 3.3601035097886225,
+   "proxy_strain_max": 13.073882583505744,
+   "proxy_compress_p1": 0.6558026797915099
+  },
+  {
+   "frame": 156,
+   "proxy_speed_mm_per_frame": 9.091650009155273,
+   "proxy_strain_p99": 3.3055711096656144,
+   "proxy_strain_max": 11.223576926144087,
+   "proxy_compress_p1": 0.682739341309345,
+   "raw_preview_inside_body": 4181,
+   "raw_preview_depth_mm": 0.04995983466506004,
+   "raw_body_inside_preview": 1067,
+   "raw_preview_body_tri_crossings": 7403,
+   "preview_strain_p99": 5.964797496795654,
+   "preview_inside_body": 1,
+   "preview_depth_mm": 1.576421345816925e-05,
+   "body_inside_preview": 1229,
+   "preview_body_tri_crossings": 18760,
+   "jacket_body_tri_crossings": 25115,
+   "preview_self_crossings": 269324
+  },
+  {
+   "frame": 157,
+   "proxy_speed_mm_per_frame": 7.804649353027344,
+   "proxy_strain_p99": 3.2396565927662198,
+   "proxy_strain_max": 12.053487917324745,
+   "proxy_compress_p1": 0.6782585362808918
+  },
+  {
+   "frame": 158,
+   "proxy_speed_mm_per_frame": 6.962255001068115,
+   "proxy_strain_p99": 3.2066626996767984,
+   "proxy_strain_max": 15.592487005403715,
+   "proxy_compress_p1": 0.7051863409036352
+  },
+  {
+   "frame": 159,
+   "proxy_speed_mm_per_frame": 7.373710632324219,
+   "proxy_strain_p99": 3.312433356711187,
+   "proxy_strain_max": 14.674846563877752,
+   "proxy_compress_p1": 0.6709249671834581
+  },
+  {
+   "frame": 160,
+   "proxy_speed_mm_per_frame": 8.314759254455566,
+   "proxy_strain_p99": 3.175826655883768,
+   "proxy_strain_max": 14.679975484019153,
+   "proxy_compress_p1": 0.6721490701039132,
+   "raw_preview_inside_body": 4163,
+   "raw_preview_depth_mm": 0.04999465495347977,
+   "raw_body_inside_preview": 1117,
+   "raw_preview_body_tri_crossings": 6550,
+   "preview_strain_p99": 6.00160026550293,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1166,
+   "preview_body_tri_crossings": 18396,
+   "jacket_body_tri_crossings": 25276,
+   "preview_self_crossings": 254330
+  },
+  {
+   "frame": 161,
+   "proxy_speed_mm_per_frame": 9.893467903137207,
+   "proxy_strain_p99": 3.135480681572064,
+   "proxy_strain_max": 10.085155041948395,
+   "proxy_compress_p1": 0.6856145316738704
+  },
+  {
+   "frame": 162,
+   "proxy_speed_mm_per_frame": 8.768892288208008,
+   "proxy_strain_p99": 3.1003146673871997,
+   "proxy_strain_max": 14.766132880381614,
+   "proxy_compress_p1": 0.6751495127245266
+  },
+  {
+   "frame": 163,
+   "proxy_speed_mm_per_frame": 7.993723392486572,
+   "proxy_strain_p99": 3.215982590703779,
+   "proxy_strain_max": 13.498542127634916,
+   "proxy_compress_p1": 0.6691605143642073
+  },
+  {
+   "frame": 164,
+   "proxy_speed_mm_per_frame": 8.167303085327148,
+   "proxy_strain_p99": 3.1973897354618654,
+   "proxy_strain_max": 16.50471834013344,
+   "proxy_compress_p1": 0.6763557885169147,
+   "raw_preview_inside_body": 4000,
+   "raw_preview_depth_mm": 0.049991436302661896,
+   "raw_body_inside_preview": 1013,
+   "raw_preview_body_tri_crossings": 7025,
+   "preview_strain_p99": 5.946359634399414,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1084,
+   "preview_body_tri_crossings": 19182,
+   "jacket_body_tri_crossings": 25342,
+   "preview_self_crossings": 268082
+  },
+  {
+   "frame": 165,
+   "proxy_speed_mm_per_frame": 8.190825462341309,
+   "proxy_strain_p99": 3.1792367750243478,
+   "proxy_strain_max": 16.34794732518627,
+   "proxy_compress_p1": 0.6608928503817462
+  },
+  {
+   "frame": 166,
+   "proxy_speed_mm_per_frame": 10.661614418029785,
+   "proxy_strain_p99": 3.1903780488609508,
+   "proxy_strain_max": 14.99511777460656,
+   "proxy_compress_p1": 0.654327421197037
+  },
+  {
+   "frame": 167,
+   "proxy_speed_mm_per_frame": 11.270734786987305,
+   "proxy_strain_p99": 3.1476082451848693,
+   "proxy_strain_max": 16.749853456405837,
+   "proxy_compress_p1": 0.6262840951859276
+  },
+  {
+   "frame": 168,
+   "proxy_speed_mm_per_frame": 11.290630340576172,
+   "proxy_strain_p99": 3.4020946368204967,
+   "proxy_strain_max": 15.869320822619681,
+   "proxy_compress_p1": 0.621741335283441,
+   "raw_preview_inside_body": 4082,
+   "raw_preview_depth_mm": 0.04999541863799095,
+   "raw_body_inside_preview": 969,
+   "raw_preview_body_tri_crossings": 6911,
+   "preview_strain_p99": 5.821192264556885,
+   "preview_inside_body": 0,
+   "preview_depth_mm": 0.0,
+   "body_inside_preview": 1080,
+   "preview_body_tri_crossings": 20472,
+   "jacket_body_tri_crossings": 27723,
+   "preview_self_crossings": 260539
+  }
+ ]
+}

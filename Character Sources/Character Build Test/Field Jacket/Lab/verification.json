@@ -1,0 +1,430 @@
+{
+  "htmlSHA256": "d1e948dce37c08c2ce91ec559835a81c625fa7c665154c7e71d51633f6fde1a5",
+  "geometryPayloadSHA256": "d6c1d5108328a85d0c34b580b811aa07c26290fc188208df04f9332d774d5be6",
+  "files": {
+    "Image_0.jpg": "2b427d68a06c9ca14e6408a6ae795c620fefe348930ad1ade743f50e834e6fa3",
+    "olive.jpg": "90ab519a62bdde087b917f972d0dff32c6455333aa4711c23930364a0763d8d1",
+    "folds.jpg": "1d0fb702f8390f5b6a33f2533c8d01f246440377eff9975a269a84567f16f930",
+    "web/kernel.wasm": "0bcf9766e34c234c5043b865d9fca23963406b31c484bd85ffe0524914c0f21b",
+    "web/worker.js": "4d02c7eb29b6491628c850c5210a233eb1a8cca495814fcf4facce7990efee7a",
+    "data/geometry.bin": "e06f1c7922159181cc8848bae31dbb5416569269a9e34ee0c719fad0d7407337",
+    "data/geometry.json": "5eef555e8a11b6e60034a9cb4796cee01c15137d31f23ce489af3a1d7672541f",
+    "data/fall.bin": "1fe06abc88d0af50304341503b626aa8b11b1ce337f536411c2da5dbc4790b01",
+    "data/fall.json": "a0bb7b59229bcda436db17f749fa8a71dcb690c9aa9e4bcead3dc3f2d7baf654",
+    "data/high0.bin": "1502d57cb97e7a091b5c492524ab7682da42fd451576152f2867aa2cc802e593",
+    "data/high0.json": "71e54bf471b4bc56c4ad87ca4ce8bb0bc81f0135b64d839ba5270834b0d13ff0",
+    "data/high1.bin": "273c3c5ceb2a8eea01bf0187ee91acf69b092a7e7c971c53563ae550e6f641b6",
+    "data/high1.json": "dfaf5e00838d20026e657ac835b443f0f02d1a07464816a26924449207d3f52e",
+    "data/jump.bin": "d391eeb530036e7ac2cb018c07920ad8dcd37b2389faf78e5091dbee06ff6a49",
+    "data/jump.json": "aaaa0a5c0c3d6e0bb1e7b7ba227b0566ac94978baca7d9577f7df47d0144fab0",
+    "data/lift.bin": "50ce84da006f24eb4e01b7506d35470cadba197038ef4f913c2057bb0714f074",
+    "data/lift.json": "049027ad8d516980df667abdf338df9ce188cfbb32e31815c080a7575c7fa81e",
+    "data/low0.bin": "0f3eca31e945eedd38b87cbf230b7e744709c05cc031e6eacf6e9833de33dc16",
+    "data/low0.json": "6629c757a8dd7c1f8d28eada246a4715c8c06e18f9f4d0fc75073784cff29313",
+    "data/low1.bin": "992419766349f6ad12b6c686b7c180bbd3fb8ea4c102c001aba1521421348b3a",
+    "data/low1.json": "70e81c6c153ce1af482608a2cbf276dc480636156ba0117685752037258bb128",
+    "data/medium0.bin": "8687f1f0fc12c0d8ac95039f743c468c9f376958a2fa2e82fa50c0968578c487",
+    "data/medium0.json": "4ad670bd86928612f6366f97ca0ff234ba41f645ee4c8aa1e7a216fcc00038ee",
+    "data/medium1.bin": "6b79dc2b2a908373f54393c6330edd3441131d0f715c6f7fb0cdc1e17e3f517f",
+    "data/medium1.json": "c30a46a60be61a6319e746aa77985949e1703e4ff94c97d4c0ae3f3b752941d2",
+    "data/walk.bin": "9e51646b94b6ff97e18599cde91ab6ae1e9c21feb16c249b2769edd8e55822d5",
+    "data/walk.json": "5aee44842241d910e3d74d906f20572feec3f5b5bbcf55d2a2b6c4b634a69fe1"
+  },
+  "material": {
+    "name": "Field jacket",
+    "units": "m",
+    "density": 0.34,
+    "drag": 1.14,
+    "skinFriction": 0.32,
+    "clothFriction": 0.36,
+    "bend": 0.126,
+    "hoops": [
+      {
+        "name": "Left sleeve",
+        "start": 1720,
+        "count": 32,
+        "rows": 29
+      },
+      {
+        "name": "Right sleeve",
+        "start": 4319,
+        "count": 32,
+        "rows": 29
+      }
+    ],
+    "reinforced": [
+      [
+        5247,
+        5659
+      ],
+      [
+        2520,
+        2648
+      ],
+      [
+        5119,
+        5247
+      ]
+    ],
+    "pairedTriangles": true,
+    "nativeBend": 0.019,
+    "finishPasses": 4,
+    "boundaryLengths": [
+      32,
+      32,
+      216
+    ]
+  },
+  "kernel.wasmMatchesSource": true,
+  "worker.jsMatchesSource": true,
+  "checks": {
+    "fall": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 36.63631093223122
+      },
+      "frames": 144,
+      "minDirectionalLengthBound": 0.8755335441840596,
+      "maxStretchPercent": 5.530161070074424,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 2.6,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "1fe06abc88d0af50304341503b626aa8b11b1ce337f536411c2da5dbc4790b01",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 96.29793127239525,
+          "endMeanPercent": 100.2592906310027
+        },
+        "Right sleeve": {
+          "minSectionPercent": 94.91812508436303,
+          "endMeanPercent": 101.08284363020499
+        }
+      }
+    },
+    "high0": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.07943269340718
+      },
+      "frames": 255,
+      "minDirectionalLengthBound": 0.8961310708372289,
+      "maxStretchPercent": 5.53351682913501,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 2.2444444444444445,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "1502d57cb97e7a091b5c492524ab7682da42fd451576152f2867aa2cc802e593",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 17.55469110680496,
+          "endMeanPercent": 37.199265319333044
+        },
+        "Right sleeve": {
+          "minSectionPercent": 18.528423473354668,
+          "endMeanPercent": 33.69484697076663
+        }
+      },
+      "impact": 0.6688888888888889,
+      "height": 2.2,
+      "endMeanSpeedMMperSec": 1.895154861521766
+    },
+    "high1": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.079429256592775
+      },
+      "frames": 255,
+      "minDirectionalLengthBound": 0.8947642522218895,
+      "maxStretchPercent": 5.53115918923226,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 2.2444444444444445,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "273c3c5ceb2a8eea01bf0187ee91acf69b092a7e7c971c53563ae550e6f641b6",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 30.11596167063704,
+          "endMeanPercent": 36.786355806104076
+        },
+        "Right sleeve": {
+          "minSectionPercent": 28.53510713350908,
+          "endMeanPercent": 38.396680779558565
+        }
+      },
+      "impact": 0.8111111111111111,
+      "height": 2.2,
+      "endMeanSpeedMMperSec": 1.2766923868807645
+    },
+    "jump": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 33.0314817344193
+      },
+      "frames": 142,
+      "minDirectionalLengthBound": 0.8847218604948716,
+      "maxStretchPercent": 5.535277765235858,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 2.6,
+      "lowestClothMM": 453.75199317932123,
+      "sha256": "d391eeb530036e7ac2cb018c07920ad8dcd37b2389faf78e5091dbee06ff6a49",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 95.12854480036653,
+          "endMeanPercent": 100.74268475415987
+        },
+        "Right sleeve": {
+          "minSectionPercent": 94.99122076271982,
+          "endMeanPercent": 101.59099822971469
+        }
+      }
+    },
+    "lift": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 35.29677767289773
+      },
+      "frames": 148,
+      "minDirectionalLengthBound": 0.9064364638990895,
+      "maxStretchPercent": 5.542631522362695,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 4.9,
+      "lowestClothMM": 692.9659962654114,
+      "sha256": "50ce84da006f24eb4e01b7506d35470cadba197038ef4f913c2057bb0714f074",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 91.79137592858362,
+          "endMeanPercent": 100.64316688439791
+        },
+        "Right sleeve": {
+          "minSectionPercent": 98.793918159472,
+          "endMeanPercent": 100.2770640847555
+        }
+      }
+    },
+    "low0": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.06714366694481
+      },
+      "frames": 197,
+      "minDirectionalLengthBound": 0.8971499691409219,
+      "maxStretchPercent": 5.529679094900808,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 1.6,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "0f3eca31e945eedd38b87cbf230b7e744709c05cc031e6eacf6e9833de33dc16",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 20.6981822401002,
+          "endMeanPercent": 39.94726908582116
+        },
+        "Right sleeve": {
+          "minSectionPercent": 21.125128666948562,
+          "endMeanPercent": 32.81321818596284
+        }
+      },
+      "impact": 0.3644444444444444,
+      "height": 0.649999988079071,
+      "endMeanSpeedMMperSec": 0.6655582160955112
+    },
+    "low1": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.06726517435657
+      },
+      "frames": 197,
+      "minDirectionalLengthBound": 0.8761597455408869,
+      "maxStretchPercent": 5.538411266722187,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 1.6,
+      "lowestClothMM": 2.5760054588317427,
+      "sha256": "992419766349f6ad12b6c686b7c180bbd3fb8ea4c102c001aba1521421348b3a",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 33.990297746386496,
+          "endMeanPercent": 46.87474610657858
+        },
+        "Right sleeve": {
+          "minSectionPercent": 25.597044029364017,
+          "endMeanPercent": 37.93862891097709
+        }
+      },
+      "impact": 0.3888888888888889,
+      "height": 0.649999988079071,
+      "endMeanSpeedMMperSec": 2.192465182890383
+    },
+    "medium0": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.07968938498614
+      },
+      "frames": 222,
+      "minDirectionalLengthBound": 0.8961335133235225,
+      "maxStretchPercent": 5.533773998311653,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 1.8777777777777778,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "8687f1f0fc12c0d8ac95039f743c468c9f376958a2fa2e82fa50c0968578c487",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 18.66925705399983,
+          "endMeanPercent": 41.83069181373465
+        },
+        "Right sleeve": {
+          "minSectionPercent": 19.541146922603918,
+          "endMeanPercent": 32.37984910974742
+        }
+      },
+      "impact": 0.5422222222222222,
+      "height": 1.45,
+      "endMeanSpeedMMperSec": 1.448658735382084
+    },
+    "medium1": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 37.07968594775651
+      },
+      "frames": 222,
+      "minDirectionalLengthBound": 0.8920841621100122,
+      "maxStretchPercent": 5.533417285406794,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 1.8777777777777778,
+      "lowestClothMM": 1.9999861717223677,
+      "sha256": "6b79dc2b2a908373f54393c6330edd3441131d0f715c6f7fb0cdc1e17e3f517f",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 32.02495843617758,
+          "endMeanPercent": 40.40824944452041
+        },
+        "Right sleeve": {
+          "minSectionPercent": 26.993068943094382,
+          "endMeanPercent": 38.824273280171425
+        }
+      },
+      "impact": 0.6177777777777778,
+      "height": 1.45,
+      "endMeanSpeedMMperSec": 1.9833917721870498
+    },
+    "walk": {
+      "surface": {
+        "vertices": 5659,
+        "faces": 11040,
+        "edges": 16700,
+        "euler": -1,
+        "boundaries": {
+          "opening": 216,
+          "leftCuff": 32,
+          "rightCuff": 32
+        },
+        "lowerAreaBoundMM2": 36.17337687999877
+      },
+      "frames": 187,
+      "minDirectionalLengthBound": 0.8859374789446871,
+      "maxStretchPercent": 5.534402303803132,
+      "marginMM": 1.0,
+      "unclearedBodyPairs": 0,
+      "unclearedSelfPairs": 0,
+      "duration": 3.8666666666666667,
+      "lowestClothMM": 672.8400111198425,
+      "sha256": "9e51646b94b6ff97e18599cde91ab6ae1e9c21feb16c249b2769edd8e55822d5",
+      "sectionArea": {
+        "Left sleeve": {
+          "minSectionPercent": 95.62608898922934,
+          "endMeanPercent": 99.4018159891272
+        },
+        "Right sleeve": {
+          "minSectionPercent": 96.42214545226241,
+          "endMeanPercent": 100.85416277691013
+        }
+      }
+    }
+  }
+}

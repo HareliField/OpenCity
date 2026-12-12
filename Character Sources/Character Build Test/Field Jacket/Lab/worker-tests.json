@@ -1,0 +1,559 @@
+{
+  "0": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.891704531315824
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8709337468589706,
+    "maxStretchPercent": 5.5126799316663755,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "0",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05512690544128418,
+      "retried": 0,
+      "ms": 282.8609294833337
+    },
+    "maxShiftMM": 113.52836081365396,
+    "maxWindMS": 5.912905042437799,
+    "minRingAreaPercent": {
+      "Left sleeve": 97.41541738324449,
+      "Right sleeve": 96.88646127163862
+    }
+  },
+  "1": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.54342150689657
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8700893382321537,
+    "maxStretchPercent": 5.632508451808249,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "1",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05632519721984863,
+      "retried": 0,
+      "ms": 292.03467949166685
+    },
+    "maxShiftMM": 116.70773156639636,
+    "maxWindMS": 5.912905042437799,
+    "minRingAreaPercent": {
+      "Left sleeve": 94.56606800792453,
+      "Right sleeve": 94.7381378813821
+    }
+  },
+  "2": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89106711640213
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8673096331192008,
+    "maxStretchPercent": 5.7645968146665005,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "2",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05764603614807129,
+      "retried": 0,
+      "ms": 304.2142048499993
+    },
+    "maxShiftMM": 91.10515164279428,
+    "maxWindMS": 5.912905042437799,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.03313451223052,
+      "Right sleeve": 96.99499619195613
+    }
+  },
+  "3": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89149405031224
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.861807716819346,
+    "maxStretchPercent": 5.504029817754108,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "3",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05299544334411621,
+      "retried": 0,
+      "ms": 274.89165422499934
+    },
+    "maxShiftMM": 178.67322601499677,
+    "maxWindMS": 5.912905042437799,
+    "minRingAreaPercent": {
+      "Left sleeve": 95.94297386918132,
+      "Right sleeve": 96.80715543202932
+    }
+  },
+  "back": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.868306998433658,
+    "maxStretchPercent": 5.780801918160394,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "back",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.0578080415725708,
+      "retried": 0,
+      "ms": 157.7297460933335,
+      "point": 3732,
+      "maxForceN": 0.30015113949775696,
+      "travelMM": 38.95102617582081,
+      "endOffsetMM": 1.2559074537766624
+    },
+    "maxShiftMM": 46.87784601674436,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.94010105055413,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "blast": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.858351729059601,
+    "maxStretchPercent": 5.681595093759939,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "blast",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05681610107421875,
+      "retried": 0,
+      "ms": 319.23306976666646
+    },
+    "maxShiftMM": 407.4228774759518,
+    "maxWindMS": 6.497184473436791,
+    "minRingAreaPercent": {
+      "Left sleeve": 95.54087393509599,
+      "Right sleeve": 92.99044494918334
+    }
+  },
+  "calm": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8705124345575128,
+    "maxStretchPercent": 5.681595093759939,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "calm",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9999999999999956,
+      "peak": 0.05681610107421875,
+      "retried": 0,
+      "ms": 297.03100555000276
+    },
+    "maxShiftMM": 32.66556613244401,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.85098765850586,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "collar": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 31.137434737287148
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8693985877014447,
+    "maxStretchPercent": 5.68169281188371,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "collar",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.056816935539245605,
+      "retried": 0,
+      "ms": 197.4611016933333,
+      "point": 5469,
+      "maxForceN": 0.22986777126789093,
+      "travelMM": 99.250260543415,
+      "endOffsetMM": 2.9989759723704266
+    },
+    "maxShiftMM": 107.28581684522204,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 97.0224377035368,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "combined": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.891704531315824
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8697217021212265,
+    "maxStretchPercent": 5.5126799316663755,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "combined",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.05512690544128418,
+      "retried": 0,
+      "ms": 281.8080205599991,
+      "point": 5427,
+      "maxForceN": 0.18390893936157227,
+      "travelMM": 312.7528025194748,
+      "endOffsetMM": 354.1706722203313
+    },
+    "maxShiftMM": 415.6320714545555,
+    "maxWindMS": 6.498799855262942,
+    "minRingAreaPercent": {
+      "Left sleeve": 97.41541738324449,
+      "Right sleeve": 96.88726370380519
+    }
+  },
+  "cuff": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8705137577559242,
+    "maxStretchPercent": 5.784407221331245,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "cuff",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.057843923568725586,
+      "retried": 0,
+      "ms": 400.22090882666953,
+      "point": 2560,
+      "maxForceN": 0.3248083293437958,
+      "travelMM": 38.60688815872287,
+      "endOffsetMM": 1.0903717501733858
+    },
+    "maxShiftMM": 45.58650428092729,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.88601045149264,
+      "Right sleeve": 96.85272438717897
+    }
+  },
+  "hem": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8705102019474337,
+    "maxStretchPercent": 5.682683531718458,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "hem",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.05682694911956787,
+      "retried": 0,
+      "ms": 404.1297500533345,
+      "point": 5427,
+      "maxForceN": 0.17950010299682617,
+      "travelMM": 268.17017650773096,
+      "endOffsetMM": 44.672402724385556
+    },
+    "maxShiftMM": 290.36167407532344,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.91310384715528,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "pocket": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8696322405830452,
+    "maxStretchPercent": 5.681243934712388,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "pocket",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.05681252479553223,
+      "retried": 0,
+      "ms": 372.1944839066671,
+      "point": 3160,
+      "maxForceN": 0.30881157517433167,
+      "travelMM": 169.47132493884936,
+      "endOffsetMM": 9.446693842590625
+    },
+    "maxShiftMM": 235.8503774604021,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 96.97227339434498,
+      "Right sleeve": 96.87723162122145
+    }
+  },
+  "shoulder": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8705010511765331,
+    "maxStretchPercent": 5.700110901266164,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "shoulder",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.05700111389160156,
+      "retried": 0,
+      "ms": 388.69680833333405,
+      "point": 4233,
+      "maxForceN": 0.3228012025356293,
+      "travelMM": 3.855365902629302,
+      "endOffsetMM": 3.083469444028436
+    },
+    "maxShiftMM": 30.846240733306367,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 97.05212024937475,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "sleeve": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.89141086720584
+    },
+    "frames": 76,
+    "minDirectionalLengthBound": 0.8705119105413341,
+    "maxStretchPercent": 5.699824583340951,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "sleeve",
+      "accepted": 75,
+      "expected": 75,
+      "simulatedSeconds": 2.500000000000001,
+      "peak": 0.056998252868652344,
+      "retried": 0,
+      "ms": 439.0712944533311,
+      "point": 2145,
+      "maxForceN": 0.29611721634864807,
+      "travelMM": 45.22401446347589,
+      "endOffsetMM": 3.352492820720337
+    },
+    "maxShiftMM": 54.57018079520091,
+    "maxWindMS": 0.0,
+    "minRingAreaPercent": {
+      "Left sleeve": 95.60794062484882,
+      "Right sleeve": 96.99319114526692
+    }
+  },
+  "turn": {
+    "surface": {
+      "vertices": 5659,
+      "faces": 11040,
+      "edges": 16700,
+      "euler": -1,
+      "boundaries": {
+        "opening": 216,
+        "leftCuff": 32,
+        "rightCuff": 32
+      },
+      "lowerAreaBoundMM2": 35.891704531315824
+    },
+    "frames": 121,
+    "minDirectionalLengthBound": 0.8692293153749256,
+    "maxStretchPercent": 5.979957836296479,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "input": {
+      "name": "turn",
+      "accepted": 120,
+      "expected": 120,
+      "simulatedSeconds": 3.9666666666666623,
+      "peak": 0.0597996711730957,
+      "retried": 11,
+      "ms": 546.9290353666663
+    },
+    "maxShiftMM": 534.986544465862,
+    "maxWindMS": 5.912905042437799,
+    "minRingAreaPercent": {
+      "Left sleeve": 95.39877597887781,
+      "Right sleeve": 93.00572081560772
+    }
+  }
+}

@@ -1,5 +1,9 @@
 # Character Build Test
 
+[Open Fabric Lab](Field%20Jacket/Fabric%20Lab.html) · [Field jacket study](Field%20Jacket/README.md) · [Fit another garment](Field%20Jacket/Lab/README.md)
+
+Use the live wind and pull controls or inspect the arm lift, walk, jump, back fall and paired jacket drops. The study uses the original character and a repaired single-layer jacket. The GLBs below are unchanged.
+
 The Commonstreet base character comparison and the six fitted Meshy-based garments from the cloth preview. Import `character.glb` and the six garment GLBs with identity transforms to assemble the outfit. Each GLB contains its own textures.
 
 | File | Model |
