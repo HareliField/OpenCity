@@ -20,7 +20,8 @@ Read this file first. For each area you will edit, read the applicable `AGENTS.m
 | Game, shell, browser preview or controller | [Game instructions](commonstreet/AGENTS.md) |
 | Simulation, rendering, UI logic or runtime data | [Runtime instructions](commonstreet/js/AGENTS.md) after the game instructions |
 | Contribution site or copy-ready prompt | [City website instructions](commonstreet/city/AGENTS.md) after the game instructions |
-| Local server, checks or generators | [Tool instructions](commonstreet/tools/AGENTS.md) after the game instructions |
+| Runtime checks | [Test instructions](commonstreet/tests/AGENTS.md) after the game instructions |
+| Local server or generators | [Tool instructions](commonstreet/tools/AGENTS.md) after the game instructions |
 | Resident stories or runtime art | [Story instructions](commonstreet/stories/AGENTS.md), [resident asset instructions](commonstreet/assets/AGENTS.md), or [model instructions](commonstreet/models/AGENTS.md) after the game instructions |
 | Editable art or provenance | [Blender](Blender%20Sources/AGENTS.md), [character](Character%20Sources/AGENTS.md), or [Meshy](Meshy%20Sources/AGENTS.md) instructions |
 | Docs, onboarding, or project rules | [Documentation instructions](docs/AGENTS.md) and [knowledge maintenance](docs/knowledge.md) |

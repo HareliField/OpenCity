@@ -22,7 +22,8 @@
 | [commonstreet/](../commonstreet/AGENTS.md) | Browser game, UI, player manual, and the static files served by the local game server. |
 | [commonstreet/js/](../commonstreet/js/AGENTS.md) | Rendering, simulation, city builders, interactions, and local agent controller. |
 | [commonstreet/city/](../commonstreet/city/AGENTS.md) | Contribution landing page, gallery media, and copy-ready prompt. |
-| [commonstreet/tools/](../commonstreet/tools/AGENTS.md) | Local server, focused Node checks, Python/Blender exporters, and conversion scripts. |
+| [commonstreet/tools/](../commonstreet/tools/AGENTS.md) | Local server, art generators, and historical imports. [Tool map](../commonstreet/tools/README.md) |
+| [commonstreet/tests/](../commonstreet/tests/AGENTS.md) | Focused Node checks and suite runner. |
 | [commonstreet/assets/](../commonstreet/assets/AGENTS.md) and [commonstreet/models/](../commonstreet/models/AGENTS.md) | Streamed resident and scenery packages, catalogs, and legacy models. |
 | [commonstreet/stories/](../commonstreet/stories/AGENTS.md) | Resident biographies and linked neighborhood episodes. |
 | [commonstreet/lib/](../commonstreet/lib/), [commonstreet/tex/](../commonstreet/tex/), and [commonstreet/audio/](../commonstreet/audio/) | Vendored runtime libraries, surface textures, and recorded audio. |
@@ -30,4 +31,4 @@
 | [Blender Sources/](../Blender%20Sources/AGENTS.md), [Meshy Sources/](../Meshy%20Sources/AGENTS.md), [Character Sources/](../Character%20Sources/AGENTS.md) | Editable source libraries, production methods, reference comparisons, and receipts. |
 | [docs/](AGENTS.md) | Design, engineering, governance, and knowledge guides. |
 | [.github/](../.github/pull_request_template.md) | GitHub contribution template. |
-| [commonstreet.zip](../commonstreet.zip) | Checked-in snapshot of the game tree. Work from the live source directory above. |
+| [archive/](../archive/README.md) | Checked-in snapshot of the game tree. Work from the live source directory above. |

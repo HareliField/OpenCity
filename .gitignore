@@ -1,3 +1,11 @@
 /.env.meshy
 /.env
 /.env.rtf
+
+# Local settings, build tools and Finder metadata
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.py[cod]
+node_modules/

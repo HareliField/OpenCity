@@ -20,10 +20,10 @@ The game HUD styles specify Anton for display text and Inter for interface text,
 
 | Surface | Existing owner | Pattern to reuse |
 | --- | --- | --- |
-| Title screen, HUD and touch controls | [index.html](../commonstreet/index.html), [main.js](../commonstreet/js/main.js) | The world stays visible during play. Prompts name the current action and use the existing action button where it fits. |
-| Map and travel | [city-map.css](../commonstreet/city-map.css), [city-map.js](../commonstreet/js/city-map.js) | North-up map, named landmark buttons, legend, destination confirmation, time slider and weather state. |
-| Resident directory | [residents.css](../commonstreet/residents.css), [resident-directory.js](../commonstreet/js/resident-directory.js) | Search and selected profile with clearly labeled ways to meet someone or inspect their movement. |
-| Police desk and case views | [police.css](../commonstreet/police.css), [police-desk.js](../commonstreet/js/police-desk.js) | Named views, clear active selection, and records with status and provenance. |
+| Title screen, HUD and touch controls | [index.html](../commonstreet/index.html), [game.css](../commonstreet/css/game.css), [main.js](../commonstreet/js/main.js) | The world stays visible during play. Prompts name the current action and use the existing action button where it fits. |
+| Map and travel | [city-map.css](../commonstreet/css/city-map.css), [city-map.js](../commonstreet/js/ui/city-map.js) | North-up map, named landmark buttons, legend, destination confirmation, time slider and weather state. |
+| Resident directory | [residents.css](../commonstreet/css/residents.css), [resident-directory.js](../commonstreet/js/residents/resident-directory.js) | Search and selected profile with clearly labeled ways to meet someone or inspect their movement. |
+| Police desk and case views | [police.css](../commonstreet/css/police.css), [police-desk.js](../commonstreet/js/police/police-desk.js) | Named views, clear active selection, and records with status and provenance. |
 
 Use native controls and dialogs where the existing surface uses them. Provide keyboard focus, readable text over bright and dark scenes, and a name or state for icon-only actions. Keep movement input from leaking into menus or dialogs. Test relevant touch controls, keyboard interactions, and dismissal with focus returning to where the player opened the panel. Respect the existing sound and reduced-motion behavior.
 

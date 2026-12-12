@@ -5,23 +5,23 @@ The Blender file contains individually named, editable collections and a display
 Run these commands from the repository root with a Python environment containing Blender’s `bpy` module, NumPy and Pillow. The scripts work headlessly.
 
 ```sh
-python -B commonstreet/tools/city-finishes.py
-python -B commonstreet/tools/district-finishes.py
-python -B commonstreet/tools/blender-city-assets.py
-python -B commonstreet/tools/blender-district-fittings.py
-python -B commonstreet/tools/blender-garden.py
-python -B commonstreet/tools/blender-lighthouse.py
-python -B commonstreet/tools/blender-palm-corner.py
-python -B commonstreet/tools/blender-city-infrastructure.py
-python -B commonstreet/tools/palm-saloon-finish.py
-python -B commonstreet/tools/section-vehicle-shells.py
-python -B commonstreet/tools/blender-vehicle-assemblies.py
-python -B commonstreet/tools/blender-building-parts.py
-python -B commonstreet/tools/blender-domestic-fittings.py
-python -B commonstreet/tools/blender-beach-furniture.py
-python -B commonstreet/tools/blender-freight.py
-python -B commonstreet/tools/coastal-sky.py
-python -B commonstreet/tools/coastal-daylight.py
+python -B commonstreet/tools/art/city-finishes.py
+python -B commonstreet/tools/art/district-finishes.py
+python -B commonstreet/tools/art/blender-city-assets.py
+python -B commonstreet/tools/art/blender-district-fittings.py
+python -B commonstreet/tools/art/blender-garden.py
+python -B commonstreet/tools/art/blender-lighthouse.py
+python -B commonstreet/tools/art/blender-palm-corner.py
+python -B commonstreet/tools/art/blender-city-infrastructure.py
+python -B commonstreet/tools/art/palm-saloon-finish.py
+python -B commonstreet/tools/art/section-vehicle-shells.py
+python -B commonstreet/tools/art/blender-vehicle-assemblies.py
+python -B commonstreet/tools/art/blender-building-parts.py
+python -B commonstreet/tools/art/blender-domestic-fittings.py
+python -B commonstreet/tools/art/blender-beach-furniture.py
+python -B commonstreet/tools/art/blender-freight.py
+python -B commonstreet/tools/art/coastal-sky.py
+python -B commonstreet/tools/art/coastal-daylight.py
 ```
 
 The finish scripts extract material surfaces and store prints from the supplied photographs. The Blender scripts assemble metric parts, bake short-range contact shading, pack source textures into the Blender files and export GLBs to the game's scenery directory. Fixed components share a mesh per asset. Washers, refrigerator panels, fans, couplings and barber poles retain separate origins for movement.

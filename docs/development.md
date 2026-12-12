@@ -16,19 +16,19 @@ Check [tools/package.json](../commonstreet/tools/package.json) when a conversion
 
 ## Verify the change
 
-Run the relevant command from `commonstreet/`. These scripts exercise specific contracts. Visible behavior, actual browser loading, input placement, and playability still need a game preview when affected.
+Run **all game checks** with `node commonstreet/tests/run.js` from the repository root. For a focused check, run the relevant command below from `commonstreet/`. These scripts exercise specific contracts. Visible behavior, actual browser loading, input placement, and playability still need a game preview when affected.
 
 | Changed area | Focused commands |
 | --- | --- |
-| Debug controller | `node tools/agent-test.js` |
-| Street surfaces, crossings and traffic | `node tools/street-test.js` |
-| Driving, vehicle components and fit | `node tools/ptest.js`, `node tools/vehicle-components-test.js`, `node tools/roadster-test.js` |
-| Buildings, services and interactions | `node tools/building-construction-test.js`, `node tools/gameplay-test.js` |
-| Environment and coast | `node tools/weather-test.js`, `node tools/lighthouse-test.js` |
-| Scenery models and decoration | `node tools/city-asset-test.js` |
-| Resident assets | `node tools/resident-cast-test.js`, `node tools/resident-secondary-test.js` |
-| Resident routines and roles | `node tools/resident-test.js`, `node tools/officer-rig-test.js` |
-| Police, traffic tickets and cases | `node tools/police-test.js`, `node tools/traffic-ticket-test.js`, `node tools/street-case-test.js`, `node tools/scene-response-test.js` |
+| Debug controller | `node tests/agent-test.js` |
+| Street surfaces, crossings and traffic | `node tests/street-test.js` |
+| Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js` |
+| Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |
+| Environment and coast | `node tests/weather-test.js`, `node tests/lighthouse-test.js` |
+| Scenery models and decoration | `node tests/city-asset-test.js` |
+| Resident assets | `node tests/resident-cast-test.js`, `node tests/resident-secondary-test.js` |
+| Resident routines and roles | `node tests/resident-test.js`, `node tests/officer-rig-test.js` |
+| Police, traffic tickets and cases | `node tests/police-test.js`, `node tests/traffic-ticket-test.js`, `node tests/street-case-test.js`, `node tests/scene-response-test.js` |
 
 For a gameplay or visual change, first use the normal entry point. Start from a known location and try the regular path plus one condition likely to expose a regression. Examples include rain on a ramp, a lift door with an obstruction, or a service with power off and restored. Use agent mode to set up, isolate and reproduce the scene. Record starting conditions, commands and events for a scripted reproduction. Traffic and pedestrians can vary between sessions.
 

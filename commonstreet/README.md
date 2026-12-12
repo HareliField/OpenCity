@@ -56,7 +56,7 @@ For a particular scene, choose **Sunset** and **Thunderstorm** on the title scre
 
 Snow catches on tree crowns and parked cars. Driving sheds it from the bodywork. On the beach, breaking waves wash snow away at the waterline, and stronger winds build whitecaps farther out. The lighthouse optic brightens as daylight or visibility falls and follows its local power switch.
 
-Shore materials use the same `climateUniforms` as the sky. `uSun` points toward the sun in world space, `uSunlight` gives its cloud-filtered linear RGB, and `uWind` gives eastward and southward wind in metres per second. `uWindSpeed` follows the gusts. Run `node tools/weather-test.js` to check seasonal fronts, storm timing, melt, drying and shelter.
+Shore materials use the same `climateUniforms` as the sky. `uSun` points toward the sun in world space, `uSunlight` gives its cloud-filtered linear RGB, and `uWind` gives eastward and southward wind in metres per second. `uWindSpeed` follows the gusts. Run `node tests/weather-test.js` to check seasonal fronts, storm timing, melt, drying and shelter.
 
 ## Places to look
 
@@ -88,11 +88,11 @@ The civilian fleet includes original procedural models inspired by the Honda Civ
 
 The green MX-5 is parked beside the starting shop row. Its cockpit view follows the seat and suspension. The driver grips the moving wheel and rests both feet in the footwell. The speedometer reads the car’s measured speed and the tachometer follows the simulated engine pitch. [Mazda MX-5 reference gallery](https://www.mazdausa.com/vehicles/2025-mx-5-miata/gallery)
 
-Run `node tools/street-test.js` to check all 16 speed humps, opposing pedestrian paths, stop priority, blocked exits and tyre clearance through 1,440 intersection movements. Each of the 12 cars drives straight, left and right from all four approaches at five junction layouts with both near and distant traffic simulation. A shared intersection checks vehicle and pedestrian clearance at 30, 60 and 120 updates per second.
+Run `node tests/street-test.js` to check all 16 speed humps, opposing pedestrian paths, stop priority, blocked exits and tyre clearance through 1,728 intersection movements. Each of the 12 cars drives straight, left and right from all four approaches at six junction layouts with both near and distant traffic simulation. A shared intersection checks vehicle and pedestrian clearance at 30, 60 and 120 updates per second.
 
 The same test sweeps all 1,376 straight ground lanes against the actual bridge decks, rails, supports and signposts. It drives the F-150, panel van and Harbor Supply delivery truck south on Coastal Avenue. Both commercial vehicles also drive over Harbor Viaduct and Coast Ridge Road in both directions.
 
-Run `node tools/roadster-test.js` to check the floor clearance and steering-wheel reach of all 32 character meshes in the MX-5.
+Run `node tests/roadster-test.js` to check the floor clearance and steering-wheel reach of all 32 character meshes in the MX-5.
 
 ## Ferry Street cottages
 
@@ -132,7 +132,7 @@ Vehicles use a 90 Hz physics step, individual suspension and wheel contact, sepa
 
 The coupe bench test measured 6.00 seconds to 100 km/h on the default damp road. From 100 km/h the same coupe stopped in 35.4 metres on dry asphalt, 38.2 metres on saturated asphalt and 55.1 metres on snow. Release the accelerator to slow down gradually, or hold the down arrow for firmer braking.
 
-Run `node tools/ptest.js` to check acceleration, braking, steering, curbs, wall collisions, surface traction, object toppling, and consistency across update rates.
+Run `node tests/physics-test.js` to check acceleration, braking, steering, curbs, wall collisions, surface traction, object toppling, and consistency across update rates.
 
 Reviewed GLBs load as the player approaches. The city uses Meshy 7.1 source models with 4K PBR textures and a separate editable Blender collection. The latter includes photographed finishes, independently moving equipment, store displays and two levels of detail for the street trees. The runtime shares meshes and materials between instances. The featured shop rooms, entrances, furniture, streets, and vehicles have 3D geometry. Upper window interiors and distant storefronts use shaders, and vegetation combines 3D branches with foliage textures.
 
@@ -160,7 +160,7 @@ Traffic officers in reflective vests work Verve Street at Studio Boulevard, Juni
 
 Officers can cite speeding, running a red light or stop sign, wrong-way driving, driving on the sidewalk or cycle track, entering an occupied crosswalk, hitting someone, and damaging or destroying property. A civilian who sees property damage can complete a 911 call. Each ticket records the offense, location, fine, officer, witness source and observed plate. Approach a traffic officer on foot and press **C** to open **Traffic tickets**, or choose **Tickets** at either police desk. Pay from the player's cash balance. Paid and outstanding records survive a reload in the same tab.
 
-Run `node tools/traffic-ticket-test.js` to check lawful and unlawful crossings, witness calls, crash attribution, duplicate tickets, payment and reload.
+Run `node tests/traffic-ticket-test.js` to check lawful and unlawful crossings, witness calls, crash attribution, duplicate tickets, payment and reload.
 
 A confirmed minor incident starts a one-star search. Independent witness statements add corroboration. Further reported crimes and dangerous driving observed by an officer can raise the response. Gunfire heard through a wall can send police to check the area. A pursuit needs an identification or a confirmed sighting.
 
