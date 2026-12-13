@@ -966,24 +966,14 @@ function plantTrees(){const o=new THREE.Object3D(),col=new THREE.Color();
  const foliage=TLD.load('tex/avenue-foliage.webp');foliage.encoding=THREE.sRGBEncoding;foliage.anisotropy=4;
  const lm=new THREE.MeshStandardMaterial({map:foliage,alphaTest:.49,side:THREE.DoubleSide,roughness:.85});
  const leaves=inst(mergeGeos(cards),lm,TREES,p=>{o.position.set(p[0],.15,p[1]);o.scale.set(p[2],p[2]*rnd(.85,1.15),p[2]);o.rotation.y=Math.random()*6;});
- lm.onBeforeCompile=sh=>{
-  sh.uniforms.uTreeTime=WATERT;sh.uniforms.uWind=climateUniforms.uWind;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTreeTime;uniform vec2 uWind;')
-   .replace('#include <begin_vertex>',`#include <begin_vertex>
-       vec3 treeBase=instanceMatrix[3].xyz;
-       float breeze=sin(uTreeTime*1.7+treeBase.x*.113+treeBase.z*.091+position.y*.67);
-       transformed.xz+=uWind*(.009+.009*breeze)*smoothstep(2.,9.,position.y);`);
-  snowOnLeaves(sh);
- };
- if(leaves)leaves.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:foliage,alphaTest:.49,side:THREE.DoubleSide});
- if(leaves)leaves.customDepthMaterial.onBeforeCompile=lm.onBeforeCompile;
+ bindFallbackCanopy(leaves,lm,false);
  if(leaves)TREES.forEach((p,k)=>{col.setHSL(rnd(.07,.13),rnd(.01,.06),rnd(.72,1));leaves.setColorAt(k,col);});
  const pt=new THREE.CylinderGeometry(.14,.24,9,8,10);{const pa=pt.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i)+4.5;pa.setX(i,pa.getX(i)+Math.pow(y/9,2)*1.1);const ring=Math.abs(Math.sin(y*6))*.02;pa.setX(i,pa.getX(i)*(1+ring));pa.setZ(i,pa.getZ(i)*(1+ring));}pt.translate(0,4.5,0);pt.computeVertexNormals();}
  const palmTrunks=inst(pt,new THREE.MeshStandardMaterial({color:lin(0x8a7458),roughness:.95}),PALMS,p=>{o.position.set(p[0],p[0]>W?0:.15,p[1]);o.rotation.y=rnd(0,6);o.scale.setScalar(p[2]);});
  const fr=[];for(let k=0;k<11;k++){const g=new THREE.PlaneGeometry(1.5,3.6,1,6);const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i)+1.8;pa.setZ(i,-Math.pow(y/3.6,2)*1.6);pa.setX(i,pa.getX(i)*(1-Math.abs(y/3.6-.5)*.6));}g.translate(0,1.8,0);g.rotateX(-Math.PI/2+.5+rnd(-.15,.2));g.rotateY(k/11*Math.PI*2+rnd(-.2,.2));g.translate(1.1,9,0);fr.push(g);}
  const pm=new THREE.MeshStandardMaterial({map:leafTex(true),alphaTest:.4,side:THREE.DoubleSide,roughness:.8});
- pm.onBeforeCompile=lm.onBeforeCompile;
  const palmLeaves=inst(mergeGeos(fr),pm,PALMS,p=>{o.position.set(p[0],p[0]>W?0:.15,p[1]);o.rotation.y=rnd(0,6);o.scale.setScalar(p[2]);});
+ bindFallbackCanopy(palmLeaves,pm,true);
  startForestSpecies(TREES,[treeTrunks,leaves],false);
  startForestSpecies(PALMS,[palmTrunks,palmLeaves],true);
  updateForestLOD(0,true);

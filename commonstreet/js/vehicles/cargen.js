@@ -290,6 +290,9 @@ function wheelPushQ(p,q,scale,s){
 const _contactUp=new THREE.Vector3(),_contactRight=new THREE.Vector3(),_contactForward=new THREE.Vector3();
 function wheelContact(hit,heading,s){
  const n=hit.hitNormalWorld,p=hit.hitPointWorld;if(!hit.body || n.y<.4)return;
+ drawWheelContact(p,n,heading,s);
+}
+function drawWheelContact(p,n,heading,s){
  _contactUp.set(n.x,n.y,n.z);_contactForward.set(Math.sin(heading),0,Math.cos(heading));
  _contactRight.crossVectors(_contactUp,_contactForward).normalize();_contactForward.crossVectors(_contactRight,_contactUp);
  _wm.makeBasis(_contactRight,_contactUp,_contactForward).scale(_ws.set((s.tyreWidth||.215)*2.8,1,s.wr*1.8));
@@ -359,6 +362,7 @@ const SIREN={onR:new THREE.MeshBasicMaterial({color:new THREE.Color(3,.15,.1)}),
 function carDent(c,lx,ly,lz,amount){
  const meshes=[];
  if(c.hero){
+  if(c.hero.coastal)return CoastalCoupe.dent(c,lx,ly,lz,amount);
   c.hero.shell.traverse(o=>{if(o.isMesh&&!o.userData.servicePanel&&!o.userData.serviceGlass)meshes.push(o);});
   if(!c.hero.deformed){
    for(const mesh of meshes){mesh.userData.undented=mesh.geometry;mesh.geometry=mesh.geometry.clone();}

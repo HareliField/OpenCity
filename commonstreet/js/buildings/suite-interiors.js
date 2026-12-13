@@ -1,5 +1,5 @@
 /* Street-front flats, offices and their fittings share a metre-scale plan with the structural frame. */
-const BUILDING_FITTINGS={templates:new Map(),pending:new Set(),batches:[],key:'',activeTaps:new Set(),drawnLeaves:new Set(),activeCisterns:new Set(),movingLeaves:new Set(),outdoor:new Map(),hiddenProxies:[],lamps:[],retryAt:0};
+const BUILDING_FITTINGS={templates:new Map(),pending:new Set(),pool:new Map(),batches:[],key:'',activeTaps:new Set(),drawnLeaves:new Set(),activeCisterns:new Set(),movingLeaves:new Set(),outdoor:new Map(),hiddenProxies:[],lamps:[],retryAt:0};
 function suitePoint(core,u,v){
  return core.alongX?{x:v,z:u}:{x:u,z:v};
 }
@@ -193,10 +193,81 @@ function fittingTemplate(id){
  });
  return null;
 }
-function fitMatrix(f,template){
- const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(f.pitch||0,f.yaw||0,f.roll||0,'YXZ'));
- const scale=new V3(...f.dims).divide(new V3(...template.dimensions));
- return new THREE.Matrix4().compose(new V3(f.x,f.y,f.z),q,scale);
+// Keep a live prefix for each model primitive. r128 owns instance buffers
+// per mesh, while the geometry and finish stay with the shared template.
+function fittingBatch(id,p,old,count,colored){
+ const material=colored?instancedTintMaterial(p.mat):p.mat;
+ let capacity=count;
+ if(old){
+  const previous=old.instanceMatrix.count;
+  if(old.geometry===p.geo&&old.material===material&&count<=previous&&
+     (previous<=64||count*2>=previous))return old;
+  // Give growing batches a little space. Shed oversized buffers when
+  // leaving dense brickwork and never reserve a second copy of a district.
+  if(count>previous)capacity+=Math.min(32,Math.ceil(count/8));
+  scene.remove(old);old.dispose();
+ }
+ const mesh=new THREE.InstancedMesh(p.geo,material,capacity);
+ mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ if(colored)mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(3*capacity),3).setUsage(THREE.DynamicDrawUsage);
+ mesh.castShadow=id!=='concrete-panel'&&id!=='municipal-cover'&&id!=='pier-board'&&!p.mat.transparent;
+ mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.partKind=id;
+ scene.add(mesh);return mesh;
+}
+function refreshFittingBatches(id,rows,template){
+ const a=BUILDING_FITTINGS,batches=a.pool.get(id)||[];
+ a.pool.set(id,batches);
+ const parts=template.primitives.map((p,j)=>{
+  const hasTint=f=>f.tint&&(!f.tintMaterial||p.mat.name===f.tintMaterial);
+  const mesh=batches[j]=fittingBatch(id,p,batches[j],rows.length,rows.some(hasTint));
+  mesh.count=rows.length;
+  a.batches.push(mesh);
+  return {p,mesh,hasTint,offset:p.hinge?.clone().invert().multiply(p.local),matrixDirty:false,colorDirty:false};
+ });
+ const q=new THREE.Quaternion(),angles=new THREE.Euler(),scale=new V3(),at=new V3();
+ const dims=new V3(...template.dimensions),pose=new THREE.Matrix4(),base=new THREE.Matrix4();
+ const matrix=new Float32Array(16),colors=new Map();
+ for(let i=0;i<rows.length;i++){
+  const f=rows[i];
+  q.setFromEuler(angles.set(f.pitch||0,f.yaw||0,f.roll||0,'YXZ'));
+  pose.compose(at.set(f.x,f.y,f.z),q,scale.fromArray(f.dims).divide(dims));
+  for(const part of parts){
+   const {p,mesh}=part;
+   if(p.hinge&&f.leaf){
+    a.drawnLeaves.add(f.leaf);
+    const entry={batch:mesh,i,base:pose.clone().multiply(p.hinge),offset:part.offset};
+    (f.leaf.draw||=[]).push(entry);moveRefrigeratorDraw(entry,f.leaf.phase);
+   }else{
+    base.multiplyMatrices(pose,p.local);
+    if(!part.matrixDirty)part.matrixDirty=fittingChanged(mesh.instanceMatrix,i,base.toArray(matrix));
+    if(part.matrixDirty)mesh.setMatrixAt(i,base);
+   }
+   if(mesh.instanceColor){
+    const tint=part.hasTint(f)?f.tint:0xffffff;
+    if(!colors.has(tint))colors.set(tint,lin(tint).toArray(new Float32Array(3)));
+    const rgb=colors.get(tint);
+    if(!part.colorDirty)part.colorDirty=fittingChanged(mesh.instanceColor,i,rgb);
+    if(part.colorDirty)mesh.instanceColor.array.set(rgb,i*3);
+   }
+  }
+ }
+ for(const {mesh,matrixDirty,colorDirty} of parts){
+  if(matrixDirty)uploadFittingPrefix(mesh.instanceMatrix,mesh.count);
+  if(colorDirty)uploadFittingPrefix(mesh.instanceColor,mesh.count);
+ }
+}
+function uploadFittingPrefix(attribute,count){
+ // More than one simulation step can precede a draw. Preserve any writes
+ // still waiting for the renderer to consume and reset the update range.
+ attribute.updateRange.count=Math.max(attribute.updateRange.count,count*attribute.itemSize);
+ attribute.needsUpdate=true;
+}
+// Another model may have finished loading while this one stayed put.
+// Compare at GPU precision so those arrivals don't trigger extra uploads.
+function fittingChanged(attribute,i,values){
+ const offset=i*attribute.itemSize;
+ for(let k=0;k<values.length;k++)if(attribute.array[offset+k]!==values[k])return true;
+ return false;
 }
 function streamBuildingFittings(pos){
  const a=BUILDING_FITTINGS;
@@ -204,10 +275,10 @@ function streamBuildingFittings(pos){
  if(a.retryAt&&performance.now()>a.retryAt){a.key='';a.retryAt=0;}
  if(key===a.key)return;a.key=key;
  a.lamps=[];
- const items=new Map(),select=f=>{
+ const items=new Map(),select=(f,id=f.id)=>{
   if(f.light&&!f.assembly?.broken)a.lamps.push(f.light);
   if(f.assembly)return;
-  if(!items.has(f.id))items.set(f.id,[]);items.get(f.id).push(f);
+  if(!items.has(id))items.set(id,[]);items.get(id).push(f);
  };
  for(const b of CONSTRUCTION.near)for(const s of b.structures||[]){
   if(rectDistance(s,pos.x,pos.z)>37)continue;
@@ -225,36 +296,21 @@ function streamBuildingFittings(pos){
   for(const f of a.outdoor.get(i+','+j)||[]){
    const distance=Math.hypot(f.x-pos.x,f.z-pos.z),dy=Math.abs(f.y-pos.y);
    if(distance>=(f.reach||45)||dy>=(f.highReach||24))continue;
-   select(f.id==='mission-pantile'&&(distance>13.5||dy>5.6)?{...f,id:'mission-pantile-low'}:f);
+   select(f,f.id==='mission-pantile'&&(distance>13.5||dy>5.6)?'mission-pantile-low':f.id);
   }
  }
  collectNearBrickwork(pos,select);collectPaving(pos,select);
  for(const d of a.drawnLeaves)d.draw=null;
  for(const proxy of a.hiddenProxies)proxy.visible=true;
  a.hiddenProxies.length=0;
- a.drawnLeaves.clear();disposePartBatches(a.batches);a.batches=[];
+ a.drawnLeaves.clear();a.batches.length=0;
+ for(const [id,batches] of a.pool)if(!items.has(id)||!a.templates.has(id)){
+  disposePartBatches(batches);a.pool.delete(id);
+ }
  for(const [id,rows] of items){
   const template=fittingTemplate(id);if(!template)continue;
   for(const f of rows)if(f.farModel){f.farModel.visible=false;a.hiddenProxies.push(f.farModel);}
-  const matrices=rows.map(f=>fitMatrix(f,template));
-  for(const p of template.primitives){
-   const hingeInverse=p.hinge?.clone().invert();
-   const hasTint=f=>f.tint&&(!f.tintMaterial||p.mat.name===f.tintMaterial);
-   const colored=rows.some(hasTint);
-   const batch=new THREE.InstancedMesh(p.geo,colored?instancedTintMaterial(p.mat):p.mat,rows.length);
-   batch.castShadow=id!=='concrete-panel'&&id!=='municipal-cover'&&id!=='pier-board'&&!p.mat.transparent;
-   batch.receiveShadow=true;batch.frustumCulled=false;batch.userData.partKind=id;
-   for(let i=0;i<rows.length;i++){
-    const f=rows[i],base=new THREE.Matrix4().multiplyMatrices(matrices[i],p.local);
-    if(p.hinge&&f.leaf){
-     a.drawnLeaves.add(f.leaf);const parts=f.leaf.draw||(f.leaf.draw=[]);
-     const entry={batch,i,base:matrices[i].clone().multiply(p.hinge),offset:hingeInverse.clone().multiply(p.local)};
-     parts.push(entry);moveRefrigeratorDraw(entry,f.leaf.phase);
-    }else batch.setMatrixAt(i,base);
-    if(colored)batch.setColorAt(i,lin(hasTint(f)?f.tint:0xffffff));
-   }
-   scene.add(batch);a.batches.push(batch);
-  }
+  refreshFittingBatches(id,rows,template);
  }
 }
 function suiteFixtureAction(pos){
@@ -295,6 +351,7 @@ function collectNearBrickwork(pos,select){
   const face=p.side==='S'?p.z1:p.side==='N'?p.z0:p.side==='E'?p.x1:p.x0;
   const sign=p.side==='S'||p.side==='E'?1:-1;
   if((pos[flat?'z':'x']-face)*sign<-.28)return;
+  const palette=p.masonryTint||[0xb6a191,0xa58b7f,0xb59e8d,0xa89484,0xbaa898,0xb2a39a,0xb6a497];
   for(let row=Math.floor(Math.max(p.y0,pos.y-.28)/height);row*height<Math.min(p.h,pos.y+4.7);row++){
    const y=Math.max(p.y0,row*height+.004),top=Math.min(p.h,(row+1)*height-.004);
    if(top-y<.011)continue;
@@ -303,7 +360,6 @@ function collectNearBrickwork(pos,select){
     const a=Math.max(p[axis+'0'],col*length+off+.0045),b=Math.min(p[axis+'1'],(col+1)*length+off-.0045);
     if(b-a<.025)continue;
     const tone=Math.abs((row*83+col*2341)%7);
-    const palette=p.masonryTint||[0xb6a191,0xa58b7f,0xb59e8d,0xa89484,0xbaa898,0xb2a39a,0xb6a497];
     const x=flat?(a+b)/2:face-sign*.030,z=flat?face-sign*.030:(a+b)/2;
     select({id:'bond-brick',x,y,z,yaw:flat?0:Math.PI/2,dims:[b-a,top-y,.078],tint:palette[tone]});
    }

@@ -12,19 +12,20 @@ From the game directory, run:
 python3 tools/serve.py
 ```
 
-Open [Commonstreet](http://127.0.0.1:8765/index.html). Morning is the default. Open **Time & weather** before pressing **Play** to pick a starting sky and hour. The game and its assets load locally. Graphics quality is available before and during play. Auto starts at Medium and lowers rendering resolution or switches to Low when frames repeatedly run slow. Your selection is saved in this browser. The launch parameters `?q=0`, `?q=1`, and `?q=2` override the saved setting for that URL.
+Open [Commonstreet](http://127.0.0.1:8765/index.html). Morning is the default. Choose **Settings** to set an hour, weather front and graphics quality. **Play** builds the city and enters it when ready. The title screen can also open the **Workshop** without loading the world or the resident roster. The game and its assets load locally. Graphics quality is available before and during play. Auto starts at Medium and lowers rendering resolution or switches to Low when frames repeatedly run slow. Your selection is saved in this browser. The launch parameters `?q=0`, `?q=1`, and `?q=2` override the saved setting for that URL.
 
 Click the round radar to open the city map. Choose a landmark or a point on the map, then confirm to travel. The time slider and weather buttons update the scene as you use them. Close the map with **×** or **Escape** to return to the radar.
 
 | Action | Desktop |
 | --- | --- |
 | Walk or drive | Arrow keys |
-| Open or close a door, enter or exit a car, or nudge a prop | C |
+| Enter, exit, open, close, nudge, pick up or set down | C |
+| Gently toss a carried item | Hold X and press C |
 | Brake while moving | Down arrow. Release and press again to reverse |
 | Sprint or use the handbrake | X |
 | Punch or shoot | Space |
 | Look around | Drag the view |
-| Cycle follow, low, aerial, and the MX-5 cockpit camera | V |
+| Cycle follow, low, aerial and cockpit on the Coastal Coupe or MX-5 | V |
 | Signal left or right | [ or ]. Press the same key again to cancel |
 | Hide or restore the HUD and world markers | H |
 | Cycle weapons | Z |
@@ -35,6 +36,10 @@ Touch devices show an on-screen stick, action controls, camera and HUD buttons. 
 ## Workshop
 
 For a small, silent test, start the same local server and open the [Workshop](http://127.0.0.1:8765/workshop.html). Choose one model or room. The [Workshop guide](../docs/engineering/workshop.md) covers loading one rider, checking moving joints, dropping furniture, comparing lighting and saving four views. The Workshop has its own frame counter and does not start the city.
+
+## Handling objects
+
+Approach a receiving carton at the port, or a loose cup or receipt by a litter bin. Face it and stop close enough to reach it. Use **C** to pick it up. Hold **X** and press **C** for a short toss, or use **C** by itself to lower the object. On touch, hold the toss modifier and press the action button together. Large fixtures retain their regular nudge and interaction controls. The existing body stays in the simulation, so a door or narrow gap can interrupt the movement.
 
 ## Time and weather
 
@@ -94,6 +99,8 @@ Use **C** at the hob to heat the kettle or turn off the ring. It turns off after
 
 Step into Seabreeze Market for seasonal fruit or Coastal Vinyl for a record. Browse the window bins and use **C** at the listening station to run the turntable. It plays a twelve-second original sample when game sound is already on. Walking away or losing power stops playback. The tonearm returns to its rest while the platter coasts down.
 
+At Seabreeze Market, Miro Quade checks the price ticket of an empty slot near the west entrance. Visit from 06:30 to 11:30 or 15:30 to 19:30. Miro acknowledges a visitor with a glance and a small nod. Use **Residents** to find the worker on a shift. The [one-worker build](../Character%20Sources/Coastal%20Cast/AH-R0046/README.md) includes the original casting and the motion study.
+
 Seabreeze Market has a bicycle with a delivery crate. Coastal Vinyl has a motorcycle beside the shop. Approach on foot and use **C** to ride. Steer and move with the stick or arrow keys. **X** increases pedalling effort. Brake with Down. At a standstill hold **X** and Down to walk the machine backwards. Use **C** to brake to a stop and park. If the side is obstructed, move to a clear spot. Damaged wheels can keep a cycle off the road.
 
 Seabright Court Fitness opens from 06:00 to 22:00. Enter from the south and find a station by the north windows. Use **C** for a 20-second walk, cycle or guided press. Watch distance, turns or repetitions on the action control. Move or use **C** to stop early. The treadmill needs power.
@@ -101,6 +108,8 @@ Seabright Court Fitness opens from 06:00 to 22:00. Enter from the south and find
 Wharf 02 faces Wharf Street between Port and Cypress. Use **C** beside the lift gate or the separate smaller door. The lights depend on southwest power. The adjoining engine works has a broken roof and a boarded entrance.
 
 ## Vehicle service panels
+
+The garnet Coastal Coupe outside Verve has a fitted driver and cockpit view. Its steering wheel, instruments, front doors, glass, lights and exterior mirrors belong to the same car as the suspension and body. Use **V** to reach the cockpit when seated. The [coupe inspection](http://127.0.0.1:8765/workshop.html?item=coupe) has two more finishes, an overhead view and separate service and damage demonstrations.
 
 Stand at the nose of a parked car and use **C** to open the bonnet. On the rear-engined coupe, the engine lid opens at the tail. Inside are the radiator, fan, coolant bottle, battery, rocker covers, manifolds, accessory pulleys and wiring. These mechanical layouts are inferred from vehicle type. On the reference saloons, each window is cut from the fitted shell, with seats and a dashboard behind it. A severe impact can crack the laminated windscreen or shatter an individual side or rear pane. Respray service repairs the glazing. Use **C** at a passenger door’s trailing edge to swing it open.
 
@@ -201,6 +210,7 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | Walk or drive forward for half a second | `{"op":"step","forward":1,"ticks":15}` |
 | Turn, sprint or handbrake, fire, or look around | `{"op":"step","ticks":5,"turn":0.5,"sprint":true,"fire":false,"lookYaw":0.3}` |
 | Use the current interaction or a listed menu action | `{"op":"act","action":"interact"}` |
+| Inspect or release a carried object | `{"op":"observe"}` includes `handling`. Use the listed `interact` or `toss` action. A bin's `loose` entries report its individual pieces. |
 | Find the nearest doors, people, vehicles, props, pickups, helicopters, junctions or blocks | `{"op":"world","group":"doors","radius":40,"limit":10}` |
 | Inspect cases, evidence, police staffing and radio calls | `{"op":"police"}` |
 | Set up a test with health, armor, money or a wanted level | `{"op":"stats","health":100,"armor":50,"cash":1600,"wanted":2}` |

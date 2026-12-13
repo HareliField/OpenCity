@@ -74,6 +74,10 @@ globalThis.ResidentDirectory = (() => {
       delete previous.c.residentPriority;
       previous = null;
     }
+    if (globalThis.ShopShifts?.meet(row.personId)) return true;
+    globalThis.Handling?.drop();
+    globalThis.CycleRide?.leave(player);
+    globalThis.PlayerStudy?.detach();
     if (row.residentId === 'AH-R0001') {
       const shop = WashHouse.destination();
       if (!shop) return false;

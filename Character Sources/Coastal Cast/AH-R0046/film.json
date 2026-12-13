@@ -1,0 +1,23 @@
+{
+  "file": "stock-check.mp4",
+  "sha256": "8171b42301f185fb3c57bc2e97582a01c400820d7d7ac2f7bfefddaa5cae30db",
+  "fps": 24.0,
+  "frames": 524,
+  "selected": [
+    0,
+    30,
+    53,
+    77,
+    106,
+    166,
+    205,
+    250,
+    346,
+    439
+  ],
+  "edits": [
+    216,
+    442
+  ],
+  "peakUncutMeanChange": 3.5237317085266113
+}

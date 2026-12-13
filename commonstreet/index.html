@@ -5,6 +5,8 @@
 <link rel="stylesheet" href="css/police.css">
 <link rel="stylesheet" href="css/city-map.css">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/launch.css">
+<link rel="icon" href="tex/harbor-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/residents.css"></head><body>
 <canvas id="c" tabindex="-1"></canvas>
 <div id="ui" hidden>
@@ -69,30 +71,76 @@
 </dialog>
 <div id="shop"><div class="p"><h2>LOCK &amp; LOAD</h2><div id="items"></div><button class="x" id="shopX">LEAVE</button></div></div>
 <div id="big"></div>
-<div id="start"><div class="card">
-  <h1>Commonstreet</h1>
-  <p>Commonstreet is a collaborative game <a href="city/">anyone can help build</a>, from its residents and streets to its shops and stories.</p>
-  <p>A coastal city with changing skies, working shops and real physics. Jack cars, brawl, hold up stores and the bank, and survive five levels of police heat — from a local patrol to Metro SWAT and air support.</p>
-  <div class="keys">
-    <div><b>WALK / DRIVE</b>Stick or arrow keys — up goes forward, sideways turns</div>
-    <div><b>CAMERA</b>Drag to look · V changes view · H hides HUD</div>
-    <div><b>PUNCH / SHOOT</b>Space</div>
-    <div><b>ACTION</b>Open doors, enter cars, move props · C</div>
-    <div><b>WEAPON</b>Switch · Z</div>
-    <div><b>SPRINT / HANDBRAKE</b>X</div>
+<main id="start" aria-labelledby="title">
+ <div class="launch-top">
+  <div class="coast-mark" aria-hidden="true">
+   <svg viewBox="0 0 58 35" fill="none"><path fill="currentColor" d="M9 20a20 20 0 0 1 40 0Z"/><path stroke="currentColor" stroke-width="3.4" d="M1 25q7-4 14 0t14 0 14 0 14 0M1 32q7-4 14 0t14 0 14 0 14 0"/></svg>
   </div>
-  <details class="startClimate"><summary>Time &amp; weather</summary>
-   <div class="choices">
-    <label>Starting time<select id="startTime"><option value="morning">Morning</option><option value="sunrise">Sunrise</option><option value="noon">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
-    <label>Starting weather<select id="startWeather"><option value="">City forecast</option></select></label>
-   </div>
-  </details>
-  <div class="startClimate"><label>Graphics quality<select id="graphicsStart"></select></label></div>
-  <button id="play" disabled>PLAY</button>
-  <div id="lbar"><i></i></div>
-  <div id="load">Loading…</div>
-  <div id="credits">People: Microsoft Rocketbox avatars (MIT) · Surfaces &amp; sky: Poly Haven (CC0) · Physics: cannon-es · Rendering: three.js</div>
-</div></div>
+  <a class="community" href="city/">Build the city <span aria-hidden="true">↗</span></a>
+ </div>
+ <div class="launch-menu">
+  <h1 id="title" aria-label="Commonstreet"><span>Common</span><span>street</span></h1>
+  <div class="launch-actions">
+   <button id="play" disabled><span>PLAY</span><svg viewBox="0 0 27 18" width="27" height="18" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+   <a href="workshop.html" class="open-workshop"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 1.8 22 7v10l-10 5.2L2 17V7Z M2 7l10 5.2L22 7 M12 12.2v10 M7 4.5l10 5.2"/></svg><span><b>Workshop</b><small>Inspect one model at a time</small></span></a>
+  </div>
+  <div id="launchProgress" hidden>
+   <div id="lbar" role="progressbar" aria-label="Loading city" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+   <div id="load" role="status"></div>
+  </div>
+ </div>
+ <footer class="launch-footer">
+  <div class="launch-options">
+   <button type="button" data-dialog="gamePreferences"><svg viewBox="0 0 22 22" width="19" height="19" aria-hidden="true"><path d="M1 6h5m5 0h10M1 16h11m5 0h4"/><circle cx="8.5" cy="6" r="2.6"/><circle cx="14.5" cy="16" r="2.6"/></svg>Settings</button>
+   <button type="button" data-dialog="keyGuide"><svg viewBox="0 0 24 22" width="21" height="19" aria-hidden="true"><rect x="1" y="4.5" width="22" height="13.5" rx="2.5"/><path d="M4 8h1.7M8.8 8h1.7m3 0h1.7m3 0h1.7M4 11h1.7m3.1 0h1.7m3 0h1.7m3 0h1.7M7 14.5h10"/></svg>Controls</button>
+   <button type="button" data-dialog="credits">Credits</button>
+  </div>
+  <span class="quiet"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M2 9h4l5-4v14l-5-4H2zM16 9l6 6m0-6-6 6"/></svg>Sound off</span>
+ </footer>
+ <dialog id="gamePreferences" aria-labelledby="gamePrefsTitle">
+  <form method="dialog">
+   <header><h2 id="gamePrefsTitle">Settings</h2><button class="dismiss" aria-label="Close settings">×</button></header>
+   <label>Graphics quality<select id="graphicsStart"></select></label>
+   <p>Auto lowers detail if the frame rate drops. Choose Low to reduce the load from the start.</p>
+   <h3>Time &amp; weather</h3>
+   <label>Starting time<select id="startTime"><option value="morning">Morning</option><option value="sunrise">Sunrise</option><option value="noon">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+   <label>Starting weather<select id="startWeather"><option value="">City forecast</option></select></label>
+   <button class="done">Done</button>
+  </form>
+ </dialog>
+ <dialog id="keyGuide" aria-labelledby="keyGuideTitle">
+  <form method="dialog">
+   <header><h2 id="keyGuideTitle">Controls</h2><button class="dismiss" aria-label="Close controls">×</button></header>
+   <p>Use the arrow keys or on-screen stick to walk and drive. Turn with left and right. Drag to look around.</p>
+   <dl>
+    <div><dt>Interact, enter or leave</dt><dd>C</dd></div>
+    <div><dt>Set down or gently toss</dt><dd>C / X + C</dd></div>
+    <div><dt>Sprint or handbrake</dt><dd>X</dd></div>
+    <div><dt>Camera view</dt><dd>V</dd></div>
+    <div><dt>Show or hide HUD</dt><dd>H</dd></div>
+    <div><dt>Turn signals</dt><dd>[ &nbsp; ]</dd></div>
+    <div><dt>Exit a car at a service bay</dt><dd>E</dd></div>
+    <div><dt>Punch or shoot</dt><dd>Space</dd></div>
+    <div><dt>Switch weapon</dt><dd>Z</dd></div>
+   </dl>
+   <p>Open the radar to travel, set the time or change the weather.</p>
+  </form>
+ </dialog>
+ <dialog id="credits" aria-labelledby="creditsTitle">
+  <form method="dialog">
+   <header><h2 id="creditsTitle">Credits</h2><button class="dismiss" aria-label="Close credits">×</button></header>
+   <p>Commonstreet is a collaborative coastal city. <a href="city/">Anyone can help build it</a>, from its residents and streets to its shops and stories.</p>
+   <dl>
+    <div><dt>Rendering</dt><dd>Three.js</dd></div>
+    <div><dt>Physics</dt><dd>cannon-es</dd></div>
+    <div><dt>Base avatars</dt><dd><a href="models/ROCKETBOX-LICENSE.md">Microsoft Rocketbox</a></dd></div>
+    <div><dt>Materials and sky</dt><dd>Poly Haven</dd></div>
+    <div><dt>Display type</dt><dd><a href="css/type/Anton-OFL.txt">Anton</a></dd></div>
+   </dl>
+   <p>The title illustration is an original study of Verve Street made with OpenAI image generation. The city itself runs in real time.</p>
+  </form>
+ </dialog>
+</main>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
@@ -107,6 +155,8 @@
 <script src="js/residents/resident-contact.js"></script>
 <script src="js/residents/pavement.js"></script>
 <script src="js/residents/pavement-pose.js"></script>
+<script src="js/residents/shop-shifts.js"></script>
+<script src="js/residents/miro.js"></script>
 <script src="js/residents/resident-directory.js"></script>
 <script src="js/places/wash-house.js"></script>
 <script src="js/environment/weather.js"></script>
@@ -121,6 +171,7 @@
 <script src="js/vehicles/cargen.js"></script>
 <script src="js/vehicles/fleet.js"></script>
 <script src="js/vehicles/vehicle-components.js"></script>
+<script src="js/vehicles/coastal-coupe.js"></script>
 <script src="js/residents/chars.js"></script>
 <script src="js/residents/player-wardrobe.js"></script>
 <script src="js/residents/player-study.js"></script>
@@ -150,6 +201,7 @@
 <script src="js/scenery/street-furniture.js"></script>
 <script src="js/vehicles/cycle-ride.js"></script>
 <script src="js/scenery/props.js"></script>
+<script src="js/scenery/handling.js"></script>
 <script src="js/scenery/scenery.js"></script>
 <script src="js/places/waterworks.js"></script>
 <script src="js/city-works.js"></script>
@@ -161,6 +213,7 @@
 <script src="js/buildings/shop-architecture.js"></script>
 <script src="js/scenery/city-fixtures.js"></script>
 <script src="js/scenery/civic-fittings.js"></script>
+<script src="js/scenery/urban-planting.js"></script>
 <script src="js/scenery/city-vegetation.js"></script>
 <script src="js/places/garden-cottages.js"></script>
 <script src="js/places/harbor-supply.js"></script>
@@ -179,6 +232,7 @@
 <script src="js/police/street-incidents.js"></script>
 <script src="js/police/case-camera.js"></script>
 <script src="js/ui/frame-profile.js"></script>
+<script src="js/ui/launch.js"></script>
 <script src="js/main.js"></script>
 <script src="js/ui/city-map.js"></script>
 <script src="js/ui/draw-audit.js"></script>

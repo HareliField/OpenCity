@@ -10,10 +10,13 @@ The repository contains the [city construction and game logic](architecture.md#s
 
 Development includes AI-assisted coding, testing and documentation. The public [contribution prompt](../commonstreet/city/contribute.txt) describes the preview and approval process. The [commit history](https://github.com/HareliField/OpenCity/commits/main/) records individual changes. It cannot by itself establish who made every design decision or how much assistance went into a change.
 
+The [title screen](../commonstreet/css/launch.css) uses [Anton](../commonstreet/css/type/Anton-Regular.ttf), by the Anton Project Authors. The unmodified TrueType font comes from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/anton) with its [SIL Open Font License](../commonstreet/css/type/Anton-OFL.txt). The [Verve Street illustration](../commonstreet/tex/commonstreet-title.png), [coastal studies](../Blender%20Sources/Coastal%20Renewal/README.md) and leaf and bark artwork are original OpenAI image generations. The [Workshop](engineering/workshop.md) displays and records the actual Three.js meshes.
+
 ## People and movement
 
 | Material | Source and use |
 | --- | --- |
+| Fitted clothing and work routines | [Player study](../Character%20Sources/Coastal%20Player/README.md) and [Miro Quade](../Character%20Sources/Coastal%20Cast/AH-R0046/README.md) each identify the original views, Meshy request, solver, reference files and fitted game meshes. |
 | Resident stories | [Ten volumes](../commonstreet/stories/residents/README.md) and a [named directory](../commonstreet/stories/residents/directory.md) connect the fictional cast. Written events can exist without corresponding gameplay. |
 | Character production | The [character guide](../Character%20Sources/README.md) records photographic fitting, ImageGen and Realistic Vision references, MediaPipe processing, MakeHuman and CharacterCreator sources. See [asset-level records](../Character%20Sources/Anatomy/asset_licenses.json) and [upstream notes](../Character%20Sources/Anatomy/LICENSE-NOTES.md). |
 | Base avatars | Microsoft Rocketbox assets are used in the game’s actor system. See the [included license](../commonstreet/models/ROCKETBOX-LICENSE.md) and [avatar cast](../commonstreet/models/cast.json). |

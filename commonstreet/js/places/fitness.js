@@ -874,5 +874,5 @@ globalThis.Fitness=(()=>{
   ride(active,dt);
   return true;
  }
- return {items,build,preview,dispose,install,destination,step,interaction,leave,sites};
+ return {items,build,preview,dispose,install,destination,step,interaction,leave,sites,get active(){return !!active;}};
 })();

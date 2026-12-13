@@ -42,8 +42,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c0a;color:#fff;fon
 #speedo{display:none;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:400 clamp(30px,8vw,46px)/1 Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;text-align:center}#speedo small{display:block;font:700 11px Inter,sans-serif;opacity:.7;letter-spacing:2px}
 #vehicleName{display:block;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.03em;line-height:1.5;white-space:nowrap}
 #driveIdentity{display:flex;align-items:center;justify-content:center;gap:6px}#driveIdentity button{pointer-events:auto;cursor:pointer;color:#e9eee9;background:#172524aa;border:1px solid #ffffff55;border-radius:6px;min-width:32px;min-height:29px;font:700 14px Inter,system-ui,sans-serif}#driveIdentity button[aria-pressed="true"]{color:#1f2019;background:#f0ae47;border-color:#f6ce84}@media(pointer:coarse){#driveIdentity button{width:44px;height:44px}}
-#lbar{height:6px;width:min(320px,80vw);margin:10px auto 0;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}#lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe08a,#ffb23a);transition:width .3s}
-#credits{margin-top:14px;font-size:11px;opacity:.55;max-width:440px;margin-left:auto;margin-right:auto}
 #mm{width:clamp(108px,29vw,150px);height:clamp(108px,29vw,150px);border-radius:50%;border:3px solid rgba(0,0,0,.7);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.5)}
 #wep{pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:5px 10px;font:400 16px/1 Anton,Impact,sans-serif;letter-spacing:1px;min-height:36px;cursor:pointer;color:#fff}
 #wep small{font:700 12px Inter,sans-serif;opacity:.8}
@@ -76,22 +74,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c0a;color:#fff;fon
 #shop button{min-height:44px;min-width:84px;border:0;border-radius:10px;font:400 17px Anton,Impact,sans-serif;letter-spacing:1px;background:#2ecc71;color:#06220f;cursor:pointer}
 #shop button:disabled{background:#555;color:#999}
 #shop .x{width:100%;margin-top:12px;background:#444;color:#fff}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,rgba(28,24,60,.82),rgba(150,60,30,.7) 60%,rgba(20,10,6,.92));z-index:5;overflow:auto}
-.card{max-width:540px;width:100%;text-align:center}
-.card h1{font:400 clamp(30px,9.5vw,72px)/.95 Anton,Impact,sans-serif;margin:0;letter-spacing:.015em;color:#ffd36e;text-shadow:0 5px 0 #6b1d00,0 10px 30px rgba(0,0,0,.6)}
-.card p{margin:12px auto 0;max-width:440px;color:#ffe6cf;font-size:15px}
-.card p a{color:#ffe08a;text-underline-offset:.18em}
-.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:18px auto 0;max-width:440px;text-align:left;font-size:13px;color:#f3e3d3}
-.keys div{background:rgba(0,0,0,.3);border-radius:10px;padding:8px 10px}
-.keys b{color:#fff;display:block;font-size:11px;opacity:.75;font-weight:700}
-.startClimate{max-width:440px;margin:10px auto 0;text-align:left;font:600 13px Inter,system-ui,sans-serif;color:#ffe6cf}
-.startClimate summary{cursor:pointer;width:fit-content;padding:6px 0}
-.startClimate .choices{display:flex;gap:12px;margin-top:4px}
-.startClimate label{flex:1;min-width:0}
-.startClimate select{display:block;width:100%;min-height:36px;margin-top:4px;padding:4px 6px;border:1px solid #ffffff48;border-radius:6px;background:#302827;color:#fff;font:inherit}
-#play{margin-top:20px;min-width:200px;min-height:56px;border:0;border-radius:30px;font:400 26px/1 Anton,Impact,sans-serif;letter-spacing:2px;color:#2a0e00;background:linear-gradient(180deg,#ffe08a,#ffb23a);box-shadow:0 6px 0 #8a4a00,0 12px 30px rgba(0,0,0,.4);cursor:pointer}
-#play:disabled{filter:grayscale(1);opacity:.6}
-#load{margin-top:10px;font-size:13px;opacity:.8}
 @media(max-width:520px){#speedo{left:max(26px,env(safe-area-inset-left));transform:none;bottom:max(172px,calc(env(safe-area-inset-bottom) + 160px));font-size:32px}#toast{white-space:normal;width:92vw;font-size:22px}}
 @media(max-width:420px){#joy{width:128px;height:128px}#btns{transform:scale(.9);transform-origin:right bottom}}
 @media(prefers-reduced-motion:reduce){#bAct.hot,#stars.blink span.on{animation:none}}
@@ -104,17 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c0a;color:#fff;fon
  #speedo{bottom:230px}
 }
 @media(max-height:580px){
- #start{align-items:flex-start}.card{margin:auto}
  #shop{overflow:auto;align-items:flex-start}#shop .p{margin:auto}
-}
-@media (orientation:landscape) and (max-height:540px){
- #start{padding:10px 16px;touch-action:pan-y}
- .card{max-width:720px}.card h1{font-size:clamp(32px,9vh,46px);line-height:1}
- .card p{max-width:610px;margin-top:6px;font-size:13px}
- .keys{max-width:640px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px;font-size:12px}
- .keys div{padding:4px 7px}.keys b{font-size:10px}
- #play{margin-top:8px;min-height:44px;font-size:22px}
- #load,#credits,#lbar{margin-top:5px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:540px){
  #mm{width:80px;height:80px}#tr{gap:2px}#wep{min-height:26px;font-size:13px}

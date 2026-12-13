@@ -3,6 +3,8 @@
 globalThis.RoomTour=(()=>{
  const layouts={
   ...globalThis.ShoreShops?.layouts,
+  ...globalThis.UrbanPlanting?.layouts,
+  ...globalThis.CoastalCoupe?.layouts,
   ...(globalThis.Bookseller?{bookseller:Bookseller.layout}:{}),
   yard:RepairYard.layout,
   pump:Waterworks.layout,
@@ -34,13 +36,14 @@ globalThis.RoomTour=(()=>{
   }
  };
  function load(id,scene,lights,refresh) {
-  const shop=id==='bookseller';
-  const spec=layouts[id],bank=id==='bank',yard=id==='yard',pump=id==='pump',root=spec.build();
-  scene.add(root);lights.ground.visible=false;
+  const shop=id==='bookseller',coupe=id==='coupe';
+  const spec=layouts[id],bank=id==='bank',yard=id==='yard',pump=id==='pump',
+   root=coupe?spec.build({variant:Number(document.getElementById('variant').value)}):spec.build();
+  scene.add(root);lights.ground.visible=coupe;
   document.getElementById('stage').classList.add('room');
   root.traverse(node=>{
    if(node.isMesh&&node.material.isMeshStandardMaterial&&!node.material.transparent){
-    node.material.envMapIntensity=bank?.48:.46;
+    if(!coupe)node.material.envMapIntensity=bank?.48:.46;
     node.receiveShadow=true;
    }
   });
@@ -68,6 +71,18 @@ globalThis.RoomTour=(()=>{
    lights.key.position.set(bank?-13:-10,skyMode==='sunset'?3:bank?12:6,bank?23:-14);
    if(yard)lights.key.position.set(13,skyMode==='sunset'?5:16,-23);
    if(pump)lights.key.position.set(-3.4,4,2.6);
+   if(coupe||spec.planting){
+    lights.fill.intensity=skyMode==='cloud'?1.37:skyMode==='sunset'?.64:1.02;
+    lights.rim.intensity=coupe?.63:.32;
+    lights.key.position.set(spec.planting?4:-3.25,skyMode==='sunset'?2:spec.planting?9:5.5,6);
+    if(coupe){
+     lights.ground.position.y=-.002;
+     lights.key.shadow.normalBias=.0015;
+     lights.key.shadow.bias=-.00005;
+     lights.key.shadow.camera.far=26;
+     lights.key.shadow.camera.updateProjectionMatrix();
+    }
+   }
    if(shop){
     Bookseller.setPower(root,powered,skyMode==='sunset'?1:0);
     lights.key.position.set(-6,skyMode==='sunset'?4:10,9);
@@ -78,16 +93,20 @@ globalThis.RoomTour=(()=>{
   const controls=document.querySelector('nav[aria-label="Camera"]');
   controls.replaceChildren();
   for(const [index,[name]] of spec.views.entries()){
-   const b=document.createElement('button');b.textContent=name;
+   const b=document.createElement('button');
+   b.textContent=coupe?name.replace('Front three-quarter','Front ¾').replace('Rear three-quarter','Rear ¾'):name;
    b.onclick=()=>{select(index);refresh(true);};
    controls.append(b);portals.push(b);
   }
   function select(index) {
    selected=index;
    portals.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+   const b=portals[index];
+   if(b&&controls.scrollWidth>controls.clientWidth)
+    controls.scrollLeft=b.offsetLeft+b.offsetWidth/2-controls.clientWidth/2;
   }
   const originalClear=scene.background;
-  const tex=new THREE.TextureLoader().load('tex/sky-daylight.jpg',t=>{
+  const tex=coupe?null:new THREE.TextureLoader().load('tex/sky-daylight.jpg',t=>{
    t.encoding=THREE.sRGBEncoding;
    const g=new THREE.SphereGeometry(74,32,18);
    sky=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,depthWrite:false}));
@@ -108,7 +127,12 @@ globalThis.RoomTour=(()=>{
   let gate=0,target=0,meterAt=0;
   const el=key=>document.getElementById(key);
   const deck=id==='vinyl'?root.userData.deck:null;
-  el('roomControls').hidden=!(yard||pump||shop||deck);
+  el('roomControls').hidden=!(yard||pump||shop||deck||spec.planting);
+  el('plantControls').hidden=!spec.planting;
+  if(spec.planting){
+   el('wind').oninput=()=>el('windLabel').textContent=el('wind').value+' m/s';
+   el('damp').oninput=()=>el('dampLabel').textContent=el('damp').value+'%';
+  }
   el('vinylControls').hidden=!deck;
   if(deck)el('spin').onchange=()=>{
    deck.playing=powered&&el('spin').checked;
@@ -133,6 +157,11 @@ globalThis.RoomTour=(()=>{
   }
   if(pump)el('valve').onchange=()=>Waterworks.setValve(root,el('valve').checked);
   function update(dt) {
+   if(spec.advance?.(root,dt,selected))refresh();
+   if(spec.planting){
+    UrbanPlanting.advance(root,dt,Number(el('wind').value),Number(el('damp').value)/100,lights.key);
+    refresh();
+   }
    if((yard||shop)&&target!==gate) {
     const d=dt*1.87;
     setGate(gate+Math.max(-d,Math.min(d,target-gate)));
@@ -166,7 +195,7 @@ globalThis.RoomTour=(()=>{
      el('spin').checked=deck.playing;
     }
    },
-   dispose(){scene.background=originalClear;tex.dispose();sky?.geometry.dispose();sky?.material.dispose();}
+   dispose(){scene.background=originalClear;tex?.dispose();sky?.geometry.dispose();sky?.material.dispose();}
   };
  }
  return {layouts,load};

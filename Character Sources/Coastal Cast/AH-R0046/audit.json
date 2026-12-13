@@ -1,0 +1,113 @@
+{
+  "glb": "e9c441031ec559cb828e9abf0d81af355582cd28ab33d4d00fff7b821f3d4400",
+  "cache": "12d0efb841ad096f75ca9047af87216d690dd6cb18824085d7f8295ecc209d1b",
+  "bytes": 9476440,
+  "parts": {
+    "Miro": 63913,
+    "Curls": 3192,
+    "Wool": 4512,
+    "Shirttail": 352,
+    "Cargo": 5280,
+    "Pocket": 308,
+    "Boots": 2280,
+    "Soles": 932,
+    "Socks": 1076,
+    "Laces": 1600,
+    "Eyelets": 1728,
+    "Token": 676,
+    "Denim": 4752
+  },
+  "bones": 57,
+  "samples": 217,
+  "triangles": 90601,
+  "boundsMetres": [
+    [
+      -0.31493,
+      -0.0,
+      -0.20412
+    ],
+    [
+      0.32597,
+      1.74084,
+      0.57248
+    ]
+  ],
+  "cuffToRibMM": [
+    [
+      26.08,
+      30.91
+    ],
+    [
+      33.67,
+      43.07
+    ],
+    [
+      57.49,
+      137.24
+    ]
+  ],
+  "sampledCrossings": {
+    "Denim / Wool": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Denim / Miro": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Wool / Miro": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Cargo / Wool": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Pocket / Miro": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Shirttail / Cargo": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Shirttail / Wool": {
+      "poses": 0,
+      "peakPairs": 0
+    },
+    "Token / Denim": {
+      "poses": 217,
+      "peakPairs": 13
+    }
+  },
+  "midReachInterrupt": {
+    "samples": 102,
+    "crossingPoses": {
+      "Denim / Wool": 0,
+      "Denim / Miro": 0,
+      "Wool / Miro": 0
+    }
+  },
+  "native": {
+    "surface": {
+      "vertices": 2262,
+      "faces": 4352,
+      "edges": 6616,
+      "euler": -2,
+      "boundaries": {
+        "boundary1": 40,
+        "boundary2": 72,
+        "boundary3": 32,
+        "boundary4": 32
+      },
+      "lowerAreaBoundMM2": 29.118171925930458
+    },
+    "frames": 145,
+    "minDirectionalLengthBound": 0.8539423212194706,
+    "maxStretchPercent": 5.735910107351261,
+    "marginMM": 1.0,
+    "unclearedBodyPairs": 0,
+    "unclearedSelfPairs": 0,
+    "passed": true
+  }
+}

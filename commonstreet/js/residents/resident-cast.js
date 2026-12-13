@@ -66,7 +66,8 @@ globalThis.ResidentCast = (() => {
     if (!pool) return null;
     for (let i = 0; i < pool.rows.length; i++) {
       const row = pool.rows[pool.cursor++ % pool.rows.length];
-      if (!leases.has(row.personId) && !blocked?.(row.personId)) return row;
+      if (!leases.has(row.personId) && !globalThis.ShopShifts?.available(row.personId) &&
+          !blocked?.(row.personId)) return row;
     }
     return null;
   }
@@ -76,6 +77,18 @@ globalThis.ResidentCast = (() => {
         f.kind === 'Homicide' &&
         (f.victim === id || f.victimId === id || f.pendingScene?.victimId === id)
     );
+  }
+  // A site may supply its own fitted performance. It still uses the same
+  // exclusive identity as the street pool, cars and resident directory.
+  function claimShift(owner, id) {
+    const row = roster.get(id);
+    if (!owner || !row || leases.has(id) || excluded(id)) return false;
+    lease(owner, row);
+    return true;
+  }
+  function releaseShift(owner, id) {
+    const row = roster.get(id);
+    if (row && leases.get(id)?.has(owner)) release(owner, row);
   }
   function lease(owner, row) {
     let live = leases.get(row.personId);
@@ -110,7 +123,7 @@ globalThis.ResidentCast = (() => {
   }
   function bind(c, personId, uniform = false) {
     const row = roster.get(personId);
-    if (!c || !row || personId === 'AH-R0001') return null;
+    if (!c || !row || personId === 'AH-R0001' || active(personId)?.shopShift) return null;
     if (personId.startsWith('ah-pd-') && !c.directoryOfficer) {
       for (const live of [...(leases.get(personId) || [])]) {
         const cameo = live.directoryOfficer;
@@ -397,6 +410,8 @@ globalThis.ResidentCast = (() => {
     unbind,
     seat,
     releaseCar,
+    claimShift,
+    releaseShift,
     tick,
     interaction,
     status,

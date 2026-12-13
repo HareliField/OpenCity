@@ -53,6 +53,60 @@ globalThis.Pavement=(()=>{
   if(d2<=r*r){const d=Math.sqrt(d2);return {t:0,nx:a/d,nz:b/d};}
   return sweepFootprint(x,z,dx,dz,r,cx,cz,0,0);
  }
+ // A runner doesn't follow a block perimeter. Look a fraction of a second
+ // ahead and keep the tangent around the obstruction instead of bouncing
+ // between random headings at the door or pushing a stationary player.
+ function run(p,speed,dt){
+  const {x,y,z}=p.pos,v=p.fv;
+  const dx=v.x*speed*.28,dz=v.z*speed*.28;
+  let nearest=null;
+  for(const c of cars){
+   if(Math.abs(x-c.pos.x)>8||Math.abs(z-c.pos.z)>8||y>c.pos.y+c.spec.r||y+1.6<c.pos.y)continue;
+   const hit=sweepFootprint(x,z,dx-c.vel.x*.28,dz-c.vel.z*.28,.51,c.pos.x,c.pos.z,c.spec.W/2,c.spec.L/2,c.h);
+   if(hit&&(!nearest||hit.t<nearest.t))nearest=hit;
+  }
+  const bodies=nearby(p);
+  for(const b of bodies){
+   const hit=disc(x,z,dx,dz,b.x,b.z,b.r+.14);
+   if(hit&&(!nearest||hit.t<nearest.t))nearest=hit;
+  }
+  if(nearest){
+   const {nx,nz}=nearest;
+   if(v.x*nx+v.z*nz<0){
+    const sign=v.z*nx-v.x*nz>=0?1:-1;
+    v.set(-nz*sign+nx*.12,0,nx*sign+nz*.12).normalize();
+   }
+  }
+  const step=speed*dt;
+  p.pos.addScaledVector(v,step*clearance(p,bodies,v.x*step,v.z*step,0));
+ }
+ // Express both endpoints in the car frame at their respective times.
+ // Even a stationary person can be swept by a turning car. The first
+ // contact plane keeps them on the side they came from through a long
+ // step. This is independent of damage thresholds and vehicle streaming.
+ function carContact(p,ox,oz){
+  const pos=p.pos;
+  for(const c of cars){
+   const a=c.motionStart?.time===time?c.motionStart:c.pos;
+   const w=c.spec.W/2,l=c.spec.L/2,r=.30,reach=l+w+r;
+   if(Math.min(ox,pos.x)>Math.max(a.x,c.pos.x)+reach||Math.max(ox,pos.x)<Math.min(a.x,c.pos.x)-reach||
+      Math.min(oz,pos.z)>Math.max(a.z,c.pos.z)+reach||Math.max(oz,pos.z)<Math.min(a.z,c.pos.z)-reach||
+      pos.y>Math.max(a.y,c.pos.y)+c.spec.r||pos.y+1.6<Math.min(a.y,c.pos.y))continue;
+   const ca=Math.cos(a.h??c.h),sa=Math.sin(a.h??c.h),cb=Math.cos(c.h),sb=Math.sin(c.h);
+   const u=(ox-a.x)*ca-(oz-a.z)*sa,v=(ox-a.x)*sa+(oz-a.z)*ca;
+   const dx=pos.x-c.pos.x,dz=pos.z-c.pos.z;
+   const to={x:dx*cb-dz*sb,z:dx*sb+dz*cb};
+   const hit=sweepFootprint(u,v,to.x-u,to.z-v,r,0,0,w,l);
+   if(hit){
+    const inward=((to.x-u)*hit.nx+(to.z-v)*hit.nz)*(1-hit.t);
+    to.x-=hit.nx*inward;to.z-=hit.nz*inward;
+   }
+   // A car or a pedestrian can already overlap on its first active frame.
+   if(!pushOut(to,r,{x0:-w,x1:w,z0:-l,z1:l})&&!hit)continue;
+   pos.x=c.pos.x+cb*to.x+sb*to.z;pos.z=c.pos.z-sb*to.x+cb*to.z;
+   if(p.pavement)p.pavement.next=0;
+  }
+ }
  function nearby(p){
   const bodies=[],{x,y,z}=p.pos;
   function add(q,r,actor){
@@ -230,5 +284,5 @@ globalThis.Pavement=(()=>{
   if(hit||contact||t<1)s.next=0;
   if(!p.cross)p.t=perimT(p.R,p.pos.x,p.pos.z);
  }
- return {seed,walk,glance,playerContact};
+ return {seed,walk,run,glance,playerContact,carContact};
 })();

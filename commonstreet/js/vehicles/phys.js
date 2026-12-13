@@ -285,6 +285,7 @@ function physStep(dt){
   if(typeof moveLiftBodies==='function')moveLiftBodies(PHYS_DT);
   if(typeof animateDoorBodies==='function')animateDoorBodies(PHYS_DT);
   if(typeof updateFreightCranes==='function')updateFreightCranes(time-PH.accumulator+PHYS_DT,PHYS_DT);
+  globalThis.Handling?.step(PHYS_DT);
   PH.w.step(PHYS_DT);
   sweepRigidContacts(PH.w.broadphase);
   PH.accumulator=Math.max(0,PH.accumulator-PHYS_DT);

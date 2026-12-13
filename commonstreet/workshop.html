@@ -37,6 +37,12 @@
   </section>
   <section id="roomControls" hidden>
    <h2>Operations</h2>
+   <div id="plantControls" hidden>
+    <label class="row" for="wind">Wind speed <output id="windLabel">6 m/s</output></label>
+    <input id="wind" type="range" min="0" max="35" value="6">
+    <label class="row" for="damp">Surface moisture <output id="dampLabel">0%</output></label>
+    <input id="damp" type="range" min="0" max="100" value="0">
+   </div>
    <div id="vinylControls" hidden>
     <label class="row">Run turntable <input type="checkbox" id="spin"></label>
     <p class="row">Platter speed <output id="turns">0.0 rpm</output></p>
@@ -73,6 +79,17 @@
     <p>Moving parts are isolated from the parked contact test.</p>
    </div>
   </section>
+  <section id="worker" hidden>
+   <h2>Work routine</h2>
+   <label class="row" id="shelfSwitch">Show workstation <input type="checkbox" id="showShelf"></label>
+   <label class="row">Visitor nearby <input type="checkbox" id="visitor"></label>
+   <label class="row" for="visitorYaw">Visitor angle <output id="visitorLabel">27°</output></label>
+   <input type="range" min="-37" max="37" id="visitorYaw" value="27">
+   <label class="row" for="draft">Draft <output id="draftLabel">1 m/s</output></label>
+   <input type="range" min="0" max="6" step=".1" id="draft" value="1">
+   <div class="actions"><button id="workerPause">Pause</button><button id="workerSlow">¼ speed</button><button id="workerStep">Step</button></div>
+   <p id="workerStatus" role="status"></p>
+  </section>
   <section id="person" hidden>
    <h2>Movement</h2>
    <label class="row">Motion <select id="clip"></select></label>
@@ -96,7 +113,11 @@
     <dt>Preview fps</dt><dd id="fps">—</dd>
    </dl>
    <p>Local, silent preview. Timing covers this view only. Drag to orbit or scroll to zoom.</p>
-   <div class="actions"><button id="contactSheet" disabled>Save four views</button></div>
+   <div class="actions">
+    <button id="saveAngle" disabled>Save view</button>
+    <button id="contactSheet" disabled>Save four views</button>
+   </div>
+   <div class="actions" id="detailActions" hidden><button id="detailSheet">Save detail views</button></div>
    <div id="filmTools" hidden>
     <div class="actions"><button id="beginFilm">Record 6 s</button><button id="saveFilm" disabled>Save video</button></div>
     <p id="filmState" role="status"></p>
@@ -110,8 +131,15 @@
 <script src="lib/cannon.js"></script>
 <script src="js/vehicles/phys.js"></script>
 <script>const V3=THREE.Vector3, LOWSHADOW=false, clamp=THREE.MathUtils.clamp;</script>
+<script src="js/vehicles/cargen.js"></script>
+<script src="js/vehicles/fleet.js"></script>
+<script src="js/vehicles/vehicle-components.js"></script>
+<script src="js/vehicles/coastal-coupe.js"></script>
 <script src="js/residents/chars.js"></script>
 <script src="js/residents/player-wardrobe.js"></script>
+<script src="js/residents/resident-assets.js"></script>
+<script src="js/residents/shop-shifts.js"></script>
+<script src="js/residents/miro.js"></script>
 <script src="js/scenery/scenery-library.js"></script>
 <script src="js/scenery/assemblies.js"></script>
 <script src="js/scenery/esplanade.js"></script>
@@ -124,6 +152,8 @@
 <script src="js/places/repair-yard.js"></script>
 <script src="js/places/waterworks.js"></script>
 <script src="js/places/shore-shops.js"></script>
+<script src="js/scenery/urban-planting.js"></script>
+<script src="js/scenery/city-vegetation.js"></script>
 <script src="js/ui/room-tour.js"></script>
 <script src="js/ui/workshop-light.js"></script>
 <script src="js/buildings/retail-fixtures.js"></script>

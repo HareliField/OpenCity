@@ -242,7 +242,25 @@ function loadHeroCar(car,url){
 }
 
 function heroWheel(car,i,position,quaternion,physics){
- const w=car.hero.wheels[i];
+ const w=car.hero.wheels[i],coach=car.hero.coastal;
+ if(coach){
+  // Streaming runs after the wheel batch. Switch the shell with the first
+  // wheel of the next batch so no view gets zero or eight wheels.
+  if(i===0&&car.hero.far===car.components.near)CoastalCoupe.near(car,car.components.near);
+  if(car.hero.far){
+   if(physics)wheelPushQ(position,quaternion,car.spec.wr/.335,car.spec);
+   else wheelPush(position.x,position.y,position.z,quaternion,0,car.spin,car.spec.wr/.335,car.spec);
+   return;
+  }
+  const wheel=physics&&car.veh.wheelInfos[i];
+  coach.calipers[i].rotation.x=(i%2?1:-1)*(wheel?wheel.rotation:car.spin);
+  // Newly parked bodies sleep before their first suspension ray. Ground the
+  // contact patch only where the road height confirms the visible footprint.
+  if(wheel&&!wheel.raycastResult.body&&car.body.sleepState===CANNON.Body.SLEEPING&&contactShadows){
+   const p=coach.footprint.copy(position);p.y-=car.spec.wr;
+   if(Math.abs(groundY(p.x,p.z,p.y)-p.y)<.018)drawWheelContact(p,_streetUp,car.h,car.spec);
+  }
+ }
  w.visible=car.mesh.visible;
  w.position.copy(position);
  _sceneryQuat.copy(quaternion);
@@ -254,6 +272,7 @@ function heroWheel(car,i,position,quaternion,physics){
 
 function updateHeroLights(car){
  if(!car.hero)return;
+ if(car.hero.coastal)return CoastalCoupe.lights(car);
  for(let i=0;i<4;i++){
   const lens=car.hero.lenses[i];
   lens.visible=car.beam.visible;
@@ -263,10 +282,11 @@ function updateHeroLights(car){
 
 function removeHeroCoupe(car){
  if(!car.hero)return;
- const {shell,wheels,lenses,deformed}=car.hero;
+ const {shell,wheels,lenses}=car.hero;
  car.mesh.remove(shell,...lenses);
  scene.remove(...wheels);
- shell.traverse(o=>{if(o.isMesh){if(o.userData.undented)o.geometry.dispose();if(o.material!==burntMat)o.material.dispose();}});
+ if(car.hero.coastal)CoastalCoupe.dispose(car);
+ else shell.traverse(o=>{if(o.isMesh){if(o.userData.undented)o.geometry.dispose();if(o.material!==burntMat)o.material.dispose();}});
  car.hero=null;
  car.body3.visible=true;
 }

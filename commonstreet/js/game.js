@@ -141,6 +141,7 @@ function sweepWalk(pos,r,motion,probe=false){
    for(const p of block.bld)rect(p);
    for(const p of block.residual)rect(p);
   }
+  if(globalThis.ShopShifts)for(const a of ShopShifts.solids)rect(a);
   forDoorsNear(x,z,d=>{
    if(d.ox<x0-d.w||d.ox>x1+d.w||d.oz<z0-d.w||d.oz>z1+d.w)return;
    const p=doorwayPose(d,d.phase);
@@ -204,13 +205,19 @@ function collideWorld(p,r,motion=null){
    }
   }
  }
+ if(globalThis.ShopShifts)for(const a of ShopShifts.solids)
+  if(y+.15<a.h&&y+1.67>a.y0)hit=pushOut(p,r,a)||hit;
  const panel=walkVehicleParts(p,r,y);if(panel)hit=panel;
  const coast=collideCove(p,r,y);if(coast)hit=coast;
  const grade=collideGradeRails(p,r,y);
  if(grade)hit=grade;
  const door=collideDoors(p,r);
  if(door)hit=door;
- if(walking){const contact=globalThis.ResidentContact?.push(p,r,y,motion);if(contact)hit=contact;}
+ // A passing hand isn't an impulse. When the player stands still, the
+ // walker owns the avoidance step, including the animated bone contact.
+ if(walking&&Math.hypot(motion.dx??p.x-motion.startX,motion.dz??p.z-motion.startZ)>1e-6){
+  const contact=globalThis.ResidentContact?.push(p,r,y,motion);if(contact)hit=contact;
+ }
  const resident=globalThis.WashHouse?.push(p,r,y,motion);if(resident)hit=resident;
  const prop=collideProps(p,r,y,motion);
  if(prop)hit=prop;
@@ -812,7 +819,7 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
    p.downT+=dt;
    if(p.downT>=(globalThis.ResidentMotion?.duration('get_up')||3)){p.downT=0;attachPed(p);p.spd=Math.min(p.spd,.92);globalThis.ResidentMotion?.play(c,'hurt_walk',true);}
   }
-  else if(p.mode==='flee'){p.fleeT-=dt;p.pos.addScaledVector(p.fv,(p.fem?4.6:5.4)*dt);c.hands=0;const n=collideWorld(p.pos,.3,{startX:ox,startZ:oz});if(n){const a=Math.atan2(p.fv.x,p.fv.z)+(Math.random()<.5?1.5:-1.5);p.fv.set(Math.sin(a),0,Math.cos(a));}if(p.fleeT<=0)attachPed(p);}
+  else if(p.mode==='flee'){p.fleeT-=dt;Pavement.run(p,p.fem?4.6:5.4,dt);c.hands=0;const n=collideWorld(p.pos,.3,{startX:ox,startZ:oz});if(n){const a=Math.atan2(p.fv.x,p.fv.z)+(Math.random()<.5?1.5:-1.5);p.fv.set(Math.sin(a),0,Math.cos(a));}if(p.fleeT<=0)attachPed(p);}
   else if(p.mode==='fight'){const dx=player.pos.x-p.pos.x,dz=player.pos.z-p.pos.z,d=Math.hypot(dx,dz);c.guard=1;
    if(player.car||d>25||state!=='play'){p.mode='flee';p.fleeT=4;c.guard=0;}
    else if(d>1.25){p.pos.x+=dx/d*4.5*dt;p.pos.z+=dz/d*4.5*dt;collideWorld(p.pos,.3);}
@@ -823,8 +830,9 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
   else if(p.mode==='stand'){p.standT-=dt;if(p.standT<=0){p.mode='walk';c.talk=0;attachPed(p);}}
   else Pavement.walk(p,dt,dP);
   if(!walking&&dP<25&&p.c.resident&&(ox!==p.pos.x||oz!==p.pos.z)&&p.mode!=='encounter')globalThis.ResidentContact?.push(p.pos,.245,p.pos.y,{startX:ox,startZ:oz},p);
+  const hit=carHitsBody(p.pos,.3,ox,oz);if(hit&&time>=(p.impactUntil||0)){const s=Math.hypot(hit.vel.x,hit.vel.z);p.impactUntil=time+.8;p.hp-=Math.max(4,(s-2)*5);if(p.hp<=0)killPed(p,hit.vel.x*1.1,2+s*.25,hit.vel.z*1.1,false);else{scare(p.pos.x,p.pos.z,3);const startX=p.pos.x,startZ=p.pos.z;p.pos.x+=hit.vel.x/s*.65;p.pos.z+=hit.vel.z/s*.65;collideWorld(p.pos,.3,{startX,startZ});}if(hit===player.car){reportTrafficDamage('pedestrian',p,p.pos,'Vehicle struck a pedestrian.');if(p.dead)registerIncident('Homicide',p.pos,{victim:p,vehicle:hit});scare(p.pos.x,p.pos.z,18);crime(p.dead?36:18,p.pos.x,p.pos.z,false,{kind:p.dead?'Homicide':'Hit and run'});shake=Math.max(shake,.3);}noise(.2,400,distVol(p.pos.x,p.pos.z,.6));if(p.dead)continue;}
+  Pavement.carContact(p,ox,oz);
   const mx=p.pos.x-ox,mz=p.pos.z-oz,spd=Math.hypot(mx,mz)/Math.max(dt,1e-4);if(spd>.2&&p.mode!=='fight')c.yaw=lerpA(c.yaw,Math.atan2(mx,mz),1-Math.exp(-9*dt));
-  const hit=carHitsBody(p.pos,.3,ox,oz);if(hit&&time>=(p.impactUntil||0)){const s=Math.hypot(hit.vel.x,hit.vel.z);p.impactUntil=time+.8;p.hp-=Math.max(4,(s-2)*5);if(p.hp<=0)killPed(p,hit.vel.x*1.1,2+s*.25,hit.vel.z*1.1,false);else{scare(p.pos.x,p.pos.z,3);const startX=p.pos.x,startZ=p.pos.z;p.pos.x+=hit.vel.x/s*.65;p.pos.z+=hit.vel.z/s*.65;collideWorld(p.pos,.3,{startX,startZ});}if(hit===player.car){reportTrafficDamage('pedestrian',p,p.pos,'Vehicle struck a pedestrian.');if(p.dead)registerIncident('Homicide',p.pos,{victim:p,vehicle:hit});scare(p.pos.x,p.pos.z,18);crime(p.dead?36:18,p.pos.x,p.pos.z,false,{kind:p.dead?'Homicide':'Hit and run'});shake=Math.max(shake,.3);}noise(.2,400,distVol(p.pos.x,p.pos.z,.6));continue;}
   const gy=groundY(p.pos.x,p.pos.z,p.pos.y);p.pos.y=gy;const vis=updatePersonVisibility(c.root,p.pos,dP,125);c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,dt,vis);if(vis)poseStreetProps(p);}}
 /* ---- law, gang, guards ---- */
 function spawnUnit(kind,x,z,team,transfer=false,y=0,member=null){

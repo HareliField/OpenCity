@@ -6,6 +6,8 @@ These original, generated photographic studies were made with OpenAI image gener
 
 | Reference views | Source of the game geometry |
 | --- | --- |
+| [Street trees](References/avenue-trees.png), [shore planting](References/coastal-planting.png) | [Fitted trunks, grates and roses](../../commonstreet/js/scenery/urban-planting.js) · [Live foliage](../../commonstreet/js/scenery/city-vegetation.js) |
+| [Coupe exterior](References/coastal-coupe.png) and [inside the coupe](References/coupe-interior.png) | [Coastal Coupe](../../commonstreet/js/vehicles/coastal-coupe.js) |
 | [Promenade](References/promenade.png) and [street furniture](References/street-fixtures.png) | [Benches, bins, newspaper boxes and signs](../../commonstreet/js/scenery/esplanade.js) |
 | [Market bicycle](References/bicycle.png) and [commuter motorcycle](References/motorcycle.png) | [Cycle assemblies](../../commonstreet/js/vehicles/cycle-works.js) |
 | [Verge](References/verge.png) and [shore](References/shore.png) | [Soil, tracks and grass](../../commonstreet/js/environment/microclimate.js) and [surf](../../commonstreet/js/environment/coast.js) |
@@ -18,5 +20,7 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
 | [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |
 | [Paper & Pine](References/bookshop-front.png) | [Shopfront and display](../../commonstreet/js/buildings/bookseller.js) |
+
+[Palm bark](References/palm-bark.png), [sycamore bark](References/sycamore-bark.png), [plane-tree foliage](References/sycamore-spray.png) and [rose leaflet](References/rose-leaf.png) are also used directly as surface maps. The [title illustration](References/commonstreet-title.png) combines the coupe and the bookshop reference. It is separate from gameplay imagery.
 
 The character's separate front, back, wardrobe, moving cloth and source receipt are in the [Coastal Player study](../../Character%20Sources/Coastal%20Player/README.md). The runtime shares the existing city's licensed textures and skies. The source sheets stay outside the served tree. Use **Save four views** in the Workshop for actual renderer comparisons.

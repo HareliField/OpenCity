@@ -15,11 +15,11 @@ run(`
   return {i,j,x0:i*CELL+HALF,x1:(i+1)*CELL-HALF,z0:j*CELL+HALF,z1:(j+1)*CELL-HALF,bld:[],residual:[]};
  });
  const inFreightPort=()=>false,inDockYard=()=>false,freightGateAt=()=>false,dockYardGateAt=()=>false;
- const harborWalkingLimit=()=>null,walkVehicleParts=()=>null,collideGradeRails=()=>null,collideCove=()=>null;
+ const harborWalkingLimit=()=>null,collideGradeRails=()=>null,collideCove=()=>null;
  const traceCove=()=>1,ResidentCast={bones:()=>null},poseStreetProps=()=>{},updChar=()=>{};
  const streetIncidents={current:null};
 `);
-for(const f of ['vehicles/phys','buildings/access','buildings/building-construction','scenery/props','streets/street-plan',
+for(const f of ['vehicles/phys','vehicles/cargen','vehicles/vehicle-components','buildings/access','buildings/building-construction','scenery/props','streets/street-plan',
  'streets/city-traffic','residents/resident-contact','residents/pavement','game'])run(read('js/'+f+'.js'));
 run(`
  const block=blocks[3*N+5],R=perim(block);
@@ -28,8 +28,24 @@ run(`
   return {pos:new V3(x,groundY(x,z),z),c:{root:new THREE.Group(),resident:{performance:{gait:1,attention:1}},yaw:0,talk:0}};
  }
  function reset(){
-  player=actor(235,338);peds.length=0;time=0;block.bld.length=0;ACCESS.grid.clear();
+  player=actor(235,338);peds.length=0;cars.length=0;time=0;block.bld.length=0;ACCESS.grid.clear();
   globalThis.CycleRide=null;streetIncidents.current=null;
+ }
+ function coupe(h,speed){
+  const c={pos:new V3(249.9,0,340.75),spec:CARSPEC.sport,h,speed,vel:new V3(),mesh:new THREE.Group(),components:{joints:new Map()}};
+  cars.push(c);player.car=c;player.c.root.visible=false;
+  return c;
+ }
+ function driveCoupe(c,dt,turn){
+  rememberCarPose(c);
+  c.h+=turn*dt;
+  c.vel.set(Math.sin(c.h)*c.speed,0,Math.cos(c.h)*c.speed);
+  c.pos.addScaledVector(c.vel,dt);c.mesh.position.copy(c.pos);player.pos.copy(c.pos);
+ }
+ function gap(c,pos){
+  const x=pos.x-c.pos.x,z=pos.z-c.pos.z;
+  const u=x*Math.cos(c.h)-z*Math.sin(c.h),v=x*Math.sin(c.h)+z*Math.cos(c.h);
+  return Math.hypot(Math.max(0,Math.abs(u)-c.spec.W/2),Math.max(0,Math.abs(v)-c.spec.L/2));
  }
  function person(x,z,dir=1,speed=1.35){
   const p=Object.assign(actor(x,z),{R,t:perimT(R,x,z),dir,spd:speed,cross:null,crossAfter:Infinity,mode:'walk'});
@@ -38,9 +54,9 @@ run(`
  function simulate(seconds,before=()=>{},after=()=>{}){
   for(let i=0;i<Math.round(seconds*fps);i++){
    const dt=stall&&i%17===8?.10:1/fps;
-   before(dt);
+   time+=dt;before(dt);
    const from=peds.map(p=>p.pos.clone());
-   time+=dt;updPeds(dt);
+   updPeds(dt);
    for(const [k,p] of peds.entries()){
     assert(Number.isFinite(p.pos.x+p.pos.y+p.pos.z+p.c.yaw));
     assert(dist2(from[k],p.pos)<=p.spd*dt+.0001,'step '+dist2(from[k],p.pos)+' at '+time);
@@ -187,13 +203,82 @@ run(`
    if(i===3)q.bag={};
    Pavement.seed(q);
   }
-  simulate(8,undefined,()=>{
+  const still=()=>collideWorld(player.pos,.36,{dx:0,dz:0,startX:player.pos.x,startZ:player.pos.z});
+  simulate(14,still,()=>{
+   assert.equal(player.pos.x,246.12);assert.equal(player.pos.z,338);
    for(const p of peds){
     assert(blockOf(p.pos.x,p.pos.z)===block,'stays on sidewalk');
     for(const r of block.bld)assert(Math.hypot(p.pos.x-r.x0-.2,p.pos.z-r.z0-.2)>.5399,'tree contact');
    }
   });
   assert(peds[2].pos.z>341&&peds[3].pos.z<335,'six-person start');
+
+  // An animated forearm swings near the inactive player's chest. The
+  // walking collision path runs even while the controls report zero pace.
+  reset();player=actor(246.12,338);
+  const arm=person(245.41,338);
+  arm.c.bones={LeftArm:new THREE.Group(),LeftForeArm:new THREE.Group(),LeftHand:new THREE.Group()};
+  for(const bone of Object.values(arm.c.bones))bone.position.set(246.06,.9,338);
+  still();assert.equal(player.pos.x,246.12);assert.equal(player.pos.z,338);
+  reset();player=actor(246.12,338);
+  const sprint=person(246.12,334);
+  Object.assign(sprint,{mode:'flee',fv:new V3(0,0,1),fleeT:4,fem:false,spd:5.4});
+  simulate(1.5,still,()=>{
+   assert.equal(player.pos.x,246.12);assert.equal(player.pos.z,338);
+   assert(dist2(sprint.pos,player.pos)>=.6999);
+  });
+  assert(Math.abs(sprint.pos.x-player.pos.x)>2,'moving person steps around player');
+
+  // Crossing the occupied coupe broadside at a run used to pass right
+  // through its cabin at low speed. Repeat on both sides and through turns.
+  for(const h of [0,.79,-1.41])for(const speed of [0,2,3.4])for(const side of [-1,1]){
+   reset();const car=coupe(h,speed);
+   const right=new V3(Math.cos(h),0,-Math.sin(h)),forward=new V3(Math.sin(h),0,Math.cos(h));
+   const start=car.pos.clone().addScaledVector(right,-4*side).addScaledVector(forward,speed*.85);
+   const runner=person(start.x,start.z);
+   Object.assign(runner,{mode:'flee',fv:right.multiplyScalar(side),fleeT:8,fem:true,spd:4.6});
+   simulate(2,dt=>driveCoupe(car,dt,h===0?0:time<.7?-.33:.34),()=>{
+    assert(gap(car,runner.pos)>=.2999,'runner entered coupe');
+    assert(gap(car,runner.c.root.position)>=.2999,'rendered root entered coupe');
+   });
+   assert(dist2(start,runner.pos)>5,'runner must continue around the car');
+  }
+  // Exercise physical contact independently from steering and damage.
+  // A slow car can reach a waiting person before they have taken a step.
+  for(const h of [0,1.1,3.13]){
+   reset();const car=coupe(h,3.4);
+   const waiter=person(car.pos.x+3*Math.sin(h),car.pos.z+3*Math.cos(h));
+   waiter.mode='stand';waiter.standT=9;waiter.spd=4.5;
+   simulate(1,dt=>driveCoupe(car,dt,.29),()=>{
+    assert(gap(car,waiter.pos)>=.2999,'turning bumper');
+    assert.equal(waiter.mode,'stand');
+   });
+  }
+  reset();
+  const fast=coupe(Math.PI/2,65),crossed=person(fast.pos.x+3,fast.pos.z);
+  const old=crossed.pos.clone();
+  driveCoupe(fast,.1,0);
+  assert.equal(carHitsBody(crossed.pos,.3),fast,'existing impact query');
+  Pavement.carContact(crossed,old.x,old.z);
+  assert(crossed.pos.x>=fast.pos.x+fast.spec.L/2+.2999,'stays on first contact side');
+  crossed.pos.copy(old);crossed.pos.y=4;
+  Pavement.carContact(crossed,old.x,old.z);
+  assert.equal(crossed.pos.x,old.x,'independent floor');
+  time+=1/fps;crossed.pos.copy(old);
+  Pavement.carContact(crossed,old.x,old.z);
+  assert.equal(crossed.pos.x,old.x,'stale pose cannot replay last contact');
+  fast.mesh.visible=false;fast.components=null;
+  crossed.pos.copy(fast.pos);crossed.pos.z-=.65;
+  Pavement.carContact(crossed,crossed.pos.x,crossed.pos.z);
+  assert(gap(fast,crossed.pos)>=.2999&&crossed.pos.z<fast.pos.z,'initial overlap, dormant panels');
+  // A standing person and a moving car can both be still in world
+  // translation when the rotating front corner first reaches the person.
+  reset();
+  const pivot=coupe(0,0),edge=person(pivot.pos.x+1.37,pivot.pos.z+2.05);
+  rememberCarPose(pivot);pivot.h=.14;
+  assert(gap(pivot,edge.pos)<.3);
+  Pavement.carContact(edge,edge.pos.x,edge.pos.z);
+  assert(gap(pivot,edge.pos)>=.2999,'corner swept under rotation');
  }
 `);
-console.log('Verve Street walkers, passing, props, player and cycle clearances passed.');
+console.log('Verve Street walkers, passing, props, idle player, cycle and occupied coupe clearances passed.');

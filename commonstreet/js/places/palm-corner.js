@@ -134,13 +134,16 @@ function cornerWall(B,r,side,base,top,floor,spec){
  }
  if(arcade||spec.kind==='grocer'){
   const l=c-signW*.53,h=c+signW*.53,topY=top-1.00;
+  // The flanking trees are 1.02 m off the wall. Finish cloth, valance,
+  // weather cover and triangular stays short of the same planting envelope.
+  const reach=side===spec.flank?.56:1.185,hem=reach-.015,brace=reach-.035;
   const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute([l,topY,.05,h,topY,.05,h,topY-.37,1.17,l,topY-.37,1.17],3));
+  g.setAttribute('position',new THREE.Float32BufferAttribute([l,topY,.05,h,topY,.05,h,topY-.37,hem,l,topY-.37,hem],3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();g.applyMatrix4(M);addGeo(m.canvas,g,true);
-  box(m.canvas,l,h,topY-.512,topY-.367,1.15,1.185);
-  weatherCeilings.push({...lrect(M,l,h,-1.185,-.05),h:topY-.36});
+  box(m.canvas,l,h,topY-.512,topY-.367,brace,reach);
+  weatherCeilings.push({...lrect(M,l,h,-reach,-.05),h:topY-.36});
   for(const u of [l+.1,h-.1]){
-   const p=lpt(M,u,-1.15),q=lpt(M,u,-.058);
+   const p=lpt(M,u,-brace),q=lpt(M,u,-.058);
    worksBeam(m.sash,[q.x,topY-.82,q.z],[p.x,topY-.365,p.z],.016);
   }
  }

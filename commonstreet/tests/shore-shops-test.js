@@ -49,6 +49,17 @@ run(`
   });
   return {triangles,draws,bytes};
  }
+ // A full canopy on each public flank previously passed through the trunk
+ // at 1.02 m. Check both sides using real weather cover geometry.
+ for(const key of ['15,9','9,9']){
+  const spec=CITY_WALKUPS[key],east=spec.flank==='E';
+  const r=worksRect(0,38,0,36),b={i:1,j:1,bld:[]},n=weatherCeilings.length;
+  cornerWall(b,r,spec.flank,.17,4.09,0,spec);
+  const shade=weatherCeilings.at(-1);
+  assert(weatherCeilings.length>n);
+  assert(Math.abs((east?shade.x1-r.x1:r.x0-shade.x0)-.56)<1e-7);
+  assert(east?shade.x1<r.x1+.6:shade.x0>r.x0-.6);
+ }
  for(const vinyl of [false,true]){
   const id=vinyl?'vinyl':'seabreeze',S=ShoreShops,spec=CITY_WALKUPS[vinyl?'15,10':'15,9'];
   const j=vinyl?10:9,B={i:15,j,bld:[],residual:STATIC};blocks[15*N+j]=B;

@@ -2,6 +2,7 @@
 const CITY_FOREST={species:[],sectors:[],next:0,prototypes:new WeakMap()};
 function plantVergeGrasses(){
  const grass=CoastalGround.bladeMaterial();
+ plantRoseBeds();
  CITY_FOREST.verge=CoastalGround.nearVerge();
  scene.add(CITY_FOREST.verge.mesh);
  for(const b of blocks){
@@ -21,36 +22,6 @@ function plantVergeGrasses(){
   if(!g)continue;
   const mesh=new THREE.Mesh(g,grass);mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
  }
-}
-function snowOnLeaves(sh){
- if(!sh.fragmentShader.includes('#include <lights_fragment_end>'))return;
- sh.uniforms.uSnowCover=climateUniforms.uSnowCover;sh.uniforms.uCover=climateUniforms.uCover;
- sh.uniforms.uDay=climateUniforms.uDay;
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vCanopy;')
-  .replace('#include <project_vertex>','#include <project_vertex>\nvCanopy=vec4((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,position.y);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vCanopy;uniform float uSnowCover,uDay;'+COVER_SHADER+WETCODE)
-  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   if(uSnowCover>.01 && vCanopy.y>=coverHeight(vCanopy.xz)-.25){
-    float top=smoothstep(3.1,7.2,vCanopy.w),up=abs(inverseTransformDirection(normal,viewMatrix).y);
-    float flecks=fbm2(vCanopy.xz*2.9+vCanopy.y*.78);
-    float caught=smoothstep(.22,.84,uSnowCover*(.33+.52*top+.33*up)+(flecks-.5)*.85);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.87)*(.82+.21*flecks),caught*.91);
-   }`);
-}
-function forestWind(material,palm){
- material.onBeforeCompile=sh=>{
-  sh.uniforms.uCover=climateUniforms.uCover;sh.uniforms.treeTime=WATERT;sh.uniforms.uWind=climateUniforms.uWind;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float treeTime;'+COVER_SHADER+CoastalGround.windGLSL).replace(
-   '#include <begin_vertex>',`#include <begin_vertex>
-    vec3 az=instanceMatrix[3].xyz+modelMatrix[3].xyz;
-    float sway=sin(treeTime*1.52+az.x*.071+az.z*.093+position.x*.61);
-    float weight=smoothstep(${palm?'8.30,10.65':'2.80,5.85'},position.y);
-    vec2 breeze=windAt(az+vec3(0.,${palm?'9.4':'4.2'},0.));
-    vec2 localWind=vec2(dot(breeze,normalize(instanceMatrix[0].xz)),dot(breeze,normalize(instanceMatrix[2].xz)));
-    transformed.xz+=localWind*(.012+.015*sway)*weight;`);
-  snowOnLeaves(sh);
- };
- material.customProgramCacheKey=()=>palm?'palm-wind':'sycamore-wind';
 }
 // Beyond the second Blender LOD, reuse its vertices, normals, UVs and materials.
 // Reindex only recognized card / frond / branch layouts. A new export can safely
@@ -96,53 +67,282 @@ function distantForestGeometry(geo,palm,foliage){
  far.setIndex(indices);
  return far;
 }
-function forestPrototype(root,palm,distant){
+// Use one field of stem motion in wood, foliage and depth passes. Fine
+// flutter grows away from the forks, where petioles and fronds can flex.
+function forestWind(material,palm,studio=null){
+ forestSurface(material,palm?'fronds':'leaves',studio);
+}
+// Boot uses a small set of temporary leaf cards until the measured trees
+// arrive. They have instance transforms and UVs but no facade-limit buffer.
+function bindFallbackCanopy(mesh,material,palm){
+ if(!mesh)return;
+ const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,
+  map:material.map,alphaTest:material.alphaTest,side:THREE.DoubleSide});
+ mesh.customDepthMaterial=depth;
+ for(const pass of [material,depth])forestSurface(pass,palm?'fronds':'leaves',null,true);
+}
+function forestSurface(material,kind,studio=null,temporary=false){
+ const palm=kind==='fronds'||kind==='palm',rose=kind==='rose',leaf=kind==='fronds'||kind==='leaves';
+ const iron=kind==='iron',moves=kind!=='pit'&&!iron,green=leaf||rose;
+ const streetTree=!temporary&&!studio&&moves&&!rose;
+ material.customProgramCacheKey=()=> 'planting-'+kind+(studio?'-studio':temporary?'-boot':'');
+ material.onBeforeCompile=sh=>{
+  const u=studio||climateUniforms;
+  const cover=studio?'float coverHeight(vec2 p){return -1.;}':COVER_SHADER;
+  Object.assign(sh.uniforms,{treeTime:studio?studio.clock:WATERT,uWind:u.uWind,uWetness:u.uWetness,
+   uDay:u.uDay,leafSun:u.uSun,leafSunlight:u.uSunlight,uSnowCover:u.uSnowCover});
+  if(!studio)sh.uniforms.uCover=u.uCover;
+  if(moves){
+   const bend=rose?'smoothstep(.055,.97,position.y)':palm?'smoothstep(1.4,10.57,position.y)':'smoothstep(.67,6.5,position.y)';
+   const reach=palm?'vec2(.51,-.16)':'vec2(.0)';
+   const flex=rose?'weight':palm?'smoothstep(.22,2.85,armReach)':'smoothstep(1.1,3.65,armReach)*weight*uv.y';
+   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+    uniform float treeTime;
+    ${streetTree?'attribute vec4 facadeLimits;':''}
+    ${cover}
+    ${CoastalGround.windGLSL}`).replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec3 az=(modelMatrix*instanceMatrix)[3].xyz;
+    float phase=treeTime*1.36+az.x*.071+az.z*.093;
+    float weight=${bend};
+    vec2 breeze=windAt(az+vec3(0.,${palm?'10.3':rose?'.67':'4.2'}*instanceMatrix[1].y,0.));
+    vec2 localWind=vec2(dot(breeze,normalize(instanceMatrix[0].xz)),dot(breeze,normalize(instanceMatrix[2].xz)));
+    float sway=${rose?'.0045':palm?'.016':'.011'}*(.65+.32*sin(phase)+.20*sin(1.77*phase+position.y*.21));
+    transformed.xz+=localWind*sway*weight;
+    ${green?`float armReach=length(position.xz-${reach});
+    float flutter=sin(phase*2.53+dot(position,vec3(2.94,1.41,1.68)))*${flex};
+    transformed.xz+=localWind*flutter*${rose?'.0017':'.0046'};
+    transformed.y+=flutter*length(breeze)*${rose?'.00085':palm?'.008':'.0035'};`:''}
+    ${streetTree?`// After wind, curve the building side of the crown towards the
+    // outermost permissible position. Free sides and the root stay fixed.
+    if(position.y>1.05){
+     vec2 arm=(mat3(instanceMatrix)*transformed).xz;
+     vec2 bound=mix(facadeLimits.xy,facadeLimits.zw,step(vec2(0.),arm));
+     vec2 excess=max(vec2(0.),abs(arm)-bound*.5);
+     vec2 retreat=sign(arm)*excess*excess/(bound*.5+excess);
+     vec2 axisX=instanceMatrix[0].xz,axisZ=instanceMatrix[2].xz;
+     transformed.xz-=vec2(dot(retreat,axisX)/dot(axisX,axisX),dot(retreat,axisZ)/dot(axisZ,axisZ))
+      *smoothstep(1.05,1.76,position.y);
+    }`:''}`);
+  }
+  if(rose&&material.map){
+   // The rose atlas is only applied to laminae. Unmapped petal, grass and
+   // stem vertices have zero UVs in both colour and cutout shadow passes.
+   sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
+    vec4 albedo=texture2D(map,vUv);
+    if(vUv.y>.00001)diffuseColor*=mapTexelToLinear(albedo);
+   #endif`);
+  }
+  if(!sh.fragmentShader.includes('#include <lights_fragment_end>'))return;
+  const normals=leaf?'varying vec3 vCrownNormal;':'';
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vCanopy;'+normals)
+   .replace('#include <project_vertex>',`#include <project_vertex>
+    vCanopy=vec4((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,position.y);
+    ${leaf?`vec3 radial=position-vec3(${palm?'.51,10.44,-.16':'.14,5.15,.02'});
+     radial.y*=1.36;
+     vCrownNormal=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*(radial+vec3(.01,.06,.01)));`:''}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec4 vCanopy;
+    uniform float uSnowCover,uWetness,uDay;
+    uniform vec3 leafSun,leafSunlight;
+    ${normals}
+    ${iron?`float casting(vec2 p){
+     vec2 q=floor(p);
+     vec3 n=fract(q.xyx*vec3(.0713,.1369,.0919));
+     n+=dot(n,n.yzx+31.3);
+     return fract((n.x+n.y)*n.z);
+    }`:''}
+    ${cover}
+    ${studio?'':WETCODE}`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    ${leaf?'vec3 crownN=normalize(vCrownNormal);normal=normalize(normal*.54+(mat3(viewMatrix)*crownN)*.46);':''}
+    ${kind==='leaves'?'diffuseColor.rgb*=.65+.35*smoothstep(.48,.89,diffuseColor.a);':''}
+    ${iron?`vec2 pit=vCanopy.xz;
+     float grain=casting(pit*405.);
+     float scale=casting(pit*57.)*.23+casting(pit*22.+.17)*.21+grain*.56;
+     float rust=smoothstep(.56,.92,scale);
+     diffuseColor.rgb=mix(diffuseColor.rgb*(.74+.51*grain),vec3(.104,.039,.016),rust*.74);
+     roughnessFactor=.68+.24*scale;`:''}
+    if((uWetness>.01||uSnowCover>.01)&&vCanopy.y>=coverHeight(vCanopy.xz)-.25){
+     float up=abs(inverseTransformDirection(normal,viewMatrix).y);
+     float film=uWetness*(.63+.37*up);
+     roughnessFactor=mix(roughnessFactor,${green?'.32':kind==='pit'?'.27':'.53'},film);
+     diffuseColor.rgb*=1.-film*${green?'.19':'.31'};
+     ${studio?'':`if(uSnowCover>.01){
+      float top=smoothstep(.1,${rose?'.85':'7.2'},vCanopy.w);
+      float flecks=fbm2(vCanopy.xz*2.9+vCanopy.y*.78);
+      float caught=smoothstep(.22,.84,uSnowCover*(.33+.52*top+.33*up)+(flecks-.5)*.85);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.87)*(.82+.21*flecks),caught*.91);
+     }`}
+    }`);
+  if(leaf)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    float facing=.5+.5*dot(crownN,leafSun);
+    ${palm?'reflectedLight.directDiffuse*=.84;reflectedLight.indirectDiffuse*=.78;':''}
+    float through=pow(max(0.,dot(normalize(vCanopy.xyz-cameraPosition),leafSun)),2.);
+    reflectedLight.directSpecular*=.16;
+    reflectedLight.indirectSpecular*=.12;
+    vec3 skyFill=vec3(.29,.34,.18)*(.76+.24*max(crownN.y,0.))*uDay;
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*(skyFill+leafSunlight*vec3(.33,.39,.13)*facing*(.27+.73*through));`);
+ };
+}
+function forestPrototype(root,palm,distant,bark,studio=null,spray=null){
  const cached=CITY_FOREST.prototypes.get(root);
- if(cached)return cached;
- const src=root.children[0],pieces=[],inverse=new THREE.Matrix4(),identity=new THREE.Matrix4();
+ if(cached&&!studio)return cached;
+ let timber;
+ const src=root.children[0],pieces=[],inverse=new THREE.Matrix4(),identity=new THREE.Matrix4(),plumes=[];
  src.updateWorldMatrix(true,true);inverse.copy(src.matrixWorld).invert();
  src.traverse(node=>{
   if(!node.isMesh)return;
-  // Flatten Blender's hierarchy into the modelling origin, at the centre of the trunk's foot.
   const transform=new THREE.Matrix4().multiplyMatrices(inverse,node.matrixWorld);
   const geo=transform.equals(identity)?node.geometry:node.geometry.clone().applyMatrix4(transform);
-  if(!geo.boundingBox)geo.computeBoundingBox();
   const mat=node.material.clone();
-  const foliage=mat.alphaTest>0||mat.name.includes('palm leaf')||mat.name.includes('palm skirt');
-  if(palm&&foliage&&mat.alphaTest===0)mat.color.multiplyScalar(.81);
-  let depth=null;
-  if(foliage){
-   forestWind(mat,palm);
-   if(mat.alphaTest>0)mat.alphaTest=palm?.36:.42;
-   const wind=mat.onBeforeCompile;
-   mat.onBeforeCompile=sh=>{
-    wind(sh);
-    sh.uniforms.leafSun=climateUniforms.uSun;sh.uniforms.leafSunlight=climateUniforms.uSunlight;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrownNormal;')
-     .replace('#include <project_vertex>',`#include <project_vertex>
-      vec3 radial=vec3(position.x, (position.y-${palm?'10.30':'4.80'})*1.42, position.z);
-      vCrownNormal=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*(radial+vec3(.01,.06,.01)));`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrownNormal;uniform vec3 leafSun,leafSunlight;')
-     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      vec3 crownN=normalize(vCrownNormal);
-      normal=normalize(normal*.67+(mat3(viewMatrix)*crownN)*.33);`)
-     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-      float facing=.5+.5*dot(crownN,leafSun);
-      float through=pow(max(0.,dot(normalize(vCanopy.xyz-cameraPosition),leafSun)),2.);
-      vec3 skyFill=vec3(.17,.20,.107)*(.46+.54*max(crownN.y,0.))*uDay;
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(skyFill+leafSunlight*vec3(.32,.39,.13)*facing*(.27+.73*through));`);
-   };
-   depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:THREE.DoubleSide});
-   forestWind(depth,palm);
+  if(palm&&mat.alphaTest===0&&/palm (leaf|skirt)/.test(mat.name)){
+   plumes.push({geo,mat});return;
   }
-  const far=distant?distantForestGeometry(geo,palm,foliage):geo;
-  pieces.push({geo,mat,depth,far});
+  if(!palm&&!mat.alphaTest)timber=geo;
+  pieces.push({geo,mat});
  });
- CITY_FOREST.prototypes.set(root,pieces);
+ if(plumes.length){
+  const mat=plumes[0].mat;
+  const geo=UrbanPlanting.fronds(plumes);
+  mat.name='Date palm · articulated pinnae';mat.color.setRGB(1,1,1);mat.vertexColors=true;
+  pieces.push({geo,mat,foliage:true});
+ }
+ for(const part of pieces){
+  const {geo,mat}=part,foliage=part.foliage||mat.alphaTest>0;
+  // Recognize exported UV layouts before re-unwrapping the bark.
+  const far=distant?distantForestGeometry(geo,palm,foliage):geo;
+  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:mat.side});
+  if(foliage){
+   if(!palm&&spray&&timber&&geo.attributes.position.count%5===0){
+    mat.map=spray;mat.envMapIntensity=.24;mat.roughness=.93;
+    part.geo=UrbanPlanting.sprays(geo,distant,timber);
+    mat.vertexColors=true;
+   }
+   if(mat.alphaTest>0)mat.alphaTest=palm?.36:distant?.32:.5;
+   depth.map=mat.map;depth.alphaTest=mat.alphaTest;
+   forestWind(mat,palm,studio);forestWind(depth,palm,studio);
+  }else{
+   part.geo=UrbanPlanting.trunk(geo,palm,!distant);
+   mat.vertexColors=!!part.geo.attributes.color;
+   mat.normalMap=null;mat.roughness=.94;mat.envMapIntensity=.39;
+   if(bark){
+    mat.map=bark;
+    if(!distant){mat.bumpMap=bark;mat.bumpScale=palm?.018:.011;}
+   }
+   forestSurface(mat,palm?'palm':'plane',studio);forestSurface(depth,palm?'palm':'plane',studio);
+  }
+  if(!part.geo.boundingBox)part.geo.computeBoundingBox();
+  part.depth=depth;
+  part.far=part.geo;
+  if(far!==geo){
+   part.far=geometryWithBounds(part.geo,part.geo.boundingSphere);
+   part.far.setIndex(far.index);
+  }
+ }
+ if(!studio)CITY_FOREST.prototypes.set(root,pieces);
  return pieces;
+}
+// At skyline scale sample across the whole crown, retaining each fork and
+// every palm fan. Broader individual sprays compensate for fewer leaf cards.
+function skylinePart(part){
+ const {far,geo}=part;
+ if(far===geo)return {...part,geo:far};
+ if(!part.mat.alphaTest){
+  // The far stem index contains no terminal twigs. Stop each fork at
+  // its first penetration into the crown, retaining all trunk spans.
+  const indices=[],src=far.index.array;
+  for(let j=0;j<src.length;j+=6){
+   if(geo.attributes.position.getY(src[j])<3.5)for(let k=j;k<j+6;k++)indices.push(src[k]);
+  }
+  const g=geometryWithBounds(far,far.boundingSphere);g.setIndex(indices);
+  return {...part,geo:g};
+ }
+ const g=geo.clone(),p=g.attributes.position,c=new THREE.Vector3(),v=c.clone(),indices=[];
+ for(let j=0;j<p.count;j+=20){
+  c.fromBufferAttribute(p,j+4);
+  for(let i=j;i<j+4;i++){
+   v.fromBufferAttribute(p,i).sub(c).multiplyScalar(1.78).addScaledVector(c,.96);
+   p.setXYZ(i,v.x,v.y+.22,v.z);
+  }
+  indices.push(j,j+1,j+2,j,j+2,j+3);
+ }
+ g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
+ return {...part,geo:g};
 }
 function startForestSpecies(points,fallback,palm){
  CITY_FOREST.species.push({points,fallback,palm,ready:false,loading:false,retry:0});
+}
+function forestRoot(x,y,z,yaw,sx,sy,sz,shade){
+ const matrix=new THREE.Matrix4().makeRotationY(yaw).scale(new THREE.Vector3(sx,sy,sz)).setPosition(x,y,z);
+ return {x,z,matrix,shade};
+}
+// One shared buffer pair per species / maturity / detail level. Tier counts
+// select a dense prefix. An unchanged slot never needs another GPU upload.
+function forestBatch(parts,capacity,tree){
+ const group=new THREE.Group();
+ group.visible=false;group.matrixAutoUpdate=false;
+ const matrices=new THREE.InstancedBufferAttribute(new Float32Array(capacity*16),16).setUsage(THREE.DynamicDrawUsage);
+ const colors=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+ const limits=tree?new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(THREE.DynamicDrawUsage):null;
+ for(const {geo,mat,depth} of parts){
+  const data=tree?geometryWithBounds(geo,geo.boundingSphere):geo;
+  if(tree)data.setAttribute('facadeLimits',limits);
+  const mesh=new THREE.InstancedMesh(data,mat,capacity);
+  mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;mesh.count=0;
+  mesh.instanceMatrix=matrices;mesh.instanceColor=colors;
+  mesh.receiveShadow=true;mesh.castShadow=!!depth;
+  if(depth)mesh.customDepthMaterial=depth;
+  group.add(mesh);
+ }
+ scene.add(group);
+ return {group,matrices,colors,limits,slots:new Array(capacity),count:0,dirty:false,nearest:Infinity};
+}
+function plantStand(kind,roots,levels,headland=false){
+ if(!roots.length)return;
+ const local=new THREE.Box3();
+ for(const parts of levels)for(const {geo} of parts){
+  if(!geo.boundingBox)geo.computeBoundingBox();
+  local.union(geo.boundingBox);
+ }
+ const localSphere=local.expandByScalar(kind==='grate'?.03:kind==='roses'?.19:.82).getBoundingSphere(new THREE.Sphere());
+ for(const p of roots)p.sphere=localSphere.clone().applyMatrix4(p.matrix);
+ const tiers=levels.map(parts=>forestBatch(parts,roots.length,kind==='palm'||kind==='sycamore'));
+ forestView.quality=-1;
+ CITY_FOREST.sectors.push({kind,headland,roots,tiers,lods:tiers.map(t=>t.group)});
+}
+async function plantRoseBeds(){
+ const leaf=await UrbanPlanting.cutout(true);
+ const beds=UrbanPlanting.beds(blocks,GARDENS.houses,TREES);
+ for(let variant=0;variant<2;variant++){
+  const roses=[];
+  for(const p of beds)if(p.variant===variant){
+   const {x,y,z,scale,angle}=p;
+   const k=Math.sin(x*2+z);
+   roses.push(forestRoot(x,y,z,angle,scale,scale,scale,new THREE.Color(1+.086*k,1+.05*k,1-.08*k)));
+  }
+  plantStand('roses',roses,[[UrbanPlanting.piece('roses',true,variant,null,leaf)],
+   [UrbanPlanting.piece('roses','middle',variant)],[UrbanPlanting.piece('roses',false,variant)]]);
+ }
+}
+// The same four maximum offsets are used on trunk, leaves and depth passes.
+// Use the complete building footprint instead of treating each shop window
+// as a perpendicular wall when the trunk stands alongside a long frontage.
+function forestClearance(block,x,z,scale,palm){
+ const limits=[32,32,32,32];
+ if(!block)return limits;
+ const walkup=typeof CITY_WORKS!=='undefined'&&CITY_WORKS.walkups.find(r=>
+  r.x0>=block.x0&&r.x1<=block.x1&&r.z0>=block.z0&&r.z1<=block.z1);
+ for(const r of walkup?[walkup]:block.bld||[]){
+  if(!r.construction&&Math.max(r.x1-r.x0,r.z1-r.z0)<1.25)continue;
+  if(r.h<2.12||(r.y0||0)>(palm?14:8)*scale)continue;
+  const dx=Math.max(r.x0-x,x-r.x1),dz=Math.max(r.z0-z,z-r.z1),distance=Math.max(dx,dz);
+  if(dx>0&&dz>0&&!walkup&&!r.construction)continue;
+  if(!(distance>0)||distance>9||palm&&r.h<6.4*scale&&distance>1.12)continue;
+  // At a corner, separating on the wider axis leaves the other side free.
+  const side=dx>dz?(x>r.x1?0:2):(z>r.z1?1:3);
+  limits[side]=Math.min(limits[side],Math.max(.28,distance-(walkup?.60:.31)));
+ }
+ return limits;
 }
 function loadForestSpecies(species){
  const {palm,points}=species;
@@ -150,64 +350,113 @@ function loadForestSpecies(species){
  const requests=ids.map(requestScenery);
  if(requests.some(p=>!p))return;
  species.loading=true;
- Promise.all(requests).then(models=>{
+ Promise.all([...requests,UrbanPlanting.bark(palm),palm?null:UrbanPlanting.cutout(false)]).then(models=>{
+  const spray=models.pop(),bark=models.pop();
   if(models.some(m=>!m)){species.retry=performance.now()+6000;return;}
-  const prototypes=models.map((m,i)=>forestPrototype(m,palm,i%2===1));
-  const groups=new Map();
-  for(const p of points){
-   const sx=Math.floor(p[0]/64),sz=Math.floor(p[1]/64);
-   const mature=!palm&&(p[3]==='mature'||p[3]==='golden'||Math.sin(p[0]*.83+p[1]*1.27)>(blockOf(p[0],p[1])?.park?-.74:.27));
-   const key=sx+','+sz+','+Number(mature);
-   if(!groups.has(key))groups.set(key,{x:sx*64+32,z:sz*64+32,items:[],mature});
-   groups.get(key).items.push(p);
-  }
-  const placement=new THREE.Object3D(),shade=new THREE.Color();
-  for(const {x,z,items,mature} of groups.values()){
-   const terrainY=items[0][4]??0;
-   const roots=new THREE.Box3(),box=new THREE.Box3(),transformed=new THREE.Box3();
-   const levels=prototypes.slice(mature?2:0,mature?4:2),switches=[];
-   const local=new THREE.Box3();
-   for(const parts of levels)for(const part of parts)local.union(part.geo.boundingBox);
-   const matrices=new THREE.InstancedBufferAttribute(new Float32Array(items.length*16),16);
-   const colors=new THREE.InstancedBufferAttribute(new Float32Array(items.length*3),3);
-   for(let i=0;i<items.length;i++){
-    const [px,pz,scale]=items[i],v=Math.sin(px*7.513+pz*3.19);
-    placement.position.set(px-x,(items[i][4]??groundY(px,pz))-terrainY,pz-z);
-    placement.rotation.y=(px*.157+pz*.371)%6.283;
-    const crown=items[i][3]==='golden'?1.24:1;
-    placement.scale.set(crown*scale*(1+.08*v),scale*(1-.065*v),crown*scale*(1+.06*v));
-    placement.updateMatrix();placement.matrix.toArray(matrices.array,i*16);
-    roots.expandByPoint(placement.position);
-    box.union(transformed.copy(local).applyMatrix4(placement.matrix));
-    if(items[i][3]==='golden')shade.setRGB(1.48,1.13,.68);else shade.setRGB(.94+v*.089,.98+v*.051,.86+v*.066);
-    shade.toArray(colors.array,i*3);
-   }
-   // Include relief, mature crowns and room for weather-driven movement.
-   const sphere=box.expandByScalar(1).getBoundingSphere(new THREE.Sphere());
-   roots.translate(new V3(x,terrainY,z));
-   const lods=levels.map(parts=>{
-    const group=new THREE.Group();group.position.set(x,terrainY,z);group.visible=false;
-    group.updateMatrix();group.matrixAutoUpdate=false;
-    for(const {geo,mat,depth,far} of parts){
-     // In three r128 the geometry owns the instanced frustum bound. Share the GPU vertex buffers.
-     const bounds=geometryWithBounds(geo,sphere);
-     const mesh=new THREE.InstancedMesh(bounds,mat,items.length);
-     mesh.matrixAutoUpdate=false;
-     if(far!==geo)switches.push({mesh,mid:bounds,far:geometryWithBounds(far,sphere)});
-     mesh.instanceMatrix=matrices;mesh.instanceColor=colors;mesh.frustumCulled=true;
-     mesh.receiveShadow=true;mesh.castShadow=true;if(depth)mesh.customDepthMaterial=depth;
-     group.add(mesh);
+  const prototypes=models.map((m,i)=>forestPrototype(m,palm,i%2===1,bark,null,spray));
+  const groups=[[],[]],pits=[];
+  const headland=points[0]?.[4]!==undefined;
+  for(const [x,z,scale,type,altitude] of points){
+   const block=blockOf(x,z);
+   const mature=!palm&&(type==='mature'||type==='golden'||Math.sin(x*.83+z*1.27)>(block?.park?-.74:.27));
+   const v=Math.sin(x*7.513+z*3.19),wide=(type==='golden'?1.24:1)*scale;
+   const shade=type==='golden'?new THREE.Color(1.48,1.13,.68):new THREE.Color(.94+v*.089,.98+v*.051,.86+v*.066);
+   const y=altitude??groundY(x,z);
+   const root=forestRoot(x,y,z,(x*.157+z*.371)%6.283,wide*(1+.08*v),scale*(1-.065*v),wide*(1+.06*v),shade);
+   root.limits=forestClearance(block,x,z,scale,palm);
+   groups[Number(mature)].push(root);
+   // Match finishStreetDetails exactly. No new pits on turf, slopes or sand.
+   if(!palm&&!headland&&block&&!block.park&&block.dist!=='suburb'){
+    const radius=.66+scale*.17;
+    const obstructed=block.bld?.some(r=>(r.y0||0)<.23&&r.h>.24&&x+radius>r.x0&&x-radius<r.x1&&z+radius>r.z0&&z-radius<r.z1);
+    if(!obstructed&&wide*1.08*.31<radius*.46&&Math.abs(y-.158)<.017){
+     pits.push(forestRoot(x,.158,z,Math.floor((v+1)*2)*Math.PI/2,radius,1,radius,new THREE.Color(1+.08*v,.98,.96)));
     }
-    scene.add(group);return group;
-   });
-   CITY_FOREST.sectors.push({x,z,roots,lods,switches,palm,headland:items[0][4]!==undefined});
+   }
   }
+  for(const [i,roots] of groups.entries())if(roots.length){
+   const close=prototypes[2*i],mid=prototypes[2*i+1];
+   const levels=[close,mid,mid.map(p=>({...p,geo:p.far}))];
+   if(!palm)levels.push(mid.map(skylinePart));
+   plantStand(palm?'palm':'sycamore',roots,levels,headland);
+  }
+  if(pits.length)plantStand('grate',pits,[[UrbanPlanting.piece('grate'),UrbanPlanting.piece('litter')],[UrbanPlanting.piece('grate',false)]]);
+  species.ready=true;
   updateForestLOD(0,true);
   for(const old of species.fallback){if(old){scene.remove(old);old.dispose();old.geometry.dispose();}}
   species.fallback=[];
-  species.ready=true;
  }).catch(error=>{species.retry=performance.now()+6000;console.warn('Tree scenery',error);}).finally(()=>{species.loading=false;});
 }
+const forestView={eye:new THREE.Vector3(Infinity,Infinity,Infinity),look:new THREE.Quaternion(),
+ light:new THREE.Vector3(),shadow:new THREE.Sphere(),vp:new THREE.Matrix4(),frustum:new THREE.Frustum(),quality:-1};
+// An offscreen crown can cast across a visible sidewalk. Test a swept sphere
+// along the active light vector out to the root plane, limited to shadow range.
+function forestShadowInView(p,frustum){
+ const {shadow,light}=forestView;
+ if(light.y<=0)return false;
+ const height=p.sphere.center.y-p.matrix.elements[13]+p.sphere.radius;
+ const length=Math.min(83,height/light.y);
+ shadow.copy(p.sphere);
+ shadow.center.addScaledVector(light,-length*.5);shadow.radius+=length*.5;
+ return frustum.intersectsSphere(shadow);
+}
+function collectForest(pos,frustum){
+ const level=QUALITY.level,high=level===2;
+ const far=level===0?90:high?195:130,skyline=level===0?142:high?296:207;
+ for(const s of CITY_FOREST.sectors){
+  const {kind,tiers}=s,grate=kind==='grate',roses=kind==='roses',palm=kind==='palm';
+  const reach=grate?(high?51:32):roses?(high?64:38):s.headland?1100:high?555:350;
+  const near=grate?(high?17:9):roses?(high?4.7:3.25):palm?(high?33:level===1?17:12):high?48:27;
+  for(const t of tiers){t.count=0;t.nearest=Infinity;}
+  for(const p of s.roots){
+   const dy=roses||grate?Math.max(0,(pos.y??0)-p.sphere.center.y-p.sphere.radius):0;
+   const d=(p.x-pos.x)**2+(p.z-pos.z)**2+dy*dy;
+   if(d>=reach*reach)continue;
+   // The padded view retains the near shadow field. Long views keep the
+   // existing species-specific distance reach, including headland trees.
+   if(frustum&&d>(roses||grate?4:16*16)&&!frustum.intersectsSphere(p.sphere)&&
+      (grate||d>=83*83||!forestShadowInView(p,frustum)))continue;
+   const index=d<near*near?0:roses?(d<(high?16:9)**2?1:2):d<far*far?1:d<skyline*skyline||palm?2:3;
+   const batch=tiers[index],j=batch.count++;
+   batch.nearest=Math.min(batch.nearest,d);
+   if(batch.slots[j]===p)continue;
+   batch.slots[j]=p;batch.dirty=true;
+   p.matrix.toArray(batch.matrices.array,j*16);
+   p.shade.toArray(batch.colors.array,j*3);
+   if(batch.limits)batch.limits.array.set(p.limits,j*4);
+  }
+  for(const t of tiers){
+   t.group.visible=t.count>0;
+   if(t.dirty){
+    t.matrices.updateRange.count=Math.max(t.matrices.updateRange.count,t.count*16);
+    t.colors.updateRange.count=Math.max(t.colors.updateRange.count,t.count*3);
+    if(t.limits){
+     t.limits.updateRange.count=Math.max(t.limits.updateRange.count,t.count*4);
+     t.limits.needsUpdate=true;
+    }
+    t.matrices.needsUpdate=true;t.colors.needsUpdate=true;
+    t.dirty=false;
+   }
+   for(const mesh of t.group.children){
+    mesh.count=t.count;
+    mesh.castShadow=!!mesh.customDepthMaterial&&t.nearest<83*83;
+   }
+  }
+ }
+}
+// CityView calls this after updating the camera, including a turn, zoom or
+// teleport while paused. A generous projection margin covers small head turns.
+globalThis.prepareForestView=function(camera){
+ const v=forestView;
+ if(v.quality===QUALITY.level&&v.eye.distanceToSquared(camera.position)<1&&v.light.distanceToSquared(keyDirection)<.0001&&
+    Math.abs(v.look.dot(camera.quaternion))>.99994&&v.fov===camera.fov&&v.aspect===camera.aspect)return;
+ v.eye.copy(camera.position);v.look.copy(camera.quaternion);v.light.copy(keyDirection);
+ v.quality=QUALITY.level;v.fov=camera.fov;v.aspect=camera.aspect;
+ v.vp.copy(camera.projectionMatrix);
+ v.vp.elements[0]*=.88;v.vp.elements[5]*=.82;
+ v.frustum.setFromProjectionMatrix(v.vp.multiply(camera.matrixWorldInverse));
+ collectForest(camera.position,v.frustum);
+};
 function updateForestLOD(dt,immediate=false){
  if(player?.pos)CITY_FOREST.verge?.update(player.pos);
  if(!immediate&&(CITY_FOREST.next-=dt)>0)return;
@@ -215,22 +464,6 @@ function updateForestLOD(dt,immediate=false){
  for(const sp of CITY_FOREST.species){
   if(!sp.ready&&!sp.loading&&performance.now()>sp.retry)loadForestSpecies(sp);
  }
- const pos=caseCamera.focus||player?.pos||camera.position;
- const near=QUALITY.level<2?27:48,far=QUALITY.level===0?90:QUALITY.level===1?130:195;
- for(const s of CITY_FOREST.sectors){
-  const {min,max}=s.roots;
-  const d2=Math.max(0,min.x-pos.x,pos.x-max.x)**2+Math.max(0,min.z-pos.z,pos.z-max.z)**2;
-  const reach=s.headland?1100:QUALITY.level<2?350:555;
-  const level=d2>=reach*reach?3:d2>=far*far?2:d2>=near*near?1:0;
-  if(level!==s.level){
-   s.level=level;
-   s.lods[0].visible=level===0;s.lods[1].visible=level===1||level===2;
-   if(s.lods[1].visible)for(const p of s.switches)p.mesh.geometry=level===2?p.far:p.mid;
-  }
-  const shadow=d2<83*83;
-  if(s.shadow!==shadow){
-   s.shadow=shadow;
-   for(const mesh of s.lods[1].children)mesh.castShadow=shadow;
-  }
- }
+ if(immediate)forestView.quality=-1;
+ if(forestView.quality<0)collectForest(caseCamera.focus||player?.pos||camera.position,null);
 }

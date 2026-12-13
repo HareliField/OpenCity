@@ -21,6 +21,9 @@ globalThis.ShoreShops=(()=>{
  const tag=i=>[1540,4+68*i,504,60],grain=[4,580,504,248],paper=[540,586,52,62],
   banner=[4,836,1016,184],digits=[1032,842,476,168],mottle=[1539,579,500,244],
   ribs=[531,687,78,134],receiver=[639,582,378,120],priceList=[639,707,378,120],lines=[1028,581,500,246],logo=[1539,837,500,182];
+ // A small fourth tier of the printed sheet holds price cards. They
+ // belong to the shelf edge even when a product is temporarily absent.
+ const price=index=>[1540+100*(index%5),549,91,23];
  const sites=[],listening={x:5,z:26},lamps=[];
  for(const x of [2.4,8.25,14.6,20.8,26.8,33.7])for(const z of [3,9,15,21,27,33]){
   if(z===9&&x<8)continue;
@@ -123,6 +126,12 @@ globalThis.ShoreShops=(()=>{
     rect('#f1dfbe',1536,i*68,512,68);
     label(dark,s,1792,i*68+35,'bold 41px monospace',470);
    });
+   if(!vinyl)for(let i=0;i<5;i++){
+    const u=1537+100*i;
+    rect('#fcf6df',u,546,97,29);
+    rect('#386350',u+4,551,6,19);
+    label('#162720','$'+(1.25+i*.65).toFixed(2),u+54,561,'bold 19px Arial',68);
+   }
    rect('#fae9d5',0,576,512,256);
    for(let i=0;i<830;i++){
     const x=rnd()*700-240,y=576+rnd()*256;
@@ -304,8 +313,9 @@ globalThis.ShoreShops=(()=>{
    const y=.213+.361*row,n=cool?12:17;
    block(cool?steel:oak,0,y-.019,0,w-.119,.038,.536);
    for(let i=0;i<n;i++){
-    if((17*i+row+index)%31===0)continue;
     const x=(i-(n-1)/2)*(w-.149)/n,t=cool?8+(index+row+Math.floor(i/4))%4:(index+row*6+Math.floor(i/4))%20;
+    if(!(i%4))face(price(t),x,y-.018,.271,.094,.025,2);
+    if((17*i+row+index)%31===0)continue;
     const z=.076+rnd()*.035,h=.234+t%4*.021;
     if(cool||row===2&&index%6===0){
      const tint=[0x784433,0x737e45,0xe6953c,0xe2dcc5][t%4];
@@ -317,7 +327,6 @@ globalThis.ShoreShops=(()=>{
      face(card(t),x,y+h/2,z+.125,.155,h,1);
     }
     counts.products++;
-    if(!(i%4))face(paper,x,y-.018,.271,.094,.025,2,0,0,cream);
    }
   }
   if(cool){
@@ -702,6 +711,27 @@ globalThis.ShoreShops=(()=>{
   block(0x8c8274,11.6,1.959,6.65,3.48,3.918,3.478,mottle);
   for(const s of sides)bar(steel,11.6+s*.562,1.22,8.4,1.112,2.44,.047);
  }
+ // Isolate the real west-facing bay. Advance the stock generator in its
+ // usual order, but allocate geometry only for this rack.
+ function inspectRack(station){
+  const row=layout(false).fixed.find(b=>b.kind==='rack'&&b.n===16&&b.yaw===-H);
+  if(!row)throw Error('No matching market rack');
+  const root=new T.Group(),draw=builder(false,root);
+  const dx=972.5+row.x-station.x,dz=590+row.z-station.z;
+  const co=Math.cos(station.yaw),si=Math.sin(station.yaw);
+  const frame=draw.frame(dx*co-dz*si,dx*si+dz*co,row.yaw-station.yaw);
+  const rnd=random(730),empty=()=>{};
+  const blank={block:empty,face:empty,bar:empty,pole:empty,add:empty};
+  const counts={fruit:0,products:0,bottles:0};
+  for(const b of layout(false).fixed){
+   if(b.kind==='rack'&&b.x===row.x&&b.z===row.z)break;
+   if(b.kind==='fruit')produce(blank,b.n,rnd,counts);
+   if(b.kind==='rack'||b.kind==='cool')grocery(blank,b.n,rnd,counts,b.kind==='cool');
+  }
+  grocery(frame,row.n,rnd,counts,false);
+  draw.finish();root.name='Seabreeze Market · first double bay';
+  return root;
+ }
  function build(plan,exhibit=false,lit=null){
   const {vinyl,fixed,loose}=plan,root=new T.Group(),draw=builder(vinyl,root),rnd=random(730);
   const counts=root.userData.stock={fruit:0,bottles:0,products:0,sleeves:0};
@@ -864,5 +894,5 @@ globalThis.ShoreShops=(()=>{
     ['Till',[32.43,1.62,vinyl?7.65:28.5],[34.57,1.15,vinyl?9.69:26.31],53]
    ],proof:[0,1,2,3]};
  }
- return {layouts:{seabreeze:tour(false),vinyl:tour(true)},layout,build,install,setPower,advance,update};
+ return {layouts:{seabreeze:tour(false),vinyl:tour(true)},layout,build,inspectRack,install,setPower,advance,update};
 })();

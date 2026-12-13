@@ -28,7 +28,7 @@ run(`
  function shadeFixture(){}
  const cityPowerAt=()=>true;
 `);
-for(const file of ['scenery-library','scenery','city-detail','city-fixtures','city-vegetation'])load('js/scenery/'+file+'.js');
+for(const file of ['scenery-library','scenery','city-detail','city-fixtures','urban-planting','city-vegetation'])load('js/scenery/'+file+'.js');
 run(`
  const dims=[2,1,2],roof=x=>detailFallback('roof-condenser',x,0,0,dims,0);
  const a=roof(1),b=roof(10),c=roof(20);
@@ -98,47 +98,57 @@ async function verify(){
   assert.equal(CITY_FOREST.sectors.length,4);
   const triangles=group=>group.children.reduce((sum,m)=>sum+m.geometry.index.count/3,0);
   for(const s of CITY_FOREST.sectors){
-   const [close,mid]=s.lods;
+   const [close,mid,far,sky]=s.lods,palm=s.kind==='palm';
    const go=(d,dt=.33)=>{
-    player.pos.set(s.roots.min.x-d,0,0);
+    player.pos.set(s.roots[0].x-d,0,0);
     updateForestLOD(dt);
    };
-   go(26.99);assert(close.visible&&!mid.visible);
-   go(27,.01);assert(close.visible&&!mid.visible);
-   go(27);assert(!close.visible&&mid.visible);
+   const near=palm?12:27;
+   go(near-.01);assert(close.visible&&!far.visible);
+   if(s.headland)assert(mid.visible,'a second root one metre further is already a less costly LOD');
+   const first=close.children[0],root=Array.from(first.instanceMatrix.array.slice(0,16));
+   go(near,.01);assert(close.visible&&!far.visible);
+   go(near);assert(!close.visible&&mid.visible);
    const authored=triangles(mid);
-   const leaves=mid.children.find(m=>m.customDepthMaterial);
-   assert(leaves&&leaves.material.map&&leaves.material.alphaTest>0);
+   const leaves=mid.children.find(m=>m.material.alphaTest>0);
+   assert(leaves&&leaves.material.map&&leaves.customDepthMaterial);
    assert(leaves.castShadow);go(83);assert(!leaves.castShadow);
-   go(89.99);assert.equal(s.level,1);
-   go(90);assert.equal(s.level,2);assert(mid.visible&&!close.visible);
-   const reduced=triangles(mid);
+   go(89.99);assert(mid.visible);
+   go(90);assert(far.visible&&!mid.visible&&!close.visible);
+   const reduced=triangles(far);
    assert(reduced>0&&reduced<authored*.36,[authored,reduced].join(' -> '));
-   assert.equal(s.switches.length,mid.children.length);
-   for(const p of s.switches){
-    assert.equal(p.mesh.geometry,p.far);
-    assert.equal(p.mid.attributes.position,p.far.attributes.position);
-    assert.equal(p.mid.attributes.uv,p.far.attributes.uv);
-    assert.equal(p.mesh.instanceMatrix,close.children[0].instanceMatrix);
-    assert.equal(p.mesh.instanceColor,close.children[0].instanceColor);
-    assert(p.far.index.array.every(i=>i<p.far.attributes.position.count));
+   assert.equal(far.children.length,mid.children.length);
+   for(const [j,mesh] of far.children.entries()){
+    const source=mid.children[j].geometry;
+    assert.equal(source.attributes.position,mesh.geometry.attributes.position);
+    assert.equal(source.attributes.uv,mesh.geometry.attributes.uv);
+    assert.equal(mesh.instanceMatrix,far.children[0].instanceMatrix);
+    assert.equal(mesh.instanceColor,far.children[0].instanceColor);
+    assert.deepEqual(Array.from(mesh.instanceMatrix.array.slice(0,16)),root);
+    assert(mesh.geometry.index.array.every(i=>i<source.attributes.position.count));
     const point=new V3(),M=new THREE.Matrix4();
-    for(let i=0;i<p.mesh.count;i++){
-     p.mesh.getMatrixAt(i,M);
-     const position=p.mid.attributes.position;
+    assert.equal(mesh.count,s.roots.length);
+    for(let i=0;i<mesh.count;i++){
+     mesh.getMatrixAt(i,M);
+     const position=source.attributes.position;
      for(let k=0;k<position.count;k++)
-      assert(p.far.boundingSphere.containsPoint(point.fromBufferAttribute(position,k).applyMatrix4(M)));
+      assert(s.roots[i].sphere.containsPoint(point.fromBufferAttribute(position,k).applyMatrix4(M)));
     }
    }
+   if(sky){
+    go(142);assert(sky.visible&&!far.visible&&triangles(sky)<reduced*.49);
+    for(const mesh of sky.children)assert(mesh.geometry.index.array.every(i=>i<mesh.geometry.attributes.position.count));
+   }
    const reach=s.headland?1100:350;
-   go(reach-.01);assert(mid.visible);go(reach);assert(!mid.visible&&!close.visible);
+   go(reach-.01);assert((sky||far).visible);go(reach);assert(s.lods.every(layer=>!layer.visible));
    QUALITY.level=2;
-   go(195);assert.equal(s.level,2);
-   go(194.99);assert.equal(triangles(mid),authored);
-   go(48);assert(mid.visible&&!close.visible);
-   go(47.99);assert(close.visible&&!mid.visible);
+   go(195);assert(far.visible&&!mid.visible);
+   go(194.99);assert(mid.visible);assert.equal(triangles(mid),authored);
+   const highNear=palm?33:48;
+   go(highNear);assert(mid.visible&&!close.visible);
+   go(highNear-.01);assert(close.visible);
    QUALITY.level=0;
-   if(!s.headland)console.log(leaves.material.name,authored,'->',reduced,'triangles');
+   if(!s.headland)console.log(leaves.material.name,triangles(close),'->',authored,'->',reduced,'->',sky?triangles(sky):reduced,'triangles');
   }
   const unknown=new THREE.BoxGeometry();
   assert.equal(distantForestGeometry(unknown,false,true),unknown);

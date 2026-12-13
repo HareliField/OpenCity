@@ -101,13 +101,14 @@
     health:c.hp,maxHealth:c.max,dead:c.dead,siren:c.siren,turnSignal:c.indicating||0,route:c.ai && {from:c.ai.a?.slice(),to:c.ai.b?.slice(),lane:c.ai.lane}}));
    case 'people': return [...peds,...cops,...gang,...guards,...departmentPeople].map(p=>({
     id:id(p),personId:p.personId,name:p.officer?.name||p.c?.resident?.name||p.residentName,appearance:ResidentCast.status(p.c),position:point(p.pos),team:p.team||'civilian',kind:p.kind,
-    yaw:p.c?.yaw,activity:p.mode||p.officer&&PoliceDepartment.status(p.officer),health:p.hp,dead:p.dead,hostile:p.hostile})).concat(globalThis.WashHouse?.record()||[]);
+    yaw:p.c?.yaw,activity:p.mode||p.officer&&PoliceDepartment.status(p.officer),health:p.hp,dead:p.dead,hostile:p.hostile})).concat(globalThis.WashHouse?.record()||[],globalThis.ShopShifts?.roster()||[]);
    case 'helicopters': return helis.map(h=>({id:id(h),position:point(h.pos),health:h.hp,dead:h.dead,spotted:h.spotted,searchlight:point(h.sp)}));
    case 'pickups': return pickups.map(p=>({id:id(p),position:point(p),kind:p.type,amount:p.amount,available:!(p.cool>0)}));
    case 'doors': return ACCESS.doors.map(d=>({id:id(d),position:{x:d.ox,y:d.base,z:d.oz},kind:d.kind,openFraction:d.phase,target:d.target}));
    case 'props': return PROPS.list.concat(globalThis.StreetFurniture?.nearbyRooms()||[]).map(p=>({id:id(p),position:point(p.renderPosition),kind:p.t,broken:p.broken,moved:p.moved,
     ...(p.kit?{site:p.site,finish:p.variant,yaw:p.ry,owner:p.record?.owner,plate:p.record?.plate,
-     active:!!p.body,detached:p.rig?.broken.slice()||[]}:{} )}));
+     active:!!p.body,detached:p.rig?.broken.slice()||[],
+     loose:p.loose?.filter(f=>f.body).map(f=>({id:id(f),kind:f.t,position:point(f.body.position),held:!!f.held}))}:{} )}));
    case 'blocks': return blocks.map(b=>({id:id(b),position:{x:(b.x0+b.x1)/2,y:0,z:(b.z0+b.z1)/2},
     i:b.i,j:b.j,district:b.dist,park:b.park,buildingBounds:b.bld.map(r=>({x0:r.x0,z0:r.z0,x1:r.x1,z1:r.z1,height:r.h,base:r.y0||0}))}));
    case 'junctions': {
@@ -145,7 +146,9 @@
   if(caseCamera.enabled)return ['followStreetCase'];
   const result=['camera','hud','gloves','weapon','sound','residents'];
   if(canFollowStreetCase())result.push('followStreetCase');
-  if(actionCtx()) result.push('interact');
+  const action=actionCtx();
+  if(action)result.push('interact');
+  if(action?.carry&&globalThis.Handling?.held&&!globalThis.Handling.busy)result.push('toss');
   if(player.car) result.push('exit','signalLeft','signalRight');
   return result;
  }
@@ -158,7 +161,7 @@
   const base={state,time,paused,environment:environment(),sound:$('sound').textContent,actions:actions(),cursor:sequence};
   if(!player) return {...base,loading:$('load').textContent};
   const p=player,ride=globalThis.CycleRide?.current;
-  return {...base,cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
+  return {...base,handling:globalThis.Handling?.status(),cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
    weapon:p.weapon,owned:{...p.own},ammo:{...p.ammo},gloves:p.gloves,down:p.down,vehicle:p.car?id(p.car):null,speed:p.car?.speed??p.pace??0},
    camera:{mode:caseCamera.enabled?'case':['follow','low','aerial','cockpit'][cameraMode],position:point(camera.position),yaw:camYaw+lookYaw,pitch:lookPitch},
    hudVisible:!$('ui').classList.contains('cleanView'),objective:$('obj').textContent,interaction:actionCtx()?.label??null,
@@ -172,7 +175,8 @@
  }
  function act(name) {
   if(!actions().includes(name)) throw new Error('Action unavailable. Read observe.actions');
-  if(name==='interact') actionCtx().fn();
+  if(name==='interact') useContextAction();
+  else if(name==='toss')useContextAction(true);
   else if(name==='weapon') cycleWeapon();
   else if(name==='gloves') toggleGloves();
   else if(name==='followStreetCase') toggleCaseCamera();

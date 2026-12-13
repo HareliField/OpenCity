@@ -57,6 +57,8 @@ The links open the implementation in [commonstreet/](../commonstreet/). Start wi
 
 ### Assemblies and local detail
 
+The [title screen](../commonstreet/js/ui/launch.js) starts world construction on the first Play click. A normal menu visit can go straight to one Workshop component. Agent mode prepares the city on entry and then waits for Play.
+
 | Owner | Contract |
 | --- | --- |
 | [Workshop](../commonstreet/workshop.html), [motion recording](../commonstreet/js/ui/motion-capture.js), [controls](../commonstreet/js/ui/workshop.js), [inspection lamps](../commonstreet/js/ui/workshop-light.js) and [room stations](../commonstreet/js/ui/room-tour.js) | One optional, silent view at a time. The [impact cart](../commonstreet/js/ui/workshop-impact.js) uses the same rigid bodies as the city. |
@@ -64,6 +66,10 @@ The links open the implementation in [commonstreet/](../commonstreet/). Start wi
 | [Street props](../commonstreet/js/scenery/esplanade.js), [cycles](../commonstreet/js/vehicles/cycle-works.js) and [riding](../commonstreet/js/vehicles/cycle-ride.js) | Parked rigid bodies yield the original mesh to the rider. The same body plan is rebuilt on parking. |
 | [Furnishings](../commonstreet/js/buildings/room-furniture.js), [cottage fittings](../commonstreet/js/buildings/cottage-fittings.js), [branch](../commonstreet/js/buildings/bank-hall.js) and [retail fixtures](../commonstreet/js/buildings/retail-fixtures.js) and [bookseller](../commonstreet/js/buildings/bookseller.js) | Room layouts select a template, clearance, service connection and floor. |
 | [Coastal stores](../commonstreet/js/places/shore-shops.js), [workout](../commonstreet/js/places/fitness.js), [repair yard](../commonstreet/js/places/repair-yard.js) and [waterworks](../commonstreet/js/places/waterworks.js) | Local mechanisms use the surrounding doors, weather, time and utility networks. |
+| [Shop shifts](../commonstreet/js/residents/shop-shifts.js) and [Miro](../commonstreet/js/residents/miro.js) | The roster issues one identity per shift. A local performance owns its visible root, solver cache and contact volume only while it is in range. |
+| [Street vegetation](../commonstreet/js/scenery/city-vegetation.js) and [planting templates](../commonstreet/js/scenery/urban-planting.js) | Shared trunk roots, custom fog and wind passes, shadow qualification and material-level detail pools. |
+| [Handling](../commonstreet/js/scenery/handling.js) | A player grip contributes bounded acceleration to the existing body before a rigid step. Movement and reach limits stay active during the carry. |
+| [Coastal Coupe](../commonstreet/js/vehicles/coastal-coupe.js) | The Verve Street car owns the fitted body, steering and service assembly. Other fleet cars keep their normal geometry. |
 | [Foot traffic](../commonstreet/js/residents/pavement.js) and [visible movement](../commonstreet/js/residents/pavement-pose.js) | Route choice, avoidance and the visible hand, gaze and holdall stay separate from saved resident identity. |
 | [Ground](../commonstreet/js/environment/microclimate.js) | Local wind, surface heat, surface condition, grass and contact marks for feet and wheels. |
 | [City view](../commonstreet/js/city-view.js), [contact shading](../commonstreet/js/environment/contact-light.js), [draw audit](../commonstreet/js/ui/draw-audit.js) and [meter](../commonstreet/js/ui/frame-profile.js) | Distance and camera culling affect drawing only. The audit counts the last main pass. The meter includes secondary passes. |

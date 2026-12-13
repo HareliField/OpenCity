@@ -109,7 +109,7 @@ function updProps(dt,px,pz){
    if(p.kit)continue;
    const at=p.renderPosition,d2=(at.x-px)**2+(at.z-pz)**2;
    if(!p.body&&d2<62**2)streamProp(p);
-   else if(p.body&&d2>83**2&&(!p.moved||p.body.sleepState===CANNON.Body.SLEEPING)){
+   else if(p.body&&!p.held&&d2>83**2&&(!p.moved||p.body.sleepState===CANNON.Body.SLEEPING)){
     physRemove(p.body);
     p.body=null;
     PROPS.active.delete(p);
@@ -145,6 +145,7 @@ function updProps(dt,px,pz){
 // so even a stationary player has a solid footprint between input frames.
 let propWalker;
 function sweepPropWalker(body,delta){
+ if(body.prop?.held)return null;
  if(typeof player==='undefined'||!player||player.car||player.down>0)return null;
  const pos=player.pos,reach=body.boundingRadius+.36+delta.length();
  if(Math.abs(body.previousPosition.x-pos.x)>reach||Math.abs(body.previousPosition.z-pos.z)>reach||
@@ -193,12 +194,12 @@ function propHull(shape,q,center,bottom,top){
  return chain(slice).concat(chain(slice.reverse()));
 }
 
-function visitPropFootprints(x0,x1,z0,z1,y,visit){
+function visitPropFootprints(x0,x1,z0,z1,y,visit,includeHeld=false){
  const bottom=y+.10,top=y+1.61;
  const near=(lo,hi)=>lo.y<=top&&hi.y>=bottom&&lo.x<=x1&&hi.x>=x0&&lo.z<=z1&&hi.z>=z0;
  for(const p of PROPS.active){
   const b=p.body;
-  if(!b?.collisionResponse)continue;
+  if(!b?.collisionResponse||p.held&&!includeHeld)continue;
   if(b.aabbNeedsUpdate)b.updateAABB();
   if(!near(b.aabb.lowerBound,b.aabb.upperBound))continue;
   for(let i=0;i<b.shapes.length;i++){
@@ -240,6 +241,16 @@ function pushPropHull(pos,r,hull){
 function collideProps(pos,r,y,motion){
  let result=null,lastNudged=null;
  visitPropFootprints(pos.x-r,pos.x+r,pos.z-r,pos.z+r,y,(b,center,radius,hull)=>{
+  if(b.prop?.held){
+   // The walking capsule includes the arms. Only the torso blocks the
+   // item in hand. Keep the walker behind it when it meets a wall.
+   const normal=hull&&pushPropHull(pos,.17,hull);
+   if(normal){
+    result=normal;
+    pos.x=motion.startX;pos.z=motion.startZ;
+   }
+   return;
+  }
   const normal=hull?pushPropHull(pos,r,hull):
    pushOut(pos,r,{x0:center.x,x1:center.x,z0:center.z,z1:center.z,radius});
   if(!normal)return;
@@ -254,14 +265,14 @@ function collideProps(pos,r,y,motion){
     lastNudged=b;
    }
   }
- });
+ },typeof player!=='undefined'&&pos===player?.pos&&Number.isFinite(motion?.startX+motion?.startZ));
  return result;
 }
 
 function propInteraction(pos){
  let best=null,d=1.25;
  for(const p of PROPS.active){
-  if(p.body.mass>=74)continue;
+  if(p.body.mass>=74||globalThis.Handling?.portable(p))continue;
   const at=p.body.position,distance=Math.hypot(at.x-pos.x,at.z-pos.z);
   if(distance>=d||at.y<pos.y-.23||at.y>pos.y+1.72)continue;
   if(rayWorld(pos.x,pos.z,at.x,at.z,pos.y+.86,at.y,0,true,true)<.999)continue;

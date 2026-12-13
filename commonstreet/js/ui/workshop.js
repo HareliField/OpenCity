@@ -21,7 +21,13 @@
   if (family) for (const [id,item] of Object.entries(family.items)) add(kind,id,item.title,family);
  }
  for(const [i,title] of ['Pier Beach','Rain-soaked verge','Dry verge'].entries()) add('Ground and water','ground-'+i,title);
- for(const [id,entry] of Object.entries(RoomTour.layouts))add('Room inspections',id,entry.title);
+ for(const [id,entry] of Object.entries(RoomTour.layouts)){
+  add(entry.planting?'Living landscapes':id==='coupe'?'Vehicles':'Room inspections',id,entry.title);
+ }
+ for(const row of globalThis.ShopShifts?.records||[]){
+  const source=globalThis[row.factory];
+  if(source)add('Work routines',row.id,row.name,source);
+ }
  add('Character study','player','Coastal player');
  const item = options.get(query.get('item')) || options.values().next().value;
  $('model').value = item.id;
@@ -29,7 +35,11 @@
  stage.dataset.item=item.id;
  $('name').textContent = item.title;
  document.title = item.title + ' · Commonstreet Workshop';
- const room = item.kind==='Room inspections';
+ const room=Object.hasOwn(RoomTour.layouts,item.id),coupe=item.id==='coupe';
+ const worker=item.kind==='Work routines';
+ let shift,workplace,workerRate=1,workerPaused=false;
+ $('worker').hidden=!worker;
+ $('detailActions').hidden=!coupe;
  let tour;
  const isPlayer = item.id === 'player', terrain = item.id.startsWith('ground-');
  const cycle = item.kind==='Shop transport', fitness=item.kind==='Seabright Court gym';
@@ -63,13 +73,16 @@
  }
  setSelect('lod','0'); setSelect('variant','0'); setSelect('light','day');
  function change() {
-  const params = new URLSearchParams({item:$('model').value, lod:$('lod').value, variant:$('variant').value, light:$('light').value});
+  const same=$('model').value===item.id;
+  const params = new URLSearchParams({item:$('model').value,
+   lod:same?$('lod').value:'0',variant:same?$('variant').value:'0',light:$('light').value});
   location.search = params.toString();
  }
  for (const id of ['model','lod','variant']) $(id).onchange = change;
- $('details').hidden = $('variants').hidden = isPlayer || terrain || room;
+ $('details').hidden = worker || isPlayer || terrain || room;
+ $('variants').hidden = worker || isPlayer || terrain || (room&&!coupe);
  $('person').hidden = !isPlayer;
- $('rigid').hidden = isPlayer || terrain || room;
+ $('rigid').hidden = worker || isPlayer || terrain || room;
  const renderer = new T.WebGLRenderer({canvas:view, antialias:true, alpha:true, powerPreference:'low-power'});
  renderer.outputEncoding = T.sRGBEncoding;
  renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -112,7 +125,7 @@
   tour?.relight();
   dirty = true;
  }
- let dirty = true, yaw = .59, pitch = isPlayer?.055:terrain?.75:.24, zoom = 1;
+ let dirty = true, yaw = .59, pitch = (worker||isPlayer)?.055:terrain?.75:.24, zoom = 1;
  let model, person, exhibit, rig, cart, impact, paused=false, slow=false, cartView, helpers=[], simTime=0, running=false;
  let poseTime=0, motion=true, factor=1, previous=0, n=0, duration=0, stable=false;
  const center = new V3(), extents = new V3();
@@ -123,7 +136,7 @@
  lighting();
  function angle(name) {
   if(tour){if(name){yaw=pitch=0;}dirty=true;return;}
-  [yaw,pitch] = ({front:[0,0],side:[Math.PI/2,0],back:[Math.PI,0],top:[0,Math.PI/2-.001],angled:[.59,isPlayer?.055:terrain?.75:.24]})[name]||[yaw,pitch];
+  [yaw,pitch] = ({front:[0,0],side:[Math.PI/2,0],back:[Math.PI,0],top:[0,Math.PI/2-.001],angled:[.59,(worker||isPlayer)?.055:terrain?.75:.24]})[name]||[yaw,pitch];
   if (cycle&&name==='angled') yaw=1.04;
   if (item.id.endsWith('-table')&&name==='angled') pitch=.44;
   if(terrain&&['front','back','side'].includes(name))pitch=.49;
@@ -154,7 +167,7 @@
   }
   if(contacts&&$('ao').checked&&!$('wire').checked){
    renderer.setClearAlpha(0);
-   contacts.render(scene,camera,room?item.id==='bank'?.73:1.02:1.16,$('light').value);
+   contacts.render(scene,camera,coupe?1.22:room?item.id==='bank'?.73:1.02:1.16,$('light').value);
   }else{
    renderer.setClearColor($('light').value==='day'?0xdfe4de:$('light').value==='cloud'?0xcbd3db:0xe8d5c5,1);
    renderer.render(scene,camera);
@@ -163,10 +176,30 @@
   $('calls').textContent=renderer.info.render.calls.toLocaleString('en-US');
   dirty=false;
  }
+ function exportSheet(sheet,filename){
+  sheet.toBlob(blob=>{
+   if(!blob){$('message').textContent='The view could not be saved.';return;}
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=filename+'.jpg';a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  },'image/jpeg',.96);
+ }
+ function saveAngle(){
+  // Force this particular frame so the browser still owns its pixels.
+  draw();
+  const shot=document.createElement('canvas');
+  shot.width=view.width;shot.height=view.height;
+  const g=shot.getContext('2d');
+  g.fillStyle='#e4e6e4';g.fillRect(0,0,shot.width,shot.height);
+  g.drawImage(view,0,0);
+  const cameraName=tour?tour.spec.views[tour.index][0]:
+   document.querySelector('[data-view][aria-pressed=true]')?.dataset.view||'orbit';
+  exportSheet(shot,'commonstreet-'+item.id+'-'+cameraName.replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase());
+ }
  // Capture four views of the exact same simulation frame without a second GPU context.
- function saveSheet() {
+ function saveSheet(details=false) {
   const sheet=document.createElement('canvas');
-  const w=isPlayer?512:room?1000:840, h=isPlayer?800:room?650:580;
+  const w=isPlayer||worker?512:room?1000:840, h=isPlayer||worker?800:room?650:580;
   sheet.width=w*2;sheet.height=h*2;
   const g=sheet.getContext('2d');
   const selected=document.querySelector('[data-view][aria-pressed=true]')?.dataset.view;
@@ -174,10 +207,11 @@
   renderer.setPixelRatio(1);
   try {
    const topView=terrain||item.id.endsWith('-table')||item.id==='coffee-counter';
-   const views=tour?tour.spec.proof.map(k=>tour.spec.views[k][0]):['angled','front','side',topView?'top':'back'];
+   const proof=coupe&&details?[0,10,9,5]:tour?.spec.proof;
+   const views=tour?proof.map(k=>tour.spec.views[k][0]):['angled','front','side',topView?'top':'back'];
    for (const [i,name] of views.entries()) {
     angle(name);zoom=tour?1:.89;
-    if(tour)tour.select(tour.spec.proof[i]);
+    if(tour)tour.select(proof[i]);
     const x=i%2*w,y=(i>>1)*h;
     draw(w,h);
     g.fillStyle='#e4e6e4';g.fillRect(x,y,w,h);
@@ -192,13 +226,8 @@
    renderer.setPixelRatio(pr);
    draw();
   }
-  sheet.toBlob(blob=>{
-   const a=document.createElement('a');
-   a.href=URL.createObjectURL(blob);
-   a.download='commonstreet-'+item.id+'-'+(isPlayer?$('clip').value:$('lod').value+'-'+$('variant').value)+'.jpg';
-   a.click();
-   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  },'image/jpeg',.95);
+  exportSheet(sheet,'commonstreet-'+item.id+(details?'-details-':'-')+
+   (isPlayer?$('clip').value:$('lod').value+'-'+$('variant').value));
  }
  function changeZoom(k) {zoom = Math.min(3.5,Math.max(.19,zoom*k));dirty=true;}
  $('closer').onclick=()=>changeZoom(.8);
@@ -231,7 +260,7 @@
  $('auto').onchange=()=>{angle('');dirty=true;};
  function geometry() {
   let triangles=0;
-  for(const object of [model,rider?.actor.root])object?.traverseVisible(m=>{
+  for(const object of [model,rider?.actor.root,workplace])object?.traverseVisible(m=>{
    if (m.isMesh) triangles+=(m.geometry.index||m.geometry.attributes.position).count/3*(m.isInstancedMesh?m.count:1);
   });
   $('triangles').textContent=Math.round(triangles).toLocaleString('en-US');
@@ -242,6 +271,7 @@
   bounds.getSize(extents);
   if (rider?.actor.root.visible){extents.y=2.12;center.y=1.01;}
   if (person) { center.set(0,.91,0);extents.set(.85,1.84,.52); }
+  if (worker) {center.set(0,.87,0);extents.set(.90,1.79,.53);}
   const dims=bounds.getSize(new V3());
   $('size').textContent=dims.toArray().map(k=>k.toFixed(2)).join(' × ')+' m';
   const range=Math.max(extents.x,extents.z,extents.y)*1.65;
@@ -390,17 +420,53 @@
   $('parts').textContent=bones.size;
   pose(0);measure();
   $('note').textContent='Fitting study. Check the full motion and each garment layer before release.';
+ } else if (worker) {
+  shift=item.source.acquire();
+  if(!shift||!await shift.ready)throw Error('Worker is unavailable');
+  addEventListener('pagehide',event=>{if(!event.persisted)shift.release();},{once:true});
+  model=shift.root;scene.add(model);
+  const joints=new Set();
+  model.traverse(o=>{if(o.isSkinnedMesh)for(const b of o.skeleton.bones)joints.add(b);});
+  $('partLabel').textContent='Rig joints';$('parts').textContent=joints.size;
+  const station=ShopShifts.records.find(r=>r.id===item.id);
+  $('shelfSwitch').hidden=!station.inspect;
+  $('showShelf').onchange=()=>{
+   if($('showShelf').checked&&!workplace){
+    workplace=station.inspect(station);
+    scene.add(workplace);
+   }
+   if(workplace)workplace.visible=$('showShelf').checked;
+   if(workplace?.visible){
+    yaw=-Math.PI*.65;pitch=.10;zoom=.89;
+    angle('');
+   }else angle('angled');
+   geometry();
+  };
+  $('visitorYaw').oninput=()=>$('visitorLabel').textContent=$('visitorYaw').value+'°';
+  $('draft').oninput=()=>$('draftLabel').textContent=$('draft').value+' m/s';
+  function pauseWorker(value){workerPaused=value;$('workerPause').textContent=value?'Play':'Pause';}
+  $('workerPause').onclick=()=>pauseWorker(!workerPaused);
+  $('workerStep').onclick=()=>{pauseWorker(true);updateWorker(1/60);};
+  $('workerSlow').onclick=()=>{
+   workerRate=workerRate===1?.25:1;
+   $('workerSlow').textContent=workerRate===1?'¼ speed':'Full speed';
+  };
+  $('note').textContent='Check a silent work cycle. Bring a visitor near and watch the response.';
+  updateWorker(0);measure();
  } else if (room) {
   tour=RoomTour.load(item.id,scene,{ground,key,rim,fill},reset=>{
    if(reset){yaw=pitch=0;zoom=1;$('auto').checked=false;}
    dirty=true;
   });
   model=tour.root;
+  if(model.userData.ready)await model.userData.ready;
   geometry();
   $('size').textContent=tour.spec.size.map(v=>v.toFixed(2)).join(' × ')+' m';
   $('parts').textContent=String(model.children.length);
   $('partLabel').textContent='Model groups';
-  $('note').textContent=item.id==='bookseller'?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
+  $('note').textContent=coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
+   tour.spec.planting?'Change the wind and surface moisture. Watch the root line as branches bend.':
+   item.id==='bookseller'?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
    item.id==='vinyl'?'Inspect the shelves and switch on the turntable for a silent 12-second motion test.':
    item.id==='yard'?'Inspect the gate at any height. Inside and Bench show the working bay.':
    item.id==='pump'?'Switch off the main or electricity and watch the drive and pressure recover.':
@@ -457,17 +523,21 @@
   $('note').textContent='Review the assembled model with a 62 kg test cart or a one-metre drop.';
  }
  angle(query.get('view')||'angled');
+ function updateWorker(dt){
+  shift.update(dt,{near:$('visitor').checked,yaw:Number($('visitorYaw').value)*Math.PI/180,wind:Number($('draft').value)});
+  $('workerStatus').textContent=shift.activity;dirty=true;
+ }
  const capture=MotionCapture.session(view,$('saveFilm'),$('filmState'));
  $('filmTools').hidden=!capture.info().supported;
  let recording=false;
  $('beginFilm').onclick=()=>{
   function finish(){
    recording=false;dirty=true;$('beginFilm').disabled=false;
-   $('contactSheet').disabled=false;
+   $('contactSheet').disabled=false;$('detailSheet').disabled=false;
   }
   try{
    capture.record(6,item.id+'-motion',finish);
-   recording=true;$('beginFilm').disabled=true;$('contactSheet').disabled=true;
+   recording=true;$('beginFilm').disabled=true;$('contactSheet').disabled=true;$('detailSheet').disabled=true;
   }catch(e){finish();$('filmState').textContent=e.message;}
  };
  new ResizeObserver(()=>dirty=true).observe(stage);
@@ -479,6 +549,7 @@
   const dt=Math.min(elapsed,.066);
   if ($('auto').checked) {yaw+=dt*.44;dirty=true;}
   if(recording)dirty=true;
+  if(shift&&!workerPaused)updateWorker(dt*workerRate);
   if (person&&motion)person.advancePreview(dt*factor);
   if (tour)tour.update(dt);
   if (fitness&&$('drive').checked) {
@@ -509,7 +580,10 @@
  }
  $('message').textContent='';
  $('contactSheet').disabled=false;
- $('contactSheet').onclick=saveSheet;
+ $('saveAngle').disabled=false;
+ $('saveAngle').onclick=saveAngle;
+ $('contactSheet').onclick=()=>saveSheet();
+ $('detailSheet').onclick=()=>saveSheet(true);
  requestAnimationFrame(tick);
 })().catch(e=>{
  console.error(e);

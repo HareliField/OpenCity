@@ -79,3 +79,13 @@ dd,output{font-variant-numeric:tabular-nums;font-weight:560;text-align:right}
 #stage[data-item=yard] nav{width:max-content;max-width:94%;flex-wrap:wrap;justify-content:center}
 #gateToggle{width:100%}
 @media(max-width:640px){#stage[data-item=yard] #zoomControls{bottom:104px}}
+
+/* A large station list scrolls inside its own strip, leaving the picture
+   clear and the zoom rocker reachable even on a narrow touch display. */
+#stage.room nav{width:max-content;max-width:calc(100% - 146px);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#stage.room nav button{flex:none;white-space:nowrap}
+#stage.room[data-item=coupe] nav button{padding-inline:10px}
+@media(max-width:770px){
+ #stage.room nav{max-width:calc(100% - 22px)}
+ #stage.room #zoomControls{bottom:70px}
+}

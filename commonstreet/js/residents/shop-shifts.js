@@ -1,0 +1,131 @@
+/* Resident workstations keep the roster ID while leasing just one new
+ * wardrobe per worker. Coordinates use the same floor as the store model.
+ * A loading or inactive worker has neither a collision body nor a mesh. */
+globalThis.ShopShifts=(()=>{
+ const records=[
+  {id:'AH-R0046',name:'Miro Quade',approved:true,business:'Seabreeze Market',role:'Checking shelf prices',factory:'MiroQuade',
+   windows:[[6.5,11.5],[15.5,19.5]],x:982.358,y:.17,z:606.449,yaw:Math.PI/2,
+   visit:[981.38,608.41],width:.46,depth:.48,
+   inspect:station=>ShoreShops.inspectRack(station)}
+ ];
+ const directory=new Map(records.map(row=>[row.id,row]));
+ const solids=[];
+ let elapsed=0;
+ const schedule=(row,hour)=>row.windows.some(([a,b])=>hour>=a&&hour<b);
+ function available(id){
+  const row=directory.get(id);
+  return !!(row&&globalThis[row.factory]?.acquire&&
+   (row.approved||typeof qp!=='undefined'&&qp.get('staff')==='trial')&&schedule(row,weather.hour));
+ }
+ function retire(row,record){
+  if(!record||record.released)return;
+  if(row.live===record)row.live=null;
+  record.released=true;
+  if(record.bounds){
+   const index=solids.indexOf(record.bounds);
+   if(index>=0)solids.splice(index,1);
+  }
+  if(record.body)physRemove(record.body);
+  if(record.actor?.root.parent)record.actor.root.parent.remove(record.actor.root);
+  record.actor?.release();
+  ResidentCast.releaseShift(record,row.id);
+ }
+ function fail(row,record,error){
+  if(record.released)return;
+  retire(row,record);
+  row.retry=elapsed+20;
+  console.warn('Shop shift unavailable',row.id,error);
+ }
+ function begin(row){
+  const current={personId:row.id,shopShift:true};
+  if(!ResidentCast.claimShift(current,row.id))return;
+  row.live=current;
+  try{
+   current.actor=globalThis[row.factory].acquire();
+   const actor=current.actor;
+   if(!actor){retire(row,current);row.retry=elapsed+1;return;}
+   Promise.resolve(actor.ready).then(result=>{
+    if(row.live!==current||current.released)return;
+    if(result===null){retire(row,current);return;}
+    actor.root.position.set(row.x,row.y,row.z);
+    actor.root.rotation.y=row.yaw;
+    current.ready=true;
+   }).catch(error=>fail(row,current,error));
+  }catch(error){fail(row,current,error);}
+ }
+ function place(row,record,pos){
+  if(Math.abs(pos.y-row.y)<1.8&&Math.hypot(pos.x-row.x,pos.z-row.z)<.95)return false;
+  const x=row.x,z=row.z,w=row.width/2,d=row.depth/2;
+  // The small fixed torso leaves hand reach and shoulder clearance separate.
+  // Never install through a nearby visitor, cyclist or fallen carton.
+  const ride=globalThis.CycleRide?.current;
+  if(ride&&Math.hypot(ride.pos.x-x,ride.pos.z-z)<1.45&&Math.abs(ride.pos.y-row.y)<1.9)return false;
+  if(typeof peds!=='undefined'&&peds.some(p=>!p.dead&&Math.abs(p.pos.y-row.y)<1.9&&
+   Math.hypot(p.pos.x-x,p.pos.z-z)<.82))return false;
+  if(typeof PROPS!=='undefined')for(const o of PROPS.active){
+   const b=o.body;if(!b)continue;
+   if(Math.abs(b.position.x-x)>4||Math.abs(b.position.z-z)>4)continue;
+   if(b.aabbNeedsUpdate)b.updateAABB();
+   const a=b.aabb;
+   if(a.upperBound.x>x-w&&a.lowerBound.x<x+w&&a.upperBound.z>z-d&&a.lowerBound.z<z+d&&
+    a.lowerBound.y<row.y+1.7&&a.upperBound.y>row.y+.02)return false;
+  }
+  const bounds={x0:x-w,x1:x+w,z0:z-d,z1:z+d,y0:row.y,h:row.y+1.71};
+  const body=physBox(bounds.x0,bounds.x1,bounds.y0,bounds.h,bounds.z0,bounds.z1);
+  record.bounds=bounds;record.body=body;solids.push(bounds);
+  scene.add(record.actor.root);
+  record.actor.root.updateMatrixWorld(true);
+  return true;
+ }
+ function update(dt,pos){
+  elapsed+=dt;
+  for(const row of records){
+   const live=row.live,dx=pos.x-row.x,dz=pos.z-row.z;
+   const d2=dx*dx+dz*dz,dy=pos.y-row.y;
+   if(!available(row.id)||d2>(live?35:24)**2||Math.abs(dy)>(live?5.5:3.3)||ResidentCast.excluded(row.id)){
+    retire(row,live);continue;
+   }
+   if(!live){
+    if(!(elapsed<row.retry))begin(row);
+    continue;
+   }
+   if(!live.ready)continue;
+   if(!live.bounds&&!place(row,live,pos))continue;
+   const yaw=Math.atan2(dx,dz)-row.yaw;
+   const face=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+   const near=Math.abs(dy)<1.2&&d2<3.55**2&&Math.abs(face)<2&&
+    rayWorld(row.x,row.z,pos.x,pos.z,row.y+1.43,pos.y+1.48,.025,true,true)>=.995;
+   // Keep an uninterrupted close performance. Amortise distant breathing.
+   live.pending=(live.pending||0)+dt;
+   if(live.pending<.078&&d2>13**2)continue;
+   const step=live.pending;live.pending=0;
+   const wind=globalThis.CoastalGround?.air(row)?.wind||0;
+   try{
+    live.actor.update(Math.min(.12,step),{near,yaw:near?Math.max(-.65,Math.min(.65,face)):0,wind});
+   }catch(error){fail(row,live,error);}
+  }
+ }
+ function meet(id){
+  if(!available(id))return false;
+  const row=directory.get(id);
+  const other=ResidentCast.active(id);
+  if(other&&other!==row.live)return false;
+  const [x,z]=row.visit;
+  // Keep the player beside the line of sight so the person at the ticket
+  // can be seen over a shoulder with the normal chase camera.
+  relocatePlayer(new THREE.Vector3(x,row.y,z),Math.atan2(row.x-x,row.z-z)+.37);
+  globalThis.commonstreetAgentEvent?.('met-resident',{personId:id,business:row.business});
+  return true;
+ }
+ function roster(){
+  const out=[];
+  for(const row of records)if(row.live?.bounds){
+   const identity=ResidentCast.get(row.id);
+   out.push({id:'shift-'+row.id,personId:row.id,name:identity?.name,kind:identity?.occupation,
+    appearance:'fitted',team:'civilian',position:{x:row.x,y:row.y,z:row.z},yaw:row.yaw,
+    activity:row.live.actor.activity||row.role,at:row.business});
+  }
+  return out;
+ }
+ return {available,records,solids,update,meet,roster};
+})();

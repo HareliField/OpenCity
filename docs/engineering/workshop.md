@@ -9,6 +9,8 @@ Run `python3 commonstreet/tools/serve.py` at the repository root. Open the [isol
 | View | Procedure | What can go wrong |
 | --- | --- | --- |
 | [Promenade bench](http://127.0.0.1:8765/workshop.html?item=bench) | Inspect each detail level. Turn on **Show boundaries**. Press **Impact**, pause and advance one tick. Reset before a **Drop 1 m** test. | An offset body, moving intact copy, unsupported fragment, detached board that returns after streaming |
+| [Coastal Coupe](http://127.0.0.1:8765/workshop.html?item=coupe) | Compare finishes. Inspect Wheel, Driver and Cockpit. Follow Service with Impact, then Side. **Save detail views** covers cabin, wheel, overhead and front three-quarter. | Static suspension, dashboard obstruction, door travel retained on switching views, mirror left behind after a repair |
+| [Sycamore](http://127.0.0.1:8765/workshop.html?item=sycamore), [palm](http://127.0.0.1:8765/workshop.html?item=palm), [beach roses](http://127.0.0.1:8765/workshop.html?item=roses) | Change wind and surface moisture. Check base, bark, canopy and individual blooms. | Branch tips become detached, leaf rectangles face the camera, bark or grates run through a wall |
 | [Bicycle](http://127.0.0.1:8765/workshop.html?item=bicycle) and [motorcycle](http://127.0.0.1:8765/workshop.html?item=motorcycle) | Check **On a service stand**, then **Show rider**. Sweep steering, reverse wheel speed, zoom to the pedals. Return to the rigid test to hit the parked assembly. | Unreachable handles, toe against mudguard, tyres rotating around the wrong origin, two active owners |
 | [Bookseller](http://127.0.0.1:8765/workshop.html?item=bookseller), [Seabreeze](http://127.0.0.1:8765/workshop.html?item=seabreeze) and [Coastal Vinyl](http://127.0.0.1:8765/workshop.html?item=vinyl) | Walk the fixed sights from each window to the counter. Turn on **Run turntable**, interrupt power and watch the pickup and platter. | Door against display case, implausible spacing, a disconnected receiver or the stylus playing beside the record |
 | [Living room](http://127.0.0.1:8765/workshop.html?item=cottage) and [bank](http://127.0.0.1:8765/workshop.html?item=bank) | Switch stations. Look from the entrance, desk and seating area. Compare daylight with sunset and district power off. | Repeated empty rooms, decorative entrances, counters hiding access, a screen that stays lit on an isolated circuit |
@@ -19,13 +21,19 @@ Run `python3 commonstreet/tools/serve.py` at the repository root. Open the [isol
 
 The guided test cart weighs 62 kg. Its wheels stay on a single axis. The [fixed solver](../../commonstreet/js/vehicles/phys.js) advances at 90 Hz. The one-tick button advances a single physics step. A street interaction may have additional conditions such as installation, a person's presence or district supply. Breaking an uninstalled machine in the Workshop does not damage the city's installed machines.
 
-Orbit by dragging. On the focused canvas use arrow keys and **+** or **−**. Use **Save four views** for an unedited contact sheet from the active WebGL renderer, with camera and lighting labels. Record variant, detail, action, speed, angle and source revision separately. Compare the actual screenshots with the source views. The preview reports draw submissions including its own passes. The triangle count refers to visible model geometry. A resting scene does not redraw continuously.
+Orbit by dragging. On the focused canvas use arrow keys and **+** or **−**. Use **Save view** for the current angle or **Save four views** for an unedited contact sheet from the active WebGL renderer, with camera and lighting labels. Record variant, detail, action, speed, angle and source revision separately. Compare the actual screenshots with the source views. The preview reports draw submissions including its own passes. The triangle count refers to visible model geometry. A resting scene does not redraw continuously.
 
 ## Motion clips
 
 On supported browsers, **Record 6 s** records the Workshop canvas. Set a speed, then move the steering, let the mechanism run or use the pace controls. Press **Save video** after recording. In a paused city controller, `{"op":"film","seconds":5,"lookYaw":1.05}` gives a five-second side view of the current action. The optional `moves` list supplies up to 16 ordinary movement inputs with durations in seconds. Unused time has no movement input. The real-time clock stops automatically even if the move list is shorter than the take.
 
 The source is the active WebGL canvas, without audio or browser controls. There is no access to a microphone, desktop video or other tabs. The last recording stays local until it is replaced or the tab is closed. Clip duration is limited to 1–8 seconds and output to 12 MiB. The browser selects MP4 or WebM and aims for up to 30 frames per second. Encoding can slow play, so measure performance in a separate run. A 60 Hz motion audit needs its own offline samples.
+
+## Shop routines
+
+Open [Miro at work](http://127.0.0.1:8765/workshop.html?item=AH-R0046). Select **Show workstation** for the same grocery rack as the one at Seabreeze. Pause at full reach, then step to compare fingers against the shelf edge. **Visitor nearby**, visitor angle and draft exercise the head, shoulders and train token. This routine checks a shelf ticket and leaves the goods in place. Pausing and stepping does not require a running city.
+
+An empty product slot can retain its own price. [The shift test](../../commonstreet/tests/shop-shifts-test.js) finds the 94 × 25 mm ticket in the actual geometric batch and checks the same transform in the inspection room. [The actor test](../../commonstreet/tests/miro-test.js) independently measures skinned fingertips. A coordinate-only reach test once passed even though the original shelf builder had skipped the target.
 
 ## Player fitting
 

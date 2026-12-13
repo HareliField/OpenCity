@@ -55,13 +55,17 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 
 | Changed area | Focused commands |
 | --- | --- |
+| Coupe body, instrument panel, cabin contacts and mirror release | `node tests/coastal-coupe-test.js` |
+| Held objects and constrained contact | `node tests/handling-test.js` |
+| Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js` |
+| Scheduled resident, physical price ticket and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
-| Debug controller | `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
+| Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
 | Visible surfaces, instancing, moving window leaves and distant foliage | `node tests/city-view-test.js`, `node tests/scenery-lod-test.js`, `node tests/contact-light-test.js`, `node tests/texture-sharing-test.js` |
 | Collision alignment, detached parts, re-entry and test cart | `node tests/assembly-test.js`, `node tests/fixture-stream-test.js`, `node tests/workshop-impact-test.js` |
 | Street furniture and two-wheelers | `node tests/esplanade-test.js`, `node tests/cycle-works-test.js`, `node tests/cycle-ride-test.js` |
-| Furnished floors, office and branch | `node tests/room-furniture-test.js`, `node tests/room-placement-test.js`, `node tests/bank-hall-test.js`, `node tests/bookseller-test.js` |
+| Furnished floors, office and branch | `node tests/room-furniture-test.js`, `node tests/room-placement-test.js`, `node tests/fitting-pool-test.js`, `node tests/bank-hall-test.js`, `node tests/bookseller-test.js` |
 | Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
 | Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
 | Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |

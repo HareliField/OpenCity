@@ -101,7 +101,7 @@ function createVehicleAssembly(c,heroRoot=null){
  for(const name of ['Bonnet',...VEHICLE_DOORS]){
   const part=find(name);if(!part)continue;
   const bounds=boundsInCar(c,part),centre=bounds.getCenter(new V3()),rear=c.type==='nineeleven'&&name==='Bonnet';
-  const pivot=name==='Bonnet'?new V3(centre.x,bounds.max.y,rear?bounds.max.z:bounds.min.z):
+  const pivot=part.userData.hinge?new V3().fromArray(part.userData.hinge):name==='Bonnet'?new V3(centre.x,bounds.max.y,rear?bounds.max.z:bounds.min.z):
      new V3(name.endsWith('R')?bounds.max.x:bounds.min.x,centre.y,bounds.max.z-.012);
   const joint=new THREE.Group();section.add(joint);joint.position.copy(pivot);joint.updateWorldMatrix(true,true);joint.attach(part);
   const state=panelState(c,name),j={joint,part,pivot,bounds,centre,state,name,rear,angle:0,collision:null};
@@ -110,7 +110,7 @@ function createVehicleAssembly(c,heroRoot=null){
    const liner=new THREE.Mesh(part.geometry,panelLinerMaterial);liner.position.y=-.014;
    liner.castShadow=liner.receiveShadow=true;part.add(liner);
   }
-  if(name.startsWith('Door')){
+  if(name.startsWith('Door')&&!part.userData.hinge){
    const size=bounds.getSize(new V3()),trim=new THREE.Mesh(unitBox,darkMat),right=name.endsWith('R')?1:-1;
    trim.scale.set(.037,Math.min(.38,size.y*.57),size.z*.74);
    trim.position.set(centre.x-right*.034,bounds.min.y+trim.scale.y*.62,centre.z).sub(pivot);joint.add(trim);
@@ -164,8 +164,8 @@ function streamVehicleComponents(c,near){
   v.section.visible=detailed;
   if(!c.ownGeo)c.body3.geometry=detailed?splitFleetGeometry(c.type).get('Frame'):carGeo(c.type).geo;
  }
- if(v.cabin)v.cabin.visible=near;
- if(near&&c.spec.form!=='roadster'&&(c.type!=='harborbox'||!v.hero)){
+ if(v.cabin&&!c.hero?.coastal)v.cabin.visible=near;
+ if(near&&!v.cabin&&c.spec.form!=='roadster'&&(c.type!=='harborbox'||!v.hero)){
   const s=c.spec,back=v.panes.get('RearGlass')?.centre.z??(-s.L/2+s.tr+.29),
    front=v.panes.get('Windshield')?.centre.z??(s.L/2-s.hood-.28),base=Math.max(s.gc+.023,.236);
   if(front>back+.55)loadMechanicalAssembly(c,v,'cabin','passenger-cabin',new V3(0,base,(front+back)*.5),
@@ -173,6 +173,8 @@ function streamVehicleComponents(c,near){
  }
  const hood=v.joints.get('Bonnet');
  if(hood&&near&&hood.state.target){
+  const bay=hood.part.userData.engineBay;
+  if(bay){loadMechanicalAssembly(c,v,'engine',vehicleEngineKind(c),new V3().fromArray(bay.centre),bay.size);return;}
   const b=hood.bounds,span=b.getSize(new V3()),h=Math.min(.57,Math.max(.25,b.min.y-c.spec.gc-.085));
   loadMechanicalAssembly(c,v,'engine',vehicleEngineKind(c),new V3(hood.centre.x,b.min.y-.047-h,hood.centre.z),
    [Math.max(.56,span.x*.96),h,Math.max(.38,span.z*.97)]);
@@ -253,7 +255,8 @@ function updateVehicleAssembly(c,dt){
  const v=c.components;if(!v)return;
  for(const j of v.joints.values()){
   const s=j.state;if(Math.abs(c.speed)>1.45)s.target=0;
-  const old=s.phase;s.phase+=clamp(s.target-s.phase,-dt*2.4,dt*2.4);
+  const old=s.phase,next=old+clamp(s.target-old,-dt*2.4,dt*2.4);
+  s.phase=c.hero?.coastal?CoastalCoupe.doorTravel(c,j,next):next;
   if(old===s.phase&&j.synced&&(!s.phase||!c.body||j.collision))continue;
   j.synced=true;const travel=s.phase*s.phase*(3-2*s.phase);
   if(j.name==='Bonnet')j.joint.rotation.x=travel*(j.rear?1.13:-1.13);
@@ -278,6 +281,7 @@ function updateVehicleAssembly(c,dt){
     slat.node.rotation.x=a;}
   }
  }
+ if(c.hero?.coastal)CoastalCoupe.update(c,v);
  if(v.engine){v.engine.visible=!!v.near&&(v.joints.get('Bonnet')?.state.phase||0)>.025;
   if(v.fan&&v.engine.visible&&c.driver&&!c.dead)v.fan.rotation.z+=dt*18;}
 }
@@ -306,6 +310,7 @@ function vehicleServiceAction(c,pos){
  return null;
 }
 function repairVehicleComponents(c){
+ if(c.hero?.coastal)CoastalCoupe.repair(c);
  if(!c.serviceState)return;
  for(const s of Object.values(c.serviceState)){s.target=0;s.damage=0;}
  if(c.components)for(const p of c.components.panes.values())applyVehicleGlass(p);
