@@ -15,6 +15,8 @@ The game uses Three.js for drawing, cannon-es for rigid bodies and Commonstreet 
 7. **Walk the site.** Test normal entry and exit, the next route, an alternate condition, pickup or interaction priority where relevant, cold load, different graphics settings and subsequent return. Keep audio off. Compare both raw intervals and submitted geometry with the previous revision under the same conditions. A 60 fps target allows 16.67 ms per frame and 24 fps allows 41.67 ms. Record outliers and any frame below the floor. A single-object preview cannot qualify a whole-city frame rate.
 8. **Record the outcome.** Link the exact asset, dimensions and settings, tests, remaining defects and rollback. Separate source generation, reviewer acceptance, placement and measured performance. Only promote an item after its relevant checks. Preserve the existing city when a candidate is held.
 
+Before a completed block replaces the live street, run the [final street acceptance checklist](street-acceptance.md). Keep each unresolved inspection open until a fresh reviewer passes the in-game retest.
+
 ## Work by location
 
 This is the work queue. Existing facilities in the baseline are starting points, not evidence of a completed rebuild.

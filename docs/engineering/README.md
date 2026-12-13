@@ -1,6 +1,6 @@
 # How Commonstreet works
 
-[Project map](../README.md) · [System owners](../architecture.md#system-ownership) · [Run the checks](../development.md#verify-the-change)
+[Final street acceptance checklist](street-acceptance.md) · [Project map](../README.md) · [System owners](../architecture.md#system-ownership) · [Run the checks](../development.md#verify-the-change)
 
 A shop can have a story, a power connection, a door that swings into the street and a resident who needs room to work. Those pieces have different owners. These guides follow the points where they have to agree.
 
