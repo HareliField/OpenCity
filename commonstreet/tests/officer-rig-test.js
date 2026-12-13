@@ -15,8 +15,6 @@ const run=source=>vm.runInContext(source,context);
 run(read('lib/GLTFLoader.js'));
 run(read('lib/SkeletonUtils.js'));
 run(read('js/residents/chars.js'));
-const fleet=read('js/vehicles/fleet.js');
-run(fleet.slice(fleet.indexOf('function reachDriverLimb('),fleet.indexOf('function updateDriverSteering(')));
 run(read('js/police/department.js'));
 run(read('js/police/police-world.js'));
 run(read('js/police/street-incidents.js'));

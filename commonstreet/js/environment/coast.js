@@ -149,34 +149,8 @@ float swell(vec2 p,float t){
 }`;
 function beachMaterial(){
  const m=pbr('pier-sand',1,{rough:.96,ns:.79,env:.41});
- m.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,climateUniforms,{uTime:WATERT});
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vShore;')
-   .replace('#include <fog_vertex>','#include <fog_vertex>\nvShore=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vShore;uniform float uTime,uWetness,uSnowCover;'+shoreGLSL+COVER_SHADER+WETCODE)
-   .replace('#include <map_fragment>',`#ifdef USE_MAP
-    vec2 baseUV=vUv+vec2(.23*vnoise(vShore.xz*.23),.24*vnoise(vShore.zx*.19));
-    vec4 sampleA=mapTexelToLinear(texture2D(map,baseUV));
-    vec2 crossed=mat2(.82,.57,-.57,.82)*baseUV*.71+vec2(.36,.71);
-    vec4 sampleB=mapTexelToLinear(texture2D(map,crossed));
-    diffuseColor*=mix(sampleA,sampleB,smoothstep(.22,.77,fbm2(vShore.xz*.42)));
-    #endif`)
-   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    vec2 shoreP=vShore.xz;float irregular=fbm2(shoreP*vec2(.34,.16));
-    float tide=smoothstep(-4.9,-.22,shoreP.x-shoreLine(shoreP.y,uTime*.17)+irregular*1.2);
-    float exposed=step(coverHeight(shoreP)-.25,vShore.y);
-    float wet=max(tide,exposed*uWetness*(.49+.23*irregular));
-    float wrack=1.-smoothstep(.16,.87,abs(shoreP.x-(intertidalEdge(shoreP.y)-4.75+sin(shoreP.y*.068)*.94+irregular*2.35)));
-    float wash=fbm2(shoreP*vec2(.63,.12)+irregular*1.4);
-    float grit=smoothstep(.49,.78,fbm2(shoreP*vec2(13.,8.))+irregular*.12);
-    diffuseColor.rgb*=mix(.82,1.13,irregular)*mix(vec3(1.05,1.01,.94),vec3(.53,.52,.48),wet);
-    vec2 deckDistance=max(max(vec2(${(W+40).toFixed(2)},${(W*.42-4).toFixed(2)})-shoreP,shoreP-vec2(${(W+150).toFixed(2)},${(W*.42+4).toFixed(2)})),0.);
-    diffuseColor.rgb*=1.-.29*exp(-dot(deckDistance,deckDistance)*.58);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.086,.066,.043),wrack*grit*smoothstep(.37,.60,wash)*.82);
-    float snow=smoothstep(.16,.79,uSnowCover+irregular*.27-.14)*exposed*(1.-tide);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.90)*(.86+.13*irregular),snow);
-    roughnessFactor=mix(mix(.92,.35,wet),.92,snow);`);
- };m.customProgramCacheKey=()=>'graded-shore-sand';return m;
+ return CoastalGround.beachMaterial(m,shoreGLSL,`vec2 deckDistance=max(max(vec2(${(W+40).toFixed(2)},${(W*.42-4).toFixed(2)})-shoreP,shoreP-vec2(${(W+150).toFixed(2)},${(W*.42+4).toFixed(2)})),0.);
+    diffuseColor.rgb*=1.-.29*exp(-dot(deckDistance,deckDistance)*.58);`);
 }
 function pierPileMaterial(){
  const mat=pbr('concrete',1.25,{color:0xc5b69c,rough:.85,ns:.49,env:.38});
@@ -210,7 +184,7 @@ function buildCoastalWater(){
       +(.16+.12*seaState())*breaker(transformed.xz,vCrossShore,uTime);
     transformed.y=mix(transformed.y,-.34+.30*rise,harborShelter(transformed.xz));
     vSea=transformed;vMirror=reflMat*vec4(vSea,1.);`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+varying+'uniform float uTime,uDay,uFlash,uMist,reflOn;uniform sampler2D foamMap,tRefl;uniform vec3 uSun,uSunlight;uniform vec2 uDrift;'+shoreGLSL+WETCODE)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+varying+'uniform float uTime,uDay,uFlash,uMist,reflOn;uniform sampler2D foamMap,tRefl;uniform vec3 uSun,uSunlight;uniform vec2 uDrift;'+shoreGLSL+WETCODE+CoastalGround.surfGLSL)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     vec2 p=vSea.xz;float d=max(vCrossShore,0.);float distanceToEye=length(cameraPosition-vSea);
     float detail=1.-smoothstep(90.,270.,distanceToEye);
@@ -225,6 +199,11 @@ function buildCoastalWater(){
     float dock=harborShelter(p);
     float laceDensity=smoothstep(.19,.81,lace*.71+broken*.42);
     float bubbles=(1.-dock)*clamp(max(whitecaps,max(swash,max(surge,wash)*(.74+.33*seaState())))*(.16+.84*laceDensity),0.,1.);
+    float edgeFoam=0.;
+    if(d<.65&&detail>.01&&dock<.99){
+     edgeFoam=foamEdge(p,d,uTime,lace)*detail*(1.-dock);
+     bubbles=max(bubbles,edgeFoam);
+    }
     float shallows=(1.-smoothstep(3.,34.,d))*(1.-dock);
     float sandBed=.72+.28*fbm2(p*vec2(.22,.12));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.083,.148,.128)*sandBed,shallows);
@@ -240,6 +219,10 @@ function buildCoastalWater(){
     float sx=(swell(p+vec2(.15,0.),uTime)-swell(p,uTime)+(.16+.12*seaState())*(breaker(p+vec2(.15,0.),d+.15,uTime)-breaking))/.15;
     float sz=(swell(p+vec2(0.,.15),uTime)-swell(p,uTime))/.15;
     vec3 seaNormal=normalize(vec3(-sx*amp+(wind-wx)*seaState()*.91,1.,-sz*amp+(wind-wz)*seaState()*.74));
+    if(detail>.01&&d<12.){
+     seaNormal.xz+=rippleSlope(p,uTime)*detail*(1.-dock*.7)*(1.-smoothstep(6.,12.,d));
+     seaNormal=normalize(seaNormal);
+    }
     normal=normalize((viewMatrix*vec4(seaNormal,0.)).xyz);`)
    .replace('#include <tonemapping_fragment>',`{
     vec3 eye=normalize(cameraPosition-vSea);float fres=.035+.93*pow(1.-max(dot(eye,seaNormal),0.),4.2);
@@ -253,6 +236,7 @@ function buildCoastalWater(){
     float finger=.32+fbm2(p*vec2(1.8,.93))*.85+sin(p.y*2.9+uTime*.41)*.09;
     float shallow=smoothstep(finger*.44,3.45+finger,d);
     float waterFilm=mix(.07,.93,shallow)+.20*lace*smoothstep(.13,.72,d)*(1.-shallow);
+    waterFilm=max(waterFilm,.09+.83*edgeFoam);
     gl_FragColor.a=mix(min(1.,waterFilm+.15*bubbles*shallow),1.,max(dockBasin(p.y),max(smoothstep(3.8,6.4,d),smoothstep(${(W+62.7).toFixed(2)},${(W+63.75).toFixed(2)},p.x))));
    }
    #include <tonemapping_fragment>`)

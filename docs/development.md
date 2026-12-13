@@ -29,7 +29,15 @@ The server binds to `127.0.0.1`. Add `--port 8766` if the default port is in use
 
 Check [tools/package.json](../commonstreet/tools/package.json) when a conversion script imports npm packages. Run `npm ci --prefix commonstreet/tools` from the root if you need those dependencies. The focused checks are launched directly with Node. Asset rebuilding has its own dependencies and entry points in the [Blender library](../Blender%20Sources/README.md) and [character pipeline](../Character%20Sources/README.md).
 
+### Verify staged scripts alongside active editing
+
+With changes staged on a shared checkout, run `python3 commonstreet/tools/staged_preview.py` for a [local staged-scripts preview](http://127.0.0.1:8766/index.html). It extracts the three game entry pages, scripts, styles and tests from the Git index once at startup. Asset directories are read from the local checkout, so freeze the files you are checking and verify their hashes. Stop the server with Control-C to discard the temporary script copy. Restart after staging another revision. This preview has no submission endpoint or contributor website.
+
+Run `python3 commonstreet/tools/staged_preview.py --test` to test the same set of scripts sequentially, using the local runtime and editable source assets. Both commands leave the checkout, Git index and existing tabs untouched.
+
 ## Verify the change
+
+For an asset or a furnished room, start with the [isolated Workshop](engineering/workshop.md) and its matching check below. It can open a single model without constructing the 256 blocks. Run the relevant integration route once the candidate is stable.
 
 Start at the repository root. All three checks run without installing the art conversion packages.
 
@@ -49,14 +57,21 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | --- | --- |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
-| Debug controller | `node tests/agent-test.js` |
+| Debug controller | `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
+| Visible surfaces, instancing, moving window leaves and distant foliage | `node tests/city-view-test.js`, `node tests/scenery-lod-test.js`, `node tests/contact-light-test.js`, `node tests/texture-sharing-test.js` |
+| Collision alignment, detached parts, re-entry and test cart | `node tests/assembly-test.js`, `node tests/fixture-stream-test.js`, `node tests/workshop-impact-test.js` |
+| Street furniture and two-wheelers | `node tests/esplanade-test.js`, `node tests/cycle-works-test.js`, `node tests/cycle-ride-test.js` |
+| Furnished floors, office and branch | `node tests/room-furniture-test.js`, `node tests/room-placement-test.js`, `node tests/bank-hall-test.js`, `node tests/bookseller-test.js` |
+| Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
+| Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
+| Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js` |
 | Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |
 | Environment and coast | `node tests/weather-test.js`, `node tests/lighthouse-test.js` |
 | Scenery models and decoration | `node tests/city-asset-test.js` |
 | Resident assets | `node tests/resident-cast-test.js`, `node tests/resident-secondary-test.js` |
-| Resident routines and roles | `node tests/resident-test.js`, `node tests/officer-rig-test.js` |
+| Resident routines and roles | `node tests/resident-test.js`, `node tests/officer-rig-test.js`, `node tests/pavement-test.js` |
 | Police, traffic tickets and cases | `node tests/police-test.js`, `node tests/traffic-ticket-test.js`, `node tests/street-case-test.js`, `node tests/scene-response-test.js` |
 
 The [engineering guide](engineering/README.md) pairs test cases with code and playable routes. The [frame check](../commonstreet/tests/frame-test.js) supplies synthetic intervals to the runtime loop. The [physics check](../commonstreet/tests/physics-test.js) repeats the braking run under cover. The [lighthouse check](../commonstreet/tests/lighthouse-test.js) probes stacked floors at one horizontal position. The [resident check](../commonstreet/tests/resident-test.js) compares staying and leaving while Ida puts her basket down. These are controlled cases. They do not measure live frame rates or prove visual quality.

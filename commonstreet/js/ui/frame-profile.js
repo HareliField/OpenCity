@@ -7,13 +7,12 @@
  panel.setAttribute('aria-label', 'Frame timing');
  document.body.append(panel);
  const info = renderer.info;
- let start, split, previous, settings, warm, report, nextPrint;
+ let start, split, previous, settings, warm, nextPrint;
  const samples = [];
  function reset() {
   previous = null;
   settings = '';
   warm = 0;
-  report = '';
   nextPrint = 0;
   samples.length = 0;
  }
@@ -37,7 +36,12 @@
  document.addEventListener('visibilitychange', pause);
  reset();
  window.commonstreetFrameProfile = {
-  pause,
+  pause, restart:reset,
+  finish(){
+   pause();
+   if(samples.length)panel.textContent=summarize();
+   else panel.textContent=settings+' · sample ended before warmup';
+  },
   begin(elapsed) {
    start = performance.now();
    const mode = GRAPHICS_LEVELS[QUALITY.level] + ' · ' + canvas.width + '×' + canvas.height;
@@ -54,8 +58,7 @@
    samples.push({...previous, ms: elapsed*1000});
    if (samples.length > 360) samples.shift();
    if (start >= nextPrint) {
-    report = summarize();
-    panel.textContent = report;
+    panel.textContent = summarize();
     nextPrint = start+1000;
    }
   },

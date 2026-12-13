@@ -2,14 +2,11 @@
 const PROPS={types:{},list:[],active:new Set(),glow:null};
 function propGeo(parts){return mergeGeos(parts.map(([g,x,y,z,rx,ry,rz])=>{g=g.clone();if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);if(rz)g.rotateZ(rz);g.translate(x||0,y||0,z||0);return g;}));}
 function initProps(){const C=(r0,r1,h,s=10)=>new THREE.CylinderGeometry(r0,r1,h,s),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
- const red=new THREE.MeshStandardMaterial({color:lin(0xb82a1e),roughness:.45,metalness:.3}),green=new THREE.MeshStandardMaterial({color:lin(0x2c4a30),roughness:.55,metalness:.3}),blue=new THREE.MeshStandardMaterial({color:lin(0x24448a),roughness:.45,metalness:.3}),orange=new THREE.MeshStandardMaterial({color:lin(0xff5a10),roughness:.6}),yellowM=new THREE.MeshStandardMaterial({color:lin(0xd8a020),roughness:.5,metalness:.2});
+ const red=new THREE.MeshStandardMaterial({color:lin(0xb82a1e),roughness:.45,metalness:.3}),blue=new THREE.MeshStandardMaterial({color:lin(0x24448a),roughness:.45,metalness:.3}),orange=new THREE.MeshStandardMaterial({color:lin(0xff5a10),roughness:.6}),yellowM=new THREE.MeshStandardMaterial({color:lin(0xd8a020),roughness:.5,metalness:.2});
  const T=PROPS.types;
  T.lamp={geo:propGeo([[C(.07,.12,7.2,8),0,3.6,0],[B(.09,.09,2),0,7.1,.95],[B(.42,.14,.75),0,7.0,1.85]]),mat:MAT.darkMetal,shape:()=>new CANNON.Box(new CV(.12,3.6,.12)),off:new CV(0,3.6,0),mass:220,glow:1};
  T.hydrant={geo:propGeo([[C(.17,.2,.62,10),0,.31,0],[C(.21,.21,.08,10),0,.64,0],[C(.12,.15,.16,10),0,.75,0],[C(.07,.07,.42,8),0,.42,0,0,0,Math.PI/2]]),mat:red,shape:()=>new CANNON.Cylinder(.2,.2,.8,8),off:new CV(0,.4,0),mass:90,spray:1};
- T.bin={geo:propGeo([[C(.3,.27,.95,12),0,.47,0],[C(.33,.33,.06,12),0,.97,0]]),mat:green,shape:()=>new CANNON.Cylinder(.31,.31,1,10),off:new CV(0,.5,0),mass:22};
- T.news={geo:propGeo([[B(.5,.95,.45),0,.6,0],[B(.46,.12,.04),0,.82,.24]]),mat:blue,shape:()=>new CANNON.Box(new CV(.25,.55,.23)),off:new CV(0,.55,0),mass:28};
  T.meter={geo:propGeo([[C(.04,.04,1.2,6),0,.6,0],[B(.2,.32,.16),0,1.32,0]]),mat:MAT.metal,shape:()=>new CANNON.Box(new CV(.1,.75,.1)),off:new CV(0,.75,0),mass:14};
- T.bench={geo:propGeo([[B(2,.07,.48),0,.47,0],[B(2,.42,.06),0,.78,-.22,-.2],[B(.07,.47,.46),-.9,.23,0],[B(.07,.47,.46),.9,.23,0]]),mat:MAT.wood,shape:()=>new CANNON.Box(new CV(1,.45,.27)),off:new CV(0,.45,0),mass:45};
  T.bollard={geo:propGeo([[C(.11,.13,.9,10),0,.45,0],[C(.12,.12,.06,10),0,.92,0]]),mat:MAT.darkMetal,shape:()=>new CANNON.Cylinder(.13,.13,.95,8),off:new CV(0,.47,0),mass:70};
  T.cone={geo:propGeo([[new THREE.ConeGeometry(.17,.68,12),0,.38,0],[B(.36,.04,.36),0,.02,0]]),mat:orange,shape:()=>new CANNON.Box(new CV(.16,.35,.16)),off:new CV(0,.35,0),mass:3};
  T.barrel={geo:propGeo([[C(.29,.29,.88,14),0,.44,0]]),mat:yellowM,shape:()=>new CANNON.Cylinder(.3,.3,.9,10),off:new CV(0,.45,0),mass:35};
@@ -30,7 +27,7 @@ function initProps(){const C=(r0,r1,h,s=10)=>new THREE.CylinderGeometry(r0,r1,h,
   const B=blockOf(L.x,L.z),historic=B&&(B.park||B.dist==='oldtown'||(B.i===3||B.i===4)&&B.j===5||B.i===4&&B.j===6);
   spots.push({type:historic?'lantern':'lamp',x:L.x,z:L.z,ry:L.ry});
  }
- const byType={};for(const s of spots){(byType[s.type]=byType[s.type]||[]).push(s);}
+ const byType={};for(const s of StreetFurniture.install(spots)){(byType[s.type]=byType[s.type]||[]).push(s);}
  const o=new THREE.Object3D();
  for(const [t,arr] of Object.entries(byType)){
   const P=T[t],sectors=new Map(),location=s=>Math.floor(s.x/192)+','+Math.floor(s.z/192);
@@ -48,6 +45,7 @@ function initProps(){const C=(r0,r1,h,s=10)=>new THREE.CylinderGeometry(r0,r1,h,
    const mesh=new THREE.InstancedMesh(geometryWithBounds(P.geo,sphere),P.mat,group.count);
    mesh.castShadow=mesh.receiveShadow=mesh.frustumCulled=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
    if(LOWSHADOW)mesh.layers.set(2);
+   globalThis.CityView?.screen(mesh,group.bounds,P.glow?1:2);
    group.mesh=mesh;scene.add(mesh);
   }
   for(const s of surveyed){
@@ -93,7 +91,7 @@ function streamProp(p){
   if(impact<=1||!e.body.car)return;
   const first=!p.moved;
   p.moved=true;
-  if(p.P.spray&&!p.spray)p.spray=9;
+  if(p.P.spray&&first){p.spray=9;globalThis.Waterworks?.breakHydrant(p);}
   if(first&&p.P.glow)syncLampGlow(p);
   onPropHit(p,impact,e.body.car);
  });
@@ -103,10 +101,12 @@ const _propCenter=new CV();
 const _propUp=new CV(0,1,0);
 const _propVertical=new CV();
 function updProps(dt,px,pz){
+ globalThis.StreetFurniture?.tick(dt,px,pz,player?.pos?.y??0);
  propT-=dt;
  if(propT<=0){
   propT=.32;
   for(const p of PROPS.list){
+   if(p.kit)continue;
    const at=p.renderPosition,d2=(at.x-px)**2+(at.z-pz)**2;
    if(!p.body&&d2<62**2)streamProp(p);
    else if(p.body&&d2>83**2&&(!p.moved||p.body.sleepState===CANNON.Body.SLEEPING)){
@@ -117,6 +117,7 @@ function updProps(dt,px,pz){
   }
  }
  for(const p of PROPS.active){
+  if(p.kit)continue;
   const b=p.body;
   const awake=b.sleepState!==CANNON.Body.SLEEPING;
   if(awake||p.wasAwake){
@@ -127,12 +128,15 @@ function updProps(dt,px,pz){
    if(!p.moved&&Math.hypot(p.renderPosition.x-p.x,p.renderPosition.z-p.z)>.11){
     p.moved=true;if(p.P.glow)syncLampGlow(p);
    }
+   if(p.moved&&p.mesh){p.mesh.userData.displaced=true;p.mesh.visible=true;}
    syncPropMesh(p);
   }
   p.wasAwake=awake;
   if(p.spray>0){
-   p.spray-=dt;
-   if(Math.random()<dt*30)emit(p.x+rnd(-.1,.1),.6,p.z+rnd(-.1,.1),rnd(-1.2,1.2),rnd(9,13),rnd(-1.2,1.2),1.1,.35,1.4,0xd8e8f2,false,9.8);
+   const head=globalThis.Waterworks?.hydrantHead(p)??1;
+   if(!globalThis.Waterworks)p.spray-=dt;
+   if(!head)continue;
+   if(Math.random()<dt*30)emit(p.x+rnd(-.1,.1),.6,p.z+rnd(-.1,.1),rnd(-1.2,1.2),rnd(9,13)*head,rnd(-1.2,1.2),1.1,.35,1.4,0xd8e8f2,false,9.8);
   }
  }
 }

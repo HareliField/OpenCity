@@ -1,0 +1,404 @@
+{
+  "idle": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 5.91278075390278e-08,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.775341272354126e-07,
+      "crown": 1.8214126825332642
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 1.77383422839128e-07,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.520399332046509e-07,
+      "crown": 1.8214341402053833
+    },
+    {
+      "frame": 31,
+      "maximumFabricCoordinateError": 1.7833709708980905e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.0919909477233887e-07,
+      "crown": 1.822474718093872
+    },
+    {
+      "frame": 60,
+      "maximumFabricCoordinateError": 1.7833709708980905e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.1175870895385742e-08,
+      "crown": 1.8214236497879028
+    }
+  ],
+  "idle-to-walk": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 2.975463866405903e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 7.823106784599076e-08,
+      "crown": 1.8220723867416382
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 6.751418113737362e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.5762786865234375e-07,
+      "crown": 1.8434360027313232
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 1.7833709708980905e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.2665987014770508e-07,
+      "crown": 1.812341570854187
+    }
+  ],
+  "walk": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 4.338622093202904e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.564621925354004e-07,
+      "crown": 1.8122034072875977
+    },
+    {
+      "frame": 13,
+      "maximumFabricCoordinateError": 2.917826175688476e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -4.284083843231201e-08,
+      "crown": 1.8092936277389526
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 1.154780387868648e-06,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.2724270820617676e-07,
+      "crown": 1.8060204982757568
+    },
+    {
+      "frame": 24,
+      "maximumFabricCoordinateError": 5.91278075390278e-08,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -7.264316082000732e-08,
+      "crown": 1.811018705368042
+    }
+  ],
+  "walk-to-run": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 1.77383422839128e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.0803341865539551e-07,
+      "crown": 1.8098434209823608
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 1.5700459480294526e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.7508864402770996e-07,
+      "crown": 1.7746100425720215
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 7.247328758230864e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.5390257835388184e-08,
+      "crown": 1.7248260974884033
+    }
+  ],
+  "run": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 8.635520934996421e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -7.264316082000732e-08,
+      "crown": 1.7259703874588013
+    },
+    {
+      "frame": 5,
+      "maximumFabricCoordinateError": 3.156661987357978e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 0.05793081223964691,
+      "crown": 1.7880574464797974
+    },
+    {
+      "frame": 9,
+      "maximumFabricCoordinateError": 1.0490179061878324e-05,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.5390257835388184e-08,
+      "crown": 1.7019284963607788
+    },
+    {
+      "frame": 13,
+      "maximumFabricCoordinateError": 5.276679992727296e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 0.0592801533639431,
+      "crown": 1.7886558771133423
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 1.395606994629428e-05,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.9744038581848145e-07,
+      "crown": 1.7181611061096191
+    }
+  ],
+  "run-to-agree": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 1.07038021088246e-06,
+      "eyelidClosure": 0.7266179919242859,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.2293457984924316e-07,
+      "crown": 1.7175885438919067
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 4.6851783990845e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.043081283569336e-07,
+      "crown": 1.7973346710205078
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 2.6521682738867014e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.4901161193847656e-07,
+      "crown": 1.822251558303833
+    }
+  ],
+  "agree": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 1.1798739433244165e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.30385160446167e-07,
+      "crown": 1.8227418661117554
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 1.6763806343078613e-06,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.2852251529693604e-07,
+      "crown": 1.8096094131469727
+    },
+    {
+      "frame": 23,
+      "maximumFabricCoordinateError": 2.076640725136303e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.1175870895385742e-08,
+      "crown": 1.8129500150680542
+    },
+    {
+      "frame": 45,
+      "maximumFabricCoordinateError": 5.421042442305124e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.253800630569458e-07,
+      "crown": 1.8227416276931763
+    }
+  ],
+  "agree-to-headshake": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 1.931786537165414e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.812594175338745e-07,
+      "crown": 1.822563648223877
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 1.77383422839128e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.30385160446167e-08,
+      "crown": 1.8225650787353516
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 1.7452239986504026e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.7508864402770996e-07,
+      "crown": 1.822566270828247
+    }
+  ],
+  "headshake": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 2.219974994666085e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 2.60770320892334e-08,
+      "crown": 1.8227444887161255
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 1.1405944824183223e-06,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.7508864402770996e-07,
+      "crown": 1.821648359298706
+    },
+    {
+      "frame": 32,
+      "maximumFabricCoordinateError": 3.007084131242954e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -4.842877388000488e-08,
+      "crown": 1.8211982250213623
+    },
+    {
+      "frame": 62,
+      "maximumFabricCoordinateError": 7.24419951438765e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.0547380447387695e-07,
+      "crown": 1.822696328163147
+    }
+  ],
+  "headshake-to-sneak_pose": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 2.7137994766252005e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.30385160446167e-07,
+      "crown": 1.822730302810669
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 5.6348592042919365e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.043081283569336e-07,
+      "crown": 1.8253158330917358
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 2.5886595249186017e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.0617077350616455e-07,
+      "crown": 1.8215337991714478
+    }
+  ],
+  "sneak_pose": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 2.5038123130788348e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.110617399215698e-07,
+      "crown": 1.821794033050537
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 8.149862289419385e-06,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -1.6205012798309326e-07,
+      "crown": 1.7057276964187622
+    },
+    {
+      "frame": 25,
+      "maximumFabricCoordinateError": 3.343343734751869e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 8.009374141693115e-08,
+      "crown": 1.6982951164245605
+    },
+    {
+      "frame": 48,
+      "maximumFabricCoordinateError": 2.813339232687895e-07,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.30385160446167e-08,
+      "crown": 1.6982951164245605
+    }
+  ],
+  "sneak_pose-to-sad_pose": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 7.2145462035599905e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": 1.30385160446167e-07,
+      "crown": 1.6972508430480957
+    },
+    {
+      "frame": 7,
+      "maximumFabricCoordinateError": 2.969181537627874e-05,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -8.195638656616211e-08,
+      "crown": 1.7876685857772827
+    },
+    {
+      "frame": 12,
+      "maximumFabricCoordinateError": 1.327398419380052e-05,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.7939677238464355e-07,
+      "crown": 1.817234754562378
+    }
+  ],
+  "sad_pose": [
+    {
+      "frame": 1,
+      "maximumFabricCoordinateError": 5.364894866945191e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -3.110617399215698e-07,
+      "crown": 1.821794033050537
+    },
+    {
+      "frame": 17,
+      "maximumFabricCoordinateError": 5.097329616551849e-06,
+      "eyelidClosure": 0.9200000166893005,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -4.116445779800415e-07,
+      "crown": 1.665290355682373
+    },
+    {
+      "frame": 25,
+      "maximumFabricCoordinateError": 1.500129699710806e-06,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.682209014892578e-07,
+      "crown": 1.6547162532806396
+    },
+    {
+      "frame": 48,
+      "maximumFabricCoordinateError": 5.91278075390278e-08,
+      "eyelidClosure": 0.0,
+      "visibleBodyFaces": 99098,
+      "minSoleHeight": -2.682209014892578e-07,
+      "crown": 1.6547162532806396
+    }
+  ]
+}

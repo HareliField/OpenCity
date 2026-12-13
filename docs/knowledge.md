@@ -24,6 +24,10 @@ Keep the writing small and specific. A note like “grade roads need arc-length 
 
 ## Lessons from the city
 
+A complete game frame includes more than the last camera draw. A full-screen pass can replace all geometry counters in Three.js. Use the [frame meter](engineering/runtime.md#measure-active-frames) for totals and the [controller](../commonstreet/README.md#agent-controller) draw audit to find costly sources. The [meter test](../commonstreet/tests/frame-profile-test.js) checks warmup, pause, resize and slow frames.
+
+A rider can reach the handlebar with a joint while the fingers remain open and the eyes point above the street. Use **Show rider** on the [service stand](engineering/workshop.md#choose-a-test) and check side and front views as well as the [steering sweep](../commonstreet/tests/cycle-ride-test.js). A fixed pose cannot establish toe clearance at every pedal angle.
+
 | Lesson | Where to apply it | Evidence |
 | --- | --- | --- |
 | Name the surface conditions in braking tests. The default morning can be dry, which makes a comparison between two dry runs meaningless. | Set damp, dry, saturated and snow-covered conditions explicitly. | [Physics test](../commonstreet/tests/physics-test.js) compares braking distance and frame rates. |

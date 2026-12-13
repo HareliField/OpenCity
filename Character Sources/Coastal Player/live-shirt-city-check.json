@@ -1,0 +1,78 @@
+{
+  "player": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "fabric": "1bb4f4dd5d2783162457c3bbf51a1aa0721c5b1c3466ce982257ce72d5ffd071",
+  "pairs": [
+    [
+      "Crew",
+      "Crew"
+    ],
+    [
+      "Crew",
+      "Body"
+    ],
+    [
+      "Crew",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Body"
+    ],
+    [
+      "Socks",
+      "Twill"
+    ],
+    [
+      "Socks",
+      "Leather"
+    ],
+    [
+      "Twill",
+      "Leather"
+    ],
+    [
+      "Socks",
+      "Body"
+    ],
+    [
+      "Leather",
+      "Body"
+    ],
+    [
+      "Sole",
+      "Body"
+    ],
+    [
+      "Laces",
+      "Twill"
+    ],
+    [
+      "Eyelets",
+      "Twill"
+    ]
+  ],
+  "records": {
+    "drive": {
+      "samples": 450,
+      "minimumMM": -4.991888999938965e-05,
+      "maximumMM": 56.433746337890625,
+      "flightSamples": 60,
+      "issues": [],
+      "fabric": {
+        "Crew": {
+          "minRatio": 0.08556878566741943,
+          "maxRatio": 1.196694016456604,
+          "maxAt": 0.5666666666666667,
+          "over1_5": 0,
+          "p99Peak": 1.1729960441589355
+        }
+      },
+      "peakVertexMPS": 10.162489414215123,
+      "medianPeakVertexMPS": 3.537726625800145
+    }
+  }
+}

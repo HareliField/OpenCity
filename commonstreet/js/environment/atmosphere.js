@@ -15,7 +15,8 @@ const climateUniforms={
  uDay:{value:1},uDusk:{value:0},uCloud:{value:0},uMist:{value:0},uFlash:{value:0},
  uStrikeAngle:{value:0},uStarAngle:{value:0},uMoonLight:{value:0},uLamp:{value:0},
  uWind:{value:new THREE.Vector2()},uDrift:{value:new THREE.Vector2()},uSeconds:{value:0},
- uWetness:{value:0},uSnowCover:{value:0},uRain:{value:0},uWindSpeed:{value:0},uCover:{value:null}
+ uWetness:{value:0},uSnowCover:{value:0},uRain:{value:0},uWindSpeed:{value:0},uCover:{value:null},
+ uSoilWater:{value:0},uShadedSoil:{value:0},uGroundTemp:{value:0},uGroundSun:{value:0}
 };
 const COVER_SHADER=`
  uniform sampler2D uCover;
@@ -23,6 +24,12 @@ const COVER_SHADER=`
   vec2 uv=(worldXZ-vec2(${WEATHER_ORIGIN.toFixed(1)}))/${(WEATHER_MAP_SIZE*WEATHER_CELL).toFixed(1)};
   vec2 h=texture2D(uCover,clamp(uv,0.,1.)).rg;
   return dot(h,vec2(4080.,15.9375));
+ }
+ float groundDrain(vec2 worldXZ){
+  vec2 cell=(worldXZ-vec2(${WEATHER_ORIGIN.toFixed(1)}))/${WEATHER_CELL.toFixed(1)};
+  vec2 d=texture2D(uCover,cell/${WEATHER_MAP_SIZE.toFixed(1)}).ba;
+  vec2 local=(fract(cell)-.5)*${WEATHER_CELL.toFixed(1)};
+  return 1.-smoothstep(.36,2.4,length(local-(d*255.-128.)/32.));
  }`;
 let weatherCover=null;
 function initWeatherCover() {
@@ -34,6 +41,7 @@ function initWeatherCover() {
 }
 
 scene.fog=new THREE.FogExp2(0xffffff,weather.extinction);
+ContactLight.guardLamps(THREE.ShaderChunk);
 THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n fogDepth=length(mvPosition.xyz);\n#endif';
 // The daylight reflection probe is filtered once. Its radiance follows the hemisphere
 // light, including on newly streamed or instanced paint and glass materials.
@@ -150,7 +158,9 @@ const skyMat=new THREE.ShaderMaterial({
   }`
 });
 const sky=new THREE.Mesh(new THREE.SphereGeometry(2000,48,24),skyMat);
-sky.frustumCulled=false; sky.renderOrder=-10; scene.add(sky);
+// Draw the far-depth sky after opaque surfaces. Transparent glass and surf
+// still see the horizon, while buildings reject the atmosphere before shading.
+sky.frustumCulled=false; sky.renderOrder=100; scene.add(sky);
 
 async function loadSky() {
  const loader=new THREE.TextureLoader(),imageLoader=new THREE.ImageLoader();
@@ -206,6 +216,8 @@ function applyWeatherLight() {
  u.uWind.value.set(w.windX,w.windZ); u.uWindSpeed.value=w.gust;
  u.uDrift.value.set(w.travelX,w.travelZ); u.uSeconds.value=w.elapsed;
  u.uWetness.value=w.wetness; u.uRain.value=w.rain; u.uSnowCover.value=w.snowCover;
+ u.uSoilWater.value=w.soilWater; u.uShadedSoil.value=w.shadedSoilWater;
+ u.uGroundTemp.value=w.temperature; u.uGroundSun.value=w.direct*Math.max(0,w.sun.y);
  scene.fog.density=w.extinction;
  scene.fog.color.copy(u.uHorizon.value).addScalar(u.uFlash.value*.12);
  if (!POST) scene.fog.color.convertLinearToSRGB();

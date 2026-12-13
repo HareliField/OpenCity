@@ -1,0 +1,80 @@
+[
+  {
+    "clip": "idle",
+    "first": 0,
+    "last": 59,
+    "samples": 60
+  },
+  {
+    "clip": "idle-to-walk",
+    "first": 60,
+    "last": 71,
+    "samples": 12
+  },
+  {
+    "clip": "walk",
+    "first": 72,
+    "last": 95,
+    "samples": 24
+  },
+  {
+    "clip": "walk-to-run",
+    "first": 96,
+    "last": 107,
+    "samples": 12
+  },
+  {
+    "clip": "run",
+    "first": 108,
+    "last": 124,
+    "samples": 17
+  },
+  {
+    "clip": "run-to-agree",
+    "first": 125,
+    "last": 136,
+    "samples": 12
+  },
+  {
+    "clip": "agree",
+    "first": 137,
+    "last": 181,
+    "samples": 45
+  },
+  {
+    "clip": "agree-to-headshake",
+    "first": 182,
+    "last": 193,
+    "samples": 12
+  },
+  {
+    "clip": "headshake",
+    "first": 194,
+    "last": 255,
+    "samples": 62
+  },
+  {
+    "clip": "headshake-to-sneak_pose",
+    "first": 256,
+    "last": 267,
+    "samples": 12
+  },
+  {
+    "clip": "sneak_pose",
+    "first": 268,
+    "last": 315,
+    "samples": 48
+  },
+  {
+    "clip": "sneak_pose-to-sad_pose",
+    "first": 316,
+    "last": 327,
+    "samples": 12
+  },
+  {
+    "clip": "sad_pose",
+    "first": 328,
+    "last": 375,
+    "samples": 48
+  }
+]

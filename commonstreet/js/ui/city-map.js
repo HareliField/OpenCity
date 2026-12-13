@@ -29,6 +29,7 @@
   const destinations=places.map(landmark);
   const washHouse=globalThis.WashHouse?.destination();
   if(washHouse)destinations.push({...washHouse,kind:'store'});
+  if(globalThis.Fitness)destinations.push(Fitness.destination());
   destinations.push({kind:'lighthouse',name:'Lighthouse Cove',x:COVE.x-6,z:COVE.z,yaw:Math.PI/2});
   destinations.push({kind:'harbor',name:HARBOR.name,x:HARBOR.quay.x0+2,z:(HARBOR.approach.z0+HARBOR.approach.z1)/2});
   for(const gate of FREIGHT.gates)destinations.push({kind:'port',name:gate.name,x:gate.x,z:FREIGHT.z0+10});

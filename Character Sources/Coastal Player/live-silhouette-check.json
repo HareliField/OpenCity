@@ -1,0 +1,12 @@
+{
+  "jacket": {
+    "samples": 562,
+    "largestDetachedRegion": 0,
+    "flagged": []
+  },
+  "shirt": {
+    "samples": 562,
+    "largestDetachedRegion": 0,
+    "flagged": []
+  }
+}

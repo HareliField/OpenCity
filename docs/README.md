@@ -8,6 +8,8 @@ Start with [one model used at two counters](engineering/README.md#trace-a-change
 
 [Interrupt a laundry shift](engineering/residents.md) · [Climb the lighthouse](engineering/lighthouse.md) · [Brake after rain](engineering/driving.md) · [Handle a slow frame](engineering/runtime.md)
 
+[Inspect one asset or room](engineering/workshop.md) · [Plan and verify a replacement](engineering/renewal.md) · [Original reference sets](../Blender%20Sources/Coastal%20Renewal/README.md)
+
 ## Choose the right guide
 
 | Question | Read first | Follow up |

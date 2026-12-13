@@ -1,0 +1,166 @@
+// Two walkup ground floors, their actual doors and action resolver. No
+// renderer, global city population or sound context. See the Workshop for
+// the corresponding west views and close-ups of the stock and mechanisms.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const THREE=require('../lib/three.min.js'),read=name=>fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8');
+const noop=()=>{},printed=new Set(),document={createElement:()=>({getContext:()=>({
+ fillRect:noop,stroke:noop,save:noop,restore:noop,beginPath:noop,rect:noop,translate:noop,clip:noop,
+ lineTo:noop,rotate:noop,ellipse:noop,fill:noop,fillText:s=>printed.add(s)
+})})};
+const ctx=vm.createContext({THREE,console,assert,document,noop});
+const run=src=>vm.runInContext(src,ctx);
+const region=(name,from,to)=>{const src=read(name);run(src.slice(src.indexOf(from),src.indexOf(to)));};
+run(`
+ const V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,scene=new THREE.Scene(),QUALITY={level:0};
+ const ROAD_SECTIONS={local:{parking:1}},W=1024,CELL=64,N=16,SW=4,STATIC=[],PALMS=[],blocks=[];
+ const groundY=()=>.17,traceCove=()=>1,weatherCeilings=[],STREET={materials:{}};
+ const plainBox=noop,facadePlane=noop,addGeo=noop,detailFallback=noop;
+ const placed=[],placeScenery=id=>placed.push(id);
+ const player={cash:0,hp:87},time=12,toast=s=>last=s,cityPowerAt=()=>power;
+ const master={gain:{value:0}},beep=()=>heard++;
+ let last,power=true,heard=0;
+`);
+region('world','const SIDEANG=','const PASTEL=');
+region('game','function pushOut(','function indexStatic(');
+region('game','function traceBox(','const los=');
+for(const f of ['buildings/access','buildings/interiors','buildings/shop-architecture','buildings/retail-fixtures',
+ 'buildings/room-furniture','scenery/street-furniture','city-works','places/shore-shops','places/palm-corner'])run(read(f));
+run(`
+ PALM_CORNER.materials={walls:[]};cornerPanel=noop;worksBeam=noop;
+ function measure(root){
+  let triangles=0,draws=0,bytes=0;
+  root.traverseVisible(m=>{
+   if(!m.isMesh)return;
+   const g=m.geometry;
+   draws++;triangles+=g.index.count/3*(m.count||1);
+   for(const a of [g.index,...Object.values(g.attributes),m.instanceMatrix,m.instanceColor]){
+    if(!a)continue;
+    assert(a.array.every(Number.isFinite));bytes+=a.array.byteLength;
+   }
+   assert(g.index.array.every(j=>j<g.attributes.position.count));
+   if(m.isInstancedMesh){
+    const uv=g.attributes.printArea;
+    assert.equal(uv.count,m.count);
+    assert(uv.array.every(v=>v>=0&&v<=1));
+    const shader={...THREE.ShaderLib.standard,uniforms:{}};
+    m.material.onBeforeCompile(shader);
+    assert(shader.vertexShader.includes('attribute vec4 printArea'));
+   }
+  });
+  return {triangles,draws,bytes};
+ }
+ for(const vinyl of [false,true]){
+  const id=vinyl?'vinyl':'seabreeze',S=ShoreShops,spec=CITY_WALKUPS[vinyl?'15,10':'15,9'];
+  const j=vinyl?10:9,B={i:15,j,bld:[],residual:STATIC};blocks[15*N+j]=B;
+  const x=972.5,z=vinyl?654:590,y=.17,r=worksRect(x,x+38.25,z,z+36);
+  const f=lotFace(r,spec.front),lit=shopLightingRoom(f.matrix,-f.width/2,f.width/2,16,y,3.92);
+  for(const side of ['S','N','W','E'])cornerWall(B,r,side,y,4.09,0,spec);
+  const doors=ACCESS.grid.get(15*N+j);assert.equal(doors.length,3);
+  const plan=S.layout(vinyl),solids=[...plan.fixed,...plan.loose];
+  const start=STATIC.length;
+  furnishCornerShop(B,r,y,spec,lit);
+  assert.equal(STATIC.length-start,plan.fixed.length+1); // retained outdoor newspaper vendor
+  assert.equal(placed.at(-1),'corner-news-vendor');
+  // No floorplate intrusion into the stair flights or lift including the
+  // landing call button. All obstructions have distinct, non-overlapping footprints.
+  const obstacles=[...solids,worksRect(1.25,7.52,4.35,12.51),worksRect(9.86,13.34,4.82,8.39)];
+  for(const [i,b] of obstacles.entries()){
+   assert(b.x0>.29&&b.z0>.29&&b.x1<37.96&&b.z1<35.71);
+   for(const d of obstacles.slice(i+1)){
+    assert(b.x1<=d.x0||b.x0>=d.x1||b.z1<=d.z0||b.z0>=d.z1,[id,b.kind,b.x,b.z,d.kind,d.x,d.z].join(' '));
+   }
+  }
+  for(const door of doors){
+   assert(doorOverlap(door,0,{x:door.ox,z:door.oz},.36));
+   for(let step=0;step<=25;step++){
+    const p=doorwayPose(door,step/25);
+    for(let i=-10;i<=10;i++){
+     const u=p.x+Math.cos(p.yaw)*i*door.w/20-x,v=p.z-Math.sin(p.yaw)*i*door.w/20-z;
+     assert(!solids.some(b=>pushOut({x:u,z:v},.039,b)));
+    }
+   }
+   for(let m=-1;m<=2;m+=.025){
+    const p={x:door.ox-Math.sin(door.yaw)*m,z:door.oz-Math.cos(door.yaw)*m};
+    assert(!doorOverlap(door,1,p,.36));
+    assert(!B.bld.some(b=>b.h>.33&&b.y0<1.82&&pushOut({...p},.36,b)));
+   }
+  }
+  // Flood an 0.90 m wide walking envelope from the inside of the west door.
+  // Include the movable bays at their original positions.
+  const w=154,h=145,free=new Uint8Array(w*h),q=[84*w+8];
+  for(let k=3;k<w-4;k++)for(let l=3;l<h-3;l++){
+   if(!obstacles.some(b=>pushOut({x:k/4,z:l/4},.45,b)))free[l*w+k]=1;
+  }
+  for(let i=0;i<q.length;i++)for(const d of [1,-1,w,-w]){
+   const n=q[i]+d;if(free[n]===1){free[n]=2;q.push(n);}
+  }
+  for(const [u,v] of [[8.25,vinyl?2:34],[30,vinyl?2:34],[2.75,3.5],[12.87,9],
+   [34.5,vinyl?8.75:27.25],[34.5,vinyl?11:25],[5,vinyl?25:21]]){
+   assert.equal(free[Math.round(v*4)*w+Math.round(u*4)],2,[id,u,v].join(' '));
+  }
+  const pos=new V3(x+5,y,z+25.06);
+  const move=(p=pos,dt=.05)=>S.update(dt,p);
+  move();
+  const root=scene.getObjectByName(spec.shop),d=root.userData,stats=measure(root);
+  assert(stats.triangles<96000&&stats.draws<45&&stats.bytes<2500000);
+  assert(vinyl?d.stock.sleeves>=600:d.stock.fruit>=260&&d.stock.products>2500&&d.stock.bottles>=150);
+  const panel=worksAction({x:x+34.56,y,z:z+(vinyl?8.7:27.3)}),amount=vinyl?14:5;
+  assert(panel.label.endsWith('$'+amount));
+  const previous=PALM_CORNER.receipts.length;
+  player.cash=0;panel.fn();assert.equal(last,'Insufficient cash');
+  player.cash=24;power=false;move();panel.fn();
+  assert(!d.powered&&d.lens.emissiveIntensity===0);
+  assert.equal(last,'Register offline');assert.equal(PALM_CORNER.receipts.length,previous);
+  power=true;move();panel.fn();assert.equal(player.cash,24-amount);
+  assert.equal(PALM_CORNER.receipts.length,previous+1);assert.equal(player.hp,95);
+  if(vinyl){
+   const deck=d.deck;
+   function contact(){
+    const tip=deck.tip.getWorldPosition(new V3()),wheel=deck.wheel.getWorldPosition(new V3());
+    const r=Math.hypot(tip.x-wheel.x,tip.z-wheel.z),lift=tip.y-wheel.y-.027;
+    assert(lift>=-1e-6&&lift<.017);
+    if(deck.playing&&deck.elapsed>.61){
+     assert(Math.abs(lift)<1e-6);
+     assert(Math.abs(r-(.144-.078*(deck.elapsed-.61)/11.39))<1e-6);
+    }
+    return {r,lift};
+   }
+   assert(contact().r>.16);
+   for(const hz of [24,30,60]){
+    assert.equal(worksAction(pos).label,'SAMPLE LP');worksAction(pos).fn();
+    assert.equal(worksAction(pos).label,'STOP LP');
+    for(let k=0;k<hz*3;k++){
+     move(pos,k===5?.22:1/hz);
+     assert(Number.isFinite(deck.wheel.rotation.y)&&deck.speed<=Math.PI*10/9);
+     assert(deck.arm.rotation.y<=0&&deck.arm.rotation.y>-.69);contact();
+    }
+    assert(Math.abs(deck.speed-Math.PI*10/9)<.001);
+    power=false;move();worksAction(pos).fn();assert.equal(last,'Turntable offline');
+    assert(!deck.playing);
+    const cut=contact();
+    for(let i=0;i<hz*3;i++){
+     move(pos,1/hz);const p=contact();
+     if(p.r>cut.r+.001)assert(p.lift>.014);
+    }
+    assert(deck.speed<.001&&Math.abs(deck.arm.rotation.y)<.001);
+    power=true;move();assert(!deck.playing);
+   }
+   assert.equal(heard,0);master.gain.value=.55;worksAction(pos).fn();
+   for(let i=0;i<13*30;i++){move(pos,1/30);contact();}
+   assert(heard>30&&!deck.playing);
+  }
+  move(new V3(x-28,y,z+16));const mid=measure(root);
+  move(new V3(x-60,y,z+16));const far=measure(root);
+  assert(stats.triangles>mid.triangles&&mid.triangles>far.triangles&&far.triangles>0);
+  const before=STATIC.length;move(new V3(10,y,10));assert(!root.parent);
+  move();assert.equal(before,STATIC.length);
+  assert.deepEqual(measure(scene.getObjectByName(spec.shop)),stats);
+  move(new V3(10,y,10));
+  const show=S.layouts[id].build(),workshop=measure(show);
+  assert.deepEqual(show.userData.stock,d.stock);
+  assert(workshop.triangles<115000&&workshop.draws<55);
+  console.log(spec.shop,stats,'mid/far',mid.triangles,far.triangles,'Workshop',workshop,'stock',d.stock);
+ }
+ assert.deepEqual(placed,['corner-news-vendor','corner-news-vendor']);
+`);
+for(const s of ['SEABREEZE MARKET','COASTAL VINYL','Salt & Brass','CIDER','ORANGES','CARROTS','FOLK'])assert(printed.has(s));

@@ -100,8 +100,10 @@ def main():
         elif parts.fragment and unquote(parts.fragment) not in anchors[target]:
             errors.append(f"{path}:{number} missing anchor {target}#{parts.fragment}")
 
-    # A new runtime script must actually be loaded by one of the two browser entry points.
+    # Include isolated review tools without requiring the game to load their UI.
     shells = [texts["commonstreet/index.html"], texts["commonstreet/model-preview.html"]]
+    if "commonstreet/workshop.html" in texts:
+        shells.append(texts["commonstreet/workshop.html"])
     for file in sorted(f for f in files if f.startswith("commonstreet/js/") and f.endswith(".js")):
         src = file[len("commonstreet/"):]
         if not any(f'src="{src}"' in page for page in shells):

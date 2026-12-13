@@ -125,7 +125,7 @@ const SHOP_REFLECTION={
  eye:new V3(),orientation:new THREE.Quaternion(),direction:new V3(),relative:new V3(),clip:new V3(),
  uniforms:{shopMirror:{value:null},shopProject:{value:new THREE.Matrix4()},shopPlane:{value:new THREE.Vector4()},shopMirrorOn:{value:0}}
 };
-function shopGlazing(silvered=false,coating=null){
+function shopGlazing(silvered=false,coating=null,display=false){
  const curtain=coating!==null,tint=coating??(silvered?0xd1d2cb:0xa2b3ba);
  const m=new THREE.MeshStandardMaterial({color:lin(tint),metalness:silvered?.95:curtain?.46:.69,roughness:silvered?.042:curtain?.14:.095,
   envMapIntensity:curtain?1.05:silvered?1.12:.86,transparent:!silvered,opacity:silvered?1:curtain?.47:.24,depthWrite:silvered,
@@ -151,10 +151,10 @@ function shopGlazing(silvered=false,coating=null){
    vec3 viewN=(viewMatrix*vec4(shopPlane.xyz,0.)).xyz;
    float mirror=shopMirrorOn*step(.96,abs(dot(viewN,normal)))*area*rim*step(0.,shopUV.w);
    if(mirror>.012)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(shopMirror,coord).rgb*${curtain?'mix(vec3(1.),diffuseColor.rgb,.23)':'vec3(1.)'},.92*mirror);
-   gl_FragColor.a=${silvered?'1.':curtain?'mix(.47+.35*fr,.42+.48*fr,mirror)':'mix(.079+.57*fr,.112+.69*fr,mirror)'};
+   gl_FragColor.a=${silvered?'1.':curtain?'mix(.47+.35*fr,.42+.48*fr,mirror)':display?'mix(.18+.59*fr,.24+.61*fr,mirror)':'mix(.079+.57*fr,.112+.69*fr,mirror)'};
    #include <tonemapping_fragment>`);
  };
- m.customProgramCacheKey=()=>silvered?'silvered-shop-mirror':curtain?'coated-curtain-glass':'shop-planar-glass';
+ m.customProgramCacheKey=()=>silvered?'silvered-shop-mirror':curtain?'coated-curtain-glass':display?'display-glass':'shop-planar-glass';
  return m;
 }
 function updateShopReflection(t){
@@ -205,6 +205,51 @@ function shopNotice(index,M,x,y,z,w,h,room){
  const g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv,across=index%3,up=1-Math.floor(index/3);
  for(let i=0;i<uv.count;i++)uv.setXY(i,(across+.01+uv.getX(i)*.98)/3,(up+.01+uv.getY(i)*.98)/2);
  g.translate(x,y,z);g.applyMatrix4(M);addGeo(roomLightMaterial(SHOP_ELEVATIONS.prints,room),g,false);
+}
+// Passage shop only. The shell and upper sash windows already exist. Keep
+// the stock room, side glazing, seating, reading lamps and pavement board.
+// The separate Riverside shop still uses its own awning and tables below.
+function buildBooksellerFront(block,M,u0,u1,storey,depth){
+ const center=(u0+u1)/2,yaw=Math.atan2(M.elements[8],M.elements[10]);
+ const start=INTERIORS.emitters.length;
+ const room=buildInterior({block,M,u0,u1,door0:center-.68,door1:center+.68,row:RETAIL.books,depth});
+ // Give the existing four reading pendants smaller pools now that dedicated
+ // pendants light the window cases. Both actor lights and room fields use this.
+ for(const lamp of INTERIORS.emitters.slice(start)){
+  lamp.intensity=.72;lamp.reach=5.55;
+ }
+ const root=room.bookseller=Bookseller.build({
+  glass:shopGlazing(false,null,true),shadeStock:mat=>roomLightMaterial(mat,room)
+ });
+ root.position.copy(lpt(M,center,0));root.rotation.y=yaw;
+ const spec=Bookseller.door;
+ const door=registerDoor(M,center,spec.recess,spec.base,spec.w,spec.h,'glass');
+ door.thickness=spec.d;door.model=root.userData.leaf;
+ scene.add(root,door.model);syncDoorMesh(door);
+ root.updateMatrixWorld(true);
+ for(const node of root.children)globalThis.CityView?.screen(node,new THREE.Box3().setFromObject(node),node.userData.range);
+ globalThis.CityView?.screen(door.model,new THREE.Box3().setFromObject(door.model).expandByScalar(spec.w),1);
+ // The old front plane ends at the two jambs. Continue it to the recessed
+ // door with solid returns and give the two fixed window cases real bounds.
+ for(const s of [-1,1]){
+  const x=center+s*.796;
+  addRoomCollider(block,M,x-.116,x+.116,-.15,.51,3.24);
+  const post=center+s*3.89;
+  addRoomCollider(block,M,post-.176,post+.176,-.19,.105,3.24);
+ }
+ addRoomCollider(block,M,center-.68,center+.68,.412,.528,3.5,spec.base+spec.h);
+ for(const [a,b,front,back,floor,top] of root.userData.solids){
+  addRoomCollider(block,M,center+a,center+b,front,back,top,floor);
+ }
+ for(const [x,y,z] of Bookseller.lamps){
+  const p=lpt(M,center+x,-z);
+  INTERIORS.emitters.push({x:p.x,y,z:p.z,colour:0xffcc89,intensity:.86,reach:2.80,display:true});
+ }
+ const at=lpt(M,u0+.94,-.68);
+ PROPSPOTS.push({type:'menu',x:at.x,z:at.z,ry:yaw+.10,variant:1,site:'board-'+Math.round(at.x)+'-'+Math.round(at.z)});
+ framedShopPrint(0,M,center+.015,3.027,-depth+.223,.78,.532);
+ plainBox(CITY_WORKS.m.stone,u0-.04,u1+.04,storey-.42,storey-.32,-.17,.18,{M,uvm:1});
+ return root;
 }
 function dressShopDisplay(row,M,u0,u1){
  const width=u1-u0,center=(u0+u1)/2,yaw=Math.atan2(M.elements[8],M.elements[10]);

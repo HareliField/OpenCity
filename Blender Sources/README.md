@@ -1,5 +1,7 @@
 # Commonstreet object library
 
+[Coastal Renewal reference photography and procedural masters](Coastal%20Renewal/README.md) · [Inspect one model](../docs/engineering/workshop.md)
+
 The Blender file contains individually named, editable collections and a display scene that instances them. All dimensions are in metres. The source photographs are numbered in the companion JSON. A pump's internal dimensions were inferred from the installed piping. The gallery preview in the game uses the same exports as normal play.
 
 Run these commands from the repository root with a Python environment containing Blender’s `bpy` module, NumPy and Pillow. The scripts work headlessly.

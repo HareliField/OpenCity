@@ -57,14 +57,21 @@ function addTemplate(name,gltf,role,animKey,clipNames){const scene=gltf.scene;co
 const gunMat=new THREE.MeshStandardMaterial({color:0x161616,roughness:.35,metalness:.7});
 
 function makeGun(){const g=new THREE.Group();const a=new THREE.Mesh(unitBox,gunMat);a.scale.set(.045,.07,.26);a.position.z=.1;const b=new THREE.Mesh(unitBox,gunMat);b.scale.set(.04,.13,.055);b.position.set(0,-.07,0);g.add(a,b);g.visible=false;scene.add(g);return g;}
-const blobG=new THREE.CircleGeometry(.5,14),blobM=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false});
+// The small mobile contact patch has no hard circular rim. It supplements
+// full depth shading when a foot is smaller than a shadow texel.
+const blobG=new THREE.PlaneGeometry(1.2,.97);
+const blobM=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ vertexShader:'varying vec2 q;void main(){q=2.*uv-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 q;void main(){float fade=max(0.,1.-dot(q,q));gl_FragColor=vec4(0.,0.,0.,.40*fade*fade*fade);}'
+});
 const CB={LeftToe:'Bip01_L_Toe0',RightToe:'Bip01_R_Toe0',LeftKnuckle:'Bip01_L_Finger2',RightKnuckle:'Bip01_R_Finger2',LeftThigh:'Bip01_L_Thigh',LeftCalf:'Bip01_L_Calf',LeftFoot:'Bip01_L_Foot',RightThigh:'Bip01_R_Thigh',RightCalf:'Bip01_R_Calf',RightFoot:'Bip01_R_Foot',RightArm:'Bip01_R_UpperArm',RightForeArm:'Bip01_R_Forearm',RightHand:'Bip01_R_Hand',LeftArm:'Bip01_L_UpperArm',LeftForeArm:'Bip01_L_Forearm',LeftHand:'Bip01_L_Hand',Head:'Bip01_Head',Spine2:'Bip01_Spine2',Root:'Bip01'};
 function makeChar(name,look={}){const T=TPL[name];const model=THREE.SkeletonUtils.clone(T.scene);const root=new THREE.Group();root.rotation.order='YXZ';root.add(model);
  const bones={};const inv={};for(const k in CB)inv[CB[k]]=k;
  model.traverse(o=>{if(inv[o.name])bones[inv[o.name]]=o;if(o.isMesh){o.castShadow=!!look.shadow||!LOWSHADOW;o.receiveShadow=false;o.frustumCulled=false;if(LOWSHADOW&&!look.shadow)o.layers.set(2);}});
- if(LOWSHADOW&&!look.shadow){const bl=new THREE.Mesh(blobG,blobM);bl.rotation.x=-Math.PI/2;bl.position.y=.03;bl.layers.set(2);root.add(bl);}
+ if(LOWSHADOW&&!look.shadow){const bl=new THREE.Mesh(blobG,blobM);bl.rotation.x=-Math.PI/2;bl.position.y=.012;bl.layers.set(2);root.add(bl);}
  const mixer=new THREE.AnimationMixer(model);const acts={};for(const k in T.clips){const a=mixer.clipAction(T.clips[k]);a.play();a.setEffectiveWeight(k==='idle'?1:0);acts[k]=a;}
- mixer.update(Math.random()*2);scene.add(root);
+ mixer.update(Math.random()*2);(look.parent||scene).add(root);
  return{name,root,model,mixer,acts,bones,yaw:0,aim:0,punch:-1,hands:0,guard:0,down:0,gun:look.gun?makeGun():null,spd:0,talk:0};}
 /* Fit interchangeable photographic portraits to the uniform's bind pose.
    Some of the source rigs express bone translations in centimetres. */
@@ -225,6 +232,17 @@ function clipDepartmentCard(c,member){
 
 const _q=new THREE.Quaternion(),_pq=new THREE.Quaternion(),_v=new THREE.Vector3(),_a=new THREE.Vector3(),_fw=new THREE.Vector3(),_rt=new THREE.Vector3(),_d1=new THREE.Vector3(),_d2=new THREE.Vector3(),_hp=new THREE.Vector3();
 /* rotate bone so that the segment towards `child` points along world dir */
+// Shared two-link reach for seated drivers, cyclists and other fixed contacts.
+function reachDriverLimb(root,middle,tip,target,pole){
+ const origin=root.getWorldPosition(new V3()),joint=middle.getWorldPosition(new V3()),end=tip.getWorldPosition(new V3());
+ const upper=origin.distanceTo(joint),lower=joint.distanceTo(end),reach=target.clone().sub(origin);
+ const length=clamp(reach.length(),Math.abs(upper-lower)+.001,upper+lower-.001);
+ reach.normalize();
+ const along=(upper*upper-lower*lower+length*length)/(2*length);
+ pole.addScaledVector(reach,-pole.dot(reach)).normalize();
+ const bend=reach.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+ pointBone(root,middle,bend);pointBone(middle,tip,target.clone().sub(middle.getWorldPosition(new V3())));
+}
 function pointBone(b,child,dir,w){if(!b||!child)return;b.updateWorldMatrix(true,false);_v.setFromMatrixPosition(child.matrixWorld);child.parent===b?0:0;
  _a.setFromMatrixPosition(b.matrixWorld);_v.sub(_a).normalize();_q.setFromUnitVectors(_v,_hp.copy(dir).normalize());
  b.getWorldQuaternion(_pq);_q.multiply(_pq);b.parent.getWorldQuaternion(_pq).invert();_pq.multiply(_q);if(w===undefined||w>=1)b.quaternion.copy(_pq);else b.quaternion.slerp(_pq,w);b.updateWorldMatrix(false,true);}

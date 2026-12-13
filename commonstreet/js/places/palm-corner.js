@@ -210,6 +210,8 @@ function furnishCornerShop(B,r,y,spec,lit){
   // Leave the west entrance into the dining room and the tenant entrance into the stair lobby unobstructed.
   worksFurniture(B,'counter',barX-2.13,y,z-3.34,3.30,.95,.67);
   buildBasin(barX-2.19,y,z-3.34);worksModel('bakery-counter',barX,y,z-4.59,[1.68,1.07,.74],Math.PI,true);
+ }else if((spec.kind==='grocer'||spec.kind==='records')&&globalThis.ShoreShops){
+  ShoreShops.install(r,y,spec.kind,lit);
  }else{
   const x0=nearNorth?r.x0+17.7:r.x0+4.68;
   for(let k=0;k<3;k++){
@@ -228,8 +230,12 @@ function furnishCornerShop(B,r,y,spec,lit){
    INTERIORS.emitters.push({x,y:2.80,z,floorY:y,cool:spec.kind==='records'});
   }
   const x=r.x1-3.69,z=at(9.69),sign=nearNorth?-1:1;
-  worksFurniture(B,'counter',x,y,z,3.32,.95,.73,yaw);
-  worksModel('shop-register',x,y+.955,z,[.43,.37,.29],Math.PI+yaw,false);
+  if(spec.kind==='arcade'){
+   StreetFurniture.furnish(RetailFixtures,'coffee-counter',x,y,z,yaw,{site:'marina-coffee-counter'});
+  }else{
+   worksFurniture(B,'counter',x,y,z,3.32,.95,.73,yaw);
+   worksModel('shop-register',x,y+.955,z,[.43,.37,.29],Math.PI+yaw,false);
+  }
   if(spec.kind==='records'){
    worksModel('record-browser',x-.61,y,at(13.02),[1.03,1.06,.56],yaw);
    cornerCounterSale(x,y,z+sign*.99,'LP','Coastal Vinyl LP',14,0);
@@ -240,6 +246,9 @@ function furnishCornerShop(B,r,y,spec,lit){
    worksModel('patisserie-case',x-3.39,y,z,[2.10,1.33,.84],yaw);
    cornerCounterSale(x,y,z+sign*.99,'COFFEE','House coffee',4,5);
   }
+ }
+ if(spec.kind==='arcade'){
+  PROPSPOTS.push({type:'menu',x:r.x0+3.25,z:r.z1+.72,ry:-.12,variant:0,site:'marina-coffee-board'});
  }
  const newsX=spec.flank==='E'?r.x1-.84:r.x0+1.12,newsZ=nearNorth?r.z0-.74:r.z1+.74;
  worksModel('corner-news-vendor',newsX,.16,newsZ,[.593,.971,.419],yaw);

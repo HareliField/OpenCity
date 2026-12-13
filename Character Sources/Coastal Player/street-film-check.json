@@ -1,0 +1,43 @@
+{
+  "samples": 450,
+  "fps": 60,
+  "geometry": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "commandChanges": [
+    {
+      "command": "STOP",
+      "first": 0
+    },
+    {
+      "command": "WALK",
+      "first": 20
+    },
+    {
+      "command": "RUN",
+      "first": 120
+    },
+    {
+      "command": "WALK",
+      "first": 230
+    },
+    {
+      "command": "STOP",
+      "first": 300
+    },
+    {
+      "command": "REVERSE",
+      "first": 352
+    },
+    {
+      "command": "STOP",
+      "first": 400
+    }
+  ],
+  "jacket": {
+    "largestDetached": 4,
+    "flagged": []
+  },
+  "shirt": {
+    "largestDetached": 1,
+    "flagged": []
+  }
+}

@@ -439,6 +439,7 @@ function utilityHardware(axis,line,block){
   const extended=hasCurbExtension(horizontal?end:line,horizontal?line:end,horizontal?-sign:0,horizontal?0:-sign);
   const drain=extended?20.6:16.4;
   const [x,y,z]=p(sign>0?drain:CELL-drain,sign*7.72);
+  globalThis.CoastalGround?.drain(x,z);
   const M=new THREE.Matrix4().makeRotationY(horizontal?0:Math.PI/2).setPosition(x,y,z);
   const iron=STREET.materials.iron;
   plainBox(STREET.materials.rubber,-.44,.44,-.006,.001,-.215,.215,{M,shadow:false});

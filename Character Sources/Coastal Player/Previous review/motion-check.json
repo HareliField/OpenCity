@@ -1,0 +1,448 @@
+{
+  "playerSHA256": "d57fb26984ddf8d85ffba4c883d576fb0c8ffb52efce1136528cd66463a85590",
+  "method": "Discrete GLB surfaces sampled at 24 fps after dressing. Affected counts include contacts and crossings within 0.001 mm. Self checks omit shared vertices. Body broad phase uses a 1 mm expanded box and requires at least one triangle vertex inside it.",
+  "samples": 212,
+  "clips": {
+    "agree": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 45,
+          "affected": 45,
+          "peak": 121
+        },
+        "Field / Crew": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -5.4016709327697754e-05,
+        5.029141902923584e-05
+      ]
+    },
+    "headshake": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 62,
+          "affected": 62,
+          "peak": 122
+        },
+        "Field / Crew": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -5.21540641784668e-05,
+        5.21540641784668e-05
+      ]
+    },
+    "idle": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 60,
+          "affected": 21,
+          "peak": 6
+        },
+        "Field / Crew": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -5.774199962615967e-05,
+        4.842877388000488e-05
+      ]
+    },
+    "run": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 17,
+          "affected": 14,
+          "peak": 93
+        },
+        "Field / Crew": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 17,
+          "affected": 6,
+          "peak": 44
+        },
+        "Crew / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 17,
+          "affected": 5,
+          "peak": 16
+        },
+        "Twill / Twill": {
+          "samples": 17,
+          "affected": 12,
+          "peak": 111
+        },
+        "Twill / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -1.6320645809173584,
+        4.470348358154297e-05
+      ]
+    },
+    "sad_pose": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 2,
+          "affected": 1,
+          "peak": 14
+        },
+        "Field / Crew": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -7.450580596923828e-06,
+        -7.450580596923828e-06
+      ]
+    },
+    "sneak_pose": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Crew": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 2,
+          "affected": 0,
+          "peak": 0
+        }
+      },
+      "minSoleHeightMM": [
+        -7.450580596923828e-06,
+        3.725290298461914e-05
+      ]
+    },
+    "walk": {
+      "visibleTrianglePairs": {
+        "Field / Field": {
+          "samples": 24,
+          "affected": 3,
+          "peak": 13
+        },
+        "Field / Crew": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Field / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Crew / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Socks / Leather": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0
+        },
+        "Twill / Leather": {
+          "samples": 24,
+          "affected": 1,
+          "peak": 4
+        }
+      },
+      "minSoleHeightMM": [
+        -2.204284191131592,
+        4.470348358154297e-05
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "surface": {
+    "vertices": 3277,
+    "faces": 6320,
+    "edges": 9598,
+    "euler": -1,
+    "boundaries": {
+      "boundary1": 156,
+      "boundary2": 40,
+      "boundary3": 40
+    },
+    "lowerAreaBoundMM2": 29.313872650407625
+  },
+  "frames": 189,
+  "minDirectionalLengthBound": 0.900537391231609,
+  "maxStretchPercent": 5.528814635573909,
+  "marginMM": 1.0,
+  "unclearedBodyPairs": 0,
+  "unclearedSelfPairs": 0,
+  "passed": true,
+  "bodyTriangles": 10320,
+  "test": "24-frame ease into shipped walk + one cycle",
+  "fps": 96
+}

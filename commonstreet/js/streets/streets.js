@@ -97,6 +97,11 @@ function shopFacade(block,row,M,u0,u1,storey,coastal,riverside=false){
   selected:[backSide],rooms:false,ceilingOpenings:shell.core?[shell.core.opening]:[]});
  roofDressing(main,storey,coastal?'deco':'old',shell.core?.opening);
  const box=(mat,x0,x1,a,b,z0,z1,opts={})=>plainBox(mat,x0,x1,a,b,z0,z1,{M,uvm:2.1,...opts});
+ if(globalThis.Bookseller&&row===RETAIL.books&&block.i===3&&block.j===5){
+  box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
+  buildBooksellerFront(block,M,u0,u1,storey,roomDepth);
+  return main;
+ }
  for(const x of [u0,u1-.32])box(texMat,x,x+.32,.15,4.2,-1.1,.17);
  box(texMat,u0,u1,3.94,4.23,-1.15,.19);
  const door0=center-.68,door1=center+.68;

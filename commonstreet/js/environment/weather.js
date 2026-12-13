@@ -58,6 +58,7 @@ class CoastalWeather {
  }
  settleGround() {
   this.wetness=Math.min(.98,this.rain*1.3);
+  this.shadedSoilWater=this.soilWater=this.wetness;
   this.snowCover=this.snow*.85;
  }
  get seasonalTemperature() {
@@ -149,6 +150,14 @@ class CoastalWeather {
   const warmth=weatherRamp(0,26,this.temperature);
   const evaporation=.003+.00024*Math.max(0,this.gust)+.044*sunHeat*(.66+.34*warmth);
   this.wetness=Math.max(0,Math.min(1,this.wetness+dt*(this.rain*.062*(1-this.wetness)-evaporation*this.wetness)+melt*.8));
+  // The topsoil holds water after the film on hard surfaces has evaporated.
+  // Artistic time constants at the accelerated city clock, fraction of capacity.
+  const soak=this.rain*.033,loss=.0016+.25*evaporation;
+  const balance=soak/(soak+loss);
+  this.soilWater=Math.min(1,balance+(this.soilWater-balance)*Math.exp(-dt*(soak+loss))+melt*.53);
+  const shadedRate=soak+.00235+.00006*this.gust;
+  const shadedBalance=soak/shadedRate;
+  this.shadedSoilWater=Math.min(1,shadedBalance+(this.shadedSoilWater-shadedBalance)*Math.exp(-dt*shadedRate)+melt*.53);
  }
  get description() {
   if (this.water>.12) {

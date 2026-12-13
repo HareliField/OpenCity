@@ -1,15 +1,32 @@
 /* Reference scenery and low-detail silhouettes share placement and bounds. */
 const CITY_DETAIL={fallbacks:new Map(),prototypes:new Map()};
 
-function detailPrototype(id){
- if(CITY_DETAIL.prototypes.has(id))return CITY_DETAIL.prototypes.get(id);
+function detailPrototype(id,distant=false){
+ if(id==='condenser-bank')id='roof-condenser';
+ if(id==='patisserie-case')id='bakery-counter';
+ const key=distant?id+':far':id;
+ if(CITY_DETAIL.prototypes.has(key))return CITY_DETAIL.prototypes.get(key);
  const parts=[];
  const part=(geo,color,x,y,z)=>{
   geo.translate(x,y,z);setColor(geo,color);parts.push(geo);
  };
  const box=(color,x,y,z,w,h,d)=>part(new THREE.BoxGeometry(w,h,d),color,x,y,z);
  const drum=(color,x,y,z,top,foot,h)=>part(new THREE.CylinderGeometry(top,foot,h,12),color,x,y,z);
- if(id==='garden-laurel'){
+ // Keep the silhouette and original finishes after small fittings become subpixel.
+ if(distant){
+  if(id==='roof-condenser'){
+   box(0xbab8ac,0,.53,0,.98,.79,.92);
+   box(0x656761,0,.49,0,.85,.60,.95);
+   for(const x of [-.24,.24])box(0x494d49,x,.938,0,.36,.031,.36);
+  }else if(id==='roof-cistern'){
+   drum(0x836449,0,.39,0,.49,.49,.77);drum(0x494846,0,.875,0,.025,.53,.25);
+  }else if(id==='intermodal-container'){
+   box(0xe3e0d6,0,.50,0,1,1,1);
+  }else if(id==='garden-laurel'){
+   for(const sign of [-1,1])part(new THREE.IcosahedronGeometry(1,0).scale(.36,.32,.43),
+    sign<0?0x515b3c:0x606a43,.16*sign,.54+.056*sign,0);
+  }else return null;
+ }else if(id==='garden-laurel'){
   for(let j=0;j<17;j++){
    const turn=j*2.39996,r=(1-j/18)*.33;
    const tuft=new THREE.IcosahedronGeometry(1,0).scale(.18+j%4*.012,.14+j%3*.016,.16+j%3*.013);
@@ -49,8 +66,6 @@ function detailPrototype(id){
  }else if(id==='grocery-cooler'){
   box(0x888b85,0,.49,-.06,.99,.98,.83);box(0x404744,0,.54,.377,.90,.73,.018);
   for(let k=0;k<4;k++)box(0xb1afa4,0,.22+k*.18,.392,.88,.011,.018);
- }else if(id==='patisserie-case'){return detailPrototype('bakery-counter');
- }else if(id==='condenser-bank'){return detailPrototype('roof-condenser');
  }else if(id==='roof-cistern'){
   drum(0x836449,0,.39,0,.49,.49,.77);drum(0x494846,0,.875,0,.025,.53,.25);
   for(const y of [.12,.41,.72])drum(0x444342,0,y,0,.503,.503,.021);
@@ -87,16 +102,9 @@ function detailPrototype(id){
   drum(0xb1a79a,0,.15,0,.25,.18,.30);
   for(const [x,y,z,r] of [[0,.72,0,.24],[-.17,.63,.12,.23],[.18,.61,-.06,.25],[.05,.87,.05,.15]])
    part(new THREE.IcosahedronGeometry(r,1),0x536a45,x,y,z);
- }else if(id==='promenade-bench'){
-  for(let i=0;i<4;i++)box(0x876a4e,0,.49,-.34+i*.20,.99,.05,.16);
-  for(const y of [.67,.80,.94])box(0x907151,0,y,-.34,.99,.10,.075);
-  for(const x of [-.38,.38])for(const z of [-.31,.31])box(0x424242,x,.24,z,.048,.47,.05);
  }else if(id==='post-box'){
   box(0x365779,0,.55,0,.93,.62,.93);drum(0x365779,0,.84,0,.39,.45,.20);
   for(const x of [-.35,.35])for(const z of [-.30,.30])box(0x34383b,x,.13,z,.075,.26,.065);
- }else if(id==='pavement-menu'){
-  for(const z of [-.28,.28])box(0x74604b,0,.51,z,.93,.94,.07);
-  box(0x393c38,0,.54,.325,.78,.73,.016);
  }else if(id==='shop-register'){
   box(0x4f514d,0,.10,0,.77,.16,.88);box(0x373c3b,0,.47,0,.20,.67,.28);
   box(0x464b48,0,.70,0,.97,.55,.09);
@@ -106,35 +114,57 @@ function detailPrototype(id){
  }else if(id==='laundry-basket'||id==='leather-holdall'){
   box(id==='laundry-basket'?0xdbd8cc:0x806345,0,.47,0,.92,.82,.84);
  }else{return null;}
- const g=mergeGeos(parts);parts.forEach(p=>p.dispose());CITY_DETAIL.prototypes.set(id,g);return g;
+ const g=mergeGeos(parts);parts.forEach(p=>p.dispose());CITY_DETAIL.prototypes.set(key,g);return g;
 }
 
 function detailFallback(id,x,y,z,dims,angle,material=null){
  const geo=detailPrototype(id);if(!geo)return null;
  const key=id+':'+(material?.uuid||'')+':'+Math.floor(x/128)+':'+Math.floor(z/128);
  let batch=CITY_DETAIL.fallbacks.get(key);
- if(!batch){batch={geo,material,items:[],mesh:null};CITY_DETAIL.fallbacks.set(key,batch);}
+ if(!batch){batch={geo,material,far:detailPrototype(id,true),items:[],mesh:null};CITY_DETAIL.fallbacks.set(key,batch);}
  const M=new THREE.Matrix4().makeRotationY(angle);M.scale(new V3(...dims));M.setPosition(x,y,z);
- const index=batch.items.length;batch.items.push(M);
- let displayed=true;
+ const item={M,slot:batch.items.length};batch.items.push(item);
  return visible=>{
-  if(displayed===visible||!batch.mesh)return;
-  displayed=visible;
-  batch.mesh.setMatrixAt(index,visible?M:CITY_DETAIL.hidden);
-  batch.mesh.instanceMatrix.needsUpdate=true;
+  const {mesh,items}=batch;
+  if(!mesh||visible===(item.slot>=0))return;
+  // Submit just the live prefix. A zero-scale matrix would still run every vertex.
+  if(visible){
+   item.slot=mesh.count++;items[item.slot]=item;
+   mesh.setMatrixAt(item.slot,M);mesh.instanceMatrix.needsUpdate=true;
+  }else{
+   const last=items[--mesh.count];
+   if(last!==item){
+    last.slot=item.slot;items[last.slot]=last;
+    mesh.setMatrixAt(last.slot,last.M);mesh.instanceMatrix.needsUpdate=true;
+   }
+   items.pop();item.slot=-1;
+  }
+  mesh.visible=mesh.count>0;
  };
 }
 function finishCityDetail(){
- CITY_DETAIL.hidden=new THREE.Matrix4().makeScale(0,0,0);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.71,metalness:.10});
  for(const batch of CITY_DETAIL.fallbacks.values()){
   const mesh=new THREE.InstancedMesh(batch.geo,batch.material||material,batch.items.length);
-  const bounds=new THREE.Box3();
-  batch.geo.computeBoundingBox();
-  batch.items.forEach((M,i)=>{mesh.setMatrixAt(i,M);bounds.union(batch.geo.boundingBox.clone().applyMatrix4(M));});
+  const bounds=new THREE.Box3(),local=new THREE.Box3(),box=new THREE.Box3();
+  for(const geo of [batch.geo,batch.far])if(geo){
+   if(!geo.boundingBox)geo.computeBoundingBox();
+   local.union(geo.boundingBox);
+  }
+  batch.items.forEach(({M},i)=>{mesh.setMatrixAt(i,M);bounds.union(box.copy(local).applyMatrix4(M));});
   // This version of three uses the geometry bound for frustum tests on instanced meshes.
-  mesh.geometry=geometryWithBounds(batch.geo,bounds.getBoundingSphere(new THREE.Sphere()));
+  const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+  mesh.geometry=batch.geo=geometryWithBounds(batch.geo,sphere);
+  if(batch.far)batch.far=geometryWithBounds(batch.far,sphere);
+  batch.bounds=bounds;mesh.matrixAutoUpdate=false;
   mesh.receiveShadow=true;mesh.castShadow=!mesh.material.transparent;mesh.frustumCulled=true;batch.mesh=mesh;scene.add(mesh);
+ }
+ updateDetailLOD(caseCamera.focus||player?.pos||camera.position);
+}
+function updateDetailLOD(view){
+ const reach=QUALITY.level===0?68:QUALITY.level===1?90:125;
+ for(const batch of CITY_DETAIL.fallbacks.values()){
+  if(batch.far)batch.mesh.geometry=batch.bounds.distanceToPoint(view)<reach?batch.geo:batch.far;
  }
 }
 function retailPhoto(index,M,x,y,z,w,h,room){
@@ -212,12 +242,15 @@ function dressReferenceShop(block,row,M,u0,u1,height,roomDepth){
    retailPhoto(6,M,x,2.46,back+.692,1.04,.21);
   }
  }
- if(row===RETAIL.books||row===RETAIL.cafe)model('pavement-menu',u0+.94,.17,-.68,[.58,1.04,.42],.10,true);
+ if(row===RETAIL.books||row===RETAIL.cafe){
+  const at=lpt(M,u0+.94,-.68);
+  PROPSPOTS.push({type:'menu',x:at.x,z:at.z,ry:angle+.10,variant:row===RETAIL.books?1:2,
+   site:'board-'+Math.round(at.x)+'-'+Math.round(at.z)});
+ }
  if(row===RETAIL.deli)for(const x of [u0+1.0,u0+2.1])model('produce-crate',x,.17,-.58,[.87,.59,.65],0,true);
  if(row===RETAIL.laundry)model('laundry-basket',u0+2.1,1.106,3.43,[.53,.30,.43]);
  if(row===RETAIL.tailor)model('leather-holdall',u0+.98,2.36,6.12,[.53,.30,.25]);
  if(row===RETAIL.cafe)model('strelitzia-planter',u1-.87,.17,-.59,[.59,1.45,.57],.28,true);
- if(row===RETAIL.cafe)model('shop-register',center+w*.13,1.35,3.72,[.44,.39,.29],Math.PI);
 }
 function dressReferenceHouse(B,L,height){
  const f=lotFace(L,L.side),M=f.matrix,edge=f.width/2;

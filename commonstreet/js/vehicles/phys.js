@@ -10,6 +10,30 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
  nextDynamic=[];
  moving=[];
  rightEdge=[];
+ wheelQueries=false;
+
+ firstOverlap(left){
+  let l=0,u=this.axisList.length;
+  while(l<u){const mid=(l+u)>>1;if(this.rightEdge[mid]<left)l=mid+1;else u=mid;}
+  return l;
+ }
+
+ aabbQuery(world,box,result=[]){
+  // Only the suspension rays run between collisionPairs and integration, while
+  // the sorted bounds are current. Other callers may have moved or added bodies.
+  const bodies=this.axisList;
+  if(!this.wheelQueries||this.dirty||bodies[0]!==PH.ground)return super.aabbQuery(world,box,result);
+  const axis=['x','y','z'][this.axisIndex],end=box.upperBound[axis];
+  // The infinite plane sorts first but is excluded from rightEdge. Keep Cannon's
+  // order, including ties between the plane and a flush terrain surface.
+  if(PH.ground.aabb.overlaps(box))result.push(PH.ground);
+  for(let i=Math.max(1,this.firstOverlap(box.lowerBound[axis]));i<bodies.length;i++){
+   const b=bodies[i];
+   if(b.aabb.lowerBound[axis]>end)break;
+   if(b.aabb.overlaps(box))result.push(b);
+  }
+  return result;
+ }
 
  collisionPairs(world,pairsA,pairsB){
   // Poses and streamed bodies can change since the last wheel raycast.
@@ -134,7 +158,7 @@ function contactInterval(a,b,travel,includeOverlap=false){
 }
 
 function sweepRigidContacts(bp){
- const {moving,axisList:bodies,rightEdge}=bp;
+ const {moving,axisList:bodies}=bp;
  const axis=['x','y','z'][bp.axisIndex];
  let reach=0;
  for(const b of moving)reach=Math.max(reach,b.position.distanceSquared(b.previousPosition));
@@ -158,9 +182,7 @@ function sweepRigidContacts(bp){
    if(t<(stops.get(a)?.t??1))stops.set(a,{t});
   }
   const left=lo[axis]+Math.min(0,delta[axis])-reach,right=hi[axis]+Math.max(0,delta[axis])+reach;
-  let l=0,u=bodies.length;
-  while(l<u){const mid=(l+u)>>1;if(rightEdge[mid]<left)l=mid+1;else u=mid;}
-  for(let k=l;k<bodies.length;k++){
+  for(let k=bp.firstOverlap(left);k<bodies.length;k++){
    const b=bodies[k],min=b.aabb.lowerBound,max=b.aabb.upperBound;
    if(min[axis]>right)break;
    if(a===b||!b.collisionResponse||!bp.needBroadphaseCollision(a,b))continue;
@@ -238,11 +260,14 @@ function physInit(){
  w.addBody(g);
  PH.ground=g;
  w.addEventListener('preStep',()=>{
-  for(const c of PH.cars){
-   if(c.body.sleepState===CANNON.Body.SLEEPING)continue;
-   applyDrivingForces(c,w.dt);
-   c.veh.updateVehicle(w.dt);
-  }
+  w.broadphase.wheelQueries=true;
+  try{
+   for(const c of PH.cars){
+    if(c.body.sleepState===CANNON.Body.SLEEPING)continue;
+    applyDrivingForces(c,w.dt);
+    c.veh.updateVehicle(w.dt);
+   }
+  }finally{w.broadphase.wheelQueries=false;}
  });
 }
 
@@ -283,7 +308,9 @@ class StreetVehicle extends CANNON.RaycastVehicle{
    const traction=surface===PH.mat.sand?.58-.16*snow:surface===PH.mat.concrete?
     .92-.15*water-.45*snow:.88-.20*water-.49*snow;
    const rear=i>=2;
-   wheel.frictionSlip=(rear?this.spec.gripR:this.spec.gripF)*traction*(rear&&this.parkingBrake?.43:1);
+   const patch=wheel.raycastResult.body&&globalThis.CoastalGround?.wheel(wheel,contact,surface===PH.mat.sand);
+   wheel.rollingLoss=patch?.resistance;
+   wheel.frictionSlip=(rear?this.spec.gripR:this.spec.gripF)*(patch?.traction??traction)*(rear&&this.parkingBrake?.43:1);
    wheel.suspensionForce=Math.min(wheel.suspensionForce,wheel.maxSuspensionForce);
    if(!wheel.raycastResult.body)continue;
    // The stock solver treats brake as an impulse. Limit both longitudinal inputs by tyre load.
@@ -487,7 +514,7 @@ function applyDrivingForces(c,dt){
   const coast=playerDriving&&!sign&&!u.handbrake?.25+Math.min(.41,absSpeed*.016):.048;
   const brake=b.mass*(u.brakePedal*pedalForce+(holding?1.35:coast));
   const surface=v.wheelInfos[i].raycastResult.body?.material;
-  const resistance=surface===PH.mat.sand?.46:.11;
+  const resistance=v.wheelInfos[i].rollingLoss??(surface===PH.mat.sand?.46:.11);
   v.applyEngineForce(force*share*.5,i);
   v.setBrake((brake+drag*.25+(absSpeed>1?b.mass*resistance:0)+(rear&&u.handbrake?b.mass*3.4:0))*dt,i);
  }

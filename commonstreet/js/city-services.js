@@ -12,7 +12,7 @@ function buildServiceGraph(){
  const s=CITY_SERVICES,ri=Math.min(5,N-1),rj=Math.min(4,N-1);
  s.lots=blocks.map(B=>{
   const x=(B.i+.5)*CELL,z=B.j*CELL+14,distance=(Math.abs(B.i-ri)+Math.abs(B.j-rj))*CELL;
-  return {i:B.i,j:B.j,x,z,distance,sector:serviceSector(x,z),parent:null,pressure:0,volts:0,discharge:0};
+  return {i:B.i,j:B.j,x,z,distance,sector:serviceSector(x,z),parent:null,pressure:0,volts:0,draw:0,discharge:0};
  });
  s.root=s.lots[ri*N+rj];
  for(const lot of s.lots){
@@ -37,23 +37,46 @@ function updateServiceGraph(dt){
  if(!s.root||(s.next-=dt)>0)return;
  s.next=.20;
  for(const lot of s.lots){
-  lot.discharge=0;
+  lot.draw=lot.discharge=0;
   lot.volts=lot.sector.power?230-.003*(lot.distance+14):0;
   lot.pressure=CITY_WORKS.pressure*Math.max(0,385-.034*(lot.distance+14));
  }
  for(const f of CITY_WORKS.fixtures){
   if(f.time<=0)continue;
   const lot=supplyAt(f.x,f.z);
-  if(lot)lot.discharge+=(f.flow??.16)*pressureAtFixture(f);
+  const pressure=pressureAtFixture(f);
+  if(lot&&pressure>.10){
+   const flow=(f.flow??.16)*pressure;
+   lot.draw+=flow;lot.discharge+=flow;
+  }
  }
  for(const machine of CITY_MACHINES.washers){
   const lot=supplyAt(machine.x,machine.z);
-  if(lot)lot.discharge+=machine.discharge;
+  if(!lot)continue;
+  lot.discharge+=machine.discharge;
+  if(machine.remaining>32&&machine.water<12&&lot.sector.power){
+   const pressure=pressureAtFixture(machine);
+   if(pressure>=.12)lot.draw+=1.5*pressure;
+  }
  }
  for(const c of CIVIC.cisterns){
-  const lot=supplyAt(c.x,c.z);if(lot)lot.discharge+=c.discharge;
+  const lot=supplyAt(c.x,c.z);
+  if(!lot)continue;
+  lot.discharge+=c.discharge;
+  if(!c.emptying&&c.volume<6)lot.draw+=.29*pressureAtFixture(c);
  }
- for(const lot of s.downstream)if(lot.parent)lot.parent.discharge+=lot.discharge;
+ // Sampled litres/second. Laundry and cisterns store inlet water before discharging.
+ // A broken hydrant is a street loss and never reaches the sanitary return.
+ const plant=CITY_WORKS.plant;
+ if(plant){
+  const yard=supplyAt(371.1,351.26)||s.root;
+  yard.draw+=plant.baseReturn;yard.discharge+=plant.baseReturn;
+  s.root.draw+=plant.sampleFlow;s.root.discharge+=plant.sampleFlow;
+  for(const p of plant.leaks)supplyAt(p.x,p.z).draw+=Waterworks.leakRate(p);
+ }
+ for(const lot of s.downstream)if(lot.parent){
+  lot.parent.discharge+=lot.discharge;lot.parent.draw+=lot.draw;
+ }
 }
 function drawServiceNetwork(){
  const s=CITY_SERVICES,m=CITY_WORKS.m,up=new V3(0,1,0),matrices=[[],[],[]];
@@ -75,11 +98,21 @@ function drawServiceNetwork(){
  }
  for(let j=0;j<N;j++)bank(0,j*CELL,W,j*CELL);
  bank(streetX,0,streetX,(N-1)*CELL);
- for(const lot of s.lots)bank(lot.x,lot.j*CELL,lot.x,lot.z);
- bank(streetX,root.j*CELL,streetX,280.4);bank(streetX,280.4,348.1,280.4);
- bank(349.94,root.j*CELL,349.94,CITY_WORKS.gallery.z0);
- worksBeam(m.pipe,[348.1,-5.53,280.4],[348.1,1.15,280.4],.16);
- worksBeam(m.iron,[349.94,depth(349.94,CITY_WORKS.gallery.z0),CITY_WORKS.gallery.z0],[349.94,-2.64,CITY_WORKS.gallery.z0],.24);
+ // Blue pipes sit 48 cm west or north of the duct centreline. Extend each
+ // branch to its tee and put the riser through the actual station header.
+ for(const lot of s.lots)bank(lot.x,lot.j*CELL-.48,lot.x,lot.z);
+ bank(streetX-.48,282.88,348.1,282.88);
+ bank(349.94,root.j*CELL-.48,349.94,CITY_WORKS.gallery.z0);
+ worksBeam(m.pipe,[348.1,-5.53,282.4],[348.1,1.15,282.4],.16);
+ worksBeam(m.pipe,[348.1,-1.52,282.4],[343.88,-1.52,282.4],.18);
+ worksBeam(m.pipe,[343.88,-1.52,282.4],[343.88,-1.52,CITY_WORKS.gallery.z0],.18);
+ const sewerY=depth(349.94,CITY_WORKS.gallery.z0);
+ worksBeam(m.iron,[350.42,sewerY,CITY_WORKS.gallery.z0],[349.94,sewerY,CITY_WORKS.gallery.z0],.24);
+ worksBeam(m.iron,[349.94,sewerY,CITY_WORKS.gallery.z0],[349.94,-2.64,CITY_WORKS.gallery.z0],.24);
+ // The continuously running yard tap has its own trapped outlet at the
+ // market. Its sanitary return joins the gallery line below the floor.
+ worksBeam(m.iron,[371.1,1.06,351.26],[371.1,-1.19,351.26],.045);
+ worksBeam(m.iron,[371.1,-1.19,351.26],[349.94,-1.34,341.25],.045);
  const geo=new THREE.CylinderGeometry(1,1,1,8);
  for(let k=0;k<3;k++){
   const mesh=new THREE.InstancedMesh(geo,[m.pipe,m.ochre,m.iron][k],matrices[k].length);

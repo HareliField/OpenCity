@@ -15,6 +15,17 @@ The playable city uses a 16 × 16 grid of 64-metre blocks. The main grid spans 1
 
 [Player manual and landmarks](../commonstreet/README.md#places-to-look) · [District photo comparisons](../Meshy%20Sources/City%20reference%20index.md)
 
+## Locations for short inspections
+
+| Place | Starting point in metres | What to verify |
+| --- | --- | --- |
+| Seabright Court Fitness | Map entrance at x 935.625, z 371.6, facing north | Floor markings, exercise controls and daylight at the north windows |
+| Wharf 02 | Wharf Street between Port and Cypress. Face south from x 413, z 974 | Lift gate, separate exit on the left as seen from inside the bay, powered lamps, parts storage, adjoining abandoned works |
+| Tidewater Pump House | Sample tap at x 340.34, z 281.6 | Gauge response to the main valve and loss of power |
+| Seabreeze Market and Coastal Vinyl | Look for the delivery bicycle at x 968.8, z 607 and the motorcycle at x 962.65, z 672 | Stable vehicle identity on mounting, parking and returning |
+
+The [Workshop](engineering/workshop.md) has independent tests for the corresponding mechanisms. Use the [agent controller](../commonstreet/README.md#agent-controller) for actual city travel. The `fixtures` survey returns the current cycle sites.
+
 ## Record a place consistently
 
 When changing a place, use its current in-game name, street, building entrance or floor, and nearest map landmark. Add coordinates and facing if a contributor needs them to reproduce the scene. Include y at an overpass, lift, or other stacked surface. Verify the affected walking, driving, delivery or service routes.

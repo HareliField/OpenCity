@@ -1,0 +1,1463 @@
+{
+  "playerSHA256": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "method": "Displayed 24 fps GLB surfaces. Endpoint pairs include crossings and 0.001 mm contacts. Swept counts are conservative unresolved pairs for linearly interpolated vertices since the preceding displayed frame, with 8 recursive subdivisions. Peak segment is the longest individual endpoint triangle intersection chord, not depth. Self checks omit shared vertices.",
+  "samples": 376,
+  "clips": {
+    "idle": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 60,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        -0.0
+      ]
+    },
+    "idle-to-walk": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        0.0
+      ]
+    },
+    "walk": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 24,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0,
+        0.0001
+      ]
+    },
+    "walk-to-run": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0,
+        -0.0
+      ]
+    },
+    "run": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 17,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        0.0,
+        59.28
+      ]
+    },
+    "run-to-agree": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        0.0,
+        0.0
+      ]
+    },
+    "agree": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 45,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        0.0001
+      ]
+    },
+    "agree-to-headshake": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0,
+        -0.0
+      ]
+    },
+    "headshake": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 62,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        0.0001
+      ]
+    },
+    "headshake-to-sneak_pose": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0,
+        -0.0
+      ]
+    },
+    "sneak_pose": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        -0.0
+      ]
+    },
+    "sneak_pose-to-sad_pose": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 12,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0001,
+        -0.0
+      ]
+    },
+    "sad_pose": {
+      "visibleTrianglePairs": {
+        "Crew / Crew": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Crew / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Leather": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Twill / Leather": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Socks / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Leather / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Sole / Body": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Laces / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        },
+        "Eyelets / Twill": {
+          "samples": 48,
+          "affected": 0,
+          "peak": 0,
+          "intervalsFlagged": 0,
+          "peakSegmentMM": 0.0,
+          "flaggedIndices": []
+        }
+      },
+      "minSoleHeightMM": [
+        -0.0,
+        0.0001
+      ]
+    }
+  }
+}

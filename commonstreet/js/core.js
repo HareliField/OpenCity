@@ -31,7 +31,7 @@ function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 const GL2=renderer.capabilities.isWebGL2;
-const POST=GL2;
+const POST=GL2&&renderer.extensions.has('EXT_color_buffer_float');
 renderer.setPixelRatio(QUALITY.pr);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=POST?THREE.LinearEncoding:THREE.sRGBEncoding;renderer.toneMapping=POST?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
@@ -110,30 +110,39 @@ function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec4 vRU;uniform mat4 reflMat;').replace('#include <fog_vertex>','#include <fog_vertex>\nvec4 wp4=modelMatrix*vec4(transformed,1.);'+(opt.inst?'wp4=modelMatrix*instanceMatrix*vec4(transformed,1.);':'')+'vWP=wp4.xyz;vRU=reflMat*wp4;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec4 vRU;uniform sampler2D tRefl;uniform float reflOn;uniform float uWet,uWetness,uRain,uSnowCover,uSeconds,uLamp;'+COVER_SHADER+WETCODE)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    float big=fbm2(vWP.xz*.06);
+    float big=${opt.tint?'fbm2(vWP.xz*.06)':'.5'};
+    float grain=${opt.paint?'vnoise(vWP.xz*34.)':'.5'};
+    float pud=0.,damp=0.,aggregateRidges=.5;
     vec2 grid=abs(mod(vWP.xz+32.,64.)-32.);
-    float gutter=1.-smoothstep(.0,2.2,abs(min(grid.x,grid.y)-7.35));
+
     vec2 tangent=grid.x<grid.y?vec2(vWP.z,vWP.x):vWP.xz;
+    ${opt.paint?'aggregateRidges=vnoise(tangent*vec2(1.15,5.8));':''}
+    float exposed=0.,facingUp=0.;
+    if(uWetness>0.||uSnowCover>.015){
+    ${opt.tint?'':'big=fbm2(vWP.xz*.06);'}
+    ${opt.paint?'':'grain=vnoise(vWP.xz*34.);'}
+    float gutter=1.-smoothstep(.0,2.2,abs(min(grid.x,grid.y)-7.35));
     float pool=fbm2(tangent*vec2(.18,.39)+big*2.1)+big*.19+gutter*.15;
     pool+=.026*vnoise(tangent*vec2(1.6,3.4));
-    float exposed=step(coverHeight(vWP.xz)-.25,vWP.y);
-    float facingUp=smoothstep(.30,.87,inverseTransformDirection(normalize(vNormal),viewMatrix).y);
+    exposed=step(coverHeight(vWP.xz)-.25,vWP.y);
+    facingUp=smoothstep(.30,.87,inverseTransformDirection(normalize(vNormal),viewMatrix).y);
     float film=uWet*exposed*facingUp*uWetness;
-    float pud=smoothstep(.49,.652,pool)*film;
-    float damp=film*(.74+.26*big);
+    pud=smoothstep(.49,.652,pool)*film;
+    damp=film*(.74+.26*big);
     ${opt.road?`// Water collects in aggregate hollows first. As the road dries, each pool recedes at its edges.
     float across=min(grid.x,grid.y),midblock=smoothstep(8.,16.,max(grid.x,grid.y));
     float downhill=smoothstep(2.7,7.5,across);
     float retention=mix(.54,mix(.24,.94,downhill),midblock);
     float wheelPath=1.-smoothstep(.12,.65,abs(min(abs(across-2.),abs(across-6.))-.75));
-    float aggregateRidges=vnoise(tangent*vec2(1.15,5.8));
+    ${opt.paint?'':'aggregateRidges=vnoise(tangent*vec2(1.15,5.8));'}
     float basin=pool-.105*(1.-retention)+midblock*.035*wheelPath+.11*(aggregateRidges-.5);
     // Stripe paint and asphalt share the same water level along a crossing.
     float waterLevel=.828-.39*uWetness;
     pud=smoothstep(waterLevel-.031,waterLevel+.058,basin)*smoothstep(.08,.25,uWetness)*exposed*facingUp;
     damp*=mix(.73,1.,retention);`:''}
-    float grain=vnoise(vWP.xz*34.);
+    if(vWP.y<.27 && pud>.001)pud*=1.-.93*groundDrain(vWP.xz);
     roughnessFactor=mix(roughnessFactor,.29+grain*.15,damp*.81);roughnessFactor=mix(roughnessFactor,.055,pud);diffuseColor.rgb*=mix(1.,.60,damp)*mix(1.,.44,pud);
+    }
     ${opt.tint?'diffuseColor.rgb*=mix(.78,1.13,big);':''}
     ${opt.paving?`float edgeDist=abs(min(grid.x,grid.y)-8.);
     float splash=(1.-smoothstep(.17,1.87,edgeDist))*smoothstep(.31,.66,fbm2(vWP.xz*vec2(.67,.52)));
@@ -181,58 +190,40 @@ function fsq(frag,uniforms){return new THREE.ShaderMaterial({uniforms,vertexShad
 function postInit(){if(!POST)return;PP.scene=new THREE.Scene();PP.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);PP.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);PP.quad.frustumCulled=false;PP.scene.add(PP.quad);
  PP.bright=fsq(`uniform sampler2D t;uniform float th;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb;float l=max(c.r,max(c.g,c.b));float k=clamp((l-th)/(l+.0001),0.,1.);gl_FragColor=vec4(min(c*k,vec3(5.)),1.);}`,{t:{value:null},th:{value:1.05}});
  PP.blur=fsq(`uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;c+=(texture2D(t,vUv+d*3.23).rgb+texture2D(t,vUv-d*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`,{t:{value:null},d:{value:new THREE.Vector2()}});
- PP.ao=fsq(`uniform sampler2D sceneDepth;uniform mat4 inverseProjection;uniform vec2 projScale;
-  varying vec2 vUv;
-  vec3 positionAt(vec2 uv){vec4 p=inverseProjection*vec4(uv*2.-1.,texture2D(sceneDepth,uv).r*2.-1.,1.);return p.xyz/p.w;}
-  void main(){
-   vec3 p=positionAt(vUv);float z=-p.z;
-   if(z>94.){gl_FragColor=vec4(1.,min(z,120.),0.,1.);return;}
-   vec3 n=normalize(cross(dFdx(p),dFdy(p)));if(dot(n,p)>0.)n=-n;
-   float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)*6.283185;
-   float occlusion=0.;
-   for(int i=0;i<16;i++){
-    float f=(float(i)+.5)/16.,a=angle+float(i)*2.39996;
-    vec2 coord=vUv+vec2(cos(a),sin(a))*sqrt(f)*projScale*.96/max(.12,z);
-    vec3 v=positionAt(clamp(coord,vec2(.001),vec2(.999)))-p;float lengthV=length(v);
-    float horizon=max(0.,dot(n,v)/max(.008,lengthV)-.10);
-    occlusion+=horizon*(1.-smoothstep(.12,1.20,lengthV));
-   }
-   gl_FragColor=vec4(clamp(1.-occlusion*.150,.47,1.),z,0.,1.);
-  }`,{sceneDepth:{value:null},inverseProjection:{value:new THREE.Matrix4()},projScale:{value:new THREE.Vector2()}});
+ PP.ao=fsq(ContactLight.ambient(16),{sceneDepth:{value:null},inverseProjection:{value:new THREE.Matrix4()},
+  texel:{value:new THREE.Vector2()},projScale:{value:new THREE.Vector2()}});
  PP.final=fsq(`uniform sampler2D t;uniform sampler2D b1;uniform sampler2D b2;uniform sampler2D b3;uniform float bs;uniform float ex;uniform float time;uniform float hurt;uniform sampler2D aoMap;uniform sampler2D depthMap;uniform float aoOn;uniform vec2 aoTexel;uniform vec2 nearFar;varying vec2 vUv;
   vec3 aces(vec3 x){mat3 m1=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);mat3 m2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);vec3 v=m1*x;vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return clamp(m2*(a/b),0.,1.);}
-  float sampleAO(){
-   if(aoOn<.5)return 1.;
-   float raw=texture2D(depthMap,vUv).r,z=nearFar.x*nearFar.y/(nearFar.y-raw*(nearFar.y-nearFar.x));
-   vec2 grid=vUv/aoTexel-.5,base=floor(grid),f=fract(grid);
-   float sum=0.,w=0.;
-   for(int i=0;i<4;i++){
-    vec2 stepUV=vec2(mod(float(i),2.),floor(float(i)*.5));
-    vec2 sampleUV=(base+stepUV+.5)*aoTexel;
-    vec2 sampleValue=texture2D(aoMap,sampleUV).rg;
-    vec2 bilinear=mix(1.-f,f,stepUV);
-    float weight=bilinear.x*bilinear.y/(1.+abs(sampleValue.g-z)*34.);
-    sum+=weight*sampleValue.r;w+=weight;
-   }
-   return sum/max(.00001,w);
-  }
-  void main(){vec3 c=texture2D(t,vUv).rgb*sampleAO();vec3 bl=texture2D(b1,vUv).rgb*.5+texture2D(b2,vUv).rgb*.75+texture2D(b3,vUv).rgb*1.;c+=bl*bs;
+  ${ContactLight.resolve}
+  void main(){vec3 c=resolvedPixel()*sampleAO();vec3 bl=texture2D(b1,vUv).rgb*.5+texture2D(b2,vUv).rgb*.75+texture2D(b3,vUv).rgb*1.;c+=bl*bs;
    c*=ex;c=aces(c);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.035);c=pow(c,vec3(1./2.2));
    c=mix(c,c*vec3(.97,1.,1.025)+vec3(.003,.004,.008),1.-smoothstep(.0,.45,l));
    vec2 q=vUv-.5;c*=1.-dot(q,q)*.34;c=mix(c,vec3(.5,0.,0.),hurt*(dot(q,q)*1.6));
-   c+=(fract(sin(dot(vUv*vec2(12.9898,78.233)+time,vec2(1.,1.)))*43758.5453)-.5)*.007;gl_FragColor=vec4(c,1.);}`,{t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},bs:{value:.42},aoOn:{value:0},aoMap:{value:null},depthMap:{value:null},aoTexel:{value:new THREE.Vector2()},nearFar:{value:new THREE.Vector2()},ex:{value:1.02},time:{value:0},hurt:{value:0}});}
+   c+=(fract(sin(dot(vUv*vec2(12.9898,78.233)+time,vec2(1.,1.)))*43758.5453)-.5)*.007;gl_FragColor=vec4(c,1.);}`,{t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},bs:{value:.42},imageTexel:{value:new THREE.Vector2()},edgeBlend:{value:0},aoOn:{value:0},aoMap:{value:null},depthMap:{value:null},aoTexel:{value:new THREE.Vector2()},nearFar:{value:new THREE.Vector2()},ex:{value:1.02},time:{value:0},hurt:{value:0}});}
 function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Math.floor(w*pr),H2=Math.floor(h*pr);for(const k of['main','occlusion','b0','b1a','b1b','b2a','b2b','b3a','b3b']){PP[k]?.dispose();PP[k]=null;}
  const o={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
  if(QUALITY.msaa&&THREE.WebGLMultisampleRenderTarget){PP.main=new THREE.WebGLMultisampleRenderTarget(W2,H2,{type:THREE.HalfFloatType});PP.main.samples=QUALITY.msaa;}else PP.main=new THREE.WebGLRenderTarget(W2,H2,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
- if(QUALITY.level>=2)PP.main.depthTexture=new THREE.DepthTexture(W2,H2,THREE.UnsignedIntType);
- const mk=s=>new THREE.WebGLRenderTarget(Math.max(8,W2*s|0),Math.max(8,H2*s|0),o);PP.occlusion=QUALITY.level>=2?mk(.50):null;
+ PP.main.depthTexture=new THREE.DepthTexture(W2,H2,THREE.UnsignedIntType);
+ const mk=s=>new THREE.WebGLRenderTarget(Math.max(8,W2*s|0),Math.max(8,H2*s|0),o);PP.occlusion=mk([.425,.5,.6][QUALITY.level]);
+ PP.occlusion.texture.magFilter=PP.occlusion.texture.minFilter=THREE.NearestFilter;
+ PP.ao.uniforms.texel.value.set(1/W2,1/H2);
+ const fragment=ContactLight.ambient([12,18,28][QUALITY.level]);
+ if(PP.ao.fragmentShader!==fragment){PP.ao.fragmentShader=fragment;PP.ao.needsUpdate=true;}
+ PP.final.uniforms.imageTexel.value.set(1/W2,1/H2);
+ PP.final.uniforms.edgeBlend.value=QUALITY.msaa?0:1;
  if(QUALITY.bloom){PP.b0=mk(.5);PP.b1a=mk(.25);PP.b1b=mk(.25);PP.b2a=mk(.125);PP.b2b=mk(.125);PP.b3a=mk(.0625);PP.b3b=mk(.0625);}
 }
 function pass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.scene,PP.cam);}
 function blurTo(src,a,b){PP.blur.uniforms.t.value=src.texture;PP.blur.uniforms.d.value.set(1/a.width,0);pass(PP.blur,a);PP.blur.uniforms.t.value=a.texture;PP.blur.uniforms.d.value.set(0,1/a.height);pass(PP.blur,b);}
-function renderFrame(t){preparePrecipitation();renderReflection(t);updateShopReflection(t);
- if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
- renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
+function renderFrame(t){
+ preparePrecipitation();
+ try{
+  const refresh=CityView.prepare(t);
+  renderReflection(t);updateShopReflection(t);
+  CityView.beforeMain(refresh);
+  if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
+  renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
+ }finally{CityView.restore();}
  const F=PP.final.uniforms;F.t.value=PP.main.texture;F.time.value=t%10;F.aoOn.value=PP.occlusion?1:0;
  if(PP.occlusion){
   PP.ao.uniforms.sceneDepth.value=PP.main.depthTexture;
@@ -264,4 +255,10 @@ function mergeGeos(geos,attrs){attrs=attrs||['position','normal','uv'];const ext
  for(const g of geos){const c=g.attributes.position.count;for(const a of all){const A=g.attributes[a];if(A)arr[a].d.set(A.array.length===c*arr[a].it?A.array:A.array.slice(0,c*arr[a].it),ov*arr[a].it);}
   if(g.index){const I=g.index.array;for(let k=0;k<I.length;k++)idx[oi+k]=I[k]+ov;oi+=I.length;}else{for(let k=0;k<c;k++)idx[oi+k]=ov+k;oi+=c;}ov+=c;}
  const m=new THREE.BufferGeometry();for(const a of all)m.setAttribute(a,new THREE.BufferAttribute(arr[a].d,arr[a].it));m.setIndex(new THREE.BufferAttribute(idx,1));m.computeBoundingSphere();return m;}
-function flushBuckets(){for(const b of buckets.values()){const m=new THREE.Mesh(mergeGeos(b.geos),b.mat);m.castShadow=b.shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;if(b.layer)m.layers.set(b.layer);scene.add(m);b.geos.forEach(g=>g.dispose());}buckets.clear();}
+function flushBuckets(){
+ for(const b of buckets.values()){
+  scene.add(CityView.batch(b,mergeGeos));
+  for(const g of b.geos)g.dispose();
+ }
+ buckets.clear();
+}

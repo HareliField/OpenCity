@@ -60,6 +60,12 @@ function buildInterior(room){
  const tile=row===RETAIL.laundry||row===RETAIL.barber||row===RETAIL.donuts;
  const passageWindow=row===RETAIL.books&&block.i===3&&block.j===5;
  textured(tile?m.tile:m.wood,u0,u1,.148,.174,back,.19);
+ // A ground floor can be higher than its outside paving. Use the same
+ // measured finish for soles and the loose contents in the room.
+ if(block&&typeof lrect==='function'){
+  const limit=depth+(hasStockRoom(row)?2.24:0);
+  (block.shopFloors||=[]).push({...lrect(M,u0,u1,-.19,limit),y:.174,y0:.148,h:.174});
+ }
  textured(m.ceiling,u0,u1,ceiling,ceiling+.15,back,.08);
  for(const x of [u0,u1-t]){
   if(passageWindow&&x===u0){
@@ -94,10 +100,11 @@ function buildInterior(room){
   textured(m.darkWood,u0+.16,u1-.16,.174,.31,back+.168,back+.21);
  }
  const spans=[[u0,door0],[door1,u1]];
+ const sill=passageWindow?.807:.43,head=passageWindow?3.22:3.29;
  for(const [a,b] of spans){
-  addRoomCollider(block,M,a,b,.015,.14,.43);
-  addRoomCollider(block,M,a,b,.035,.063,3.29,.43,true);
-  addRoomCollider(block,M,a,b,.014,.13,3.50,3.29);
+  addRoomCollider(block,M,a,b,passageWindow?-.174:.015,.14,sill);
+  addRoomCollider(block,M,a,b,.035,.063,head,sill,true);
+  addRoomCollider(block,M,a,b,passageWindow?-.15:.014,.13,3.50,head);
  }
  addRoomCollider(block,M,u0,u0+t,-.10,depth,3.63);
  addRoomCollider(block,M,u1-t,u1,-.10,depth,3.63);
@@ -123,6 +130,14 @@ function buildInterior(room){
  const fixture=(id,x,z,dims,yaw=0,solid=true)=>{
   const angle=Math.atan2(M.elements[8],M.elements[10])+yaw;
   const p=lpt(M,x,-z);
+  const retail=id==='stock'?'pantry-shelf':id==='display'?'patisserie-case':
+   id==='reading-table'&&dims[0]<=.77?'cafe-table':id==='counter'&&row===RETAIL.cafe?'coffee-counter':id;
+  if(globalThis.RetailFixtures?.items[retail]&&globalThis.StreetFurniture){
+   const size=RetailFixtures.items[retail].size;
+   const width=retail==='coffee-counter'?Math.min(dims[0],size[0]):dims[0];
+   const physicalSize=[width,size[1],Math.min(size[2],dims[2])];
+   return StreetFurniture.furnish(RetailFixtures,retail,p.x,.174,p.z,angle,{dimensions:physicalSize});
+  }
   const node=new THREE.Group();
   node.position.set(p.x,.172,p.z);
   node.rotation.y=angle;
@@ -220,18 +235,6 @@ function buildInterior(room){
    textured(m.warm,sx+.163,sx+.21,2.585,2.595,-v-.55,-v+.55);
    const lamp=lpt(M,sx+.252,v);
    INTERIORS.emitters.push({x:lamp.x,y:2.54,z:lamp.z,colour:0xffe0b9,intensity:.50,reach:2.65,display:true});
-   const face=M.clone().multiply(new THREE.Matrix4().makeTranslation(sx+.225,0,-v))
-    .multiply(new THREE.Matrix4().makeRotationY(Math.PI/2));
-   plainBox(roomLightMaterial(m.darkWood,lighting),-.63,.63,.79,.824,-.012,.091,{M:face});
-   for(let j=0;j<5;j++){
-    const x=(j-2)*.204,w=.128+(j%3)*.017,h=.20+((bay+j)%3)*.024;
-    const tilt=face.clone().multiply(new THREE.Matrix4().makeTranslation(x,.824,.079))
-     .multiply(new THREE.Matrix4().makeRotationX(-.17));
-    plainBox(roomLightMaterial(m.cream,lighting),-w/2,w/2,0,h,-.020,0,{M:tilt});
-    const cover=(j+bay*3)%5;
-    if(cover<3)shopNotice(cover+3,tilt,0,h/2,.002,w,h,lighting);
-    else retailPhoto(cover+11,tilt,0,h/2,.002,w,h,lighting);
-   }
   }
   for(const z of [-2.28,back+2.35]){
    fixture('reading-table',u1-1.32,z,[.89,.78,.89]);
@@ -257,7 +260,6 @@ function buildInterior(room){
    const segment=Math.min(2.15,counterWidth*.49);
    for(const x of [center+.17,center+.30+segment]){
     fixture('display',x,-3.72,[segment,1.39,.85]);
-    textured(m.warm,x-segment*.43,x+segment*.43,1.38,1.396,-3.47,-3.441);
     const p=lpt(M,x,3.456);
     INTERIORS.emitters.push({x:p.x,y:1.35,z:p.z,colour:0xffd797,intensity:.63,reach:1.94,display:true});
    }
@@ -376,6 +378,7 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
  GROUND_LIGHTS.uniforms.districtFeed.value.fromArray(CITY_SERVICES.sectors.map(s=>Number(s.power)));
  for(const room of SHOP_ROOMS){
   room.uniforms.shopPower.value=Number(cityPowerAt(room.x,room.z)&&(!room.municipal||CITY_WORKS.grid));
+  if(room.bookseller)Bookseller.setPower(room.bookseller,room.uniforms.shopPower.value,weather.lamps);
  }
  const near=[];
  for(const lamp of [...INTERIORS.emitters,...BUILDING_FITTINGS.lamps]){
@@ -396,16 +399,23 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
  }
  for(const f of INTERIORS.fixtures){
   const distance=(f.node.position.x-x)**2+(f.node.position.z-z)**2;
-  f.node.visible=distance<152**2;
-  if(!f.pending&&distance<83**2){
+  const quality=typeof QUALITY==='undefined'?2:QUALITY.level;
+  const highReach=[18,28,39][quality],visibleReach=[51,69,98][quality];
+  f.node.visible=distance<visibleReach**2;
+  if(f.model) {
+   const detailed=distance<(highReach+(f.model.visible?5:0))**2;
+   f.model.visible=detailed;f.fallback.visible=!detailed;
+  }
+  // Generic counters are built at the exact wall span. They have no
+  // standalone catalog model, so keep the dimensioned fixture in place.
+  if(f.id!=='counter'&&!f.pending&&distance<(highReach+4)**2){
    const asset=requestScenery(f.id);
    if(!asset)continue;
    f.pending=true;
    asset.then(template=>{
     if(!template){f.pending=false;return;}
     const model=modelInstance(template,f.dims);
-    f.node.remove(f.fallback);
-    f.fallback.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+    f.model=model;f.fallback.visible=false;
     shadeFixture(model,f.node.position.x,f.node.position.y,f.node.position.z);
     f.node.add(model);
     if(f.device)bindCityMachine(f.device,model);

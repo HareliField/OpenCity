@@ -23,6 +23,7 @@ function outdoorModelInView(p){
 function updateOutdoorModels(dt,x,z){
  if((sceneryClock-=dt)>0)return;
  sceneryClock=.65;
+ updateDetailLOD(caseCamera.focus||player.pos);
  for(const p of OUTDOOR_MODELS){
   const near=outdoorModelInView(p);
   if(p.display)p.display.visible=near;
@@ -56,8 +57,9 @@ function updateOutdoorModels(dt,x,z){
 }
 
 function updatePropModels(x,z){
- const types={meter:['coin-parking-meter',[.225,1.48,.17]],hydrant:['cast-hydrant',[.51,.83,.43]],bench:['promenade-bench',[2,.91,.57]],postbox:['post-box',[.59,1.30,.64]],lantern:['cast-lantern',[.56,4.84,.55]],bin:['avenue-bin',[.63,.96,.63]],fence:['picket-fence',[2.31,.96,.16]],lamp:['street-lamp',[.81,7.20,2.85]]};
+ const types={meter:['coin-parking-meter',[.225,1.48,.17]],hydrant:['cast-hydrant',[.51,.83,.43]],postbox:['post-box',[.59,1.30,.64]],lantern:['cast-lantern',[.56,4.84,.55]],fence:['picket-fence',[2.31,.96,.16]],lamp:['street-lamp',[.81,7.20,2.85]]};
  for(const p of PROPS.list){
+  if(p.kit)continue;
   const dockLamp=p.t==='lamp'&&p.x>=15*CELL&&p.x<W+HALF&&p.z>=13*CELL;
   const gardenLamp=p.t==='lamp'&&p.x>=11*CELL&&p.x<=13*CELL&&p.z>=2*CELL&&p.z<=4*CELL;
   const palmLamp=p.t==='lamp'&&p.x>=9*CELL&&p.x<=11*CELL&&p.z>=7*CELL&&p.z<=11*CELL;

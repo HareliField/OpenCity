@@ -68,6 +68,7 @@ function seedNeighborhoodWalkers(){
   const [x,z]=perimPos(p.R,p.t);p.pos.set(x,groundY(x,z),z);
   collideWorld(p.pos,.31);p.c.root.position.copy(p.pos);p.c.root.visible=true;
   p.bag=null;if(i===Math.floor(residents.length/2))givePedestrianBag(p);
+  globalThis.Pavement?.seed(p);
  }
 }
 function streetResidentName(p){return p.residentName||'Resident '+p.personId.replace(/^ah-person-/,'');}
@@ -275,7 +276,10 @@ function poseStreetProps(p){
  const a=streetIncidents.current,gripWeight=handoverGrip(p,a);
  if(p.bag&&p.c.bones.RightHand){
   const world=p.c.bones.RightHand.getWorldPosition(new V3());
-  if(gripWeight)world.lerp(a.gripCenter,gripWeight);
+  if(gripWeight){
+   p.bag.rotation.y=(1-gripWeight)*Math.PI/2;
+   world.lerp(a.gripCenter,gripWeight);
+  }
   p.c.root.worldToLocal(world);p.bag.position.copy(world);
  }
  if(a?.phase!=='Calling 911'||p!==a.call?.ped||p.dead)return;

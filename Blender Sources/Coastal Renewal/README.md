@@ -1,0 +1,22 @@
+# Coastal Renewal reference library
+
+[Object library](../README.md) · [Inspect a built model](../../docs/engineering/workshop.md) · [Production checks](../../docs/engineering/renewal.md)
+
+These original, generated photographic studies were made with OpenAI image generation for Commonstreet. Each PNG has the same stem as the text of its prompt under [References](References/). They provide proportion, material and lighting targets. Details can change between generated views. The measured geometry in each linked builder controls dimensions and clearances. The renderers construct editable parts in metres, with no city photographs projected onto a single flat face.
+
+| Reference views | Source of the game geometry |
+| --- | --- |
+| [Promenade](References/promenade.png) and [street furniture](References/street-fixtures.png) | [Benches, bins, newspaper boxes and signs](../../commonstreet/js/scenery/esplanade.js) |
+| [Market bicycle](References/bicycle.png) and [commuter motorcycle](References/motorcycle.png) | [Cycle assemblies](../../commonstreet/js/vehicles/cycle-works.js) |
+| [Verge](References/verge.png) and [shore](References/shore.png) | [Soil, tracks and grass](../../commonstreet/js/environment/microclimate.js) and [surf](../../commonstreet/js/environment/coast.js) |
+| [Sofa](References/sofa.png), [oak table](References/coffee-table.png) and [workstation](References/workstation.png) | [House and office furniture](../../commonstreet/js/buildings/room-furniture.js) |
+| [Street elevation](References/cottage.png) and [inside a home](References/cottage-room.png) | [Garden cottages](../../commonstreet/js/places/garden-cottages.js) and [fittings](../../commonstreet/js/buildings/cottage-fittings.js) |
+| [Bank](References/bank.png) | [Bank of the Coast](../../commonstreet/js/buildings/bank-hall.js) |
+| [Books and grocery shelves](References/retail-shelves.png), [counters and drinks](References/retail-counters.png), [diner and café tables](References/retail-tables.png) | [Shop and dining assemblies](../../commonstreet/js/buildings/retail-fixtures.js) |
+| [Treadmill](References/gym-treadmill.png), [cycle](References/gym-bike.png) and [press](References/gym-bench.png) | [Seabright Court Fitness](../../commonstreet/js/places/fitness.js) |
+| [Water plant](References/waterworks.png) and [pump skid](References/waterworks-skid.png) | [Tidewater](../../commonstreet/js/places/waterworks.js) |
+| [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
+| [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |
+| [Paper & Pine](References/bookshop-front.png) | [Shopfront and display](../../commonstreet/js/buildings/bookseller.js) |
+
+The character's separate front, back, wardrobe, moving cloth and source receipt are in the [Coastal Player study](../../Character%20Sources/Coastal%20Player/README.md). The runtime shares the existing city's licensed textures and skies. The source sheets stay outside the served tree. Use **Save four views** in the Workshop for actual renderer comparisons.

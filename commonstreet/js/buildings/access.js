@@ -101,6 +101,7 @@ function initializeDoorMeshes(){
    const batches=layers.map(([geometryMaterial,geometry,shadow])=>{
     const batch=new THREE.InstancedMesh(geometryWithBounds(geometry,sphere),geometryMaterial,group.length);
     batch.castShadow=shadow;batch.receiveShadow=true;batch.frustumCulled=true;batch.visible=!owner;
+    if(!owner)globalThis.CityView?.screen(batch,bounds,2);
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(batch);return batch;
    });
    if(owner)(owner.suiteDoorBatches||(owner.suiteDoorBatches=[])).push(...batches);
@@ -333,7 +334,8 @@ function buildAccessibleShell(block,R,settings={}){
  const room=variants&&rooms?registerGroundLight(R,base,ceiling,sides,lamp):null;
  const face=mat=>groundLightMaterial(mat,room);
  if(height>ceiling)block.bld.push({...R,y0:ceiling,h:height});
- markGroundLight(topQuad(face(kind==='home'?m.wood:m.tile),R.x0,R.x1,base+.006,R.z0,R.z1,2.4,null,false),room);
+ if(!settings.bank||!globalThis.BankHall?.fits(R,settings))
+  markGroundLight(topQuad(face(kind==='home'?m.wood:m.tile),R.x0,R.x1,base+.006,R.z0,R.z1,2.4,null,false),room);
  if(base>.20)STREET.steps.push({...R,y:base});
  for(const r of settings.openRafters?[]:subtractCityOpenings(R,settings.ceilingOpenings||[])){
   weatherCeilings.push({...r,h:ceiling});
@@ -384,6 +386,7 @@ function buildAccessibleShell(block,R,settings={}){
  }
 
  if(!rooms||kind==='garage')return true;
+ if(settings.bank&&globalThis.BankHall?.place(block,R,settings))return true;
  if(variants){
   INTERIORS.emitters.push({x:lamp.x,y:ceiling-.25,z:lamp.z,cool:false,floorY:base});
   markGroundLight(plainBox(face(m.steel),lamp.x-.53,lamp.x+.53,ceiling-.225,ceiling-.10,lamp.z-.15,lamp.z+.15,{shadow:false}),room);
@@ -395,7 +398,12 @@ function buildAccessibleShell(block,R,settings={}){
  function furnish(kind,u,v,dims){
   const [w,,d]=dims,area=lrect(M,u-w/2,u+w/2,v-d/2,v+d/2);
   if(entries.some(e=>e.x0<area.x1&&e.x1>area.x0&&e.z0<area.z1&&e.z1>area.z0))return;
-  placeRoomFurniture(block,M,kind,u,v,base,dims,room);
+  const library=globalThis.RoomFurniture?.items[kind]?RoomFurniture:
+   kind==='bookcase'?globalThis.RetailFixtures:null;
+  if(library&&globalThis.StreetFurniture){
+   const at=lpt(M,u,v),yaw=Math.atan2(M.elements[8],M.elements[10]);
+   StreetFurniture.furnish(library,kind,at.x,base+.009,at.z,yaw,{dimensions:dims});
+  }else placeRoomFurniture(block,M,kind,u,v,base,dims,room);
  }
  const counterWidth=Math.min(span*.27,3.05);
  const key=kind==='home'?'reading-table':kind==='lobby'?'counter':'display';
@@ -405,6 +413,11 @@ function buildAccessibleShell(block,R,settings={}){
  if(kind==='home'){
   furnish('seat',offset,usable*.50+.94,[.53,.84,.54]);
   furnish('bookcase',-offset,usable*.68,[1.28,1.92,.40]);
+ }else if(settings.bank){
+  furnish('workstation',-offset,usable*.63,[1.34,1.28,.71]);
+  furnish('seat',-offset,usable*.63-.95,[.46,.87,.51]);
+  furnish('sofa',offset,usable*.82,[1.94,.88,.88]);
+  if(usable>9)furnish('coffee-table',offset,usable*.82-1.23,[1.10,.54,.56]);
  }else{
   furnish('stock',-offset,usable*.63,[Math.min(span*.29,2.96),1.82,.44]);
   furnish('stock',offset,usable*.78,[Math.min(span*.28,2.93),1.82,.44]);

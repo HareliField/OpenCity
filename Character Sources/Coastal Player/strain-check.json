@@ -1,0 +1,435 @@
+{
+  "player": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "fabric": "1bb4f4dd5d2783162457c3bbf51a1aa0721c5b1c3466ce982257ce72d5ffd071",
+  "method": "Ratio of deformed to rest length on every unique edge of each listed surface. Tip distance is an upper bound using corresponding jacket barycentric points. Coverage checks the arm axis within the projected opening and the 5th percentile visible skin longitudinal overlap. Positive is covered.",
+  "strain": {
+    "Field": {
+      "edges": 9598,
+      "samples": 376,
+      "minRatio": 0.43728102841930716,
+      "p99Ratio": 1.0694131423625122,
+      "maxRatio": 1.2975249262165462,
+      "peakFrame": 124,
+      "peakEdge": [
+        2312,
+        2313
+      ],
+      "above1_5": 0,
+      "above2": 0,
+      "byClip": {
+        "idle": {
+          "peak": 1.0943619063116101,
+          "p99": 1.070638649858535,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "idle-to-walk": {
+          "peak": 1.1857337528954996,
+          "p99": 1.0688740282801406,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk": {
+          "peak": 1.2016732527972216,
+          "p99": 1.0719389952428522,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk-to-run": {
+          "peak": 1.2050844852702511,
+          "p99": 1.0680043670231032,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run": {
+          "peak": 1.2975249262165462,
+          "p99": 1.076939075163328,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run-to-agree": {
+          "peak": 1.2618149957272058,
+          "p99": 1.0701091599901353,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree": {
+          "peak": 1.0932986551956039,
+          "p99": 1.0684684401382487,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree-to-headshake": {
+          "peak": 1.0943796788102649,
+          "p99": 1.068131967562065,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake": {
+          "peak": 1.0930139975965083,
+          "p99": 1.068175387234105,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake-to-sneak_pose": {
+          "peak": 1.0949007007164024,
+          "p99": 1.0689076325911406,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose": {
+          "peak": 1.210168808309039,
+          "p99": 1.0773741204504519,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose-to-sad_pose": {
+          "peak": 1.208515525230345,
+          "p99": 1.064696507142832,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sad_pose": {
+          "peak": 1.0908711370656037,
+          "p99": 1.0641362630242526,
+          "above1_5": 0,
+          "above2": 0
+        }
+      },
+      "frame111": {
+        "peakRatio": 1.2011452592542553,
+        "p99Ratio": 1.0951765004336083,
+        "above1_5": 0,
+        "above2": 0,
+        "edge1393to1433mm": [
+          13.06253719329834,
+          13.238939959452969
+        ]
+      }
+    },
+    "Crew": {
+      "edges": 5968,
+      "samples": 376,
+      "minRatio": 0.11724931161369129,
+      "p99Ratio": 1.1683627693851848,
+      "maxRatio": 1.1968564936203083,
+      "peakFrame": 76,
+      "peakEdge": [
+        1185,
+        1233
+      ],
+      "above1_5": 0,
+      "above2": 0,
+      "byClip": {
+        "idle": {
+          "peak": 1.1909756271376246,
+          "p99": 1.1684525176131648,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "idle-to-walk": {
+          "peak": 1.1876442301736736,
+          "p99": 1.1677821667524062,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk": {
+          "peak": 1.1968564936203083,
+          "p99": 1.1676502460727356,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk-to-run": {
+          "peak": 1.1907969063977317,
+          "p99": 1.1673697529145222,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run": {
+          "peak": 1.191829618277475,
+          "p99": 1.1701417944289862,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run-to-agree": {
+          "peak": 1.1903402239538363,
+          "p99": 1.1681070312918953,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree": {
+          "peak": 1.194997153529757,
+          "p99": 1.1679425912875891,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree-to-headshake": {
+          "peak": 1.1899585714395295,
+          "p99": 1.168302403933476,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake": {
+          "peak": 1.1918907065097961,
+          "p99": 1.1680809037106574,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake-to-sneak_pose": {
+          "peak": 1.1925765552515681,
+          "p99": 1.168162261747079,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose": {
+          "peak": 1.1923730992617483,
+          "p99": 1.1682990956251316,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose-to-sad_pose": {
+          "peak": 1.1949833322904324,
+          "p99": 1.1671532641046458,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sad_pose": {
+          "peak": 1.1942438459599085,
+          "p99": 1.1686084850882714,
+          "above1_5": 0,
+          "above2": 0
+        }
+      }
+    },
+    "Collar": {
+      "edges": 5298,
+      "samples": 376,
+      "minRatio": 0.6319254419630407,
+      "p99Ratio": 1.1928114407910284,
+      "maxRatio": 1.4056768956871977,
+      "peakFrame": 91,
+      "peakEdge": [
+        678,
+        775
+      ],
+      "above1_5": 0,
+      "above2": 0,
+      "byClip": {
+        "idle": {
+          "peak": 1.2894374808926337,
+          "p99": 1.190460719006114,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "idle-to-walk": {
+          "peak": 1.2855325505101332,
+          "p99": 1.1781234642568883,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk": {
+          "peak": 1.4056768956871977,
+          "p99": 1.1804729034111798,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk-to-run": {
+          "peak": 1.3063241830403263,
+          "p99": 1.1892732051327415,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run": {
+          "peak": 1.297481303662881,
+          "p99": 1.1991211701919422,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run-to-agree": {
+          "peak": 1.2596545904541572,
+          "p99": 1.1970818413747066,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree": {
+          "peak": 1.2831321253518813,
+          "p99": 1.196743353703436,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree-to-headshake": {
+          "peak": 1.2901818696662681,
+          "p99": 1.1963845402091067,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake": {
+          "peak": 1.3050675967868024,
+          "p99": 1.196547510742712,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake-to-sneak_pose": {
+          "peak": 1.2608150816187758,
+          "p99": 1.1961022657837388,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose": {
+          "peak": 1.2971246024985903,
+          "p99": 1.1749267296423798,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose-to-sad_pose": {
+          "peak": 1.2572756372629839,
+          "p99": 1.1607410998960872,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sad_pose": {
+          "peak": 1.2543658573226122,
+          "p99": 1.1938527238962535,
+          "above1_5": 0,
+          "above2": 0
+        }
+      }
+    },
+    "Lining": {
+      "edges": 940,
+      "samples": 376,
+      "minRatio": 0.3319073663004942,
+      "p99Ratio": 1.2066302408519762,
+      "maxRatio": 1.214740993363414,
+      "peakFrame": 113,
+      "peakEdge": [
+        1139,
+        1187
+      ],
+      "above1_5": 0,
+      "above2": 0,
+      "byClip": {
+        "idle": {
+          "peak": 1.209215155676856,
+          "p99": 1.206604508528209,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "idle-to-walk": {
+          "peak": 1.2082726319050197,
+          "p99": 1.206649929420021,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk": {
+          "peak": 1.2086486294711236,
+          "p99": 1.206699357440597,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "walk-to-run": {
+          "peak": 1.2087169292823734,
+          "p99": 1.2065471576959719,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run": {
+          "peak": 1.214740993363414,
+          "p99": 1.206678696336566,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "run-to-agree": {
+          "peak": 1.2098233562093925,
+          "p99": 1.2066546203178845,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree": {
+          "peak": 1.2089647053898402,
+          "p99": 1.206700581224249,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "agree-to-headshake": {
+          "peak": 1.2080016004083547,
+          "p99": 1.2068494444641462,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake": {
+          "peak": 1.2091976887657496,
+          "p99": 1.206695139894071,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "headshake-to-sneak_pose": {
+          "peak": 1.2086612303267181,
+          "p99": 1.2066322987730012,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose": {
+          "peak": 1.2083322401733976,
+          "p99": 1.2064890776225101,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sneak_pose-to-sad_pose": {
+          "peak": 1.2082542508149796,
+          "p99": 1.2065336326255323,
+          "above1_5": 0,
+          "above2": 0
+        },
+        "sad_pose": {
+          "peak": 1.2087486594953556,
+          "p99": 1.2065879634839622,
+          "above1_5": 0,
+          "above2": 0
+        }
+      }
+    }
+  },
+  "collar": {
+    "minMM": 5.650644459926684,
+    "maxMM": 5.744268066951609,
+    "frame111MM": [
+      5.712679701768705,
+      5.67643305144176
+    ],
+    "idle2MM": [
+      5.689077391150564,
+      5.709828423429238
+    ],
+    "indices": [
+      1750,
+      1838
+    ]
+  },
+  "coverage": {
+    "Field": {
+      "left": {
+        "minimumAxisGapMM": 18.557044884013628,
+        "minimumVisibleArmOverlapMM": 41.7397129533611,
+        "failures": []
+      },
+      "right": {
+        "minimumAxisGapMM": 16.059315471495996,
+        "minimumVisibleArmOverlapMM": 41.3035160268998,
+        "failures": []
+      }
+    },
+    "Crew": {
+      "left": {
+        "minimumAxisGapMM": 37.30160595578035,
+        "minimumVisibleArmOverlapMM": 34.6870479091945,
+        "failures": []
+      },
+      "right": {
+        "minimumAxisGapMM": 36.195703925742954,
+        "minimumVisibleArmOverlapMM": 37.56516283133585,
+        "failures": []
+      }
+    }
+  }
+}

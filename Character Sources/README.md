@@ -1,5 +1,7 @@
 # Commonstreet character sources
 
+[Coastal player fitting study](Coastal%20Player/README.md) · [Run the silent fitting room](../docs/engineering/workshop.md#player-fitting)
+
 [One-resident factory and Ida’s movement study](Factory.md)
 
 All 1,500 residents have an individual casting photograph, story, fitted game character and editable headless Blender master. Open the directory to find a person, then open their native scene beside the game assets. Use **Residents** in the game to compare the photograph with the actual standing mesh, meet the character, or preview a motion. [Character directory](Directory.md) · [City stories](../commonstreet/stories/residents/directory.md) · [Lev at the port](../commonstreet/films/lev-bellamy-at-the-port.mp4)

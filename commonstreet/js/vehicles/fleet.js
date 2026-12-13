@@ -278,16 +278,6 @@ function updateRoadsterDials(c){
  tach.rotation.z=needleAngle(c.driver && !c.dead?clamp((enginePitch(metresPerSecond)-.25)*.75+.106,0,.94):0);
  speed.rotation.z=needleAngle(metresPerSecond*3.6/240);
 }
-function reachDriverLimb(root,middle,tip,target,pole){
- const origin=root.getWorldPosition(new V3()),joint=middle.getWorldPosition(new V3()),end=tip.getWorldPosition(new V3());
- const upper=origin.distanceTo(joint),lower=joint.distanceTo(end),reach=target.clone().sub(origin);
- const length=clamp(reach.length(),Math.abs(upper-lower)+.001,upper+lower-.001);
- reach.normalize();
- const along=(upper*upper-lower*lower+length*length)/(2*length);
- pole.addScaledVector(reach,-pole.dot(reach)).normalize();
- const bend=reach.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
- pointBone(root,middle,bend);pointBone(middle,tip,target.clone().sub(middle.getWorldPosition(new V3())));
-}
 function updateDriverSteering(c){
  const angle=clamp(-c.steerA*5.2,-1.22,1.22),seat=c.seatedDriver;
  if(Math.abs(angle-seat.angle)<.035)return;

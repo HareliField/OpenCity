@@ -1,7 +1,49 @@
 /* ================= world: materials, districts, buildings, streets, props ================= */
 const TLD=new THREE.TextureLoader();const TEXC={};
-function T(name,kind,rep,srgb){const k=name+kind+(rep||1);let t=TEXC[k];if(!t){t=TLD.load('tex/'+name+'_'+kind+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;if(rep)t.repeat.set(rep,rep);TEXC[k]=t;}return t;}
-function pbr(name,meters,o={}){const r=1/meters;const m=new THREE.MeshStandardMaterial(Object.assign({map:T(name,'d',r,true),normalMap:T(name,'n',r),normalScale:new THREE.Vector2(o.ns||1,o.ns||1),roughness:o.rough==null?.9:o.rough,metalness:o.metal||0,envMapIntensity:o.env==null?.6:o.env},o.extra||{}));if(o.rmap)m.roughnessMap=T(name,'r',r);if(o.color)m.color=lin(o.color);return m;}
+function T(name,kind,rep=1,srgb=false){
+ const url='tex/'+name+'_'+kind+'.webp',key=url+'/'+rep+'/'+srgb;
+ if(!TEXC[key]){
+  const t=TLD.load(url);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;
+  if(srgb)t.encoding=THREE.sRGBEncoding;
+  t.repeat.set(rep,rep);TEXC[key]=t;
+ }
+ return TEXC[key];
+}
+// r128 uploads each Texture object separately. Keep scale on the material
+// and share the pixels. The define redirects both Three's UV chunk and the
+// metric wall UVs in constructionFinish, leaving onBeforeCompile available.
+class SurfaceMaterial extends THREE.MeshStandardMaterial{
+ constructor(options){
+  super(options);
+  this.surfaceUV=new THREE.Matrix3();
+  this.defines.uvTransform='surfaceUV';
+ }
+ copy(source){
+  super.copy(source); // MeshStandardMaterial resets its defines on copy.
+  this.defines.uvTransform='surfaceUV';
+  this.surfaceUV.copy(source.surfaceUV);
+  return this;
+ }
+ onBuild(shader){
+  shader.uniforms.surfaceUV={value:this.surfaceUV};
+ }
+}
+function setSurfaceRepeat(material,repeat){
+ material.surfaceUV.setUvTransform(0,0,repeat,repeat,0,0,0);
+}
+function pbr(name,meters,o={}){
+ // Coastal scenery also borrows the grass map on ordinary Three materials.
+ const textureRepeat=name==='grass'?1/meters:1;
+ const m=new SurfaceMaterial(Object.assign({
+  map:T(name,'d',textureRepeat,true),normalMap:T(name,'n'),normalScale:new THREE.Vector2(o.ns||1,o.ns||1),
+  roughness:o.rough??.9,metalness:o.metal||0,envMapIntensity:o.env??.6
+ },o.extra||{}));
+ setSurfaceRepeat(m,1/meters);
+ if(o.rmap)m.roughnessMap=T(name,'r');
+ if(o.color)m.color=lin(o.color);
+ return m;
+}
 /* ---- facade shader: windows with parallax interiors, frames, shop fronts ---- */
 const FACV=`attribute vec4 fac;attribute vec2 fac2;varying vec4 vFac;varying vec2 vFac2;varying vec2 vFU;varying vec3 vWP2;varying vec3 vWN;`;
 const FACADE_PHOTOS={color:{value:null},material:{value:null},ready:{value:0}};
@@ -135,23 +177,7 @@ function facadeMat(name,meters,o={}){const m=pbr(name,meters,Object.assign({env:
 /* ---- materials ---- */
 const MAT={};
 function fieldSurface(){
- const mat=makeWet(pbr('garden-lawn',1,{rough:.96,env:.28,ns:.46}),{wet:.14});
- const soil=T('pier-sand','d',1,true),wet=mat.onBeforeCompile;
- mat.onBeforeCompile=sh=>{
-  wet(sh);sh.uniforms.fieldSoil={value:soil};
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D fieldSoil;')
-   .replace('#include <map_fragment>',`#ifdef USE_MAP
-    vec2 p=vWP.xz;
-    float field=fbm2(p*.11)+.24*(fbm2(p*.73)-.5);
-    vec3 turf=mapTexelToLinear(texture2D(map,p*.297)).rgb;
-    vec3 crossed=mapTexelToLinear(texture2D(map,mat2(.77,-.64,.64,.77)*p*.214)).rgb;
-    vec3 bare=mapTexelToLinear(texture2D(fieldSoil,p*.67)).rgb*vec3(.80,.71,.56);
-    vec3 grass=mix(turf,crossed,smoothstep(.27,.70,fbm2(p*.46)));
-    grass*=mix(vec3(.89,.94,.73),vec3(1.12,1.02,.78),smoothstep(.33,.69,field));
-    diffuseColor.rgb*=mix(grass,bare,smoothstep(.53,.72,field)*.72);
-    #endif`);
- };
- mat.customProgramCacheKey=()=>'patchy-coastal-turf';return mat;
+ return CoastalGround.fieldMaterial(pbr('grass',1.15,{rough:.96,env:.28,ns:.46}),T('pier-sand','d',1,true));
 }
 function builtUpRoof(){
  const mat=makeWet(pbr('quay-roof',1.82,{rough:.94,env:.34,ns:.47}),{wet:.22});
@@ -443,6 +469,7 @@ function frontPorch(lot){
 }
 
 function warehouses(B,R){
+ if(globalThis.RepairYard?.install(B,R))return;
  for(const lot of splitLots(R,16)){
   const h=srange(8,14);
   const mat=srnd()<.5?MAT.fac.corrugated:MAT.fac.brick_factory;
@@ -492,7 +519,8 @@ function buildCargoContainer(B,x,z,base,tint,face,opening,length=6.06){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();
-  addGeo(MAT.container,g,true);
+  // The flat liner underneath stays visible beyond the folded steel detail.
+  g.userData.nearDetail=true;addGeo(MAT.container,g,true);
   const a=side<0?outer+.066:outer-.074,b=a+.008;
   fix(MAT.container,x+.074,R.x1-.074,floor,top,a,b,tint);
   for(const xx of [x,R.x1-.09])fix(MAT.container,xx,xx+.09,base,roof,side<0?z:R.z1-.09,side<0?z+.09:R.z1,tint);
@@ -580,7 +608,7 @@ function special(B,sp){const side=sp.side||'S',M=sideFrame(B,side);const door=lp
   const {bounds:r,tier}=spec;
   if(highBay)tier.wallBase=first;
   const s=createStoreys(B,r,base,highBay?tier.h:first,[tier],{warehouse:highBay});
-  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,
+  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,bank:sp.kind==='bank',
    ceilingOpenings:s.core?[s.core.opening]:[],openRafters:highBay});
   return s;
  };

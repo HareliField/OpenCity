@@ -1,0 +1,298 @@
+/* Geometry budgets are in world metres. A merged draw has a stable index prefix:
+ * large features first, then smaller exterior pieces, then close detail. Changing
+ * drawRange does not rebuild the vertex buffer or alter a single physics body. */
+globalThis.CityView=(()=>{
+ const records=[],screens=[],panels=[];
+ const eye=new THREE.Vector3(Infinity,Infinity,Infinity),lastShadow=new THREE.Vector3(Infinity,Infinity,Infinity);
+ const lastLight=new THREE.Vector3();
+ let quality=-1,lastTime=-Infinity;
+ const ranges=[
+  [1150,238,114,56],
+  [1450,348,172,96],
+  [2200,610,280,145]
+ ];
+ function classify(g) {
+  const b=g.boundingBox;
+  const x=b.max.x-b.min.x,y=b.max.y-b.min.y,z=b.max.z-b.min.z;
+  if(g.userData?.nearDetail)return 3;
+  const span=Math.max(x,z,y);
+  // Keep the skyline, long roads, roofs and water in every view. A thin
+  // strip doesn't need the range of the wall or roof beneath it.
+  if(span>60||y>9||Math.max(x,z)>6&&Math.min(x,z)>2&&(b.max.y<.34||b.min.y>4))return 0;
+  if(span>4.4||y>2.5)return 1;
+  return span>1.35?2:3;
+ }
+ function batch(b,merge) {
+  const group=[[],[],[],[]],counts=[0,0,0,0],bounds=new THREE.Box3();
+  for(const g of b.geos){
+   const rank=classify(g);
+   group[rank].push(g);
+   counts[rank]+=(g.index||g.attributes.position).count;
+   bounds.union(g.boundingBox);
+  }
+  // Preserve the order of transparent surfaces. Only hide the whole batch
+  // when its most prominent feature is out of reach.
+  const glass=b.mat.transparent;
+  if(glass){
+   const i=counts.findIndex(n=>n>0),total=counts.reduce((sum,n)=>sum+n,0);
+   counts.fill(0);counts[i]=total;
+  }
+  const geometry=merge(glass?b.geos:group.flat());
+  geometry.boundingBox=bounds;
+  const mesh=new THREE.Mesh(geometry,b.mat);
+  mesh.castShadow=b.shadow;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+  if(b.layer)mesh.layers.set(b.layer);
+  for(let i=1;i<counts.length;i++)counts[i]+=counts[i-1];
+  records.push({mesh,counts,bounds,casts:b.shadow});
+  return mesh;
+ }
+ // Collapse repeated material submissions across the 256 m building strips.
+ // Keep one immutable index order and one shared GPU buffer for the current
+ // view. Repacking changes only indices. No normals, UVs or colours are lost.
+ const clusters=[];
+ const frustum=new THREE.Frustum(),vp=new THREE.Matrix4(),look=new THREE.Quaternion();
+ let lastAspect=0,lastFov=0;
+ function indexCity(merge) {
+  const byMaterial=new Map(),plain=[];
+  for(const row of records) {
+   const m=row.mesh,g=m.geometry;
+   // Glass needs its per-object sorting depth. Animated meshes, external
+   // models and appearance overlays never enter this static registry.
+   if(m.material.transparent||m.renderOrder!==0||m.material.userData?.planarWater){
+    plain.push(row);continue;
+   }
+   const attrs=Object.entries(g.attributes).map(([n,a])=>n+':'+a.itemSize).sort().join(',');
+   const key=m.material.uuid+'/'+m.layers.mask+'/'+attrs;
+   if(!byMaterial.has(key))byMaterial.set(key,[]);
+   byMaterial.get(key).push(row);
+  }
+  for(const rows of byMaterial.values()){
+   if(rows.length<3){plain.push(...rows);continue;}
+   const first=rows[0].mesh;
+   const g=merge(rows.map(r=>r.mesh.geometry));
+   const src=g.index.array.slice();
+   g.index.setUsage(THREE.DynamicDrawUsage);
+   let start=0;
+   for(const row of rows) {
+    row.start=start;start+=row.mesh.geometry.index.count;
+    scene.remove(row.mesh);
+    row.mesh.geometry.dispose();
+    delete row.mesh;
+   }
+   // Two draw ranges share vertices and indices. Only the nearer pass casts
+   // into the sun map, so an entire coast is never resubmitted as one shadow.
+   function segment(casts){
+    const geometry=new THREE.BufferGeometry();
+    for(const [name,attr] of Object.entries(g.attributes))geometry.setAttribute(name,attr);
+    geometry.setIndex(g.index);
+    geometry.boundingSphere=g.boundingSphere;
+    const mesh=new THREE.Mesh(geometry,first.material);
+    mesh.matrixAutoUpdate=false;mesh.visible=false;
+    mesh.castShadow=casts;mesh.receiveShadow=true;
+    mesh.layers.mask=first.layers.mask;
+    scene.add(mesh);return mesh;
+   }
+   clusters.push({rows,src,index:g.index,near:segment(true),far:segment(false)});
+  }
+  records.length=0;records.push(...plain);
+  quality=-1;
+ }
+ function updateCluster(cluster,pos,r,shadowReach,level) {
+  const {rows,index,src,near,far}=cluster;
+  let changed=false;
+  for(const row of rows){
+   const d=distanceSquared(row.bounds,pos.x,pos.y,pos.z);
+   const cast=row.casts&&d<shadowReach;
+   // A margin around the main frustum protects fast pans, reflections
+   // along the street and nearby glass. High keeps the full mirror field.
+   let count=0;
+   if(cast||d<80**2||level===2||frustum.intersectsBox(row.bounds)){
+    for(let i=3;i>=0;i--)if(d<=r[i]*r[i]){count=row.counts[i];break;}
+   }
+   if(row.count!==count||row.cast!==cast){
+    row.count=count;row.cast=cast;changed=true;
+   }
+  }
+  if(!changed)return;
+  let n=0;
+  for(const mesh of [near,far]){
+   const start=n;
+   for(const row of rows)if(row.count&&row.cast===mesh.castShadow){
+    index.array.set(src.subarray(row.start,row.start+row.count),n);
+    n+=row.count;
+   }
+   mesh.geometry.setDrawRange(start,n-start);
+   mesh.visible=start!==n;
+  }
+  if(n){
+   index.updateRange.offset=0;index.updateRange.count=n;
+   index.needsUpdate=true;
+  }
+ }
+ // Window jambs, stair rods and utility sleeves are instanced by material.
+ // Cull small groups in world coordinates without touching the order of live
+ // sashes. Anything large enough to shade the street stays in the prefix.
+ const interiorBatches=new Map();
+ function orderParts(rows){
+  if(rows.length<64||rows[0].mat.transparent)return null;
+  const fixed=[],groups=new Map();
+  for(const row of rows){
+   const width=row.x1-row.x0,depth=row.z1-row.z0;
+   if(row.sash||!['frame','trim'].includes(row.role)||
+    (!row.round&&Math.max(width,depth)>3.9)){fixed.push(row);continue;}
+   const x=Math.floor(row.x0/9),y=Math.floor(row.y0/7),z=Math.floor(row.z0/9);
+   const key=x*1e6+y*1000+z;
+   let group=groups.get(key);
+   if(!group){group={items:[],bounds:new THREE.Box3()};groups.set(key,group);}
+   const {min,max}=group.bounds;
+   min.x=Math.min(min.x,row.x0);min.y=Math.min(min.y,row.y0);min.z=Math.min(min.z,row.z0);
+   max.x=Math.max(max.x,row.x1);max.y=Math.max(max.y,row.h);max.z=Math.max(max.z,row.z1);
+   group.items.push(row);
+  }
+  if(!groups.size)return null;
+  const ranges=[];
+  let k=0;
+  for(const p of fixed)rows[k++]=p;
+  for(const group of groups.values()){
+   ranges.push({start:k,count:group.items.length,bounds:group.bounds.expandByScalar(1)});
+   for(const p of group.items)rows[k++]=p;
+  }
+  return {prefix:fixed.length,ranges};
+ }
+ function parts(mesh,plan){
+  if(!plan)return;
+  const matrix=mesh.instanceMatrix;
+  matrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor?.setUsage(THREE.DynamicDrawUsage);
+  const first=plan.prefix;
+  const store={...plan,matrices:matrix.array.slice(first*16),colors:mesh.instanceColor?.array.slice(first*3)};
+  interiorBatches.set(mesh,store);
+  mesh.addEventListener('dispose',()=>interiorBatches.delete(mesh));
+  quality=-1;
+ }
+ function selectParts(mesh,data,level,pos){
+  let change=false;
+  for(const r of data.ranges){
+   const d2=distanceSquared(r.bounds,pos.x,pos.y,pos.z);
+   const visible=level===2||d2<17*17||frustum.intersectsBox(r.bounds);
+   if(visible!==r.visible){r.visible=visible;change=true;}
+  }
+  if(!change)return;
+  const {prefix,ranges,matrices,colors}=data;
+  let count=prefix;
+  for(const r of ranges)if(r.visible){
+   const i=r.start-prefix;
+   mesh.instanceMatrix.array.set(matrices.subarray(i*16,(i+r.count)*16),count*16);
+   if(colors)mesh.instanceColor.array.set(colors.subarray(i*3,(i+r.count)*3),count*3);
+   count+=r.count;
+  }
+  mesh.count=count;mesh.visible=count>0;
+  // Use a full upload. A sash on the other end of the building may change in
+  // the same tick and cannot share a restricted updateRange.
+  mesh.instanceMatrix.needsUpdate=true;
+  if(colors)mesh.instanceColor.needsUpdate=true;
+ }
+ function screen(mesh,box,reach=1){
+  // Registry for unmoving, repeated fittings (doors and roadside posts).
+  // Dynamic props are allowed to extend the bound after a knock.
+  screens.push({mesh,box,reach,casts:mesh.castShadow});
+ }
+ function facade(sector) {panels.push(sector);}
+ function distanceSquared(b,x,y,z){
+  const dx=Math.max(b.min.x-x,0,x-b.max.x),dy=Math.max(b.min.y-y,0,y-b.max.y),dz=Math.max(b.min.z-z,0,z-b.max.z);
+  return dx*dx+dy*dy+dz*dz;
+ }
+ function collect(pos,level) {
+  const rotated=(clusters.length||interiorBatches.size)&&(Math.abs(look.dot(camera.quaternion))<.99985||
+   Math.abs(lastFov-camera.fov)>1||lastAspect!==camera.aspect);
+  if(level===quality && eye.distanceToSquared(pos)<3**2&&!rotated)return;
+  eye.copy(pos);quality=level;
+  const r=ranges[level],shadowReach=[61,83,116][level]**2;
+  const x=pos.x,y=pos.y,z=pos.z;
+  if(clusters.length||interiorBatches.size){
+   look.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
+   vp.copy(camera.projectionMatrix);
+   vp.elements[0]*=.83;vp.elements[5]*=.83;
+   frustum.setFromProjectionMatrix(vp.multiply(camera.matrixWorldInverse));
+   for(const [mesh,data] of interiorBatches)selectParts(mesh,data,level,pos);
+   for(const cluster of clusters)updateCluster(cluster,pos,r,shadowReach,level);
+  }
+  for(const entry of records){
+   const {mesh,counts,bounds}=entry,d2=distanceSquared(bounds,x,y,z);
+   let count=0;
+   for(let i=3;i>=0;i--)if(d2<=r[i]*r[i]){count=counts[i];break;}
+   mesh.geometry.setDrawRange(0,count);
+   mesh.visible=count>0;
+   mesh.castShadow=entry.casts&&d2<shadowReach;
+  }
+  for(const {mesh,box,reach,casts} of screens){
+   if(mesh.userData.displaced)continue;
+   const d=distanceSquared(box,x,y,z);
+   mesh.visible=d<=r[reach]*r[reach];
+   mesh.castShadow=casts&&d<shadowReach;
+  }
+  // Window frames and exterior steel stair treads measure only a few
+  // centimetres. Keep the actual facade itself in the long-distance batches.
+  for(const sector of panels){
+   let changed=false;
+   const far=[112,156,245][level];
+   for(const row of sector.ranges){
+    const dx=Math.max(0,Math.abs(row.x-x)-32),dz=Math.max(0,Math.abs(row.z-z)-32);
+    const culled=dx*dx+dz*dz>far*far;
+    if(culled!==row.culled){row.culled=culled;changed=true;}
+   }
+   if(changed)updateProxySector(sector);
+  }
+ }
+ // Three r128 does not update skinned bounds when bones move, and quite
+ // correctly disables individual mesh tests for these actors. Test the whole
+ // performance volume instead, without changing activity, clocks or leases.
+ const excluded=[],castFrustum=new THREE.Frustum(),actorSphere=new THREE.Sphere();
+ function visibleActors() {
+  if(typeof peds==='undefined'||QUALITY.level===2)return;
+  castFrustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  function actor(o,owner,radius) {
+   if(!o?.visible||!owner.pos)return;
+   actorSphere.center.copy(owner.pos);actorSphere.center.y+=1;
+   actorSphere.radius=radius;
+   // Preserve near shadows and projected motion on both sides of a turn.
+   if(actorSphere.center.distanceToSquared(camera.position)<=(radius+8)**2||castFrustum.intersectsSphere(actorSphere))return;
+   excluded.push(o);o.visible=false;
+  }
+  for(const pool of [peds,cops,guards,gang,departmentPeople])
+   for(const p of pool)if(!p.down&&!p.downT&&!p.c?.body)actor(p.c?.root,p,2.4);
+  for(const c of cars)if(c.mesh)actor(c.mesh,c,Math.max(4,c.spec.L*.8));
+ }
+ function restore() {
+  for(const object of excluded)object.visible=true;
+  excluded.length=0;
+ }
+ function prepare(t) {
+  const pos=camera.position,level=QUALITY.level;
+  camera.updateMatrixWorld();
+  globalThis.prepareForestView?.(camera);
+  collect(pos,level);
+  visibleActors();
+  // Update a single time across the reflected and main passes. Invisible top-
+  // level groups are updated again before they can re-enter the renderer.
+  scene.autoUpdate=false;
+  for(const object of scene.children)if(object.visible)object.updateMatrixWorld();
+  const interval=level===0?1/16:level===1?1/26:0;
+  const change=t-lastTime;
+  // A paused agent can redraw at the same simulation time after travel or a
+  // weather change. Regenerate the shadow for any such discontinuity.
+  const refresh=change<=0||change>=interval||lastShadow.distanceToSquared(pos)>1||
+   lastLight.distanceToSquared(sun.position)>3||!sun.shadow.map;
+  renderer.shadowMap.autoUpdate=false;
+  if(refresh){
+   lastTime=t;lastShadow.copy(pos);lastLight.copy(sun.position);
+  }
+  return refresh;
+ }
+ function beforeMain(refresh) {
+  // ShadowMap's autoUpdate=false also applies to mirrors. Request the pass
+  // only after they have finished, for the main eye position.
+  renderer.shadowMap.needsUpdate=refresh;
+ }
+ return {batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore};
+})();

@@ -32,6 +32,10 @@ Click the round radar to open the city map. Choose a landmark or a point on the 
 
 Touch devices show an on-screen stick, action controls, camera and HUD buttons. To sell or respray a car, open the garage shutter, stop on the marker inside, and press the action button.
 
+## Workshop
+
+For a small, silent test, start the same local server and open the [Workshop](http://127.0.0.1:8765/workshop.html). Choose one model or room. The [Workshop guide](../docs/engineering/workshop.md) covers loading one rider, checking moving joints, dropping furniture, comparing lighting and saving four views. The Workshop has its own frame counter and does not start the city.
+
 ## Time and weather
 
 One real second of play advances the city clock by one minute. A full day takes 24 minutes of simulation. The fictional coast sits at 40° north. The starting season follows the calendar, and sunrise, sunset and shadows move with the day of the year. The moon has its own rising time and phase. The sun travels from east (+x) to west, with south along +z. [NOAA solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)
@@ -84,6 +88,18 @@ Run `node tests/roadster-test.js` to check the floor clearance and steering-whee
 
 Between Maple Street and Ridge Road, four blocks each contain six furnished cottages around a shared garden. Enter through the side door facing the garden. Each kitchen tap draws from the water main and discharges to the sanitary return. The window grilles, clay tile edges, gutters and overhead service leads follow the houses in reference 017.
 
+Use **C** at the hob to heat the kettle or turn off the ring. It turns off after 30 seconds or when the district loses power.
+
+## Cycles and equipment
+
+Step into Seabreeze Market for seasonal fruit or Coastal Vinyl for a record. Browse the window bins and use **C** at the listening station to run the turntable. It plays a twelve-second original sample when game sound is already on. Walking away or losing power stops playback. The tonearm returns to its rest while the platter coasts down.
+
+Seabreeze Market has a bicycle with a delivery crate. Coastal Vinyl has a motorcycle beside the shop. Approach on foot and use **C** to ride. Steer and move with the stick or arrow keys. **X** increases pedalling effort. Brake with Down. At a standstill hold **X** and Down to walk the machine backwards. Use **C** to brake to a stop and park. If the side is obstructed, move to a clear spot. Damaged wheels can keep a cycle off the road.
+
+Seabright Court Fitness opens from 06:00 to 22:00. Enter from the south and find a station by the north windows. Use **C** for a 20-second walk, cycle or guided press. Watch distance, turns or repetitions on the action control. Move or use **C** to stop early. The treadmill needs power.
+
+Wharf 02 faces Wharf Street between Port and Cypress. Use **C** beside the lift gate or the separate smaller door. The lights depend on southwest power. The adjoining engine works has a broken roof and a boarded entrance.
+
 ## Vehicle service panels
 
 Stand at the nose of a parked car and use **C** to open the bonnet. On the rear-engined coupe, the engine lid opens at the tail. Inside are the radiator, fan, coolant bottle, battery, rocker covers, manifolds, accessory pulleys and wiring. These mechanical layouts are inferred from vehicle type. On the reference saloons, each window is cut from the fitted shell, with seats and a dashboard behind it. A severe impact can crack the laminated windscreen or shatter an individual side or rear pane. Respray service repairs the glazing. Use **C** at a passenger door’s trailing edge to swing it open.
@@ -103,6 +119,8 @@ Harbor Supply faces Dock Street, just west of Ocean Drive. The front shop and st
 East of Ocean Drive, the keeper’s door opens onto a 96-tread spiral stair. The gallery is 15.77 metres above the beach. Use **C** at its electrical switch to operate the rotating beacon. The lens also follows the southeast district feeder.
 
 ## Market Street and the service gallery
+
+Tidewater’s two boosters share an outlet header. Use **C** beside a sample tap and watch the pressure and flow. Closing the main or cutting power changes the machines and the pressure available to buildings. A leaking hydrant adds demand to the local branch.
 
 Tideline Market sits one block east of the starting shop row. Harbour Bakery shares its ground floor. Use **C** at the fruit or bread counter to buy food. On Foundry Street, the maroon four-door saloon is parked outside Harbor Books & Café, between Riverside Donuts and Coastal Nails. Each shop opens onto its furnished interior.
 
@@ -189,6 +207,11 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | List vehicle models and spawn one in a clear nearby lane | `{"op":"models"}`, then `{"op":"spawn","model":"sport"}` |
 | Read timestamped commands, messages, damage, collisions, dispatch and errors | `{"op":"events","after":0}` |
 | Resume real-time play or pause for inspection | `{"op":"clock","paused":false}` or `{"op":"clock","paused":true}` |
+| Run for a fixed time and pause automatically | `{"op":"clock","paused":false,"seconds":14}` accepts 1–60 seconds. Add `&profile=1` to the game URL for a [frame report](../docs/engineering/runtime.md#measure-active-frames). |
+| Check locations, inventory and loaded room furnishings | `{"op":"fixtures"}` |
+| Count submissions and triangles in the last main camera pass | `{"op":"draws"}` |
+| Save the current scene as a JPEG without controls | **Save scene** or `{"op":"capture"}` |
+| Film movement and stop automatically | `{"op":"film","seconds":6,"moves":[{"seconds":2,"forward":1},{"seconds":1.5,"forward":1,"sprint":true}]}`, then `{"op":"filmStatus"}` and **Save video**. [Recording scope](../docs/engineering/workshop.md#motion-clips) |
 
 One tick advances 1/30 second. A step accepts 1–120 ticks and releases its inputs when it finishes. Forward and turn range from −1 to 1. Coordinates are metres, with +x east and +z south. Angles are radians. An optional jump `y` selects a surface at an overpass. Jump returns the actual landing position after collision adjustment and one settling tick.
 

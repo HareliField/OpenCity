@@ -1,0 +1,32 @@
+{
+  "movement": {
+    "frames": 376,
+    "fps": 24.0,
+    "seconds": 15.666666666666666,
+    "largeTwoFrameReversals": [],
+    "frame264vs265and266": [
+      10175,
+      17820
+    ],
+    "heldPoseChanges": {
+      "sneak_pose": {
+        "maxPixels": 400,
+        "medianPixels": 78.5
+      },
+      "sad_pose": {
+        "maxPixels": 86,
+        "medianPixels": 16.5
+      }
+    }
+  },
+  "fabric": {
+    "frames": 376,
+    "fps": 24.0,
+    "seconds": 15.666666666666666
+  },
+  "stride": {
+    "frames": 164,
+    "fps": 24.0,
+    "seconds": 6.833333333333333
+  }
+}

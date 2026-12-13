@@ -80,7 +80,8 @@ for (const name of [
   'resident-motion',
   'resident-rig',
   'resident-cast',
-  'resident-contact'
+  'resident-contact',
+  'pavement-pose'
 ])
   file('js/residents/' + name + '.js');
 (async () => {
@@ -107,6 +108,25 @@ for (const name of [
  c.residentTake.elapsed=ResidentMotion.duration('get_up')-.012;installed.update(0);
  const high=anatomy.pelvis.getWorldPosition(new V3()).y;assert(high>low+.35,'Fitted pelvis rises from floor to standing');
  delete c.residentTake;installed.update(.02);
+ // The held bag and the turn toward another walker follow the displayed
+ // skeleton even if its limb lengths differ from those of the source rig.
+ actor.bag=new THREE.Group();c.root.add(actor.bag);
+ for(let i=0;i<12;i++){
+  c.root.position.set(20,4.7,328);c.root.rotation.y=i*.48;
+  installed.update(.016);
+  const head=anatomy.head.quaternion.clone(),upper=anatomy.upperarm_r.quaternion.clone();
+  actor.pavementLook=i%2?.29:-.29;
+  PavementPose.apply(actor,anatomy);
+  assert(Math.abs(head.angleTo(anatomy.head.quaternion)-.29)<1e-6);
+  const grip=anatomy.middle_01_r.getWorldPosition(new V3());
+  const handle=actor.bag.getWorldPosition(new V3()).add(new V3(0,.014,0));
+  assert(grip.distanceTo(handle)<1e-6,'visible metacarpal follows the leather handle');
+  assert(Math.abs(actor.bag.position.x)>.28&&actor.bag.position.y>.34,'bag clears leg and floor');
+  PavementPose.restore();assert(head.angleTo(anatomy.head.quaternion)<1e-6);
+  assert(upper.angleTo(anatomy.upperarm_r.quaternion)<1e-6);
+ }
+ c.root.remove(actor.bag);actor.bag=null;actor.pavementLook=0;
+ c.root.position.set(0,0,0);c.root.rotation.y=0;installed.update(.02);
  for(const [x,z] of [[0,1],[1,0],[0,-1],[-1,0]]){
   const p=new V3(-2*x,0,-2*z);time++;
   const hit=ResidentContact.push(p,.36,0,{startX:2*x,startZ:2*z});

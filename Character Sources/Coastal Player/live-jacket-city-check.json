@@ -1,0 +1,124 @@
+{
+  "player": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "fabric": "1bb4f4dd5d2783162457c3bbf51a1aa0721c5b1c3466ce982257ce72d5ffd071",
+  "pairs": [
+    [
+      "Field",
+      "Field"
+    ],
+    [
+      "Field",
+      "Crew"
+    ],
+    [
+      "Field",
+      "Body"
+    ],
+    [
+      "Field",
+      "Twill"
+    ],
+    [
+      "Crew",
+      "Crew"
+    ],
+    [
+      "Crew",
+      "Body"
+    ],
+    [
+      "Crew",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Body"
+    ],
+    [
+      "Socks",
+      "Twill"
+    ],
+    [
+      "Socks",
+      "Leather"
+    ],
+    [
+      "Twill",
+      "Leather"
+    ],
+    [
+      "Collar",
+      "Body"
+    ],
+    [
+      "Collar",
+      "Crew"
+    ],
+    [
+      "Collar",
+      "Field"
+    ],
+    [
+      "Collar",
+      "Collar"
+    ],
+    [
+      "Socks",
+      "Body"
+    ],
+    [
+      "Leather",
+      "Body"
+    ],
+    [
+      "Sole",
+      "Body"
+    ],
+    [
+      "Laces",
+      "Twill"
+    ],
+    [
+      "Eyelets",
+      "Twill"
+    ]
+  ],
+  "records": {
+    "drive": {
+      "samples": 450,
+      "minimumMM": -4.991888999938965e-05,
+      "maximumMM": 56.433746337890625,
+      "flightSamples": 60,
+      "issues": [],
+      "fabric": {
+        "Field": {
+          "minRatio": 0.41951435804367065,
+          "maxRatio": 1.3746073246002197,
+          "maxAt": 3.9166666666666665,
+          "over1_5": 0,
+          "p99Peak": 1.202114224433899
+        },
+        "Crew": {
+          "minRatio": 0.33356180787086487,
+          "maxRatio": 1.2141709327697754,
+          "maxAt": 3.2333333333333334,
+          "over1_5": 0,
+          "p99Peak": 1.206931233406067
+        },
+        "Collar": {
+          "minRatio": 0.7290946245193481,
+          "maxRatio": 1.405897617340088,
+          "maxAt": 6.216666666666667,
+          "over1_5": 0,
+          "p99Peak": 1.2028874158859253
+        }
+      },
+      "peakVertexMPS": 10.162489414215123,
+      "medianPeakVertexMPS": 3.537726625800145
+    }
+  }
+}

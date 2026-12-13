@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <title>Workshop · Commonstreet</title>
+ <link rel="stylesheet" href="css/workshop.css">
+</head>
+<body>
+<header>
+ <div class="identity"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26V13L11 5l9 8v13M12 26V16l9-8 9 8v10M0 26h32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Commonstreet <span>Workshop</span></div>
+ <div class="status"><i></i> Isolated preview</div>
+</header>
+<main>
+ <section id="stage" aria-label="3D inspection">
+  <canvas id="view" aria-label="Drag to orbit, wheel to zoom. Use the view buttons for fixed angles." tabindex="0"></canvas>
+  <div id="caption"><span id="category"></span><h1 id="name">Loading model…</h1></div>
+  <div id="message" role="status">Preparing studio…</div>
+  <nav aria-label="Camera"><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="top">Top</button><button data-view="angled" aria-pressed="true">¾</button></nav>
+  <div id="zoomControls"><button aria-label="Zoom in" id="closer">+</button><button aria-label="Zoom out" id="farther">−</button><button aria-label="Fit view" id="fit"><svg viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
+ </section>
+ <aside>
+  <section>
+   <label for="model">Inspect</label>
+   <select id="model" aria-label="Model"></select>
+   <p id="note">One model at a time. No city or crowd loaded.</p>
+  </section>
+  <section>
+   <h2>Scene</h2>
+   <label class="row">Lighting <select id="light"><option value="day">Daylight</option><option value="sunset">Sunset</option><option value="cloud">Overcast</option></select></label>
+   <label class="row" id="details">Geometry <select id="lod"><option value="0">Close</option><option value="1">Street</option><option value="2">Distant</option></select></label>
+   <label class="row" id="variants">Finish <select id="variant"><option value="0">01</option><option value="1">02</option><option value="2">03</option></select></label>
+   <label class="row" id="driveSwitch" hidden>Run mechanism <input type="checkbox" id="drive"></label>
+   <label class="row" id="powerSwitch" hidden>District power <input type="checkbox" id="powered" checked></label>
+   <label class="row" id="aoControl">Contact shading <input id="ao" type="checkbox" checked></label>
+   <div class="row" id="toggles"><label><input type="checkbox" id="auto"> Orbit</label><label><input type="checkbox" id="wire"> Wireframe</label></div>
+  </section>
+  <section id="roomControls" hidden>
+   <h2>Operations</h2>
+   <div id="vinylControls" hidden>
+    <label class="row">Run turntable <input type="checkbox" id="spin"></label>
+    <p class="row">Platter speed <output id="turns">0.0 rpm</output></p>
+   </div>
+   <div id="pumpControls" hidden>
+    <label class="row">Water main <input type="checkbox" checked id="valve"></label>
+    <dl><dt>Inlet</dt><dd id="inlet"></dd><dt>Delivery</dt><dd id="outlet"></dd><dt>Motor</dt><dd id="rpm"></dd><dt>Sample flow</dt><dd id="sampleFlow"></dd></dl>
+   </div>
+   <div id="yardControls" hidden>
+    <label class="row" for="gatePhase"><span id="gateLabel">Gate travel</span> <output id="gateValue">Closed</output></label>
+    <input id="gatePhase" type="range" min="0" max="100" value="0">
+    <button id="gateToggle">Open gate</button>
+   </div>
+  </section>
+  <section id="rigid" hidden>
+   <h2>Contact test</h2>
+   <label class="row">Show boundaries <input type="checkbox" id="colliders"></label>
+   <label class="row" for="speed">Cart speed <output id="speedValue">6 m/s</output></label>
+   <input id="speed" aria-label="Cart speed" type="range" min="1" max="32" step="1" value="6">
+   <div class="actions"><button class="primary" id="hit">Impact</button><button id="drop">Drop 1 m</button><button id="reset">Reset</button></div>
+   <div class="actions" id="transport" hidden><button id="pauseTest">Pause</button><button id="quarterTest">¼ speed</button><button id="oneTick">Step</button></div>
+   <p id="contactResult" role="status"></p>
+  </section>
+  <section id="cycle" hidden>
+   <h2>Rolling inspection</h2>
+   <label class="row">On a service stand <input id="service" type="checkbox"></label>
+   <div id="bikeTest" hidden>
+    <label class="row" for="steer">Steering <output id="angle">0°</output></label>
+    <input type="range" min="-26" max="26" value="0" id="steer">
+    <label class="row" for="travel">Wheel speed <output id="roll">8 km/h</output></label>
+    <input type="range" min="-10" max="32" value="8" id="travel">
+    <label class="row">Show rider <input id="rider" type="checkbox"></label>
+    <p id="riderState" role="status"></p>
+    <p>Moving parts are isolated from the parked contact test.</p>
+   </div>
+  </section>
+  <section id="person" hidden>
+   <h2>Movement</h2>
+   <label class="row">Motion <select id="clip"></select></label>
+   <div class="actions"><button class="primary" id="playback">Pause</button><button id="slow">¼ speed</button><button id="nextFrame">Step</button></div>
+   <input id="time" aria-label="Motion time" type="range" min="0" max="1" value="0" step=".001">
+   <div id="dress"></div>
+   <label class="row">Test changes of pace <input type="checkbox" id="gait"></label>
+   <div id="paceControls" hidden>
+    <label for="pace" class="row">Pace <output id="paceState">Standing</output></label>
+    <input id="pace" type="range" min="-1.4" max="4.5" step=".1" value="0">
+    <div class="actions"><button data-gait="0">Stop</button><button data-gait="1.6">Walk</button><button data-gait="3.5">Run</button></div>
+   </div>
+  </section>
+  <section>
+   <h2>Measurements</h2>
+   <dl>
+    <dt>Dimensions</dt><dd id="size">—</dd>
+    <dt id="partLabel">Assemblies</dt><dd id="parts">—</dd>
+    <dt>Triangles</dt><dd id="triangles">—</dd>
+    <dt>Frame draws</dt><dd id="calls">—</dd>
+    <dt>Preview fps</dt><dd id="fps">—</dd>
+   </dl>
+   <p>Local, silent preview. Timing covers this view only. Drag to orbit or scroll to zoom.</p>
+   <div class="actions"><button id="contactSheet" disabled>Save four views</button></div>
+   <div id="filmTools" hidden>
+    <div class="actions"><button id="beginFilm">Record 6 s</button><button id="saveFilm" disabled>Save video</button></div>
+    <p id="filmState" role="status"></p>
+   </div>
+  </section>
+ </aside>
+</main>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="lib/cannon.js"></script>
+<script src="js/vehicles/phys.js"></script>
+<script>const V3=THREE.Vector3, LOWSHADOW=false, clamp=THREE.MathUtils.clamp;</script>
+<script src="js/residents/chars.js"></script>
+<script src="js/residents/player-wardrobe.js"></script>
+<script src="js/scenery/scenery-library.js"></script>
+<script src="js/scenery/assemblies.js"></script>
+<script src="js/scenery/esplanade.js"></script>
+<script src="js/vehicles/cycle-works.js"></script>
+<script src="js/vehicles/cycle-ride.js"></script>
+<script src="js/buildings/room-furniture.js"></script>
+<script src="js/buildings/cottage-fittings.js"></script>
+<script src="js/buildings/bank-hall.js"></script>
+<script src="js/buildings/bookseller.js"></script>
+<script src="js/places/repair-yard.js"></script>
+<script src="js/places/waterworks.js"></script>
+<script src="js/places/shore-shops.js"></script>
+<script src="js/ui/room-tour.js"></script>
+<script src="js/ui/workshop-light.js"></script>
+<script src="js/buildings/retail-fixtures.js"></script>
+<script src="js/places/fitness.js"></script>
+<script src="js/environment/microclimate.js"></script>
+<script src="js/ui/workshop-impact.js"></script>
+<script src="js/ui/motion-capture.js"></script>
+<script src="js/ui/workshop.js"></script>
+</body>
+</html>

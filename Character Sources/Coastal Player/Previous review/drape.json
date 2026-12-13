@@ -1,0 +1,24 @@
+{
+  "surface": {
+    "vertices": 3277,
+    "faces": 6320,
+    "edges": 9598,
+    "euler": -1,
+    "boundaries": {
+      "boundary1": 156,
+      "boundary2": 40,
+      "boundary3": 40
+    },
+    "lowerAreaBoundMM2": 31.825619907768566
+  },
+  "frames": 37,
+  "minDirectionalLengthBound": 0.9134204496467195,
+  "maxStretchPercent": 5.501482730204521,
+  "marginMM": 1.0,
+  "unclearedBodyPairs": 0,
+  "unclearedSelfPairs": 0,
+  "passed": true,
+  "bodyTriangles": 10320,
+  "test": "Free jacket over a translated, standing proxy",
+  "fps": 30
+}

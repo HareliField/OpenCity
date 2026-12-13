@@ -140,6 +140,10 @@ function worksFurniture(block,id,x,y,z,width,height,depth,yaw=0){
  placeRoomFurniture(block,M,id,0,0,y,[width,height,depth]);
 }
 function worksModel(id,x,y,z,dims,yaw=0,solid=true){
+ if(solid&&globalThis.RetailFixtures?.items[id]&&globalThis.StreetFurniture){
+  const target=id==='diner-table'?RetailFixtures.items[id].size:dims;
+  return StreetFurniture.furnish(RetailFixtures,id,x,y,z,yaw,{dimensions:target});
+ }
  placeScenery(id,x,y,z,yaw,dims,detailFallback(id,x,y,z,dims,yaw));
  if(solid){
   const [w,h,d]=dims,c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw)),dx=(c*w+s*d)/2,dz=(s*w+c*d)/2;
@@ -353,7 +357,7 @@ function buildMarket(block){
  // Roof tank frame, rain stacks and a shaded communal table.
  worksRoofTank(360.1,roof,343.5);
  worksModel('condenser-bank',367,roof,339.2,[2.15,1.04,1.24],0);
- worksModel('promenade-bench',363.4,roof,367.8,[1.86,.92,.62],Math.PI);
+ PROPSPOTS.push({type:'bench',x:363.4,y:roof,z:367.8,ry:Math.PI,elevated:true,site:'market-roof'});
  worksFurniture(block,'reading-table',357.2,roof,365.8,1.45,.77,1.05);
  worksPlacard(w.signs.roof,341.8,roof+2.65,w.shaft.z1+.13,2.5,.42);
 }
@@ -439,19 +443,7 @@ function buildStation(block){
  worksPanel(339.5,ground,297.55,()=>w.grid?'SWITCH POWER OFF':'RESTORE POWER',()=>{
   w.grid=!w.grid;toast(w.grid?'Market circuit energized':'Market circuit isolated · emergency lighting on',1750);
  });
- for(const x of [339.4,343.4]){
-  worksSolid(worksRect(x-1.14,x+1.14,279.3,281.43),ground,.48,m.service);
-  worksModel('municipal-pump',x,.48,280.4,[1.90,.94,.78]);
-  worksBeam(m.pipe,[x+.42,1.40,280.60],[x+.42,1.56,280.60],.112);
-  worksBeam(m.pipe,[x+.42,1.56,280.60],[x+.42,1.56,282.4],.112);
-  worksBeam(m.pipe,[x+.42,1.56,282.4],[x+.42,1.15,282.4],.112);
- }
- worksBeam(m.pipe,[339.4,1.15,282.4],[348.1,1.15,282.4],.24);
- worksBeam(m.pipe,[348.1,base+.37,282.4],[348.1,1.15,282.4],.23);
- for(const x of [342.3,345.2,347.3])worksBeam(m.ochre,[x,1.15,282.4],[x+.09,1.15,282.4],.31);
- w.handwheel=new THREE.Mesh(new THREE.TorusGeometry(.30,.035,8,20),m.ochre);
- w.handwheel.position.set(345.2,1.28,282.71);scene.add(w.handwheel);
- for(let k=0;k<3;k++){const spoke=new THREE.Mesh(unitBox,m.ochre);spoke.scale.set(.55,.035,.035);spoke.rotation.z=k*Math.PI/3;w.handwheel.add(spoke);}
+ Waterworks.install(w,ground);
  worksPlacard(w.signs.water,345.2,2.22,282.37,2.4,.40);
  worksPanel(345.2,ground,283.2,()=>w.valve?'CLOSE WATER MAIN':'OPEN WATER MAIN',()=>{
   w.valve=!w.valve;toast(w.valve?'Clean water main open':'Clean water main closed',1400);
@@ -598,7 +590,10 @@ function updateCityWorks(dt,pos){
  const w=CITY_WORKS;
  const stationPower=w.grid&&cityPowerAt(w.station.x0,w.station.z0);
  const draining=stationPower&&w.pump;
+ if(w.plant)Waterworks.tick(w,dt,pos,stationPower);
  updateServiceGraph(dt);
+ globalThis.ShoreShops?.update(dt,pos);
+ globalThis.CottageFittings?.updateHobs(dt);
  w.water=clamp(w.water+dt*(draining ? -.012 : .009),.12,.94);
  let discharge=0;
  for(const fixture of w.fixtures){
@@ -607,10 +602,11 @@ function updateCityWorks(dt,pos){
  }
  updateCivicServices(dt);
  for(const c of CIVIC.cisterns)discharge+=c.discharge;
- w.wastewater=clamp(w.wastewater+dt*(discharge-.040),0,1);
+ if(w.plant)discharge+=w.plant.returnFlow;
+ w.wastewater=clamp(w.wastewater+dt*(discharge-(w.plant?.baseReturn??0)-.040),0,1);
  w.sewerSight.scale.y=.09+w.wastewater*.46;
  w.sewerSight.position.y=w.levels[0]+.15+w.sewerSight.scale.y/2;
- w.pressure=lerp(w.pressure,w.valve&&stationPower?1:0,1-Math.exp(-dt*.60));
+ if(!w.plant)w.pressure=lerp(w.pressure,w.valve&&stationPower?1:0,1-Math.exp(-dt*.60));
  w.drain.position.y=w.levels[0]+.06+w.water*.41;w.tap.visible=w.pressure>.10;w.tap.scale.x=w.tap.scale.z=w.pressure;
  w.gauge.scale.y=.48*w.water;w.gauge.position.y=.63+w.gauge.scale.y/2;
  w.handwheel.rotation.z=lerp(w.handwheel.rotation.z,w.valve?0:Math.PI*.85,Math.min(1,dt*4));
@@ -744,7 +740,8 @@ function buildCityWalkup(B,spec){
  worksModel('condenser-bank',r.x1-4.8,top,r.z0+7.2,[2.25,1.15,1.37]);
  if(mill||spec.kind==='brick')worksRoofTank(r.x1-6.6,top,r.z1-8.2);
  if(coastal){
-  worksModel('promenade-bench',r.x1-8,top,r.z1-3.6,[1.95,.91,.60],Math.PI);
+  globalThis.Fitness?.install(B,r);
+  PROPSPOTS.push({type:'bench',x:r.x1-8,y:top,z:r.z1-3.6,ry:Math.PI,elevated:true});
   worksModel('salon-plant',r.x1-4.8,top,r.z1-3.6,[.62,1.4,.62]);
  }
 }

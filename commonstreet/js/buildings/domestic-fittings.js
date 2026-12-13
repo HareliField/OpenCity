@@ -16,7 +16,13 @@ function addDomesticFittings(c,l,room,yaw,place){
   base:fridge.y+.061,w:.596,h:1.59,thickness:.059,opensOut:true,phase:0,target:0,owner:l};
  const stand=place('bedside-lamp',edge-sign*.61,v1-2.91,yaw,[.54,.98,.38],.59);
  stand.light={x:stand.x,y:l.y0+.87,z:stand.z,floorY:l.y0,colour:0xffdb9d,reach:5.9,intensity:1.18};
- if(v1-v0>9.0&&breadth>3.3){
+ // A full sofa fits only when the galley, bedroom and washroom door
+ // retain a passing lane. Smaller flats keep their breakfast setting.
+ if(v1-v0>9.4&&breadth>4.62&&globalThis.RoomFurniture){
+  const mid=(v0+v1)*.5;
+  place('sofa',edge-sign*.55,mid,yaw,[1.94,.88,.88],.88);
+  place('coffee-table',edge-sign*1.69,mid,yaw,[1.10,.54,.56],.43);
+ }else if(v1-v0>9.0&&breadth>3.3){
   const u=edge-sign*.97,v=(v0+v1)/2;
   place('reading-table',u,v,yaw,[.94,.74,.86],.74);
   place('breakfast-tray',u,v,yaw,[.50,.244,.319],.244,.74);

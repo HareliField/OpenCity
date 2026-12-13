@@ -72,7 +72,7 @@ function finishBuildingProxies(finishSectors){
    const key=Math.floor(block.i/4)+','+Math.floor(block.j/4)+','+mat.uuid;
    if(!CONSTRUCTION.proxySectors.has(key))CONSTRUCTION.proxySectors.set(key,{mat,ranges:[]});
    const sector=CONSTRUCTION.proxySectors.get(key);
-   const range={sector,geometry:mergeGeos(geos),hidden:false};
+   const range={sector,geometry:mergeGeos(geos),hidden:false,culled:false,x:block.i*CELL+CELL/2,z:block.j*CELL+CELL/2};
    sector.ranges.push(range);block.proxies.push(range);geos.forEach(g=>g.dispose());
   }
   block.proxyGeometries.clear();
@@ -82,6 +82,7 @@ function finishBuildingProxies(finishSectors){
   const mesh=new THREE.Mesh(mergeGeos(sector.ranges.map(r=>r.geometry)),sector.mat);
   mesh.castShadow=!sector.mat.transparent;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
   sector.mesh=mesh;let offset=0;
+  if(sector.mat===MAT.darkMetal)globalThis.CityView?.facade(sector);
   for(const r of sector.ranges){
    r.start=offset;r.end=offset+r.geometry.index.count;offset=r.end;
    r.geometry.dispose();delete r.geometry;
@@ -92,7 +93,7 @@ function updateProxySector(sector){
  const g=sector.mesh.geometry;
  if(!sector.original)sector.original=g.index.array.slice();
  let count=0;
- for(const r of sector.ranges)if(!r.hidden){
+ for(const r of sector.ranges)if(!r.hidden&&!r.culled){
   g.index.array.set(sector.original.subarray(r.start,r.end),count);count+=r.end-r.start;
  }
  sector.mesh.visible=count>0;g.setDrawRange(0,count);g.index.updateRange.offset=0;g.index.updateRange.count=count;
@@ -358,6 +359,7 @@ function buildPartBatches(parts){
  }
  for(const group of groups.values()){
   const mat=group[0].mat,geom=group[0].round?(CONSTRUCTION.riserGeometry||=new THREE.CylinderGeometry(.5,.5,1,8)):unitBox;
+  const view=globalThis.CityView?.orderParts(group);
   const colored=group.some(p=>p.tint&&p.tint!==0xffffff);
   const batch=new THREE.InstancedMesh(geom,colored?instancedTintMaterial(mat):mat,group.length);
   batch.castShadow=!mat.transparent;batch.receiveShadow=true;batch.frustumCulled=false;
@@ -366,6 +368,7 @@ function buildPartBatches(parts){
    if(colored)batch.setColorAt(i,lin(p.tint||0xffffff));
    if(p.sash)p.draw={batch,i};
   }
+  globalThis.CityView?.parts(batch,view);
   scene.add(batch);result.push(batch);
  }return result;
 }

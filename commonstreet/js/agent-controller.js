@@ -3,6 +3,40 @@
  if (qp.get('agent') !== '1') return;
 
  let paused = true;
+ let pauseTimer=null,film=null,program=null;
+ function cue(dt){
+  if(!program)return null;
+  const input=program.moves[program.index]||{forward:0,turn:0,fire:false,sprint:false,looking:true};
+  program.elapsed+=dt;
+  if(program.elapsed+1e-9>=input.end)program.index++;
+  return input;
+ }
+ function filmTake(c){
+  playing();
+  if(!paused||program)throw Error('Pause the game before recording');
+  if(!film)throw Error('Video recording is unavailable');
+  const seconds=number(c.seconds??6,'seconds',1,8);
+  if(!Array.isArray(c.moves??[])||(c.moves||[]).length>16)throw Error('Use up to 16 moves');
+  let end=0;
+  const moves=(c.moves||[]).map(input=>{
+   end+=number(input.seconds,'seconds',.1,seconds);
+   if(end>seconds+.0001)throw Error('Moves exceed recording time');
+   return {forward:number(input.forward??0,'forward',-1,1),turn:number(input.turn??0,'turn',-1,1),
+    sprint:flag(input.sprint??false,'sprint'),fire:false,looking:true,end};
+  });
+  const yaw=number(c.lookYaw??lookYaw,'lookYaw',-Math.PI,Math.PI);
+  const pitch=number(c.lookPitch??lookPitch,'lookPitch',-.35,.6);
+  const title='street-'+[player.pos.x,player.pos.z].map(n=>Math.round(n*10)).join('-');
+  const result=film.record(seconds,title,status=>{
+   paused=true;program=null;clock.getDelta();
+   record('film-end',status);
+  });
+  lookYaw=yaw;lookPitch=pitch;
+  program={moves,index:0,elapsed:0};
+  paused=false;clock.getDelta();
+  record('film-start',{seconds,moves});
+  return result;
+ }
  let sequence = 0;
  const history = [];
  const ids = new WeakMap();
@@ -22,12 +56,13 @@
 
  const groups = ['vehicles','people','helicopters','pickups','doors','props','junctions','blocks'];
  const help = {
-  residents:{op:'residents',query:'tailor',limit:10},meet:{op:'meet',personId:'AH-R0002'},observe:{op:'observe'}, places:{op:'places'}, jump:{op:'jump',to:'start'},
+  film:{op:'film',seconds:6,moves:[{seconds:2,forward:1},{seconds:1.5,forward:1,sprint:true}]},
+  filmStatus:{op:'filmStatus'},capture:{op:'capture'},draws:{op:'draws'}, fixtures:{op:'fixtures'}, residents:{op:'residents',query:'tailor',limit:10},meet:{op:'meet',personId:'AH-R0002'},observe:{op:'observe'}, places:{op:'places'}, jump:{op:'jump',to:'start'},
   coordinates:{op:'jump',x:256,z:320,yaw:0}, world:{op:'world',group:'vehicles',radius:60,offset:0,limit:20},
   step:{op:'step',ticks:15,forward:1,turn:0,sprint:false,fire:false},
   look:{op:'step',ticks:1,lookYaw:0.5,lookPitch:0.1},
   act:{op:'act',action:'interact'}, events:{op:'events',after:0}, police:{op:'police'},
-  clock:{op:'clock',paused:true}, stats:{op:'stats',cash:1600,armor:100,wanted:0}, spawn:{op:'spawn',model:'sport'},
+  sample:{op:'clock',paused:false,seconds:12},clock:{op:'clock',paused:true}, stats:{op:'stats',cash:1600,armor:100,wanted:0}, spawn:{op:'spawn',model:'sport'},
   environment:{op:'environment',hour:19,weather:'rain'}, weatherTypes:Object.keys(WEATHER_FRONTS),
   models:{op:'models'}, groups
  };
@@ -50,6 +85,7 @@
   return [
    {id:'start',name:'Verve Nail Studio',...STREET_START},
    ...(globalThis.WashHouse?.destination()?[WashHouse.destination()]:[]),
+   ...(globalThis.Fitness?[{id:'fitness',...Fitness.destination()}]:[]),
    ...places.map((p,i)=>({id:'place-'+i,name:p.name,kind:p.kind,...point(p.road||p.interact||p.door)})),
    ...GRADE_ROADS.routes.map((r,i)=>({id:'road-'+i,name:r.name,...point(r.curve.getPointAt(.5))})),
    ...TRAFFIC_PATROL.posts.map((p,i)=>({id:'traffic-'+i,name:p.room,...point(p.point)})),
@@ -69,7 +105,9 @@
    case 'helicopters': return helis.map(h=>({id:id(h),position:point(h.pos),health:h.hp,dead:h.dead,spotted:h.spotted,searchlight:point(h.sp)}));
    case 'pickups': return pickups.map(p=>({id:id(p),position:point(p),kind:p.type,amount:p.amount,available:!(p.cool>0)}));
    case 'doors': return ACCESS.doors.map(d=>({id:id(d),position:{x:d.ox,y:d.base,z:d.oz},kind:d.kind,openFraction:d.phase,target:d.target}));
-   case 'props': return PROPS.list.map(p=>({id:id(p),position:point(p.renderPosition),kind:p.t,broken:p.broken,moved:p.moved}));
+   case 'props': return PROPS.list.concat(globalThis.StreetFurniture?.nearbyRooms()||[]).map(p=>({id:id(p),position:point(p.renderPosition),kind:p.t,broken:p.broken,moved:p.moved,
+    ...(p.kit?{site:p.site,finish:p.variant,yaw:p.ry,owner:p.record?.owner,plate:p.record?.plate,
+     active:!!p.body,detached:p.rig?.broken.slice()||[]}:{} )}));
    case 'blocks': return blocks.map(b=>({id:id(b),position:{x:(b.x0+b.x1)/2,y:0,z:(b.z0+b.z1)/2},
     i:b.i,j:b.j,district:b.dist,park:b.park,buildingBounds:b.bld.map(r=>({x0:r.x0,z0:r.z0,x1:r.x1,z1:r.z1,height:r.h,base:r.y0||0}))}));
    case 'junctions': {
@@ -119,8 +157,8 @@
  function observe() {
   const base={state,time,paused,environment:environment(),sound:$('sound').textContent,actions:actions(),cursor:sequence};
   if(!player) return {...base,loading:$('load').textContent};
-  const p=player;
-  return {...base,player:{position:point(p.car?.pos||p.pos),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
+  const p=player,ride=globalThis.CycleRide?.current;
+  return {...base,cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
    weapon:p.weapon,owned:{...p.own},ammo:{...p.ammo},gloves:p.gloves,down:p.down,vehicle:p.car?id(p.car):null,speed:p.car?.speed??p.pace??0},
    camera:{mode:caseCamera.enabled?'case':['follow','low','aerial','cockpit'][cameraMode],position:point(camera.position),yaw:camYaw+lookYaw,pitch:lookPitch},
    hudVisible:!$('ui').classList.contains('cleanView'),objective:$('obj').textContent,interaction:actionCtx()?.label??null,
@@ -203,7 +241,26 @@
   if(!c || typeof c!=='object' || Array.isArray(c)) throw new Error('Enter a JSON command object');
   switch(c.op) {
    case 'help': return structuredClone(help);
+   case 'film': return filmTake(c);
+   case 'filmStatus': return film?.info()||{supported:false};
    case 'observe': return observe();
+   case 'capture': {
+    playing();
+    draw();
+    // Export from the same canvas while its frame is still valid. The DOM
+    // controls, agent panel, device information and any logs are excluded.
+    const {x,y,z}=player.pos;
+    const filename='commonstreet-'+[x,y,z].map(n=>Math.round(n*10)).join('-')+'.jpg';
+    const canvas=renderer.domElement;
+    canvas.toBlob(blob=>{
+     if(!blob){record('error',{message:'Could not encode the scene'});return;}
+     const a=document.createElement('a');
+     const url=URL.createObjectURL(blob);
+     a.href=url;a.download=filename;a.click();
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+    },'image/jpeg',.95);
+    return {filename,width:canvas.width,height:canvas.height};
+   }
    case 'residents':{const all=ResidentCast.search(c.query||'');return {total:all.length,rows:all.slice(0,number(c.limit??12,'limit',1,100,true)).map(r=>({personId:r.personId,residentId:r.residentId,name:r.name,age:r.age,occupation:r.occupation,home:r.home}))};}
    case 'meet':playing();ResidentDirectory.meet(c.personId);break;
    case 'events': {
@@ -213,11 +270,29 @@
    case 'environment':
     if(c.hour===undefined&&c.weather===undefined)return environment();
     playing();setCityEnvironment(c.hour,c.weather);break;
-   case 'clock': paused=flag(c.paused,'paused');clock.getDelta();break;
+   case 'clock': {
+    if(program)throw Error('Wait for the short film to finish');
+    const target=flag(c.paused,'paused');
+    const seconds=c.seconds===undefined?null:number(c.seconds,'seconds',1,60);
+    if(target&&seconds!==null)throw Error('Set paused to false for a timed sample');
+    if(pauseTimer!==null){clearTimeout(pauseTimer);pauseTimer=null;}
+    paused=target;clock.getDelta();
+    if(seconds!==null) {
+     window.commonstreetFrameProfile?.restart();
+     pauseTimer=setTimeout(()=>{
+      paused=true;pauseTimer=null;clock.getDelta();
+      window.commonstreetFrameProfile?.finish();
+      record('sample-end',{seconds});
+     },seconds*1000);
+    }
+    break;
+   }
    case 'act': act(c.action);break;
-   case 'places': case 'world': case 'police': case 'models':
+   case 'places': case 'world': case 'police': case 'models': case 'fixtures': case 'draws':
     if(!player || state==='building') throw new Error('Wait for the city to finish loading');
     if(c.op==='places') return destinations();
+    if(c.op==='fixtures') return StreetFurniture.survey();
+    if(c.op==='draws') return auditSceneDraws();
     if(c.op==='world') return world(c);
     if(c.op==='models') return Object.keys(CARSPEC);
     return structuredClone({cases:PoliceDepartment.cases,tickets:PoliceDepartment.tickets,radio:PoliceDepartment.transmissions,contacts:PoliceDepartment.contacts,
@@ -232,18 +307,26 @@
   draw();
   return observe();
  }
- window.commonstreetAgent=Object.freeze({get paused(){return paused;},run});
+ window.commonstreetAgent=Object.freeze({get paused(){return paused;},run,cue});
  window.asphaltAgent=window.commonstreetAgent;
 
  const panel=document.createElement('details');
  panel.id='agent-controller';
- panel.innerHTML='<summary>Agent controller</summary><form><label>JSON command<textarea rows="2" spellcheck="false">{"op":"observe"}</textarea></label><button type="submit">Run command</button></form><pre aria-label="Command result" tabindex="0"></pre>';
+ panel.innerHTML='<summary>Agent controller</summary><form><label>JSON command<textarea rows="2" spellcheck="false">{"op":"observe"}</textarea></label><div><button type="submit">Run command</button> <button type="button" id="agent-frame">Save scene</button> <button type="button" id="agent-film" hidden>Save video</button></div><span role="status" id="agent-film-status"></span></form><pre aria-label="Command result" tabindex="0"></pre>';
  const style=document.createElement('style');
  style.textContent='#agent-controller{position:fixed;z-index:1000;top:8px;left:50%;transform:translateX(-50%);width:min(26rem,90vw);background:#17202a;color:#f4f6f8;border:1px solid #607080;border-radius:6px;padding:6px 10px;font:14px system-ui;text-align:left;pointer-events:auto}#agent-controller summary{cursor:pointer}#agent-controller form{display:grid;gap:6px;margin-top:6px}#agent-controller textarea{display:block;width:100%;box-sizing:border-box;font:13px monospace}#agent-controller pre{max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:12px monospace;margin:6px 0}';
  document.head.append(style);document.body.append(panel);
  const output=panel.querySelector('pre');
+ if(globalThis.MotionCapture){
+  const save=panel.querySelector('#agent-film');
+  film=MotionCapture.session(renderer.domElement,save,panel.querySelector('#agent-film-status'));
+  save.hidden=!film.info().supported;
+ }
  const show=value=>{output.textContent=JSON.stringify(value,null,2);};
  for(const type of ['keydown','keyup']) panel.addEventListener(type,e=>e.stopPropagation());
+ panel.querySelector('#agent-frame').onclick=()=>{
+  try{show(run({op:'capture'}));}catch(error){show({error:error.message});}
+ };
  panel.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   try{show(run(JSON.parse(panel.querySelector('textarea').value)));}

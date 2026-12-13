@@ -1,0 +1,1656 @@
+{
+  "shirt": {
+    "idle-0": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "walk-6": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-3": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-10": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "agree-15": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "headshake-22": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sad_pose-35": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sneak_pose-32": {
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    }
+  },
+  "open-jacket": {
+    "idle-0": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 83,
+        "longestSegmentMM": 7.0267
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "walk-6": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 124,
+        "longestSegmentMM": 8.9444
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-3": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 57,
+        "longestSegmentMM": 5.5323
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-10": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 47,
+        "longestSegmentMM": 6.1763
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "agree-15": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 75,
+        "longestSegmentMM": 5.8808
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "headshake-22": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 99,
+        "longestSegmentMM": 5.4767
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sad_pose-35": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sneak_pose-32": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Leather / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    }
+  },
+  "unmasked": {
+    "idle-0": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 1207,
+        "longestSegmentMM": 28.4685
+      },
+      "Field / Body": {
+        "endpointPairs": 610,
+        "longestSegmentMM": 8.0606
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1067,
+        "longestSegmentMM": 13.1394
+      },
+      "Crew / Twill": {
+        "endpointPairs": 76,
+        "longestSegmentMM": 14.5293
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 1261,
+        "longestSegmentMM": 11.1972
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2312,
+        "longestSegmentMM": 8.7582
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9633
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "walk-6": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 1148,
+        "longestSegmentMM": 36.4595
+      },
+      "Field / Body": {
+        "endpointPairs": 1400,
+        "longestSegmentMM": 9.521
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1195,
+        "longestSegmentMM": 10.8026
+      },
+      "Crew / Twill": {
+        "endpointPairs": 103,
+        "longestSegmentMM": 14.0254
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 1737,
+        "longestSegmentMM": 11.4661
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 36,
+        "longestSegmentMM": 6.646
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2299,
+        "longestSegmentMM": 8.7583
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9631
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-3": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 1120,
+        "longestSegmentMM": 30.6634
+      },
+      "Field / Body": {
+        "endpointPairs": 2311,
+        "longestSegmentMM": 11.9132
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1780,
+        "longestSegmentMM": 15.2337
+      },
+      "Crew / Twill": {
+        "endpointPairs": 128,
+        "longestSegmentMM": 17.8251
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 2062,
+        "longestSegmentMM": 10.317
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 177,
+        "longestSegmentMM": 8.5381
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2302,
+        "longestSegmentMM": 8.7583
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9633
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "run-10": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 1162,
+        "longestSegmentMM": 23.0695
+      },
+      "Field / Body": {
+        "endpointPairs": 1259,
+        "longestSegmentMM": 11.485
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1266,
+        "longestSegmentMM": 11.6436
+      },
+      "Crew / Twill": {
+        "endpointPairs": 85,
+        "longestSegmentMM": 16.3449
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 2192,
+        "longestSegmentMM": 11.2981
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2291,
+        "longestSegmentMM": 8.7581
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9633
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "agree-15": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 921,
+        "longestSegmentMM": 28.2483
+      },
+      "Field / Body": {
+        "endpointPairs": 711,
+        "longestSegmentMM": 8.2246
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1055,
+        "longestSegmentMM": 9.1201
+      },
+      "Crew / Twill": {
+        "endpointPairs": 79,
+        "longestSegmentMM": 17.3939
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 1655,
+        "longestSegmentMM": 9.8934
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2304,
+        "longestSegmentMM": 8.7581
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9637
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "headshake-22": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 959,
+        "longestSegmentMM": 26.8953
+      },
+      "Field / Body": {
+        "endpointPairs": 657,
+        "longestSegmentMM": 9.7753
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1062,
+        "longestSegmentMM": 11.5742
+      },
+      "Crew / Twill": {
+        "endpointPairs": 77,
+        "longestSegmentMM": 18.1628
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 1461,
+        "longestSegmentMM": 10.3499
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2306,
+        "longestSegmentMM": 8.7581
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9628
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sad_pose-35": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 1216,
+        "longestSegmentMM": 40.144
+      },
+      "Field / Body": {
+        "endpointPairs": 1089,
+        "longestSegmentMM": 12.0507
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1317,
+        "longestSegmentMM": 14.1731
+      },
+      "Crew / Twill": {
+        "endpointPairs": 80,
+        "longestSegmentMM": 14.9074
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 1270,
+        "longestSegmentMM": 9.6541
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 81,
+        "longestSegmentMM": 8.7051
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2314,
+        "longestSegmentMM": 8.7582
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9632
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    },
+    "sneak_pose-32": {
+      "Field / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Field / Crew": {
+        "endpointPairs": 953,
+        "longestSegmentMM": 25.0498
+      },
+      "Field / Body": {
+        "endpointPairs": 1875,
+        "longestSegmentMM": 9.2959
+      },
+      "Field / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Crew": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Crew / Body": {
+        "endpointPairs": 1459,
+        "longestSegmentMM": 15.0716
+      },
+      "Crew / Twill": {
+        "endpointPairs": 80,
+        "longestSegmentMM": 14.5783
+      },
+      "Twill / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Body": {
+        "endpointPairs": 2069,
+        "longestSegmentMM": 15.2759
+      },
+      "Socks / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Twill / Leather": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Crew": {
+        "endpointPairs": 278,
+        "longestSegmentMM": 7.5866
+      },
+      "Collar / Field": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Collar / Collar": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Socks / Body": {
+        "endpointPairs": 2318,
+        "longestSegmentMM": 8.7583
+      },
+      "Leather / Body": {
+        "endpointPairs": 66,
+        "longestSegmentMM": 4.9631
+      },
+      "Sole / Body": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Laces / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      },
+      "Eyelets / Twill": {
+        "endpointPairs": 0,
+        "longestSegmentMM": 0.0
+      }
+    }
+  }
+}

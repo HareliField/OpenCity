@@ -1,0 +1,177 @@
+{
+  "player": "3a0cd7acba3c46cc2aad7fb1771bdb4ce3e2bc014404d4b36589c637510920b7",
+  "fabric": "1bb4f4dd5d2783162457c3bbf51a1aa0721c5b1c3466ce982257ce72d5ffd071",
+  "pairs": [
+    [
+      "Crew",
+      "Crew"
+    ],
+    [
+      "Crew",
+      "Body"
+    ],
+    [
+      "Crew",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Twill"
+    ],
+    [
+      "Twill",
+      "Body"
+    ],
+    [
+      "Socks",
+      "Twill"
+    ],
+    [
+      "Socks",
+      "Leather"
+    ],
+    [
+      "Twill",
+      "Leather"
+    ],
+    [
+      "Socks",
+      "Body"
+    ],
+    [
+      "Leather",
+      "Body"
+    ],
+    [
+      "Sole",
+      "Body"
+    ],
+    [
+      "Laces",
+      "Twill"
+    ],
+    [
+      "Eyelets",
+      "Twill"
+    ]
+  ],
+  "records": {
+    "walk": {
+      "samples": 76,
+      "minimumMM": -4.470348358154297e-05,
+      "maximumMM": 6.146728992462158e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 4.862636625766739,
+      "medianPeakVertexMPS": 3.327762857079518
+    },
+    "run": {
+      "samples": 58,
+      "minimumMM": -2.2351741790771484e-05,
+      "maximumMM": 59.2800178527832,
+      "flightSamples": 18,
+      "issues": [],
+      "peakVertexMPS": 6.682187318801882,
+      "medianPeakVertexMPS": 4.81954157352446
+    },
+    "idle": {
+      "samples": 168,
+      "minimumMM": -4.991888999938965e-05,
+      "maximumMM": 4.842877388000488e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.2922309748828577,
+      "medianPeakVertexMPS": 0.03303342615254224
+    },
+    "agree": {
+      "samples": 129,
+      "minimumMM": -5.21540641784668e-05,
+      "maximumMM": 4.6566128730773926e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.6992327794432641,
+      "medianPeakVertexMPS": 0.22532081231474957
+    },
+    "headshake": {
+      "samples": 172,
+      "minimumMM": -5.21540641784668e-05,
+      "maximumMM": 4.991888999938965e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.7286163792014148,
+      "medianPeakVertexMPS": 0.18256244016811257
+    },
+    "sneak_pose": {
+      "samples": 122,
+      "minimumMM": -5.029141902923584e-05,
+      "maximumMM": 4.470348358154297e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 1.1635880917310717,
+      "medianPeakVertexMPS": 0.09083430049940976
+    },
+    "sad_pose": {
+      "samples": 122,
+      "minimumMM": -4.284083843231201e-05,
+      "maximumMM": 3.948807716369629e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 1.1230386793613436,
+      "medianPeakVertexMPS": 0.06770343286916637
+    },
+    "idle-to-walk": {
+      "samples": 31,
+      "minimumMM": -4.5696891902480274e-05,
+      "maximumMM": 4.271665966371074e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.9921661019325259,
+      "medianPeakVertexMPS": 0.7250437885522831
+    },
+    "walk-to-run": {
+      "samples": 31,
+      "minimumMM": -3.116826337645762e-05,
+      "maximumMM": 4.284083843231201e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 1.9456310570240025,
+      "medianPeakVertexMPS": 1.305106077343225
+    },
+    "run-to-agree": {
+      "samples": 31,
+      "minimumMM": -2.8312206268310547e-05,
+      "maximumMM": 3.0174853236530907e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 2.6514592766761784,
+      "medianPeakVertexMPS": 1.7074804566800599
+    },
+    "agree-to-headshake": {
+      "samples": 31,
+      "minimumMM": -4.470348358154297e-05,
+      "maximumMM": 2.7755575615628914e-14,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.1907805679365993,
+      "medianPeakVertexMPS": 0.027288266282994307
+    },
+    "headshake-to-sneak_pose": {
+      "samples": 31,
+      "minimumMM": -4.6566128730773926e-05,
+      "maximumMM": 4.284083843231201e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 0.4683316592127086,
+      "medianPeakVertexMPS": 0.36478475667536203
+    },
+    "sneak_pose-to-sad_pose": {
+      "samples": 31,
+      "minimumMM": -5.029141902923584e-05,
+      "maximumMM": 2.905726432800293e-05,
+      "flightSamples": 0,
+      "issues": [],
+      "peakVertexMPS": 1.7582684755325322,
+      "medianPeakVertexMPS": 1.2126269191503507
+    }
+  }
+}

@@ -55,6 +55,20 @@ The links open the implementation in [commonstreet/](../commonstreet/). Start wi
 | Police and incidents | [department.js](../commonstreet/js/police/department.js), [dispatch.js](../commonstreet/js/police/dispatch.js), [police-world.js](../commonstreet/js/police/police-world.js), [street-incidents.js](../commonstreet/js/police/street-incidents.js), [traffic-police.js](../commonstreet/js/police/traffic-police.js), [police-desk.js](../commonstreet/js/police/police-desk.js), [case-camera.js](../commonstreet/js/police/case-camera.js) | Separate records and observed evidence from response logic, active units and presentation. |
 | Map and agent access | [city-map.js](../commonstreet/js/ui/city-map.js), [agent-controller.js](../commonstreet/js/agent-controller.js), [main.js](../commonstreet/js/main.js) | Use shared destinations and coordinates. Preserve documented commands, units and output fields. |
 
+### Assemblies and local detail
+
+| Owner | Contract |
+| --- | --- |
+| [Workshop](../commonstreet/workshop.html), [motion recording](../commonstreet/js/ui/motion-capture.js), [controls](../commonstreet/js/ui/workshop.js), [inspection lamps](../commonstreet/js/ui/workshop-light.js) and [room stations](../commonstreet/js/ui/room-tour.js) | One optional, silent view at a time. The [impact cart](../commonstreet/js/ui/workshop-impact.js) uses the same rigid bodies as the city. |
+| [Assembly](../commonstreet/js/scenery/assemblies.js) and [placement](../commonstreet/js/scenery/street-furniture.js) | Named groups own shape, mass and release thresholds. The site keeps detached parts and state while physics and drawings stream. |
+| [Street props](../commonstreet/js/scenery/esplanade.js), [cycles](../commonstreet/js/vehicles/cycle-works.js) and [riding](../commonstreet/js/vehicles/cycle-ride.js) | Parked rigid bodies yield the original mesh to the rider. The same body plan is rebuilt on parking. |
+| [Furnishings](../commonstreet/js/buildings/room-furniture.js), [cottage fittings](../commonstreet/js/buildings/cottage-fittings.js), [branch](../commonstreet/js/buildings/bank-hall.js) and [retail fixtures](../commonstreet/js/buildings/retail-fixtures.js) and [bookseller](../commonstreet/js/buildings/bookseller.js) | Room layouts select a template, clearance, service connection and floor. |
+| [Coastal stores](../commonstreet/js/places/shore-shops.js), [workout](../commonstreet/js/places/fitness.js), [repair yard](../commonstreet/js/places/repair-yard.js) and [waterworks](../commonstreet/js/places/waterworks.js) | Local mechanisms use the surrounding doors, weather, time and utility networks. |
+| [Foot traffic](../commonstreet/js/residents/pavement.js) and [visible movement](../commonstreet/js/residents/pavement-pose.js) | Route choice, avoidance and the visible hand, gaze and holdall stay separate from saved resident identity. |
+| [Ground](../commonstreet/js/environment/microclimate.js) | Local wind, surface heat, surface condition, grass and contact marks for feet and wheels. |
+| [City view](../commonstreet/js/city-view.js), [contact shading](../commonstreet/js/environment/contact-light.js), [draw audit](../commonstreet/js/ui/draw-audit.js) and [meter](../commonstreet/js/ui/frame-profile.js) | Distance and camera culling affect drawing only. The audit counts the last main pass. The meter includes secondary passes. |
+| [Fitted player](../commonstreet/js/residents/player-wardrobe.js) and [city trial](../commonstreet/js/residents/player-study.js) | One verified model and motion cache for a development trial. The normal actor continues to own movement, body and actions. |
+
 ## State, assets, and compatibility
 
 The [lighthouse floor calculation](engineering/lighthouse.md#walk-through-the-calculation), [weather map](engineering/driving.md#where-the-road-gets-its-state) and [resource lifetimes](engineering/runtime.md#three-different-lifetimes) show how these conventions apply to specific runtime queries.

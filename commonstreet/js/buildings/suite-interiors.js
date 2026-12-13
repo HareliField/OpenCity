@@ -31,13 +31,19 @@ function planUpperRooms(block){
      const at=suitePoint(c,u,v),turned=Math.abs(Math.sin(yaw))>.5;
      const w=turned?dims[2]:dims[0],d=turned?dims[0]:dims[2],y=l.y0+.004+offset;
      const f={...at,y,yaw,id,dims,solidHeight,x0:at.x-w/2,x1:at.x+w/2,z0:at.z-d/2,z1:at.z+d/2};
+     const library=globalThis.RoomFurniture?.items[id]?RoomFurniture:
+      id==='bookcase'?globalThis.RetailFixtures:null;
+     if(library&&globalThis.StreetFurniture){
+      f.assembly=StreetFurniture.furnish(library,id,at.x,y,at.z,yaw,{dimensions:dims});
+     }
      l.fittings.push(f);return f;
     };
     const yaw=c.alongX?(sign>0?Math.PI:0):(sign>0?-Math.PI/2:Math.PI/2);
     const centreU=edge-sign*Math.min(breadth*.44,1.38);
     if(room.office){
-     const desk=furnishing('studio-drafting-desk',edge-sign*.58,v1-1.30,yaw,[1.34,1.133,.71],.76);
-     desk.light={x:desk.x,y:l.y0+1.05,z:desk.z,floorY:l.y0,colour:0xffe4b9,reach:5.3,intensity:1.03};
+     const desk=furnishing('workstation',edge-sign*.58,v1-1.30,yaw,[1.34,1.28,.71],.76);
+     const head=appliancePoint(desk,.42,-.107);
+     desk.light={x:head.x,y:l.y0+1.13,z:head.z,floorY:l.y0,colour:0xffe4b9,reach:5.3,intensity:1.03};
      furnishing('seat',edge-sign*1.33,v1-1.32,yaw+Math.PI,[.46,.87,.51],.48);
      if(v1-v0>8.4)furnishing('bookcase',edge-sign*.28,v0+1.73,yaw,[1.30,1.83,.40],1.83);
     }else{
@@ -81,6 +87,7 @@ function suiteParts(l,add){
   if(room.bath)addBathroomParts(c,l,room,add);
  }
  for(const f of l.fittings){
+  if(f.assembly)continue;
   if(f.leaf)addRefrigeratorParts(l,f,add);
   else if(f.solidHeight>.01)add(partBox(f,f.y,f.y+f.solidHeight,'furniture',null));
  }
@@ -198,7 +205,8 @@ function streamBuildingFittings(pos){
  if(key===a.key)return;a.key=key;
  a.lamps=[];
  const items=new Map(),select=f=>{
-  if(f.light)a.lamps.push(f.light);
+  if(f.light&&!f.assembly?.broken)a.lamps.push(f.light);
+  if(f.assembly)return;
   if(!items.has(f.id))items.set(f.id,[]);items.get(f.id).push(f);
  };
  for(const b of CONSTRUCTION.near)for(const s of b.structures||[]){
@@ -235,7 +243,7 @@ function streamBuildingFittings(pos){
    const colored=rows.some(hasTint);
    const batch=new THREE.InstancedMesh(p.geo,colored?instancedTintMaterial(p.mat):p.mat,rows.length);
    batch.castShadow=id!=='concrete-panel'&&id!=='municipal-cover'&&id!=='pier-board'&&!p.mat.transparent;
-   batch.receiveShadow=true;batch.frustumCulled=false;
+   batch.receiveShadow=true;batch.frustumCulled=false;batch.userData.partKind=id;
    for(let i=0;i<rows.length;i++){
     const f=rows[i],base=new THREE.Matrix4().multiplyMatrices(matrices[i],p.local);
     if(p.hinge&&f.leaf){
