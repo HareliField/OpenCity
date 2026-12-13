@@ -287,7 +287,7 @@ function rayWorld(ax,az,bx,bz,ay=groundY(ax,az)+1.48,by=groundY(bx,bz)+1.48,pad=
 }
 const los=(a,b)=>rayWorld(a.x,a.z,b.x,b.z,(a.y??groundY(a.x,a.z))+1.48,(b.y??groundY(b.x,b.z))+1.48,0,false)>=1;
 const nearestNode=p=>[clamp(Math.round(p.x/CELL),0,N),clamp(Math.round(p.z/CELL),0,N)];
-function neighbors(n){const r=[];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=n[0]+a,j=n[1]+b;if(i>=0&&j>=0&&i<=N&&j<=N)r.push([i,j]);}return r;}
+function neighbors(n){const r=[];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=n[0]+a,j=n[1]+b;if(i>=0&&j>=0&&i<=N&&j<=N&&(!globalThis.DistrictTest||DistrictTest.node(i,j)))r.push([i,j]);}return r;}
 const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function physWorld(){
  for(const r of STREET.steps)if(r.y>.005&&!r.elevated&&r.soffit===undefined)physBox(r.x0,r.x1,.005,r.y,r.z0,r.z1);
@@ -729,7 +729,7 @@ function perim(B,d=PAVEMENT_CENTRE){return{x0:B.x0+d,x1:B.x1-d,z0:B.z0+d,z1:B.z1
 function perimPos(R,t){const w=R.x1-R.x0,h=R.z1-R.z0,L=2*(w+h);t=((t%L)+L)%L;if(t<w)return[R.x0+t,R.z0];t-=w;if(t<h)return[R.x1,R.z0+t];t-=h;if(t<w)return[R.x1-t,R.z1];t-=w;return[R.x0,R.z1-t];}
 function perimT(R,x,z){const w=R.x1-R.x0,h=R.z1-R.z0,cx=clamp(x,R.x0,R.x1),cz=clamp(z,R.z0,R.z1);const dT=cz-R.z0,dR=R.x1-cx,dB=R.z1-cz,dL=cx-R.x0,m=Math.min(dT,dR,dB,dL);
  if(m===dT)return cx-R.x0;if(m===dR)return w+(cz-R.z0);if(m===dB)return w+h+(R.x1-cx);return 2*w+h+(R.z1-cz);}
-function nearBlock(min,max){const c=blocks.filter(B=>{const d=Math.hypot((B.x0+B.x1)/2-player.pos.x,(B.z0+B.z1)/2-player.pos.z);return d>min&&d<max;});return c.length?pick(c):null;}
+function nearBlock(min,max){const c=blocks.filter(B=>{if(B.omitted)return false;const d=Math.hypot((B.x0+B.x1)/2-player.pos.x,(B.z0+B.z1)/2-player.pos.z);return d>min&&d<max;});return c.length?pick(c):null;}
 const personScreenPoint=new V3();
 function personInView(x,y,z){
  const point=personScreenPoint.set(x,y+.9,z).project(camera);
@@ -1013,7 +1013,9 @@ function updHelis(dt){const tgt=player.car?player.car.pos:player.pos;
  }}
 /* ---- spawning ---- */
 function laneSpot(minD,maxD,origin=player.pos,allow=()=>true){const node=nearestNode(origin),lim=Math.max(1,Math.ceil(maxD/CELL));
- for(let t=0;t<65;t++){const a=[rint(Math.max(0,node[0]-lim),Math.min(N,node[0]+lim)),rint(Math.max(0,node[1]-lim),Math.min(N,node[1]+lim))],nb=pick(neighbors(a)),dx=nb[0]-a[0],dz=nb[1]-a[1],f=rnd(.34,.66),section=segmentSection(a,nb),lane=section.outer&&Math.random()<.58?1:0,offset=laneCenter(section,dx,dz,lane);const x=(a[0]+dx*f)*CELL-dz*offset,z=(a[1]+dz*f)*CELL+dx*offset,d=Math.hypot(x-origin.x,z-origin.z);
+ for(let t=0;t<65;t++){const a=[rint(Math.max(0,node[0]-lim),Math.min(N,node[0]+lim)),rint(Math.max(0,node[1]-lim),Math.min(N,node[1]+lim))];
+ if(globalThis.DistrictTest&&!DistrictTest.node(...a))continue;
+ const nb=pick(neighbors(a)),dx=nb[0]-a[0],dz=nb[1]-a[1],f=rnd(.34,.66),section=segmentSection(a,nb),lane=section.outer&&Math.random()<.58?1:0,offset=laneCenter(section,dx,dz,lane);const x=(a[0]+dx*f)*CELL-dz*offset,z=(a[1]+dz*f)*CELL+dx*offset,d=Math.hypot(x-origin.x,z-origin.z);
  if(d<minD||d>maxD||!allow(x,z))continue;if(cars.some(c=>Math.hypot(c.pos.x-x,c.pos.z-z)<10))continue;return{x,z,h:Math.atan2(dx,dz),a,b:nb,lane};}return null;}
 function spawnTraffic(minD,maxD){
  const s=laneSpot(minD,maxD);if(!s)return;

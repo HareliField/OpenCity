@@ -90,6 +90,7 @@ async function test(){
  step();assert(!history.at(-1).near,'shop wall occludes acknowledgement');
  occluded=false;step(new V(near.x,4.25,near.z));assert(!history.at(-1).near);
  assert(jobs.meet(id));assert(meeting.pos.distanceTo(near)<1);
+ step(meeting.pos);assert(history.at(-1).near,'the directory approach should draw a silent acknowledgement');
  weather.hour=12;step();assert(!jobs.meet(id));assert(!world.size&&!jobs.solids.length&&!scene.children.length);
  const actor={c:{}};cast.assign(actor,'any');assert.equal(actor.personId,id);
  weather.hour=16;step();assert.equal(next,2,'off-shift visit retains ownership until release');
@@ -99,6 +100,69 @@ async function test(){
  const attempts=next;step();assert.equal(next,attempts,'bounded retry');
  jobs.update(21,near);await ready();step();assert.equal(world.size,1);
  step(far);assert.equal(next,released);assert(!cast.active(id));
- console.log('Split shifts, shelf clearance, zero duplicate occupants, arrival, cancellation, visual response and recovery passed.');
+ // Match the actual sales counter to the same instance in the isolated
+ // station. A floor-height-only check misses rotations, depth and offsets.
+ const clerk=jobs.records.find(r=>r.id==='AH-R0384');
+ const newRow=JSON.parse(read('assets/residents/cast.json')).find(r=>r.personId===clerk.id);
+ assert.equal(clerk.name,newRow.name);
+ cast.prepare([newRow],'http://127.0.0.1/assets/residents/cast.json');
+ const vinyl=ctx.ShoreShops.layout(true);
+ const shop=ctx.ShoreShops.build(vinyl);
+ const desk=clerk.inspect(clerk);
+ function counter(root){
+  const matrices=[],m=new THREE.Matrix4(),size=new V();
+  for(const mesh of root.children){
+   if(mesh.name!=='box/print/0')continue;
+   for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,m);size.setFromMatrixScale(m);
+    if(size.distanceTo(new V(3.931,.066,.912))<.00001)matrices.push(m.clone());
+   }
+  }
+  assert.equal(matrices.length,1);
+  return matrices[0];
+ }
+ const site=counter(shop),preview=counter(desk);
+ const center=new V().setFromMatrixPosition(preview);
+ const depth=new V().setFromMatrixScale(preview).z;
+ assert(Math.abs(center.z-depth/2-.26)<.00001,'actor behind countertop');
+ assert(Math.abs(center.y+.033-.950)<.00001,'album rests on wood');
+ // Every corner and both LP contact points in metres.
+ const station=new THREE.Matrix4().makeRotationY(clerk.yaw).setPosition(clerk.x,clerk.y,clerk.z);
+ const toShop=station.clone().multiply(preview);
+ const actual=new THREE.Matrix4().makeTranslation(972.5,.17,654).multiply(site);
+ for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of [-.5,.5]){
+  const a=new V(x,y,z);
+  assert(a.clone().applyMatrix4(toShop).distanceTo(a.applyMatrix4(actual))<.00001);
+ }
+ for(const x of [-.1575,.1575]){
+  const local=new V(x,.95,.408).applyMatrix4(station).applyMatrix4(actual.clone().invert());
+  assert(Math.abs(local.x)<.5&&Math.abs(local.z)<.5&&Math.abs(local.y-.5)<.00001,'both bottom corners touch the real desk');
+ }
+ ctx.IvyKnight=ctx.MiroQuade;
+ for(const [h,working] of [[8.99,false],[9,true],[12.99,true],[13,false],[14,true],[17.99,true],[18,false]]){
+  weather.hour=h;assert.equal(jobs.available(clerk.id),working);
+ }
+ weather.hour=10;
+ assert(jobs.meet(clerk.id));
+ const visit=meeting.pos.clone();
+ const register=vinyl.fixed.find(f=>f.kind==='till');
+ const solid=new THREE.Box3(new V(register.x0+972.5,.17,register.z0+654),
+  new V(register.x1+972.5,.17+register.h,register.z1+654));
+ ctx.rayWorld=(x,z,u,v,y,h,margin)=>{
+  const line=new THREE.Line3(new V(x,y,z),new V(u,h,v));
+  const ray=new THREE.Ray(line.start,line.delta(new V()).normalize());
+  const hit=ray.intersectBox(solid.clone().expandByScalar(margin),new V());
+  return hit?hit.distanceTo(line.start)/line.distance():1;
+ };
+ step(visit);await ready();step(visit);
+ assert.equal(jobs.roster().length,1);
+ assert.equal(jobs.roster()[0].name,clerk.name);
+ assert(history.at(-1).near,'record clerk sees the visitor');
+ assert(jobs.solids[0].z0>654+vinyl.till.z+.456,'solid trunk stays behind the wood');
+ assert.equal(cast.bind({},clerk.id),null);
+ weather.hour=13;step(visit);
+ assert(!jobs.meet(clerk.id)&&!world.size&&!jobs.roster().length);
+ assert(!cast.active(clerk.id));assert.equal(released,next);
+ console.log('Two split shifts, real counter and shelf contact, zero duplicate occupants, arrival, cancellation, visual response and recovery passed.');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

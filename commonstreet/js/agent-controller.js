@@ -57,7 +57,7 @@
  const groups = ['vehicles','people','helicopters','pickups','doors','props','junctions','blocks'];
  const help = {
   film:{op:'film',seconds:6,moves:[{seconds:2,forward:1},{seconds:1.5,forward:1,sprint:true}]},
-  filmStatus:{op:'filmStatus'},capture:{op:'capture'},draws:{op:'draws'}, fixtures:{op:'fixtures'}, residents:{op:'residents',query:'tailor',limit:10},meet:{op:'meet',personId:'AH-R0002'},observe:{op:'observe'}, places:{op:'places'}, jump:{op:'jump',to:'start'},
+  filmStatus:{op:'filmStatus'},capture:{op:'capture'},draws:{op:'draws'},profile:{op:'profile',offset:0,limit:0}, fixtures:{op:'fixtures'}, residents:{op:'residents',query:'tailor',limit:10},meet:{op:'meet',personId:'AH-R0002'},observe:{op:'observe'}, places:{op:'places'}, jump:{op:'jump',to:'start'},
   coordinates:{op:'jump',x:256,z:320,yaw:0}, world:{op:'world',group:'vehicles',radius:60,offset:0,limit:20},
   step:{op:'step',ticks:15,forward:1,turn:0,sprint:false,fire:false},
   look:{op:'step',ticks:1,lookYaw:0.5,lookPitch:0.1},
@@ -83,7 +83,8 @@
  }
  function destinations() {
   return [
-   {id:'start',name:'Verve Nail Studio',...STREET_START},
+   globalThis.DistrictTest?{id:'start',name:DistrictTest.name,...DistrictTest.start}:{id:'start',name:'Verve Nail Studio',...STREET_START},
+   ...(globalThis.DistrictTest?.places()||[]),
    ...(globalThis.WashHouse?.destination()?[WashHouse.destination()]:[]),
    ...(globalThis.Fitness?[{id:'fitness',...Fitness.destination()}]:[]),
    ...places.map((p,i)=>({id:'place-'+i,name:p.name,kind:p.kind,...point(p.road||p.interact||p.door)})),
@@ -91,7 +92,7 @@
    ...TRAFFIC_PATROL.posts.map((p,i)=>({id:'traffic-'+i,name:p.room,...point(p.point)})),
    {id:'harbor',name:HARBOR.name,x:HARBOR.quay.x0+2,z:(HARBOR.approach.z0+HARBOR.approach.z1)/2},
    ...FREIGHT.gates.map((g,i)=>({id:'gate-'+i,name:g.name,x:g.x,z:FREIGHT.z0+10}))
-  ];
+  ].filter(p=>!globalThis.DistrictTest||DistrictTest.inside(p.x,p.z,.5));
  }
 
  function entities(group) {
@@ -109,7 +110,7 @@
     ...(p.kit?{site:p.site,finish:p.variant,yaw:p.ry,owner:p.record?.owner,plate:p.record?.plate,
      active:!!p.body,detached:p.rig?.broken.slice()||[],
      loose:p.loose?.filter(f=>f.body).map(f=>({id:id(f),kind:f.t,position:point(f.body.position),held:!!f.held}))}:{} )}));
-   case 'blocks': return blocks.map(b=>({id:id(b),position:{x:(b.x0+b.x1)/2,y:0,z:(b.z0+b.z1)/2},
+   case 'blocks': return (globalThis.DistrictTest?.lots()||blocks).map(b=>({id:id(b),position:{x:(b.x0+b.x1)/2,y:0,z:(b.z0+b.z1)/2},
     i:b.i,j:b.j,district:b.dist,park:b.park,buildingBounds:b.bld.map(r=>({x0:r.x0,z0:r.z0,x1:r.x1,z1:r.z1,height:r.h,base:r.y0||0}))}));
    case 'junctions': {
     const rows=[];
@@ -161,7 +162,7 @@
   const base={state,time,paused,environment:environment(),sound:$('sound').textContent,actions:actions(),cursor:sequence};
   if(!player) return {...base,loading:$('load').textContent};
   const p=player,ride=globalThis.CycleRide?.current;
-  return {...base,handling:globalThis.Handling?.status(),cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
+  return {...base,district:globalThis.DistrictTest?.describe(),handling:globalThis.Handling?.status(),cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
    weapon:p.weapon,owned:{...p.own},ammo:{...p.ammo},gloves:p.gloves,down:p.down,vehicle:p.car?id(p.car):null,speed:p.car?.speed??p.pace??0},
    camera:{mode:caseCamera.enabled?'case':['follow','low','aerial','cockpit'][cameraMode],position:point(camera.position),yaw:camYaw+lookYaw,pitch:lookPitch},
    hudVisible:!$('ui').classList.contains('cleanView'),objective:$('obj').textContent,interaction:actionCtx()?.label??null,
@@ -209,6 +210,7 @@
   const y=groundY(x,z,target.y===undefined?null:number(target.y,'y',-100,200));
   const yaw=number(c.yaw??target.yaw??player.yaw,'yaw',-1e6,1e6);
   const at=new V3(x,y,z),car=player.car;
+  if(globalThis.DistrictTest&&!DistrictTest.inside(x,z,car?3:.6))throw Error('Outside this street test');
   collideWorld(at,car?Math.hypot(car.spec.W,car.spec.L)/2:.36);
   if(car && cars.some(other=>other!==car && Math.abs(other.pos.y-y)<2 && dist2(other.pos,at)<(car.spec.L+other.spec.L)/2))
    throw new Error('Another vehicle occupies the landing area');
@@ -279,7 +281,7 @@
     const target=flag(c.paused,'paused');
     const seconds=c.seconds===undefined?null:number(c.seconds,'seconds',1,60);
     if(target&&seconds!==null)throw Error('Set paused to false for a timed sample');
-    if(pauseTimer!==null){clearTimeout(pauseTimer);pauseTimer=null;}
+    if(pauseTimer!==null){clearTimeout(pauseTimer);pauseTimer=null;window.commonstreetFrameProfile?.finish();}
     paused=target;clock.getDelta();
     if(seconds!==null) {
      window.commonstreetFrameProfile?.restart();
@@ -290,6 +292,11 @@
      },seconds*1000);
     }
     break;
+   }
+   case 'profile': {
+    const meter=window.commonstreetFrameProfile;
+    if(!meter)throw Error('Open with profile=1 and start a timed sample');
+    return meter.report(number(c.offset??0,'offset',0,32768,true),number(c.limit??0,'limit',0,120,true));
    }
    case 'act': act(c.action);break;
    case 'places': case 'world': case 'police': case 'models': case 'fixtures': case 'draws':

@@ -16,7 +16,7 @@ Photo comparisons are indexed by district and include the camera and time used i
 
 ## Game UI
 
-The [title screen](../commonstreet/css/launch.css) shares the HUD’s amber highlight and pairs an original illustration with native settings, controls and credits dialogs. The game HUD styles specify Anton for display text and Inter for interface text, with system fallbacks. It uses dark translucent surfaces over the world, amber for selection and attention, and `--cash` (`#7dff9a`) for cash. Preserve the established meaning of map icons, cash, and warnings. The contribution site has a separate palette and type scale.
+The [title screen](../commonstreet/css/launch.css) shares the HUD’s amber highlight and pairs an original illustration with native settings, controls and credits dialogs. The game HUD styles specify Anton for display text and Inter for interface text, with system fallbacks. It uses dark translucent surfaces over the world, amber for selection and attention, and `--cash` (`#7dff9a`) for cash. Preserve the established meaning of map icons, cash, and warnings. The street label follows the nearest road axis. On desktop the bottom left groups the resident directory, graphics and sound controls. In the driver view the radar moves to the lower right to keep the mirror visible. Keep the top-left test return link clear of the optional controller. The contribution site has a separate palette and type scale.
 
 | Surface | Existing owner | Pattern to reuse |
 | --- | --- | --- |

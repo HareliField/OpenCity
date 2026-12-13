@@ -109,3 +109,9 @@
  .open-workshop small{display:none}
 }
 @media(prefers-reduced-motion:reduce){#start #play,#start #play svg,#lbar i{transition:none}}
+#districtHeading{font-size:clamp(12px,1.3vw,16px);font-weight:720;margin-bottom:10px;color:#fff2d9;text-shadow:0 1px 4px #091819}
+#districtReturn{display:block;width:max-content;max-width:100%;border-radius:7px;background:var(--hud-ink);border:1px solid var(--hud-line);pointer-events:auto;text-decoration:none;padding:7px 11px;text-align:left;color:#fff4da;font:650 12px/1.28 system-ui;margin-top:10px}
+#districtReturn[hidden]{display:none}
+#districtReturn span{display:block;color:#c8e0d9;font-size:11px;margin-top:2px}
+#districtReturn:hover{background:#173f3b}
+@media(max-height:500px){#districtReturn{margin-top:5px;padding-block:5px}#districtReturn b{display:none}}

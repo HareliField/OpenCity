@@ -473,25 +473,26 @@ function obstructsStreet(x,z,type){
  const section=horizontal?streetSection('ew',j,Math.floor(x/CELL)):streetSection('ns',i,Math.floor(z/CELL));
  return parkingCenter(section,horizontal?0:1)==null || along<21;
 }
-function buildStreetNetwork(){
+function buildStreetNetwork(district=null){
  surveyDriveways();
- for(const profile of GRADE_PROFILES)roadsideSign(profile);
+ if(!district)for(const profile of GRADE_PROFILES)roadsideSign(profile);
  ATLAS.mat.map.needsUpdate=true;
  for(const objects of [LAMPS,PROPSPOTS,TREES,PALMS])for(let k=objects.length-1;k>=0;k--){
   const o=objects[k];if(obstructsStreet(o.x??o[0],o.z??o[1],o.type))objects.splice(k,1);
  }
- LAMPS.push({x:10*CELL-11.21,z:10*CELL+12.61,ry:-Math.PI/2});
+ if(!district||district.block(9,10))LAMPS.push({x:10*CELL-11.21,z:10*CELL+12.61,ry:-Math.PI/2});
  // The two landing forecourts in reference 001 are open to the crossing and its signals.
  for(const plantings of [TREES,PALMS])for(let k=plantings.length-1;k>=0;k--){
   const [x,z]=plantings[k];
   if(z>10*CELL+12&&z<10*CELL+20&&Math.abs(Math.abs(x-10*CELL)-10.7)<2)plantings.splice(k,1);
  }
  for(let line=0;line<=N;line++){
-  if(line<N)for(let j=0;j<N;j++)buildSidewalk(blocks[line*N+j]);
+  if(line<N)for(let j=0;j<N;j++)if(!district||district.block(line,j))buildSidewalk(blocks[line*N+j]);
   for(let block=0;block<N;block++)for(const axis of ['ns','ew']){
+   if(district&&!district.road(axis,line,block))continue;
    buildCarriageway(axis,line,block);stripeSegment(axis,line,block);utilityHardware(axis,line,block);
   }
-  for(let j=0;j<=N;j++)intersectionMarkings(line,j);
+  for(let j=0;j<=N;j++)if(!district||district.node(line,j))intersectionMarkings(line,j);
   if(line%4===3)flushBuckets();
  }
  cityTerrainReady=true;

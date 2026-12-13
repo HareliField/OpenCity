@@ -9,6 +9,37 @@
  const info = renderer.info;
  let start, split, previous, settings, warm, nextPrint;
  const samples = [];
+ // Keep controller samples apart from the rolling on-screen history.
+ // Never grow unbounded if a run is interrupted or the display is very fast.
+ const maximum=32768;
+ let capture=null;
+ function restart(){
+  reset();
+  capture={active:true,truncated:false,segments:[],rows:[]};
+ }
+ function report(offset,limit=0){
+  if(!capture)return null;
+  const {rows,segments,active,truncated}=capture;
+  function summarizeRange(rows){
+   if(!rows.length)return null;
+   const ms=rows.map(r=>r.ms).sort((a,b)=>a-b);
+   const sum=key=>rows.reduce((n,r)=>n+r[key],0);
+   const n=ms.length,seconds=sum('ms')/1000;
+   const round=v=>Math.round(v*100)/100;
+   const at=q=>round(ms[Math.ceil(q*n)-1]);
+   return {frames:n,seconds:round(seconds),fps:seconds?round(n/seconds):null,
+    slowerThan24:ms.filter(v=>v>1000/24).length,p50:at(.5),p95:at(.95),p99:at(.99),worst:at(1),
+    update:round(sum('update')/n),draw:round(sum('draw')/n),
+    calls:Math.round(sum('calls')/n),triangles:Math.round(sum('tris')/n)};
+  }
+  const summary={active,truncated,settings:segments.map(s=>({...s})),
+   all:summarizeRange(rows),warm:summarizeRange(rows.filter(r=>!r.warming))};
+  if(limit){
+   summary.rows=rows.slice(offset,offset+limit).map(r=>({...r}));
+   summary.nextOffset=offset+limit<rows.length?offset+limit:null;
+  }
+  return summary;
+ }
  function reset() {
   previous = null;
   settings = '';
@@ -36,9 +67,10 @@
  document.addEventListener('visibilitychange', pause);
  reset();
  window.commonstreetFrameProfile = {
-  pause, restart:reset,
+  pause,restart,report,
   finish(){
    pause();
+   if(capture)capture.active=false;
    if(samples.length)panel.textContent=summarize();
    else panel.textContent=settings+' · sample ended before warmup';
   },
@@ -46,11 +78,19 @@
    start = performance.now();
    const mode = GRAPHICS_LEVELS[QUALITY.level] + ' · ' + canvas.width + '×' + canvas.height;
    if (settings !== mode) {
+    if(capture?.active){
+     if(capture.segments.length<256)capture.segments.push({mode,first:capture.rows.length});
+     else capture.truncated=true;
+    }
     reset();
     settings = mode;
     panel.textContent = settings + ' · warming up';
    }
    if (!previous) return;
+   if(capture?.active){
+    if(capture.rows.length<maximum)capture.rows.push({...previous,ms:elapsed*1000,warming:warm<4});
+    else capture.truncated=true;
+   }
    if (warm < 4) {
     warm += elapsed;
     return;

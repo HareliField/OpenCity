@@ -378,6 +378,8 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
  GROUND_LIGHTS.uniforms.districtFeed.value.fromArray(CITY_SERVICES.sectors.map(s=>Number(s.power)));
  for(const room of SHOP_ROOMS){
   room.uniforms.shopPower.value=Number(cityPowerAt(room.x,room.z)&&(!room.municipal||CITY_WORKS.grid));
+  if(room.ferris)FerrisMarket.setPower(room.ferris,room.uniforms.shopPower.value,weather.lamps);
+  if(room.verve)VerveStudio.setPower(room.verve,room.uniforms.shopPower.value,weather.lamps);
   if(room.bookseller)Bookseller.setPower(room.bookseller,room.uniforms.shopPower.value,weather.lamps);
  }
  const near=[];

@@ -219,6 +219,7 @@ function renderFrame(t){
  preparePrecipitation();
  try{
   const refresh=CityView.prepare(t);
+  globalThis.RoadMirrors?.update(t,player?.car,cameraMode===3);
   renderReflection(t);updateShopReflection(t);
   CityView.beforeMain(refresh);
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}

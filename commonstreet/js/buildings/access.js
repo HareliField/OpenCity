@@ -366,7 +366,11 @@ function buildAccessibleShell(block,R,settings={}){
     collision(l,r,base,ceiling);
     continue;
    }
-   const from=l+.42,to=r-.42,sill=base+(kind==='home'?.81:.36),top=ceiling-.54;
+   // A level lobby has a low threshold under the two tracks. Preserve the
+   // plinth on raised entries, shops, small bays and furnished window cases.
+   const from=l+.42,to=r-.42,top=ceiling-.54;
+   const levelEntry=kind==='lobby'&&rooms&&!settings.bank&&base===.15&&run>=4.5&&top-base>2.18&&to-from>=2;
+   const sill=base+(kind==='home'?.81:levelEntry?.043:.36);
    box(wall,l,from,base,ceiling,-.16,.024);
    box(wall,to,r,base,ceiling,-.16,.024);
    box(wall,from,to,base,sill,-.16,.024);

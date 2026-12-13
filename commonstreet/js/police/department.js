@@ -288,5 +288,5 @@ class CityPoliceDepartment {
   if(count){this.radio('Booking',count+' linked file'+(count===1?'':'s')+' updated.','records');this.save();}
  }
 }
-const PoliceDepartment=new CityPoliceDepartment((()=>{try{return window.sessionStorage;}catch{return null;}})());
+const PoliceDepartment=new CityPoliceDepartment(globalThis.DistrictTest?null:(()=>{try{return window.sessionStorage;}catch{return null;}})());
 window.PoliceDepartment=PoliceDepartment;

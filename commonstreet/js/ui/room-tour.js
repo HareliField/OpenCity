@@ -1,11 +1,13 @@
 /* Fixed inspection stations within the real measured floor plans. Drag to look
  * from each station. No second world, navigation mesh or cast is allocated. */
 globalThis.RoomTour=(()=>{
+ const shops={verve:globalThis.VerveStudio,ferris:globalThis.FerrisMarket,bookseller:globalThis.Bookseller};
  const layouts={
   ...globalThis.ShoreShops?.layouts,
   ...globalThis.UrbanPlanting?.layouts,
+  ...globalThis.Glazing?.layouts,
   ...globalThis.CoastalCoupe?.layouts,
-  ...(globalThis.Bookseller?{bookseller:Bookseller.layout}:{}),
+  ...Object.fromEntries(Object.entries(shops).filter(([,f])=>f).map(([id,f])=>[id,f.layout])),
   yard:RepairYard.layout,
   pump:Waterworks.layout,
   cottage:{
@@ -36,7 +38,8 @@ globalThis.RoomTour=(()=>{
   }
  };
  function load(id,scene,lights,refresh) {
-  const shop=id==='bookseller',coupe=id==='coupe';
+  const shop=shops[id];
+  const coupe=id==='coupe';
   const spec=layouts[id],bank=id==='bank',yard=id==='yard',pump=id==='pump',
    root=coupe?spec.build({variant:Number(document.getElementById('variant').value)}):spec.build();
   scene.add(root);lights.ground.visible=coupe;
@@ -84,7 +87,7 @@ globalThis.RoomTour=(()=>{
     }
    }
    if(shop){
-    Bookseller.setPower(root,powered,skyMode==='sunset'?1:0);
+    shop.setPower(root,powered,skyMode==='sunset'?1:0);
     lights.key.position.set(-6,skyMode==='sunset'?4:10,9);
    }
    lights.key.intensity=skyMode==='cloud'?.49:skyMode==='sunset'?1.4:1.82;
@@ -143,7 +146,7 @@ globalThis.RoomTour=(()=>{
   el('pumpControls').hidden=!pump;
   function setGate(value){
    gate=value;
-   if(shop)Bookseller.setDoor(root,gate);
+   if(shop)shop.setDoor(root,gate);
    else RepairYard.setGate(root,gate);
    el('gatePhase').value=String(Math.round(gate*100));
    el('gateValue').textContent=gate===0?'Closed':gate===1?'Open':Math.round(gate*100)+'%';
@@ -198,5 +201,5 @@ globalThis.RoomTour=(()=>{
    dispose(){scene.background=originalClear;tex?.dispose();sky?.geometry.dispose();sky?.material.dispose();}
   };
  }
- return {layouts,load};
+ return {layouts,load,shops};
 })();

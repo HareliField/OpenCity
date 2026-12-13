@@ -11,7 +11,7 @@ run(`
  const emit=()=>{},toast=()=>{},requestScenery=()=>null,lin=h=>new THREE.Color(h).convertSRGBToLinear();
 `);
 for(const file of ['environment/weather','environment/weather-cover','vehicles/phys','vehicles/cargen',
- 'vehicles/fleet','vehicles/vehicle-components','vehicles/coastal-coupe','scenery/scenery'])run(read('js/'+file+'.js'));
+ 'vehicles/fleet','vehicles/vehicle-components','vehicles/coastal-coupe','vehicles/road-mirrors','scenery/scenery'])run(read('js/'+file+'.js'));
 const game=read('js/game.js');
 run(game.slice(game.indexOf('function paintCar('),game.indexOf('function removeCar(')));
 run(game.slice(game.indexOf('const _cqc='),game.indexOf('function damageCar(')));
@@ -125,6 +125,17 @@ run('CoastalCoupe.prepare()').then(()=>run(`
   PH.cars.length=PH.hits.length=PH.accumulator=0;physInit();
   QUALITY.level=rate===24?2:0;QUALITY.physical=QUALITY.level===2;
   const c=vehicle(),hero=c.hero,v=c.components;
+  const {mirrors}=hero.coastal;
+  assert(mirrors&&!mirrors.rearStreet.value);
+  for(const sign of [-1,1]){
+   const door=v.joints.get(sign>0?'DoorFrontR':'DoorFrontL').part;
+   const card=door.children.find(n=>n.userData.silver!==undefined);
+   const {position,uv}=card.geometry.attributes;
+   const first=card.userData.silver;
+   const west=position.getX(first)>position.getX(first+8)?first:first+8,east=west===first?first+8:first;
+   close(uv.getX(west),5+2*sign);close(uv.getX(east),4+2*sign);
+   assert(uv.getY(first+4)>uv.getY(first+12));
+  }
   wheelTiles=new THREE.InstancedBufferAttribute(new Float32Array(4),1);
   [wheelTire,wheelRim,contactShadows]=[0,1,2].map(()=>new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),4));
   assert.equal(c.turnLamps.left.geometry,hero.coastal.mats.indicator);
@@ -274,8 +285,8 @@ async function checkDriver(){
  assert(seatY>=.259&&seatY<.28,seatY);
  const {cluster}=car.hero.coastal,speedHand=()=>cluster.node.geometry.attributes.position.getX(cluster.first+6);
  const stopped=speedHand();
- let error=0,flex=0,maxAngle=-Infinity;
- for(const steer of [-.68,-.20,-.11,0,.11,.20,.68]){
+ let error=0,flex=0,maxAngle=-Infinity,minGrip=Infinity,maxGrip=-Infinity;
+ for(const steer of Array.from({length:35},(_,i)=>(i-17)*.04)){
   car.mesh.position.set(93,.14,108);car.mesh.rotation.set(.04,1.19,.01,'YXZ');
   car.steerA=steer;car.speed=23;run('CoastalCoupe.driver(occupied)');
   assert.notEqual(speedHand(),stopped);assert(cluster.rpm>.1);
@@ -285,28 +296,73 @@ async function checkDriver(){
   const inverse=car.mesh.matrixWorld.clone().invert();
   const eye=seat.bones.Bip01_Head.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse);
   eye.y+=.085;eye.z+=.117;
+  // Cast from the actual driver's eye on the banked pose. The upper rim
+  // previously cut straight through both dials. At full lock one spoke can
+  // cross a dial, but the opposite clock must remain clear.
+  const ray=new THREE.Raycaster(),worldEye=eye.clone().applyMatrix4(car.mesh.matrixWorld);
+  const blocked=[347,675].map(cx=>{
+   const x=.414+(.5-cx/1024)*.435;
+   let count=0;
+   for(let k=0;k<25;k++){
+    const a=k*Math.PI/12,r=k===24?0:.054;
+    const mark=new THREE.Vector3(x+r*Math.cos(a),.773+r*Math.sin(a),.275).applyMatrix4(car.mesh.matrixWorld);
+    ray.set(worldEye,mark.sub(worldEye).normalize());
+    if(ray.intersectObject(car.steeringWheel).length)count++;
+    if(steer===0){
+     const first=ray.intersectObject(car.components.cabin,true)[0];
+     assert.equal(first.object.name,k===24?'Instruments, fascia and fittings':'Analogue clocks and stereo');
+    }
+   }
+   return count;
+  });
+  assert.equal(Math.min(...blocked),0);
+  if(Math.abs(steer)<=.11)assert.equal(Math.max(...blocked),0);
+  // Measure the contact on the skin. The middle knuckle must stay outside
+  // the rim, with the four pads curling around the far side towards the hub.
+  const wheelSpace=car.steeringWheel.matrixWorld.clone().invert();
+  const grip=[1,-1].map(s=>({at:new THREE.Vector3(s*.157,.038,-.012),palm:Infinity,pads:Array(5).fill(Infinity)}));
+  const skin=new THREE.Vector3();
   seat.model.traverse(o=>{
    if(!o.isSkinnedMesh||!o.visible)return;
    const local=inverse.clone().multiply(o.matrixWorld);
+   const labels=o.skeleton.bones.map(b=>/^Bip01_([LR])_(?:Hand|Finger([0-4])?([12])?)$/.exec(b.name));
    for(let i=0;i<o.geometry.attributes.position.count;i++){
-    o.boneTransform(i,point).applyMatrix4(local).sub(eye);
+    o.boneTransform(i,point);
+    const match=labels[o.geometry.attributes.skinIndex.getX(i)];
+    if(match){
+     const hand=grip[match[1]==='L'?0:1];
+     skin.copy(point).applyMatrix4(o.matrixWorld).applyMatrix4(wheelSpace);
+     hand.palm=Math.min(hand.palm,skin.distanceTo(hand.at));
+     if(match[3]==='2'){
+      const d=Math.hypot(Math.hypot(skin.x,skin.y)-.158,skin.z)-.015;
+      hand.pads[match[2]]=Math.min(hand.pads[match[2]],d);
+     }
+    }
+    point.applyMatrix4(local).sub(eye);
     if(point.z>.12&&Math.abs(point.x)<point.z*.55)maxAngle=Math.max(maxAngle,Math.atan2(point.y,point.z));
    }
   });
+  for(const hand of grip){
+   error=Math.max(error,hand.palm);
+   minGrip=Math.min(minGrip,...hand.pads);
+   maxGrip=Math.max(maxGrip,...hand.pads);
+  }
   for(const side of [-1,1]){
-   const at=car.steeringWheel.localToWorld(new THREE.Vector3(side*.157,.038,-.012));
    const knuckle=seat.bones['Bip01_'+(side>0?'L':'R')+'_Finger2'].getWorldPosition(point);
-   error=Math.max(error,at.distanceTo(knuckle));
+   const local=knuckle.clone().applyMatrix4(wheelSpace);
+   assert(Math.hypot(local.x,local.y)>.173&&Math.hypot(local.x,local.y)<.2);
    const arm=seat.arms.find(a=>a.sign===side);
    const wrist=arm.wrist.getWorldPosition(new THREE.Vector3());
    const forearm=wrist.clone().sub(arm.elbow.getWorldPosition(new THREE.Vector3()));
    flex=Math.max(flex,forearm.angleTo(knuckle.clone().sub(wrist)));
   }
  }
+ assert(minGrip>-.005&&maxGrip<.009,[minGrip,maxGrip].join('/'));
  assert(error<.018,error);assert(flex<.26,flex);assert(maxAngle<-.165&&Number.isFinite(maxAngle),maxAngle);
  car.driver=null;run('CoastalCoupe.driver(occupied)');
  assert.equal(car.seatedDriver,null);assert.equal(seat.model.parent,null);
  run('releaseVehicleComponents(occupied);removeHeroCoupe(occupied);scene.remove(occupied.mesh);cars.pop()');
  console.log('Player clearances (mm)',{shoe:Math.round((low-.2225)*1000),roof:Math.round(headroom*1000),
-  seatCompression:Math.round((.263-seatY)*1000),worstPalmError:Math.round(error*1000),wristFlexDeg:Math.round(flex*180/Math.PI),centralSleeveDeg:Math.round(maxAngle*180/Math.PI)});
+  seatCompression:Math.round((.263-seatY)*1000),worstPalmError:Math.round(error*1000),
+  fingerGaps:[minGrip,maxGrip].map(d=>Math.round(d*1000)),wristFlexDeg:Math.round(flex*180/Math.PI),centralSleeveDeg:Math.round(maxAngle*180/Math.PI)});
 }

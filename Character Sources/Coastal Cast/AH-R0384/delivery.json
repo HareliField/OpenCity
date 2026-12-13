@@ -1,0 +1,26 @@
+{
+  "surface": {
+    "vertices": 2271,
+    "faces": 4352,
+    "edges": 6624,
+    "euler": -1,
+    "boundaries": {
+      "boundary1": 128,
+      "boundary2": 32,
+      "boundary3": 32
+    },
+    "lowerAreaBoundMM2": 38.88380968058135
+  },
+  "frames": 145,
+  "minDirectionalLengthBound": 0.9107527286623059,
+  "maxStretchPercent": 5.486416064686694,
+  "marginMM": 1.0,
+  "unclearedBodyPairs": 0,
+  "unclearedSelfPairs": 0,
+  "passed": true,
+  "glb": "4dfd9686658e2a357ff37cbcaf5da2e1d0b7dfc70faebc99f927f42ef864e57d",
+  "cache": "b9a9c8e2f125b745926688447d60b8167a29075f9dad730246f6acbd6b0ba7ae",
+  "seamCopies": 133,
+  "degenerateUV": 0,
+  "firstLastMM": 0.0
+}

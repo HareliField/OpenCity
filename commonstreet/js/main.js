@@ -206,6 +206,7 @@ MMB.width=Math.ceil((W+150+HALF)*MAP_SCALE);MMB.height=Math.ceil((FREIGHT.z1+88)
 function buildMinimapBase(){const g=MMB.getContext('2d'),k=MAP_SCALE;g.fillStyle='#6a707a';g.fillRect(0,0,MMB.width,MMB.height);g.fillStyle='#cdb68a';g.fillRect((W+HALF+HALF)*k,0,56*k,MMB.height);g.fillStyle='#1d5866';g.fillRect((W+62+HALF)*k,0,MMB.width,MMB.height);
  const DC={oldtown:'#3a2f2c',midtown:'#2d3038',downtown:'#262a33',docks:'#30302a',suburb:'#2e3a2c',beach:'#3a3036'};
  for(const B of blocks){
+  if(B.omitted)continue;
   g.fillStyle=B.park?'#3d5a35':DC[B.dist]||'#262b33';
   g.fillRect((B.x0+HALF)*k,(B.z0+HALF)*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k);
   g.fillStyle='rgba(255,255,255,.09)';
@@ -219,13 +220,14 @@ function buildMinimapBase(){const g=MMB.getContext('2d'),k=MAP_SCALE;g.fillStyle
    g.strokeStyle='#9da58b';g.lineWidth=1.65;g.stroke();
   }
  }
+ if(globalThis.DistrictTest)return;
  g.fillStyle='#b99670';g.fillRect((W+37+HALF)*k,(W*.42-4+HALF)*k,113*k,8*k);
  drawGradeRoads(g,k);
  drawFreightMap(g,k);
  drawHarborMap(g,k);drawDockYardMap(g,k);
 }
 const MICON={store:['$','#ffd040'],bank:['B','#ffd040'],gunshop:['G','#ff8a30'],hospital:['H','#ff4060'],police:['P','#4a8aff'],chop:['C','#40ff80'],spray:['R','#40a8ff']};
-function drawMap(){const Wd=300,k=Wd/240,pp=player.car?player.car.pos:player.pos,px=pp.x,pz=pp.z,yaw=camYaw+lookYaw,rot=yaw-Math.PI,cs=Math.cos(rot),sn=Math.sin(rot);
+function drawMap(){const Wd=300,k=Wd/(globalThis.DistrictTest?128:240),pp=player.car?player.car.pos:player.pos,px=pp.x,pz=pp.z,yaw=camYaw+lookYaw,rot=yaw-Math.PI,cs=Math.cos(rot),sn=Math.sin(rot);
  mg.save();mg.fillStyle='#1a1d22';mg.fillRect(0,0,Wd,Wd);mg.beginPath();mg.arc(150,150,150,0,7);mg.clip();mg.save();mg.translate(150,150);mg.rotate(rot);mg.drawImage(MMB,(-HALF-px)*k,(-HALF-pz)*k,MMB.width*k/MAP_SCALE,MMB.height*k/MAP_SCALE);mg.restore();
  const Tm=(x,z,cr)=>{let dx=(x-px)*k,dz=(z-pz)*k;let X=dx*cs-dz*sn,Y=dx*sn+dz*cs;const l=Math.hypot(X,Y);if(cr&&l>cr){X*=cr/l;Y*=cr/l;}return[150+X,150+Y];};
  const dot=(x,z,c,r,cr=135)=>{if(Math.hypot(x-px,z-pz)*k>cr)return;const[X,Y]=Tm(x,z,cr);mg.fillStyle=c;mg.beginPath();mg.arc(X,Y,r,0,7);mg.fill();mg.lineWidth=3;mg.strokeStyle='#000';mg.stroke();};const fl=Math.floor(time*6)%2;
@@ -259,7 +261,11 @@ function drawMap(){const Wd=300,k=Wd/240,pp=player.car?player.car.pos:player.pos
   mg.fillStyle='#e6c57e';
   for(const d of [-2.6,0,2.6])mg.fillRect(x+d-.38,y-2.35,.76,4.7);
  }
- mg.restore();mg.save();mg.translate(150,150);mg.rotate(yaw-(player.car?player.car.h:player.yaw));mg.fillStyle='#fff';mg.strokeStyle='#000';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-15);mg.lineTo(10,11);mg.lineTo(0,5);mg.lineTo(-10,11);mg.closePath();mg.stroke();mg.fill();mg.restore();}
+ // A heading tick follows true north as the small map rotates.
+ mg.restore();mg.save();mg.translate(150,150);mg.rotate(rot);mg.translate(0,-138);mg.rotate(-rot);
+ mg.fillStyle='#fcdfad';mg.font='800 18px system-ui,sans-serif';mg.textAlign='center';mg.textBaseline='middle';
+ mg.lineWidth=3;mg.strokeStyle='#142125';mg.strokeText('N',0,0);mg.fillText('N',0,0);mg.restore();
+ mg.save();mg.translate(150,150);mg.rotate(yaw-(player.car?player.car.h:player.yaw));mg.fillStyle='#fff';mg.strokeStyle='#000';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-15);mg.lineTo(10,11);mg.lineTo(0,5);mg.lineTo(-10,11);mg.closePath();mg.stroke();mg.fill();mg.restore();}
 function relocatePlayer(at,yaw){
  globalThis.Handling?.drop();
  globalThis.PlayerStudy?.detach();
@@ -282,6 +288,12 @@ function relocatePlayer(at,yaw){
 let hudCache={};const starEls=[...$('stars').children];
 function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
  set('conditions',weather.clockText+' · '+weather.description+' · '+Math.round(globalThis.CoastalGround?.air(player.pos).airC??weather.temperature)+'°C',v=>$('conditions').textContent=v);
+ set('cockpit',!!(player.car&&cameraMode===3),v=>$('ui').classList.toggle('cockpit',v));
+ const sx=player.pos.x,sz=player.pos.z,i=clamp(Math.round(sx/CELL),0,N),j=clamp(Math.round(sz/CELL),0,N);
+ const street=Math.abs(sx-i*CELL)<Math.abs(sz-j*CELL)?STREET_NAMES.ns[i]:STREET_NAMES.ew[j];
+ const location=sz>W+HALF?inDockYard(sx,sz)?'South Shore Harbor':'Port of Asphalt':
+  sx>W+HALF?'Pier Beach':street;
+ set('street',location,v=>$('streetName').textContent=v);
  set('cash',player.cash,v=>$('cash').textContent='$'+v.toLocaleString());set('hp',Math.max(0,Math.round(player.hp)),v=>$('hp').style.width=v+'%');
  set('ar',Math.round(player.armor),v=>{$('arbar').style.display=v>0?'block':'none';$('ar').style.width=v+'%';});
  set('car',player.car?Math.round(player.car.hp/player.car.max*100):-1,v=>{$('carbar').style.display=v<0?'none':'block';if(v>=0)$('chp').style.width=v+'%';});
@@ -303,7 +315,7 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
   prompt.hidden=!v||v==='ACTION'||v==='ROB…'||v==='EXIT';
   prompt.lastChild.textContent=v;
  });set('hot',!!(a&&a.hot),v=>$('bAct').classList.toggle('hot',v));set('spr',player.car?'DRIFT':carrying?'TOSS':globalThis.CycleRide?.current?'BOOST':'SPRINT',v=>$('bSprint').textContent=v);
- const obj=robbing?'Hold position until the cash is bagged!':L>0?(LAW.seen?(player.car?'Police have your vehicle in sight':'Police have you in sight'):
+ const obj=globalThis.DistrictTest?'':robbing?'Hold position until the cash is bagged!':L>0?(LAW.seen?(player.car?'Police have your vehicle in sight':'Police have you in sight'):
   LAW.checked.size<2?'Police checking the scene and nearby streets':'Police widening the search'):qp.get('visit')==='police'&&!player.car?'Old Town headquarters · C at reception for Watch and Cases':player.car?'Sell this car at the green CHOP SHOP, or explore':'Rob a store ($), the bank (B), or jack a car';
  set('obj',obj,v=>$('obj').textContent=v);
  set('prog',robbing?Math.round(robbing.t/robbing.p.time*100):-1,v=>{$('prog').style.display=v<0?'none':'block';if(v>=0){$('prog').lastChild.firstChild.style.width=v+'%';$('prog').firstChild.textContent=robbing.p.kind==='bank'?'CRACKING THE VAULT…':'EMPTYING THE REGISTER…';}});}
@@ -400,14 +412,14 @@ function step(dt,agentInput=null){
  if(play&&!player.car&&player.weapon!=='fist'&&player.c.aim>0)for(const p of peds){if(p.mode!=='walk'&&p.mode!=='stand')continue;const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);if(d<12&&Math.abs(wrapA(Math.atan2(dx,dz)-player.yaw))<.5&&los(player.pos,p.pos)){p.mode='cower';p.c.talk=0;p.cowerT=rnd(3,6);}}
  player.arrestContact=false;updPeds(dt);updUnits(cops,dt);player.arrestT=player.arrestContact?player.arrestT+dt:0;
  if(state==='play'&&player.arrestT>4.2)gameOver('BUSTED');
- updUnits(gang,dt);updUnits(guards,dt);updHelis(dt);manage(dt);updParts(dt);updPickups(dt);updRob(dt);updProps(dt,player.pos.x,player.pos.z);updateStreetLighting(dt,player.pos.x,player.pos.z);updateInteriors(dt,caseCamera.focus?.x??player.pos.x,caseCamera.focus?.z??player.pos.z,caseCamera.focus?.y??player.pos.y);updateOutdoorModels(dt,player.pos.x,player.pos.z);for(const p of places)if(p.clerk){
+ updUnits(gang,dt);updUnits(guards,dt);updHelis(dt);if(!globalThis.DistrictTest)manage(dt);updParts(dt);updPickups(dt);updRob(dt);updProps(dt,player.pos.x,player.pos.z);updateStreetLighting(dt,player.pos.x,player.pos.z);updateInteriors(dt,caseCamera.focus?.x??player.pos.x,caseCamera.focus?.z??player.pos.z,caseCamera.focus?.y??player.pos.y);updateOutdoorModels(dt,player.pos.x,player.pos.z);for(const p of places)if(p.clerk){
   const root=p.clerk.root,distance=dist2(root.position,player.pos);
   const visible=updatePersonVisibility(root,root.position,distance,65);
   if(visible)updChar(p.clerk,0,dt,true);
  }
  for(const T of tracers)if(T.l.visible){T.t-=dt;if(T.t<=0)T.l.visible=false;}muzzleL.intensity=Math.max(0,muzzleL.intensity-dt*150);boomL.intensity=Math.max(0,boomL.intensity-dt*25);
  /* wanted */
- if(state==='play'){updateStreetEncounter(dt);updateDepartment(dt);updateTrafficPatrol(dt);updateLaw(dt);}
+ if(state==='play'&&!globalThis.DistrictTest){updateStreetEncounter(dt);updateDepartment(dt);updateTrafficPatrol(dt);updateLaw(dt);}
  globalThis.ResidentCast?.tick(dt,caseCamera.focus||player.pos,QUALITY.level>=2?9:5);
  if(globalThis.PavementPose)for(const p of peds)PavementPose.apply(p);
  globalThis.ShopShifts?.update(dt,player.pos);
@@ -556,15 +568,22 @@ function setLoad(t,p){
   $('lbar').setAttribute('aria-valuenow',String(percent));
  }
 }
-function initGame(){buildMinimapBase();buildMarkers();initializePoliceLives();installTrafficPosts();
+function initGame(){
+ const district=globalThis.DistrictTest;
+ buildMinimapBase();buildMarkers();
+ if(!district){initializePoliceLives();installTrafficPosts();}
  const hp=places.find(p=>p.kind==='hospital'),pp=places.find(p=>p.kind==='police');
- SPAWN.hospital={x:hp.door.x+Math.sin(SIDEANG[hp.side])*.6,z:hp.door.z+Math.cos(SIDEANG[hp.side])*.6,yaw:SIDEANG[hp.side]};SPAWN.police={x:pp.door.x+Math.sin(SIDEANG[pp.side])*.6,z:pp.door.z+Math.cos(SIDEANG[pp.side])*.6,yaw:SIDEANG[pp.side]};
+ SPAWN.hospital=district?.start||{x:hp.door.x+Math.sin(SIDEANG[hp.side])*.6,z:hp.door.z+Math.cos(SIDEANG[hp.side])*.6,yaw:SIDEANG[hp.side]};SPAWN.police=district?.start||{x:pp.door.x+Math.sin(SIDEANG[pp.side])*.6,z:pp.door.z+Math.cos(SIDEANG[pp.side])*.6,yaw:SIDEANG[pp.side]};
  const stationVisit=qp.get('visit')==='police';
  const shopVisit=qp.get('visit')==='wash-house'&&globalThis.WashHouse?.destination();
- const start=shopVisit|| (stationVisit?{x:pp.door.x,z:pp.door.z,yaw:SIDEANG[pp.side]+Math.PI}:STREET_START);
+ const start=district?.start||shopVisit|| (stationVisit?{x:pp.door.x,z:pp.door.z,yaw:SIDEANG[pp.side]+Math.PI}:STREET_START);
  player={pos:new V3(start.x,0,start.z),yaw:start.yaw,hp:100,armor:0,cash:250,car:null,fireCd:0,arrestT:0,spd:0,guardT:0,down:0,weapon:'fist',own:{pistol:true,smg:false,shotgun:false},ammo:{pistol:36,smg:0,shotgun:0},c:null};
  player.personId='ah-player';PoliceDepartment.identify(player);player.gloves=false;
  player.c=makePlayerChar();dressPlayerHands();camYaw=player.yaw;
+ if(district){
+  player.pos.y=groundY(start.x,start.z,.17);player.c.root.position.copy(player.pos);
+  district.seed();state='title';return;
+ }
  for(let k=0;k<QUALITY.peds;k++){const p={c:null,pos:new V3(),mode:'walk',t:0,R:null,dir:1,spd:1.4,fleeT:0,fv:new V3(),downT:0,hp:60,cash:0,dead:false};peds.push(p);placePed(p,nearBlock(0,140),k%5===0,{visible:true});}
  updProps(.5,player.pos.x,player.pos.z);
  seedNeighborhoodWalkers();staffRobbablePlaces();
@@ -585,12 +604,13 @@ function initGame(){buildMinimapBase();buildMarkers();initializePoliceLives();in
  state='title';}
 async function boot(){resize();state='loading';setLoad('Loading city…',0);
  const mgr=THREE.DefaultLoadingManager;let tot=1,done=0;mgr.onStart=(u,l,t)=>{done=l;tot=t;};mgr.onProgress=(u,l,t)=>{done=l;tot=t;if(state==='loading')setLoad('Loading city & people… '+Math.round(l/t*100)+'%',l/t*.85);};
- const decorationsReady=loadDecorations();
+ const district=globalThis.DistrictTest;
+ const decorationsReady=district?Promise.resolve([]):loadDecorations();
  await Promise.all([loadSky(),loadSceneryCatalog(),globalThis.ResidentCast?.load(),
-  globalThis.ResidentMotion?.load(),globalThis.CoastalCoupe?.prepare?.()]);
+  globalThis.ResidentMotion?.load(),(!district||district.key==='verve')&&globalThis.CoastalCoupe?.prepare?.()]);
  const cast=await (await fetch('models/cast.json')).json();
  const lowSet=['Male_Adult_07','Police_Male_01','Police_Male_02','Police_Male_03','Police_Male_07','Medical_Female_01','Military_Male_01','Security_Male_01','Male_Adult_10','Male_Adult_03','Medical_Male_01','Male_Adult_01','Male_Adult_04','Male_Adult_08','Business_Male_01','Female_Adult_01','Female_Adult_03','Female_Adult_07','Business_Female_01','Sports_Male_01','Sports_Female_01'];
- const names=Object.keys(cast).filter(n=>QUALITY.level>=2||lowSet.includes(n));
+ const names=Object.keys(cast).filter(n=>district?district.cast.has(n):QUALITY.level>=2||lowSet.includes(n));
  const L=new THREE.GLTFLoader();const ld=u=>new Promise((res,rej)=>L.load(u,res,undefined,rej));
  initMaterials();
  let anim;try{anim=await ld('models/anim_x.json');}catch(e){console.warn(e);}
@@ -603,19 +623,21 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  if(!ROLE.clerk)ROLE.clerk=ROLE.m;for(const r of['cop','swat','army','guard','gang','medic','beach'])if(!ROLE[r])ROLE[r]=ROLE.m;
  if(qp.get('study')==='player'){setLoad('Fitting player…',.9);await PlayerStudy.prepare(qp);}
  setLoad('Building streets…',.92);await new Promise(r=>setTimeout(r,30));state='building';
- await buildCityRest(decorationsReady);CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(320);initGame();initWeatherCover();setCityEnvironment();
+ await buildCityRest(decorationsReady,district);CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(district?128:320);initGame();initWeatherCover();setCityEnvironment();
  refreshPhysicalWorld(player.pos.x,player.pos.z);camera.position.set(302,52,390);camera.lookAt(262,4,312);renderFrame(0);
  setLoad('Ready',1);}
-async function buildCityRest(decorationsReady){const coastReady=loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
- const streetBounds=worksRect(W/2-(S+40)/2,W/2+(S+40)/2,W/2-10-(S+20)/2,W/2-10+(S+20)/2);
+async function buildCityRest(decorationsReady,district=null){
+ const coastReady=district?null:loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
+ const streetBounds=district?.bounds||worksRect(W/2-(S+40)/2,W/2+(S+40)/2,W/2-10-(S+20)/2,W/2-10+(S+20)/2);
  const asph=new THREE.Mesh(worksGroundMesh(streetBounds,-.009,7,0,0),MAT.asphalt);asph.receiveShadow=true;scene.add(asph);
  setSurfaceRepeat(MAT.asphalt,1);
  for(let i=0;i<N;i++){
   for(let j=0;j<N;j++){SEED=4242+i*7381+j*7793+i*j*127;
   const x0=i*CELL+HALF,x1=(i+1)*CELL-HALF,z0=j*CELL+HALF,z1=(j+1)*CELL-HALF;const B={i,j,x0,x1,z0,z1,bld:[],park:false,dist:districtOf(i,j)};blocks.push(B);
+  if(district&&!district.block(i,j)){B.omitted=true;continue;}
   streetProps(B);if(i<ORIGINAL_GRID&&j<ORIGINAL_GRID||(i+j)%3===0)streetDetails(B);if(buildWorksBlock(B)||buildAuthoredBlock(B)||reserveGradeBlock(B))continue;const sp=SPECIAL[i+','+j];if(sp&&sp.kind==='park'){B.park=true;park(B);continue;}if(sp){special(B,sp);continue;}
   const R={x0:x0+SW,x1:x1-SW,z0:z0+SW,z1:z1-SW};if(B.dist==='docks'&&(i+j)%3===0){warehouses(B,{x0:R.x0,x1:R.x1,z0:R.z0,z1:(R.z0+R.z1)/2-1});containers(R.x0+1,R.x1-1,(R.z0+R.z1)/2+1,R.z1-1);continue;}fillDistrict(B,R,B.dist);}
-  for(let j=0;j<N;j++){const b=blocks[i*N+j];planUpperRooms(b);installFireEscapes(b);}
+  for(let j=0;j<N;j++){const b=blocks[i*N+j];if(b.omitted)continue;planUpperRooms(b);installFireEscapes(b);}
   finishBuildingProxies(i%4===3||i===N-1);
   if(i%4===3){
    flushBuckets();
@@ -623,7 +645,20 @@ async function buildCityRest(decorationsReady){const coastReady=loadCoveLayout()
    await new Promise(resolve=>setTimeout(resolve,0));
   }
  }
- buildWorksGallery();installCityServices();sampleBeachRelief();buildCityDetail();await coastReady;beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);finishCityDetail();buildGradeRoads();buildStreetNetwork();finishStreetDetails();flushBuckets();for(const m of scene.children)if(m.isMesh&&m.material===ATLAS.neon)m.renderOrder=2;plantTrees();buildTrafficLights();flushBuckets();initializeDoorMeshes();}
+ if(!district||district.key==='water')buildWorksGallery();
+ if(district){
+  // The supply graph is shared. Only the pump district has underground plant.
+  buildServiceGraph();updateServiceGraph(0);district.delimit();
+ }else{
+  installCityServices();sampleBeachRelief();buildCityDetail();await coastReady;
+  beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);
+ }
+ finishCityDetail();
+ if(!district)buildGradeRoads();
+ buildStreetNetwork(district);finishStreetDetails();flushBuckets();
+ for(const m of scene.children)if(m.isMesh&&m.material===ATLAS.neon)m.renderOrder=2;
+ plantTrees();buildTrafficLights(district);flushBuckets();initializeDoorMeshes();
+}
 const startTime=$('startTime'),startWeather=$('startWeather');
 if(hasCustomHour){
  startTime.add(new Option(weather.clockText,'custom'));startTime.value='custom';

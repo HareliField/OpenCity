@@ -89,3 +89,10 @@ dd,output{font-variant-numeric:tabular-nums;font-weight:560;text-align:right}
  #stage.room nav{max-width:calc(100% - 22px)}
  #stage.room #zoomControls{bottom:70px}
 }
+#streets{margin-top:14px}
+#streets summary{font-weight:650;color:var(--accent,#215752);cursor:pointer;padding:5px 0}
+#streets label{display:block;font-size:12px;font-weight:600;letter-spacing:.015em;margin-top:12px;text-transform:none}
+#streets select{display:block;width:100%;max-width:none;margin-top:4px}
+#streets button{margin:15px 0 0;width:100%;background:#235951;color:#fff;padding:11px}
+#streets button:hover{background:#183e38}
+#streets button span{float:right}

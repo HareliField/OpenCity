@@ -39,15 +39,26 @@ function planMovement(ai,forcedExit,allowRamp=true){
  return {dx,dz,ex,ez,x,z,u,node:b,exit,exitLane,turn,section,points,rule,ramp,axis:dx?'ew':'ns',
   stop:stopLine(rule).outer,arrived:null,dwell:0,committed:false};
 }
-function pathProgress(m,pos){
+function pathProgress(m,pos,projection=null){
  const before=(pos.x-m.x)*m.dx+(pos.z-m.z)*m.dz+TURN_EXTENT;
- if(before<0)return before;
+ if(before<0&&!projection)return before;
  let nearest=Infinity,progress=0;
  for(let n=1;n<m.points.length;n++){
   const a=m.points[n-1],b=m.points[n],dx=b.x-a.x,dz=b.z-a.z;
   const t=clamp(((pos.x-a.x)*dx+(pos.z-a.z)*dz)/(dx*dx+dz*dz),0,1);
   const d=(pos.x-a.x-t*dx)**2+(pos.z-a.z-t*dz)**2;
-  if(d<nearest){nearest=d;progress=lerp(a.s,b.s,t);}
+  if(d<nearest){
+   nearest=d;progress=lerp(a.s,b.s,t);
+   if(projection){projection.x=dx/(b.s-a.s);projection.z=dz/(b.s-a.s);}
+  }
+ }
+ if(projection){
+  const end=m.points[m.points.length-1],dx=pos.x-end.x,dz=pos.z-end.z;
+  const beyond=dx*m.ex+dz*m.ez,side=dx*m.ez-dz*m.ex;
+  if(beyond>0&&side*side<nearest){
+   projection.x=m.ex;projection.z=m.ez;nearest=side*side;progress=end.s+beyond;
+  }
+  projection.distance=Math.sqrt(nearest);
  }
  return progress;
 }
@@ -69,26 +80,67 @@ function crossingEdge(crossing){
  const {i,j,legX,legZ}=crossing;
  return HALF-(hasCurbExtension(i,j,-legX,-legZ)?EXTENSION_WIDTH:0);
 }
-function crossingOccupied(m){
+function turnSpeed(m){
+ return (m.turn>0?4.2:5)*Math.sqrt(weather.trafficPace);
+}
+// Sweep the actual ridden assembly along its heading. Directed reach avoids
+// claiming a junction the cyclist has already left or a separate bridge deck.
+function riderConflict(c,m){
+ const ride=globalThis.CycleRide?.current;
+ if(!ride||Math.abs(ride.pos.y)>1.5)return false;
+ const fx=Math.sin(ride.yaw),fz=Math.cos(ride.yaw);
+ const half=ride.item.size[2]/2,side=(ride.item.size[0]+c.spec.W)/2+.35;
+ const dx=ride.pos.x-c.pos.x,dz=ride.pos.z-c.pos.z;
+ // A following rider in the same lane cannot overtake through the car.
+ // One on a parallel cycle track can reach the turn from behind.
+ if(fx*m.dx+fz*m.dz>.9 && dx*m.dx+dz*m.dz < -c.spec.L*.5 && Math.abs(dx*m.dz-dz*m.dx)<side)return false;
+ const approach=(m.x-c.pos.x)*m.dx+(m.z-c.pos.z)*m.dz-TURN_EXTENT;
+ const pace=m.turn?turnSpeed(m):m.section.speed*weather.trafficPace;
+ const startup=Math.max(0,pace-c.speed)/(4*weather.trafficPace);
+ return m.points.some(p=>{
+  const x=p.x-ride.pos.x,z=p.z-ride.pos.z,along=x*fx+z*fz;
+  if(Math.abs(x*fz-z*fx)>=side)return false;
+  // Predict through rear-bumper clearance at this particular conflict,
+  // including time to accelerate from rest at the stop line.
+  const clearance=(approach+p.s+c.spec.L*.5+1)/pace+startup;
+  const reach=ride.speed*Math.max(2.5,clearance);
+  return along>=Math.min(0,reach)-half-1 && along<=Math.max(0,reach)+half+1;
+ });
+}
+function crossingOccupied(m,c=null){
  for(const p of peds){
-  if(p.dead || p.mode!=='walk' || !p.cross || p.cross.waiting || p.pos.y>1)continue;
+  if(p.dead || p.mode!=='walk' || !p.cross || p.pos.y>1)continue;
   const crossing=p.cross;
   if(crossing.i!==m.x/CELL || crossing.j!==m.z/CELL)continue;
   const across=crossing.axis==='ew'?p.pos.x-m.x:p.pos.z-m.z;
-  if(Math.abs(across)>crossingEdge(crossing)+.30)continue;
+  if(crossing.waiting){
+   // Offer a gap to walkers actually at an unsignalled ramp. Waiting
+   // during DON'T WALK must leave the parallel vehicle phase usable.
+   if(m.rule==='signal' || !(Math.hypot(p.pos.x-crossing.waitX,p.pos.z-crossing.waitZ)<.085))continue;
+   // Once too close to stop before the bar, clear the stripes while the
+   // walker is still on the kerb. Never waive priority once they step out.
+   if(c && approachGap(c,m)<c.speed*c.speed/(8*weather.trafficPace))continue;
+  }else if(across*(crossing.dx||crossing.dz)>crossingEdge(crossing)+.30)continue;
   // A pedestrian may occupy the approach crosswalk or the crosswalk the car turns into.
   if(crossing.legX===-m.dx && crossing.legZ===-m.dz ||
      crossing.legX===m.ex && crossing.legZ===m.ez)return true;
  }
  return false;
 }
+function waitingOnClearance(c,m){
+ return crossingOccupied(m,c) || riderConflict(c,m) || cars.some(q=>q!==c &&
+  Math.abs(q.pos.y-c.pos.y)<1.6 && exitIsBlocked(c,m,q));
+}
 // Build the order once for the arrivals at this stop. A four-way tie can otherwise
 // leave every driver waiting for the one on their right indefinitely.
 function hasStopPriority(c,m){
  const waiting=cars.filter(o=>{
   const n=o.ai?.movement;
-  return o.driver && !o.dead && n && n.x===m.x && n.z===m.z && n.arrived!=null &&
-   !n.committed && Math.abs(o.pos.y-c.pos.y)<1.6 && mustStop(n.rule,n.axis);
+  if(!o.driver || o.dead || !n || n.x!==m.x || n.z!==m.z || n.arrived==null ||
+   n.committed || Math.abs(o.pos.y-c.pos.y)>=1.6 || !mustStop(n.rule,n.axis))return false;
+  // An earlier arrival still owns its timestamp when the exit clears. Until
+  // then let cross traffic use the junction rather than locking all four arms.
+  return o===c || !waitingOnClearance(o,n);
  }).sort((a,b)=>a.ai.movement.arrived-b.ai.movement.arrived);
  while(waiting.length>1){
   const firstTime=waiting[0].ai.movement.arrived;
@@ -110,6 +162,7 @@ function exitIsBlocked(c,m,o){
  if(Math.abs(o.speed)>=1)return false;
  const end=m.points[m.points.length-1],dx=o.pos.x-end.x,dz=o.pos.z-end.z;
  const forward=dx*m.ex+dz*m.ez,side=dx*m.ez-dz*m.ex;
+ if(forward < -5 || forward>c.spec.L+8 || Math.abs(side)>6)return false;
  const aligned=Math.abs(Math.sin(o.h)*m.ex+Math.cos(o.h)*m.ez);
  const across=Math.abs(Math.sin(o.h)*m.ez-Math.cos(o.h)*m.ex);
  const halfLength=(aligned*o.spec.L+across*o.spec.W)*.5,halfWidth=(aligned*o.spec.W+across*o.spec.L)*.5;
@@ -147,8 +200,8 @@ function canEnter(c,m,gap,dt,emergency=false){
   // Continue on amber only when the front bumper can no longer stop comfortably.
   if(light==='Y' && (c.speed<1 || gap>Math.max(0,c.speed)*.55+c.speed*c.speed/7.5))return false;
  }
- if(gap>14)return true;
- if(crossingOccupied(m))return false;
+ if(gap>Math.max(14,c.speed*c.speed/(5*weather.trafficPace)+1))return true;
+ if(crossingOccupied(m,c) || riderConflict(c,m))return false;
  if(emergency&&gap>3&&gap<c.speed**2/7+2)return false;
  for(const o of cars){
   if(o===c || Math.abs(o.pos.y-c.pos.y)>1.6 ||
@@ -167,28 +220,50 @@ function canEnter(c,m,gap,dt,emergency=false){
   const permissiveLeft=m.turn<0 && opposing && other.turn>=0 && !otherStop;
   const otherGap=approachGap(o,other);
   if((stop && !otherStop || permissiveLeft) && o.speed>1 && otherGap<o.speed*(m.turn<0?3.4:3.0))return false;
-  if(permissiveLeft && Math.abs(o.speed)<=1 && otherGap<2.1 && !crossingOccupied(other))return false;
+  if(permissiveLeft && Math.abs(o.speed)<=1 && otherGap<2.1 && !waitingOnClearance(o,other))return false;
  }
  if(gap<.48)m.committed=true;
  return true;
 }
-function obstacleSpeed(c,target){
- const fx=Math.sin(c.h),fz=Math.cos(c.h),range=8+Math.max(c.speed,4)*2.4;
- function limit(pos,width,front,leadSpeed){
-  if(Math.abs(c.pos.y-pos.y)>1.5)return;
-  const dx=pos.x-c.pos.x,dz=pos.z-c.pos.z,f=dx*fx+dz*fz;
-  if(f<=0 || f>=range || Math.abs(dx*fz-dz*fx)>(c.spec.W+width)*.5+.23)return;
-  const gap=f-c.spec.L*.5-front-1.25;
-  target=Math.min(target,Math.max(0,Math.min(Math.sqrt(Math.max(0,leadSpeed**2+6*weather.trafficPace*gap)),leadSpeed+gap*weather.trafficPace/1.35)));
+// A stopped queue leaves bumper space. At speed aim for 1.45 seconds
+// of headway, extended by poor visibility. The braking envelope also caps
+// closing speed when the leader slows more quickly than the gap controller.
+function followingSpeed(gap,lead,pace){
+ const room=Math.max(0,gap-1.25);
+ return Math.min(Math.sqrt(lead*lead+5.6*pace*room),lead+.58*(room*pace-1.45*lead));
+}
+function obstacleSpeed(c,target,m=null,progress=0){
+ const fx=Math.sin(c.h),fz=Math.cos(c.h),pace=weather.trafficPace;
+ const range=9+Math.max(c.speed,4)*2.65/pace;
+ const projection=m?.turn&&m.committed?{}:null;
+ const approach=m&&!m.committed&&fx*m.dx+fz*m.dz>.9;
+ function limit(pos,width,length,h,speed,margin){
+  const dx=pos.x-c.pos.x,dz=pos.z-c.pos.z;
+  if(dx>range || dx< -range || dz>range || dz< -range || Math.abs(c.pos.y-pos.y)>1.5)return;
+  let forward=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx),tx=fx,tz=fz;
+  // Look around the bend, including the straight beyond the last path
+  // sample. Keep a short check at the actual nose while steering catches up.
+  if(projection && !(forward>0 && forward<c.spec.L*.5+length*.5+1 && side<c.spec.W*.5+width*.5)){
+   forward=pathProgress(m,pos,projection)-progress;
+   side=projection.distance;tx=projection.x;tz=projection.z;
+  }else if(approach && forward>9){
+   // A small steering correction must not transfer the car's attention
+   // to an adjacent queue. Beyond the steering lookahead use the lane.
+   tx=m.dx;tz=m.dz;forward=dx*tx+dz*tz;
+   side=Math.abs((pos.z-m.z)*tx-(pos.x-m.x)*tz-m.u);
+  }
+  if(forward<=0 || forward>=range || side>(c.spec.W+width+length)*.5+margin)return;
+  const ox=h==null?tx:Math.sin(h),oz=h==null?tz:Math.cos(h);
+  const cos=ox*tx+oz*tz,sin=Math.abs(ox*tz-oz*tx);
+  if(side>(c.spec.W+width*Math.abs(cos)+length*sin)*.5+margin)return;
+  const gap=forward-(c.spec.L+length*Math.abs(cos)+width*sin)*.5;
+  target=Math.min(target,followingSpeed(gap,Math.max(0,speed*cos),pace));
  }
- for(const o of cars){
-  if(o===c)continue;
-  const cos=Math.cos(o.h-c.h),sin=Math.abs(Math.sin(o.h-c.h));
-  if(cos<-.75 && Math.abs((o.pos.x-c.pos.x)*fz-(o.pos.z-c.pos.z)*fx)>1)continue;
-  limit(o.pos,o.spec.W*Math.abs(cos)+o.spec.L*sin,(o.spec.L*Math.abs(cos)+o.spec.W*sin)*.5,Math.max(0,o.speed*cos));
- }
- if(!player.car)limit(player.pos,.52,.3,0);
- for(const p of peds)if(!p.dead)limit(p.pos,.50,.25,0);
+ for(const o of cars)if(o!==c)limit(o.pos,o.spec.W,o.spec.L,o.h,o.speed,.23);
+ const ride=globalThis.CycleRide?.current;
+ if(ride)limit(ride.pos,ride.item.size[0],ride.item.size[2],ride.yaw,ride.speed,.65);
+ else if(!player.car)limit(player.pos,.52,.6,null,0,.45);
+ for(const p of peds)if(!p.dead)limit(p.pos,.5,.5,null,0,.4);
  return target;
 }
 function trafficDrive(c,target,aim,dt,origin=c.pos){
@@ -197,12 +272,14 @@ function trafficDrive(c,target,aim,dt,origin=c.pos){
  const limit=Math.min(.61,Math.atan(2*c.spec.wb*8.2/(c.speed*c.speed+7))+.024);
  const steer=clamp(angle/limit,-1,1),stopped=target<.55 && Math.abs(c.speed)<.82;
  c.hb=stopped;
+ // Ordinary drivers leave a queue progressively in both simulation tiers.
+ const accel=c.driver==='ai'?2.45*weather.trafficPace:Infinity;
  if(c.phys){
-  const command=clamp((target-c.speed)*.54,-1,1);
+  const command=clamp((target-c.speed)*.54,-1,Math.min(1,accel*c.spec.mass/c.spec.F));
   physCarControl(c,stopped || command<0 && c.speed<.75?0:command,steer,stopped);
  }else{
   c.braking=target<c.speed-.55 || stopped;
-  kinematicDrive(c,target/c.spec.max,clamp(angle*2.1,-1,1),dt);
+  kinematicDrive(c,(stopped?0:Math.min(target,c.speed+accel*dt))/c.spec.max,clamp(angle*2.1,-1,1),dt);
  }
  setCarLights(c,c.braking || stopped);
 }
@@ -255,10 +332,17 @@ function aiTraffic(c,dt,response=null){
   else if(gap<10&&!m.committed)target=Math.min(target,10);
  }
  if(!response)target=closureApproachSpeed(c,m,target);
- if(m.turn && s> -14)target=Math.min(target,m.turn>0?4.2:5.0);
+ // Approach a bend or hump at a comfortable deceleration. The rear axle
+ // follows the curve, so start the speed restriction one wheelbase early.
+ if(m.turn){
+  const corner=turnSpeed(m);
+  target=Math.min(target,Math.sqrt(corner*corner+4.5*weather.trafficPace*Math.max(0,-s-2*c.spec.wb-1)));
+ }
  const block=m.dx?Math.min(ai.a[0],ai.b[0]):Math.min(ai.a[1],ai.b[1]);
  const line=m.dx?ai.b[1]:ai.b[0],at=m.dx?c.pos.x:c.pos.z;
- if(hasSpeedHump(m.axis,line,block) && Math.abs(at-(block+.5)*CELL)<9)target=Math.min(target,5.0);
+ const hump=((block+.5)*CELL-at)*(m.dx||m.dz),extent=STREET_DESIGN.humpLength*.5+c.spec.wb;
+ if(hump> -extent && hasSpeedHump(m.axis,line,block))
+  target=Math.min(target,Math.sqrt(25+4.5*weather.trafficPace*Math.max(0,hump-extent-1)));
  const allowed=canEnter(c,m,gap,dt,!!response&&c.siren);
  if(!allowed){
   const available=Math.max(0,gap-.57);
@@ -270,7 +354,7 @@ function aiTraffic(c,dt,response=null){
   ai.movement=null;followGradeRoad(c,dt);return;
  }
  c.indicating=gap<18 || m.committed?m.turn:0;
- trafficDrive(c,obstacleSpeed(c,target),pathTarget(m,s+look),dt,rear);
+ trafficDrive(c,obstacleSpeed(c,target,m,s+c.spec.wb),pathTarget(m,s+look),dt,rear);
  if(c.phys && c.upY<.4 && c.driver==='ai'){
   c.flipT=(c.flipT||0)+dt;
   if(c.flipT>3){const exit=carDoorSpot(c);if(exit){c.driver=null;ejectPed(exit.x,exit.z,c.pos.x,c.pos.z,exit.y);}}
@@ -290,9 +374,21 @@ function pedestrianCanStart(p,crossing){
  if(control==='signal' && phaseForGroup(signalGroup(i,j),time)[axis].ped!=='walk')return false;
  // At unsigned crossings wait for a gap; at all crossings avoid a vehicle already on the stripes.
  const x=i*CELL+legX*STREET_DESIGN.crossing,z=j*CELL+legZ*STREET_DESIGN.crossing;
+ const ride=globalThis.CycleRide?.current;
+ if(ride && Math.abs(ride.pos.y)<1.5){
+  const dx=ride.pos.x-x,dz=ride.pos.z-z,along=dx*legX+dz*legZ;
+  const vx=Math.sin(ride.yaw)*ride.speed,vz=Math.cos(ride.yaw)*ride.speed;
+  const toward=-Math.sign(along)*(vx*legX+vz*legZ);
+  const room=Math.abs(along)-ride.item.size[2]*.5-STREET_DESIGN.crossWidth*.5;
+  const eta=room<=0?0:toward>0?room/toward:Infinity;
+  if(eta<3.2 && Math.abs((dx+vx*eta)*legZ-(dz+vz*eta)*legX)<HALF+ride.item.size[0]*.5)return false;
+ }
  for(const c of cars){
   if(c.pos.y>1.5)continue;
   const movement=c.ai?.movement?.committed?c.ai.movement:c.clearing;
+  if(movement && movement.x===i*CELL && movement.z===j*CELL &&
+    movement.dx===-legX && movement.dz===-legZ &&
+    (c.pos.x-x)*legX+(c.pos.z-z)*legZ> -c.spec.L/2-.5)return false;
   if(movement && movement.x===i*CELL && movement.z===j*CELL &&
     movement.ex===legX && movement.ez===legZ &&
     (c.pos.x-x)*legX+(c.pos.z-z)*legZ<c.spec.L/2+.5)return false;
@@ -342,17 +438,18 @@ function tryCrosswalk(p){
  p.crossAfter=time+6;
  const a=i+(acrossX?sx:0),b=j+(acrossX?0:sz);
  if(a<0 || b<0 || a>=N || b>=N || Math.random()>.46)return;
+ if(blocks[a*N+b].omitted)return;
  const far=perim(blocks[a*N+b]);
  p.cross=crossingRoute(ni,nj,acrossX?0:-sx,acrossX?-sz:0,acrossX?sx:0,acrossX?0:sz,far);
 }
 function trafficEntrySpeed(c){
- const m=c.ai.movement=planMovement(c.ai),speed=m.section.speed*.8;
+ const m=c.ai.movement=planMovement(c.ai),speed=m.section.speed*.8*weather.trafficPace;
  const signal=m.rule==='signal' && phaseForGroup(signalGroup(...m.node),time)[m.axis].vehicle!=='G';
  if(signal || mustStop(m.rule,m.axis)){
   const room=Math.max(0,approachGap(c,m)-.65);
-  return obstacleSpeed(c,Math.min(speed,Math.sqrt(4.6*room),room*1.1));
+  return obstacleSpeed(c,Math.min(speed,Math.sqrt(4.6*weather.trafficPace*room),room*1.1),m);
  }
- return obstacleSpeed(c,speed);
+ return obstacleSpeed(c,speed,m);
 }
 function parkServiceVehicles(place,type,count){
  const block=blocks[cellKey(place.door.x,place.door.z)];

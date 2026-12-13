@@ -37,6 +37,8 @@ Touch devices show an on-screen stick, action controls, camera and HUD buttons. 
 
 For a small, silent test, start the same local server and open the [Workshop](http://127.0.0.1:8765/workshop.html). Choose one model or room. The [Workshop guide](../docs/engineering/workshop.md) covers loading one rider, checking moving joints, dropping furniture, comparing lighting and saving four views. The Workshop has its own frame counter and does not start the city.
 
+Select **Test a street** in the Workshop to walk or drive through one to four blocks. [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=0) includes the shops on both sides of the road. The [quiet hospital block](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=0) starts within reach of a window. Press **Play** and leave **Sound off**. Use the map to travel within the test. Return to the Workshop before changing districts. The [street test guide](../docs/engineering/workshop.md#test-a-street) explains which parts of the simulation run there.
+
 ## Handling objects
 
 Approach a receiving carton at the port, or a loose cup or receipt by a litter bin. Face it and stop close enough to reach it. Use **C** to pick it up. Hold **X** and press **C** for a short toss, or use **C** by itself to lower the object. On touch, hold the toss modifier and press the action button together. Large fixtures retain their regular nudge and interaction controls. The existing body stays in the simulation, so a door or narrow gap can interrupt the movement.
@@ -56,6 +58,8 @@ Shore materials use the same `climateUniforms` as the sky. `uSun` points toward 
 ## Places to look
 
 - **Nail studio and shop row.** The game starts by Verve Nail Studio and the maroon coupe. Follow the same sidewalk to Paper & Pine Books, the brick passage, Night Shift Donuts, and the Wash House.
+- **Verve and Ferris.** Look through the studio glazing at the waiting seat, manicure lamps and equipment. Move a chair or go through to the supplies behind the workroom. Across Verve Street, Ferris Market has a fruit stand, a scale, chilled shelves and a produce register. Use **C** by the register for a bag of fruit. The coolers and receiving cartons are separate interactions.
+- **Opening windows.** On foot, look for **Slide window open** near a sliding pane, then use **C**. Step clear of the sash before closing it. A nearby door has priority. A broken pane can leave the frame and lower sill in place. Only a clear low opening allows passage.
 - **Bank and downtown avenue.** Cross the park on its diagonal paths or loop around the fountain. The bank across the avenue has climbable stone steps.
 - **Residential streets.** Head west from downtown for tile-roof houses, picket fences, and parked cars. Look for the three covered front porches on the quieter side street.
 - **Harbor Viaduct and Coast Ridge Road.** Follow the green ramp signs in the southern half of the city. The viaduct runs east–west above the street. Coast Ridge Road bends through the greenway and crosses above the viaduct’s eastern ramp.
@@ -71,6 +75,8 @@ The city uses right-hand traffic. Four-lane avenues carry through traffic, colle
 
 At all-way stops, drivers release in arrival order. Tied arrivals yield to traffic on their right, and a left-turning driver waits for conflicting through traffic. A blocked receiving lane holds the next car behind the bar. Walkers wait just behind the ramp lip, keep right when passing and clear the crossing at their walking pace. [California Driver’s Handbook](https://qr.dmv.ca.gov/portal/handbook/california-driver-handbook/laws-and-rules-of-the-road/) · [FHWA pedestrian signal intervals, §4I.06](https://mutcd.fhwa.dot.gov/pdfs/11th_Edition/mutcd11theditionhl.pdf)
 
+A driver follows the curve through a turn, allows a longer gap on wet streets, checks for a rider coming along the cycle track, and slows in advance of a hump. A driver waiting for space beyond a junction can let another approach proceed. The traffic tests cover simultaneous arrivals and the case where a walker arrives too late for the next driver to stop before the stripes.
+
 Street geometry uses metres. The midblock pavement drains from a 2% crown toward curbside catch basins. A neighborhood hump rises 76 mm over 3.66 m. The wheel collision surface follows the visible profile through the hump, utility repairs, driveway aprons and curb ramps. Selected retail and residential corners extend into the parking strip to shorten the crossing.
 
 **Municipal drawings used for the game**
@@ -80,6 +86,8 @@ Street geometry uses metres. The midblock pavement drains from a 2% crown toward
 - New York's pole elevations and curb-extension details informed signal hardware and the extended corners. San Francisco's intersection plans informed parking setbacks, crossing visibility and ramp placement. [NYC pole drawings](https://www.nyc.gov/html/dot/downloads/pdf/nycdot-street-lighting-standard-drawings.pdf) · [NYC curb extensions](https://www.nycstreetdesign.info/geometry/curb-extension) · [San Francisco intersection design](https://sfbetterstreets.org/design-guidelines/intersection-design/index.html)
 
 The civilian fleet includes original procedural models inspired by the Honda Civic, Toyota Corolla, Prius and RAV4, Volkswagen Golf GTI, MINI Cooper, Ford Mustang GT and F-150, Mazda MX-5, Porsche 911 Carrera, Volvo 240 Estate and Jeep Wrangler. They have individual body proportions, wheelbases, wheel finishes, tyre widths and lamp patterns. The arrows beside the model name operate the turn signals. The signal cancels after the driver turns and straightens the wheel.
+
+The maroon Coastal Coupe at Verve has a driver view with working gauges and rear glass. While seated, press **V** to cycle cameras. The three mirrors share a single small rear view. It shows the nearest traffic and selected street surfaces. Small fittings, pedestrians and much of the scenery are omitted. The desktop radar moves below the mirror. Door mirrors can stop showing the view when a mount is displaced.
 
 The green MX-5 is parked beside the starting shop row. Its cockpit view follows the seat and suspension. The driver grips the moving wheel and rests both feet in the footwell. The speedometer reads the car’s measured speed and the tachometer follows the simulated engine pitch. [Mazda MX-5 reference gallery](https://www.mazdausa.com/vehicles/2025-mx-5-miata/gallery)
 
@@ -100,6 +108,8 @@ Use **C** at the hob to heat the kettle or turn off the ring. It turns off after
 Step into Seabreeze Market for seasonal fruit or Coastal Vinyl for a record. Browse the window bins and use **C** at the listening station to run the turntable. It plays a twelve-second original sample when game sound is already on. Walking away or losing power stops playback. The tonearm returns to its rest while the platter coasts down.
 
 At Seabreeze Market, Miro Quade checks the price ticket of an empty slot near the west entrance. Visit from 06:30 to 11:30 or 15:30 to 19:30. Miro acknowledges a visitor with a glance and a small nod. Use **Residents** to find the worker on a shift. The [one-worker build](../Character%20Sources/Coastal%20Cast/AH-R0046/README.md) includes the original casting and the motion study.
+
+At Coastal Vinyl, [Ivy Knight](../Character%20Sources/Coastal%20Cast/AH-R0384/README.md) checks the back of a record sleeve, then shows the cover of *Landing Light* to a visitor. Visit the counter from 09:00 to 13:00 or 14:00 to 18:00. Buying an LP is a separate action.
 
 Seabreeze Market has a bicycle with a delivery crate. Coastal Vinyl has a motorcycle beside the shop. Approach on foot and use **C** to ride. Steer and move with the stick or arrow keys. **X** increases pedalling effort. Brake with Down. At a standstill hold **X** and Down to walk the machine backwards. Use **C** to brake to a stop and park. If the side is obstructed, move to a clear spot. Damaged wheels can keep a cycle off the road.
 
@@ -218,6 +228,7 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | Read timestamped commands, messages, damage, collisions, dispatch and errors | `{"op":"events","after":0}` |
 | Resume real-time play or pause for inspection | `{"op":"clock","paused":false}` or `{"op":"clock","paused":true}` |
 | Run for a fixed time and pause automatically | `{"op":"clock","paused":false,"seconds":14}` accepts 1–60 seconds. Add `&profile=1` to the game URL for a [frame report](../docs/engineering/runtime.md#measure-active-frames). |
+| Read the complete timed sample, including an early stall | `{"op":"profile"}` after the timed run. Include `"offset":0,"limit":60` for individual frame intervals in milliseconds. |
 | Check locations, inventory and loaded room furnishings | `{"op":"fixtures"}` |
 | Count submissions and triangles in the last main camera pass | `{"op":"draws"}` |
 | Save the current scene as a JPEG without controls | **Save scene** or `{"op":"capture"}` |

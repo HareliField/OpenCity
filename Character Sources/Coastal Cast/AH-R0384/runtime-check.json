@@ -1,0 +1,72 @@
+{
+  "id": "AH-R0384",
+  "samples": [
+    {
+      "hz": 24,
+      "interrupt": false,
+      "albumLowM": 0.9500000309944152,
+      "albumHighM": 1.0756694267649434,
+      "offerFrames": 41,
+      "largestComponentStepM": 0.00963747501373291,
+      "maxSampledPadGapMM": 1.1907791617729613,
+      "activities": [
+        "counter",
+        "lift",
+        "read",
+        "lower",
+        "acknowledge",
+        "offer"
+      ]
+    },
+    {
+      "hz": 30,
+      "interrupt": false,
+      "albumLowM": 0.9500000309944152,
+      "albumHighM": 1.0756648417939618,
+      "offerFrames": 52,
+      "largestComponentStepM": 0.007697463035583496,
+      "maxSampledPadGapMM": 1.1907423749039658,
+      "activities": [
+        "counter",
+        "lift",
+        "read",
+        "lower",
+        "acknowledge",
+        "offer"
+      ]
+    },
+    {
+      "hz": 60,
+      "interrupt": false,
+      "albumLowM": 0.9500000309944152,
+      "albumHighM": 1.0756648417939618,
+      "offerFrames": 105,
+      "largestComponentStepM": 0.003854990005493164,
+      "maxSampledPadGapMM": 1.190776790691408,
+      "activities": [
+        "counter",
+        "lift",
+        "read",
+        "lower",
+        "acknowledge",
+        "offer"
+      ]
+    },
+    {
+      "hz": 24,
+      "interrupt": true,
+      "albumLowM": 0.9500000309944152,
+      "albumHighM": 1.0756694267649434,
+      "offerFrames": 0,
+      "largestComponentStepM": 0.00963747501373291,
+      "maxSampledPadGapMM": 1.1907791617729613,
+      "activities": [
+        "counter",
+        "lift",
+        "acknowledge",
+        "lower",
+        "read"
+      ]
+    }
+  ]
+}

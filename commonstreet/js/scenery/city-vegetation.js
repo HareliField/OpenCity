@@ -6,6 +6,7 @@ function plantVergeGrasses(){
  CITY_FOREST.verge=CoastalGround.nearVerge();
  scene.add(CITY_FOREST.verge.mesh);
  for(const b of blocks){
+  if(b.omitted)continue;
   const meadow=b.i===13&&b.j>=9&&b.j<=11;
   if(!meadow&&!b.park)continue;
   const patch=CoastalGround.clumps(),half=(b.x1-b.x0)/2-SW-.72;
@@ -312,7 +313,7 @@ function plantStand(kind,roots,levels,headland=false){
 }
 async function plantRoseBeds(){
  const leaf=await UrbanPlanting.cutout(true);
- const beds=UrbanPlanting.beds(blocks,GARDENS.houses,TREES);
+ const beds=UrbanPlanting.beds(globalThis.DistrictTest?.lots()||blocks,GARDENS.houses,TREES);
  for(let variant=0;variant<2;variant++){
   const roses=[];
   for(const p of beds)if(p.variant===variant){

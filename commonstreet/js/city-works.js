@@ -604,9 +604,12 @@ function updateCityWorks(dt,pos){
  for(const c of CIVIC.cisterns)discharge+=c.discharge;
  if(w.plant)discharge+=w.plant.returnFlow;
  w.wastewater=clamp(w.wastewater+dt*(discharge-(w.plant?.baseReturn??0)-.040),0,1);
+ // Local street tests keep simulated supply without constructing distant
+ // gallery instruments, lamps, sewer and cistern meshes.
+ if(!w.plant)w.pressure=lerp(w.pressure,w.valve&&stationPower?1:0,1-Math.exp(-dt*.60));
+ if(!w.sewerSight)return;
  w.sewerSight.scale.y=.09+w.wastewater*.46;
  w.sewerSight.position.y=w.levels[0]+.15+w.sewerSight.scale.y/2;
- if(!w.plant)w.pressure=lerp(w.pressure,w.valve&&stationPower?1:0,1-Math.exp(-dt*.60));
  w.drain.position.y=w.levels[0]+.06+w.water*.41;w.tap.visible=w.pressure>.10;w.tap.scale.x=w.tap.scale.z=w.pressure;
  w.gauge.scale.y=.48*w.water;w.gauge.position.y=.63+w.gauge.scale.y/2;
  w.handwheel.rotation.z=lerp(w.handwheel.rotation.z,w.valve?0:Math.PI*.85,Math.min(1,dt*4));

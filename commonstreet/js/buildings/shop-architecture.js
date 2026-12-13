@@ -72,22 +72,23 @@ function buildUpperShopFront(B,M,u0,u1,top,coastal){
    strip(u0+k*pitch,l,sill,head);strip(r,u0+(k+1)*pitch,sill,head);
    box(a.sill,l-.11,r+.11,sill-.105,sill+.028,-.11,.148);
    box(coastal?a.sill:wall,l-.052,r+.052,head-.012,head+.104,-.137,.060);
-   for(const x of [l+.038,r-.038])box(a.sash,x-.038,x+.038,sill+.030,head,-.218,-.124);
-   for(const y of [sill+.072,lerp(sill,head,.48),head-.037]){
-    box(a.sash,l+.065,r-.065,y-.027,y+.027,-.217,-.126);
-   }
-   if(coastal)box(a.sash,center-.018,center+.018,sill+.048,head,-.204,-.147);
-   const g=new THREE.PlaneGeometry(r-l-.061,head-sill-.04),uv=g.attributes.uv;
-   const tile=(B.i+k+(j%3===1?1:0))%4,row=coastal?0:1;
-   for(let i=0;i<uv.count;i++)uv.setXY(i,(tile+.013+.974*uv.getX(i))/4,(row+.01+.98*uv.getY(i))/2);
-   g.translate(center,(sill+head)/2,-.240);g.applyMatrix4(M);collectBuildingProxy(B,a.panes,g);
-   const reveal=M.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,-.112));
-   groundGlazing(B,reveal,l+.077,r-.077,sill+.063,head-.048);
-   for(const x of [l+.038,r-.038])addRoomCollider(B,M,x-.038,x+.038,.124,.218,head,sill+.03);
-   if(!coastal&&(k+2*j+B.j)%5===2){
-    const at=lpt(M,center,-.146);
+   for(const x of [l+.038,r-.038])box(a.sash,x-.038,x+.038,sill+.028,head-.012,-.218,-.124);
+   // The slider supplies its own head, meeting stiles and tracks. A fixed
+   // rail across the middle of this opening would obstruct the moving leaf.
+   const ac=!coastal&&half>.42&&head-sill>.8&&(k+2*j+B.j)%5===2,low=sill+.028+(ac?.34:0);
+   if(ac){
+    const at=lpt(M,center,-.06);
     worksModel('window-ac',at.x,sill+.028,at.z,[.68,.34,.47],yaw,false);
+    for(const [x0,x1] of [[l+.076,center-.34],[center+.34,r-.076]]){
+     box(a.sash,x0,x1,sill+.028,low,-.22,-.124);
+     addRoomCollider(B,M,x0,x1,.124,.22,low,sill+.028);
+    }
+    addRoomCollider(B,M,center-.34,center+.34,-.295,.175,low,sill+.028);
    }
+   const tile=(B.i+k+(j%3===1?1:0))%4,row=coastal?0:1;
+   const reveal=M.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,-.112));
+   groundGlazing(B,reveal,l+.076,r-.076,low,head-.012,{mat:a.panes,tile,row});
+   for(const x of [l+.038,r-.038])addRoomCollider(B,M,x-.038,x+.038,.124,.218,head-.012,sill+.028);
   }
  }
 }
@@ -182,6 +183,7 @@ function updateShopReflection(t){
  for(const block of CONSTRUCTION.near){
   for(const plane of block.curtainFaces||[])consider(plane);
  }
+ for(const f of globalThis.Glazing?.reflectors||[])consider(f);
  if(!best){u.shopMirrorOn.value=0;return;}
  const target=REFL.rt;
  if(!target){u.shopMirrorOn.value=0;return;}

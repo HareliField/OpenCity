@@ -1,0 +1,92 @@
+{
+  "samples": 307,
+  "meshTriangles": {
+    "Ivy": 90990,
+    "Wisps": 1260,
+    "RoseTee": 4512,
+    "Jeans": 5280,
+    "Shoes": 2280,
+    "Soles": 932,
+    "Socks": 1076,
+    "Laces": 1600,
+    "Eyelets": 1728,
+    "LandingLight": 12,
+    "Windbreaker": 5480
+  },
+  "triangles": 115150,
+  "runtimeBytes": 11011448,
+  "bounds": [
+    [
+      -0.352195,
+      0.0,
+      -0.228805
+    ],
+    [
+      0.373669,
+      1.707794,
+      0.44722
+    ]
+  ],
+  "contacts": {
+    "RoseTee / Ivy": {
+      "poses": 0,
+      "peak": 0
+    },
+    "RoseTee / LandingLight": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Windbreaker / Ivy": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Windbreaker / RoseTee": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Windbreaker / LandingLight": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Windbreaker / Jeans": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Jeans / RoseTee": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Jeans / Shoes": {
+      "poses": 0,
+      "peak": 0
+    },
+    "Jeans / Socks": {
+      "poses": 0,
+      "peak": 0
+    },
+    "LandingLight / Ivy": {
+      "poses": 0,
+      "peak": 0
+    }
+  },
+  "cuffWristMM": [
+    [
+      9.38,
+      5.32
+    ],
+    [
+      13.63,
+      8.67
+    ],
+    [
+      32.34,
+      16.43
+    ]
+  ],
+  "minCounterClearanceMM": {
+    "Ivy": 72.906,
+    "RoseTee": 70.6173,
+    "LandingLight": 0.0,
+    "Windbreaker": 51.8007
+  }
+}

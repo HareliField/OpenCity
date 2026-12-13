@@ -19,6 +19,8 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Water plant](References/waterworks.png) and [pump skid](References/waterworks-skid.png) | [Tidewater](../../commonstreet/js/places/waterworks.js) |
 | [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
 | [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |
+| [Slider](References/coastal-glazing.png) and [wet glass](References/glazing-weather.png) | [Window mechanisms, condition and material](../../commonstreet/js/buildings/glazing.js) |
+| [Verve Nail Studio](References/verve-studio.png) and [Ferris Market](References/verve-market.png) | [Salon](../../commonstreet/js/buildings/verve-studio.js), [grocer](../../commonstreet/js/buildings/ferris-market.js) and [mesh builder](../../commonstreet/js/buildings/shop-geometry.js) |
 | [Paper & Pine](References/bookshop-front.png) | [Shopfront and display](../../commonstreet/js/buildings/bookseller.js) |
 
 [Palm bark](References/palm-bark.png), [sycamore bark](References/sycamore-bark.png), [plane-tree foliage](References/sycamore-spray.png) and [rose leaflet](References/rose-leaf.png) are also used directly as surface maps. The [title illustration](References/commonstreet-title.png) combines the coupe and the bookshop reference. It is separate from gameplay imagery.

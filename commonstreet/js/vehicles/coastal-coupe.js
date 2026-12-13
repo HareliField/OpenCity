@@ -182,11 +182,17 @@ globalThis.CoastalCoupe=(()=>{
    // Pedestal, faired mirror back, rubber surround and inset silver glass.
    card.box(side*.889,.865,.535,.19,.036,.094,seal);
    const skinStart=outer.count,trimStart=card.count;
-   const mirror=(z,rx,ry)=>axis(16,0,TAU).map(t=>[side*(.985+rx*Math.cos(t)),.915+ry*Math.sin(t),z]);
+   const mirror=(z,rx,ry,silver=false)=>axis(16,0,TAU).map(t=>{
+    const x=rx*Math.cos(t),y=ry*Math.sin(t);
+    const p=[side*(.985+x),.915+y,z-.17*x];
+    if(silver)p.push(4.5+2*side+side*x/.168,.5+y/.098);
+    return p;
+   });
    outer.band([mirror(.477,.091,.056),mirror(.506,.093,.062),mirror(.551,.083,.057),mirror(.586,.051,.044),mirror(.603,.002,.002)]);
    card.band([mirror(.477,.092,.057),mirror(.47,.093,.056),mirror(.469,.082,.047)],black);
-   card.band([mirror(.47,.084,.049),mirror(.462,.061,.034),mirror(.46,.001,.001)],0x8c989c);
-   card.bead(axis(8,.13,2.83).map(t=>[side*(.985+.077*Math.cos(t)),.915+.043*Math.sin(t),.468]),.0019,nickel,4);
+   card.silver=card.count;
+   card.band([mirror(.47,.084,.049,true),mirror(.462,.061,.034,true),mirror(.46,.001,.001,true)],0x8c989c);
+   card.bead(axis(8,.13,2.83).map(t=>[side*(.985+.077*Math.cos(t)),.915+.043*Math.sin(t),.468-.013*Math.cos(t)]),.0019,nickel,4);
    outer.mesh(door,'Pressed door and mirror',m.paint,true).userData.mirror=[skinStart,outer.count];
    card.mirror=[trimStart,card.count];
    const marker=sideProfile(1.907,.53,side);
@@ -289,7 +295,10 @@ globalThis.CoastalCoupe=(()=>{
      sealPart.bead(zs.map(z=>point(z,edge)),.008,seal);
      sealPart.bead(axis(5).map(t=>point(edge?b:a,t)),.009,seal);
     }
-    if(i===4)sealPart.mesh(shell.getObjectByName('DoorFront'+post),'Door card, mirrors and seals',m.vinyl,true).userData.mirror=sealPart.mirror;
+    if(i===4){
+     const card=sealPart.mesh(shell.getObjectByName('DoorFront'+post),'Door card, mirrors and seals',m.vinyl,true);
+     card.userData.mirror=sealPart.mirror;card.userData.silver=sealPart.silver;
+    }
    }
    trim.bead(axis(36,-1.79,.689).map(z=>flank(z,side,1)),.009,charcoal);
   }
@@ -569,13 +578,16 @@ globalThis.CoastalCoupe=(()=>{
   vinyl.bead([[0,.42,.061],[0,.548,.041]],.011,0x96938e,8);
   pad(vinyl,0,[[.526,.041,.021,.019],[.555,.039,.031,.029],[.571,.039,.018,.017]],charcoal);
   vinyl.bead([[-.084,.404,-.307],[-.083,.481,-.112]],.017,black,8);
-  vinyl.box(0,1.157,.046,.023,.086,.021,black);
-  const mirror=(width,height,z)=>axis(20,0,TAU).map(a=>{
+  vinyl.box(.045,1.157,.046,.023,.086,.021,black);
+  const mirror=(width,height,z,silver=false)=>axis(20,0,TAU).map(a=>{
    const f=v=>Math.sign(v)*Math.abs(v)**.385;
-   return [width*f(Math.cos(a)),1.116+height*f(Math.sin(a)),z];
+   const x=width*f(Math.cos(a)),y=height*f(Math.sin(a));
+   const p=[.045+x,1.116+y,z+x*.24];
+   if(silver)p.push(4.5+x/.218,.5+y/.062);
+   return p;
   });
   vinyl.band([mirror(.091,.029,.061),mirror(.117,.036,.045),mirror(.115,.036,.023),mirror(.108,.03,.023)],seal);
-  vinyl.band([mirror(.109,.031,.024),mirror(.079,.021,.02),mirror(.001,.001,.019)],0x787f80);
+  vinyl.band([mirror(.109,.031,.024,true),mirror(.079,.021,.02,true),mirror(.001,.001,.019,true)],0x787f80);
   for(const x of [.308,.402,.522])vinyl.box(x,.361,x<.4?.671:.633,.051,.087,.012,black);
   // Hooded cluster and twin clocks with scale, minor ticks and individual hands.
   vinyl.box(.414,.77,.361,.442,.134,.16,seal);
@@ -585,16 +597,18 @@ globalThis.CoastalCoupe=(()=>{
   legend(0,.48,.228,.223,.092,640,330,384,179);
   for(const x of [-.09,.09])vinyl.bead([[x,.593,.216],[x,.593,.226]],.009,0x48443f,8);
   print.mesh(interior,'Analogue clocks and stereo',m.print);
-  vinyl.bead([[.414,.722,-.018],[.414,.664,.414]],.032,seal,10);
+  // Set the column reach and tilt so the scale sits inside the rim at eye height.
+  const hub=[.414,.770,.024];
+  vinyl.bead([hub,[.414,.651,.414]],.032,seal,10);
   wheel.bead(axis(36,0,TAU).map(t=>[.158*Math.cos(t),.158*Math.sin(t),0]),.015,0x212023,8);
   wheel.band([[.001,.001,-.033],[.054,.031,-.032],[.081,.047,-.025],[.089,.052,-.015],[.085,.047,.013],[.02,.004,.025]]
    .map(([rx,ry,z])=>axis(20,0,TAU).map(a=>[rx*Math.cos(a),ry*Math.sin(a)-.015*Math.cos(a*2),z])),0x333132);
-  for(const a of [.18,PI-.18,-PI/2])wheel.bead([[0,0,0],[.149*Math.cos(a),.149*Math.sin(a),0]],.019,charcoal,7);
+  for(const a of [-.11,PI+.11,-PI/2])wheel.bead([[0,0,0],[.149*Math.cos(a),.149*Math.sin(a),0]],.019,charcoal,7);
   wheel.bead(axis(8,-1,1).map(t=>[.023*t,.003*Math.sin(t*PI)+.012,-.034]),.002,nickel,4);
   const steering=wheel.mesh(interior,'Steering wheel',m.vinyl);
-  steering.rotation.x=.294;steering.position.set(.414,.722,-.018);
+  steering.rotation.x=.294;steering.position.fromArray(hub);
   const first=vinyl.count;
-  for(const x of [.344,.484])vinyl.grid([0,1],[0,1],(u,v)=>[x+u*.003,.77+v*.05,.271],0xe85a15);
+  for(const x of [.344,.484])vinyl.grid([0,1],[0,1],(u,v)=>[x+u*.003,.77+v*.05,.271,8+u,v],0xe85a15);
   const fascia=vinyl.mesh(interior,'Instruments, fascia and fittings',m.vinyl);
   fascia.userData.firstHand=first;
   cloth.mesh(interior,'Woven sport seats',m.clothMat);
@@ -657,7 +671,7 @@ globalThis.CoastalCoupe=(()=>{
     const major=k%4===0,ink=(max===8&&value>=6.5)?'#f08b54':cream;
     g.strokeStyle=ink;g.lineWidth=major?4:2.1;g.beginPath();
     g.moveTo(cx+(r-13)*x,cy+(r-13)*y);g.lineTo(cx+(r-(major?32:21))*x,cy+(r-(major?32:21))*y);g.stroke();
-    if(major&&r>100)label(cx+(r-52)*x,cy+(r-52)*y,value,ink,22);
+    if(major&&r>100)label(cx+(r-53)*x,cy+(r-53)*y,value,ink,26);
    }
    label(cx,cy+43,title,cream,17);
    if(max!==6)continue;
@@ -745,7 +759,8 @@ globalThis.CoastalCoupe=(()=>{
    const {sign,shoulder,elbow,wrist,middle,fingers,bind}=arm;
    for(const [bone,q] of bind)bone.quaternion.copy(q);
    shoulder.updateWorldMatrix(true,true);
-   const grip=wheel.localToWorld(new V3(sign*.157,.038,-.012));
+   // The middle knuckle sits outside the rim by the depth of the palm.
+   const grip=wheel.localToWorld(new V3(sign*.187,.045,.002));
    const pole=new V3(sign*.49,-1,-.13).applyQuaternion(c.mesh.quaternion);
    const a=world(shoulder),b=world(elbow),p=world(wrist),palm=p.distanceTo(world(middle));
    const upper=a.distanceTo(b),lower=b.distanceTo(p)+palm,reach=grip.clone().sub(a);
@@ -757,17 +772,29 @@ globalThis.CoastalCoupe=(()=>{
    reachDriverLimb(shoulder,elbow,wrist,grip.clone().addScaledVector(axis,-palm),pole);
    pointBone(wrist,middle,axis);
    // Index and little knuckles follow the rim tangent. Thumb opposes curled fingers.
-   const tangent=new V3(-sign*.038,.157,0).transformDirection(wheel.matrixWorld).projectOnPlane(axis).normalize();
+   const tangent=new V3(-sign*.045,.187,0).transformDirection(wheel.matrixWorld).projectOnPlane(axis).normalize();
    const across=world(fingers[1][0]).sub(world(fingers[4][0])).projectOnPlane(axis).normalize();
    const roll=Math.atan2(axis.dot(new V3().crossVectors(across,tangent)),across.dot(tangent));
    const q=wrist.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(axis,roll));
    wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));
    wrist.updateWorldMatrix(false,true);
-   const inward=new V3(-sign*.157,-.038,0).transformDirection(wheel.matrixWorld);
-   const forward=new V3(0,0,1).transformDirection(wheel.matrixWorld);
+   // Each finger wraps its own cross-section of the 30 mm rim. Aim the
+   // first link over the far face and curl the pad towards the inner face.
+   // The fitted hand has no terminal helpers; its last bone runs along +X.
+   const inverse=wheel.matrixWorld.clone().invert();
    for(const [i,[base,mid,tip]] of fingers.entries()){
-    pointBone(base,mid,i?forward.clone().addScaledVector(inward,.36):inward.clone().addScaledVector(forward,.66));
-    pointBone(mid,tip,i?inward.clone().addScaledVector(forward,-.32):forward);
+    const p=world(base).applyMatrix4(inverse);
+    const radial=i?Math.atan2(p.y,p.x):Math.atan2(.042,sign*.155);
+    const aim=(bone,r,z)=>new V3(r*Math.cos(radial),r*Math.sin(radial),z).applyMatrix4(wheel.matrixWorld).sub(world(bone)).normalize();
+    if(i){
+     pointBone(base,mid,aim(base,i===1 ? .184 : .172,.032));
+     pointBone(mid,tip,aim(mid,.143,.023));
+    }else{
+     pointBone(base,mid,aim(base,.149,-.056));
+     pointBone(mid,tip,aim(mid,.137,-.028));
+    }
+    const direction=aim(tip,i===1 ? .13 : .135,i ? .007 : .001).applyQuaternion(mid.getWorldQuaternion(new T.Quaternion()).invert());
+    tip.quaternion.setFromUnitVectors(new V3(1,0,0),direction);
    }
   }
  }
@@ -793,7 +820,7 @@ globalThis.CoastalCoupe=(()=>{
    const a=PI*(.766+1.462*fraction),dx=-Math.cos(a),dy=-Math.sin(a);
    const x=.414+(.5-(k?675:347)/1024)*.435,y=.773;
    for(let i=0;i<4;i++){
-    const r=i<2?-.009:.05,t=i%2?.0017:-.0017;
+    const r=i<2?-.009:.054,t=(i%2?1:-1)*(i<2?.0032:.0016);
     p.setXYZ(cluster.first+k*4+i,x+dx*r-dy*t,y+dy*r+dx*t,.271);
    }
   }
@@ -810,7 +837,8 @@ globalThis.CoastalCoupe=(()=>{
  }
  function lights(c){
   const {head,tail,print}=c.hero.coastal.mats;
-  print.emissive.setRGB(.51,.376,.23).multiplyScalar(c.beam.visible?.69:0);
+  const backlight=c.beam.visible ? .77 : c.driver&&!c.dead ? .54 : 0;
+  print.emissive.setRGB(.61,.49,.33).multiplyScalar(backlight);
   const brake=c.mats[4]===LENS.tailBrake;
   head.emissive.setRGB(2.2,2.03,1.7).multiplyScalar(c.beam.visible?1:0);
   tail.emissive.setRGB(1,.035,.017).multiplyScalar(brake?2.45:c.beam.visible?.58:0);
@@ -866,6 +894,7 @@ globalThis.CoastalCoupe=(()=>{
   const coastal={world,loose:new Map(),footprint:new V3(),mats:m,originalSignal:c.turnLamps?.left.geometry,steering:shell.getObjectByName('Steering wheel'),
    calipers:wheels.map(w=>w.getObjectByName('Fixed caliper'))};
   const node=shell.getObjectByName('Instruments, fascia and fittings');
+  coastal.mirrors=globalThis.RoadMirrors?.finish(m.vinyl);
   coastal.cluster={node,first:node.userData.firstHand};
   c.steeringWheel=coastal.steering;
   c.hero={shell,wheels,lenses:[],deformed:false,coastal};
@@ -993,6 +1022,7 @@ globalThis.CoastalCoupe=(()=>{
  }
  function dispose(c){
   const {shell,wheels,coastal}=c.hero;delete c.steeringWheel;
+  globalThis.RoadMirrors?.release(coastal.mirrors);
   collectMirrors(c);clearLenses(shell);near(c,false);
   const geos=new Set([coastal.mats.indicator]),mats=new Set();
   for(const root of [shell,wheels[0]])root.traverse(node=>{

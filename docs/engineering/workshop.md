@@ -4,6 +4,26 @@
 
 Run `python3 commonstreet/tools/serve.py` at the repository root. Open the [isolated Workshop](http://127.0.0.1:8765/workshop.html) in its own in-app browser tab. No game boot, player save, audio, traffic or background cast is required. In particular, this page does not instantiate [the city](../../commonstreet/js/main.js). One selected model, outfit or room owns the scene. Changing the model, finish or geometry reloads the page to release the previous scene and graphics context.
 
+## Test a street
+
+For a small integration test, expand **Test a street** below the model list. Choose a location and activity, select **Open street test**, then press **Play**. Verify **Sound off**. The previous model closes. The label at the top takes you back to the Workshop. Open the radar for local travel, time and weather.
+
+| Preset | Area to inspect |
+| --- | --- |
+| [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=0) | Compare the two shop rows, enter both stockrooms and test the coupe on a crossing. |
+| [Seabreeze and Coastal Vinyl](http://127.0.0.1:8765/index.html?district=shore&activity=walk&q=0) | Visit Miro and Ivy on shift, then try the bicycle and motorcycle. |
+| [Cottages](http://127.0.0.1:8765/index.html?district=cottages&activity=quiet&q=0) | Walk through a garden, a home and a neighboring gate. |
+| [East lobby](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=0) | Open the slider from the street, step through and close it from inside. |
+| [Bank](http://127.0.0.1:8765/index.html?district=bank&activity=walk&q=0) | Approach the entrance, stairs, teller area and offices. |
+| [Waterworks](http://127.0.0.1:8765/index.html?district=water&activity=quiet&q=0) | Inspect the pump system and its connection to the market. |
+| [Seabright Court](http://127.0.0.1:8765/index.html?district=court&activity=quiet&q=0) | Enter the gym and check a pose alongside the equipment. |
+| [Wharf garage](http://127.0.0.1:8765/index.html?district=wharf&activity=walk&q=0) | Inspect the bay, gate and breaker. |
+| [Palm Street](http://127.0.0.1:8765/index.html?district=diner&activity=walk&q=0) | Walk between the diner and the arcade. |
+
+The [area selector](../../commonstreet/js/ui/district-test.js) bounds the normal street, building and signal builders. Omitted cells retain small index records so existing surface and utility queries keep the same addresses. Exterior rails mark the edge. Distant neighborhoods, shoreline scenery, elevated routes, citywide traffic replenishment and incident progression are absent. The local simulation retains ground, weather, collision, individual shop actions, resident leases, lighting and time. Only the waterworks test builds the service gallery. A test uses separate in-memory incident records. Return to [ordinary Play](http://127.0.0.1:8765/index.html) for travel across districts, persistent cases or whole-game measurements.
+
+**No passing traffic** starts without random walkers or through vehicles. Local staff, site equipment and the parked coupe still belong to their addresses. **Light traffic** starts with four walkers. **Busy junctions** increases this to twelve with up to fifteen moving vehicles. The number of cars depends on available roads and clearance. Four base appearance templates load for quiet and light, eight for busy. Streaming may add individual outfits. For controller inspection, append `&agent=1&profile=1` to a test URL. `{"op":"observe"}` reports the selected lots, actual traffic, road tiles and body counts in `district`. `places` and map travel stay within the test area. A smaller run cannot establish a whole-city frame rate.
+
 ## Choose a test
 
 | View | Procedure | What can go wrong |
@@ -19,6 +39,8 @@ Run `python3 commonstreet/tools/serve.py` at the repository root. Open the [isol
 | [Exercise room equipment](http://127.0.0.1:8765/workshop.html?item=spin-bike) | Use **Run mechanism** and inspect the pedal arc and belt. Use the game to check a resident actually exercising. | Tube clearance, unloaded mount travel or a rotating belt on an unpowered treadmill |
 | [Shore](http://127.0.0.1:8765/workshop.html?item=ground-0) and [wet verge](http://127.0.0.1:8765/workshop.html?item=ground-1) | Compare surf, blades, footprints, soil wetness and material under each light. Repeat on the street with an actual traveller. | Moving roots, permanent floating tracks, covered road water, mismatched contact surface |
 
+Try [Verve](http://127.0.0.1:8765/workshop.html?item=verve) and [Ferris](http://127.0.0.1:8765/workshop.html?item=ferris) at matching street and entrance angles. Check the shop lighting and doors with power on and off. At the [slider](http://127.0.0.1:8765/workshop.html?item=glazing), compare the **Tracks** and **Wet tracks** views, then **Half open** and **Wet sash**. The four-view sheet briefly selects each resting condition, then restores the original travel position. Workshop fracture is a preview only. In the game a damaged opening retains its state across a detail change. Repair waits for 480 seconds of active simulation and for both detailed geometry and the associated bodies to unload.
+
 The guided test cart weighs 62 kg. Its wheels stay on a single axis. The [fixed solver](../../commonstreet/js/vehicles/phys.js) advances at 90 Hz. The one-tick button advances a single physics step. A street interaction may have additional conditions such as installation, a person's presence or district supply. Breaking an uninstalled machine in the Workshop does not damage the city's installed machines.
 
 Orbit by dragging. On the focused canvas use arrow keys and **+** or **−**. Use **Save view** for the current angle or **Save four views** for an unedited contact sheet from the active WebGL renderer, with camera and lighting labels. Record variant, detail, action, speed, angle and source revision separately. Compare the actual screenshots with the source views. The preview reports draw submissions including its own passes. The triangle count refers to visible model geometry. A resting scene does not redraw continuously.
@@ -32,6 +54,8 @@ The source is the active WebGL canvas, without audio or browser controls. There 
 ## Shop routines
 
 Open [Miro at work](http://127.0.0.1:8765/workshop.html?item=AH-R0046). Select **Show workstation** for the same grocery rack as the one at Seabreeze. Pause at full reach, then step to compare fingers against the shelf edge. **Visitor nearby**, visitor angle and draft exercise the head, shoulders and train token. This routine checks a shelf ticket and leaves the goods in place. Pausing and stepping does not require a running city.
+
+Try [Ivy at Coastal Vinyl](http://127.0.0.1:8765/workshop.html?item=AH-R0384). Turn on **Show workstation** and follow the lower corners of the sleeve. Trigger a visit halfway through reading. The clerk should look up, lower the album with both hands and stop at the wood surface. [The motion test](../../commonstreet/tests/ivy-test.js) follows the original joints, grip, cover and jacket in real time and on interruption.
 
 An empty product slot can retain its own price. [The shift test](../../commonstreet/tests/shop-shifts-test.js) finds the 94 × 25 mm ticket in the actual geometric batch and checks the same transform in the inspection room. [The actor test](../../commonstreet/tests/miro-test.js) independently measures skinned fingertips. A coordinate-only reach test once passed even though the original shelf builder had skipped the target.
 

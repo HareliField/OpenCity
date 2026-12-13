@@ -45,3 +45,9 @@
  #mapWeather{grid-template-columns:repeat(5,minmax(0,1fr))}
  .city-map-header{padding:6px 10px}
 }
+#cityMap .map-marker.test-stop{min-width:20px;width:20px;height:20px;border-radius:50%;font-size:0}
+#cityMap .map-marker.test-stop:after{content:"";width:6px;height:6px;border-radius:50%;background:#22373d}
+#cityMap .street-selector{display:block;font-size:13px;font-weight:660;margin-bottom:16px}
+#cityMap .street-selector select{display:block;width:100%;padding:8px 6px;margin-top:6px;border:1px solid #52606c;border-radius:7px;background:#263440;color:#fff;font:inherit;cursor:pointer}
+#cityMap .street-selector select:focus-visible{outline:2px solid #ffd379;outline-offset:2px}
+#cityMap .map-marker.test-stop:is(:hover,:focus-visible){outline:2px solid #fff;outline-offset:1px}

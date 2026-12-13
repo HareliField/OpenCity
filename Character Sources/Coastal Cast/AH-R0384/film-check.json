@@ -1,0 +1,32 @@
+{
+  "file": "landing-light.mp4",
+  "sha256": "91e5886b0d760a976cac0a8cf78b98419fdd6fe65b9ee5528d18d131f07c8a8d",
+  "fps": 24,
+  "frames": 428,
+  "halfSpeedFrom": 216,
+  "framesShown": [
+    0,
+    23,
+    42,
+    86,
+    112,
+    147,
+    182,
+    229,
+    312,
+    401
+  ],
+  "blinkFrames": [
+    67,
+    68,
+    70,
+    71,
+    73,
+    294,
+    296,
+    300,
+    302,
+    305
+  ],
+  "peakSampledMeanChange": 5.618240833282471
+}

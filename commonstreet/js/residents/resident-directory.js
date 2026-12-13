@@ -32,7 +32,7 @@ globalThis.ResidentDirectory = (() => {
               : 'midtown';
     const pool = blocks.filter((b) => b.dist === district && !b.park && b.bld.length);
     const index = Number(row.residentId.slice(-4));
-    return pool[index % pool.length] || blocks[0];
+    return pool[index % pool.length] || globalThis.DistrictTest?.lots()[0] || blocks[0];
   }
   function approach(at, yaw) {
     const placesToStand = [0, 0.7, -0.7, 1.5, -1.5, Math.PI];

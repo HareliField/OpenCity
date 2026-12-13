@@ -58,7 +58,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Coupe body, instrument panel, cabin contacts and mirror release | `node tests/coastal-coupe-test.js` |
 | Held objects and constrained contact | `node tests/handling-test.js` |
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js` |
-| Scheduled resident, physical price ticket and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js` |
+| Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js` |
+| [Isolated streets](engineering/workshop.md#test-a-street), powered shopfronts, and sliding panes | `node tests/district-test.js`, `node tests/verve-studio-test.js`, `node tests/ferris-market-test.js`, `node tests/glazing-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
@@ -69,8 +70,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
 | Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
 | Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |
-| Street surfaces, crossings and traffic | `node tests/street-test.js` |
-| Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js` |
+| Street surfaces, crossings and traffic | `node tests/street-test.js`, `node tests/traffic-flow-test.js`, `node tests/traffic-conflict-test.js` |
+| Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js`, `node tests/road-mirrors-test.js` |
 | Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |
 | Environment and coast | `node tests/weather-test.js`, `node tests/lighthouse-test.js` |
 | Scenery models and decoration | `node tests/city-asset-test.js` |

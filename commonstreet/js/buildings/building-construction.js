@@ -35,7 +35,8 @@ function constructionFinish(material){
   CONSTRUCTION.coatings.set(material,finish);
  }return CONSTRUCTION.coatings.get(material);
 }
-function architecturalGlass(){
+function architecturalGlass(distant=false){
+ if(!distant&&globalThis.Glazing)return CONSTRUCTION.nearPane??=Glazing.surface(shopGlazing());
  if(!CONSTRUCTION.paneMaterial){
   const mat=INTERIORS.materials.glass.clone();
   mat.color.copy(lin(0xabc1c1));mat.opacity=.29;mat.roughness=.115;mat.metalness=.42;
@@ -72,6 +73,14 @@ function finishBuildingProxies(finishSectors){
    const key=Math.floor(block.i/4)+','+Math.floor(block.j/4)+','+mat.uuid;
    if(!CONSTRUCTION.proxySectors.has(key))CONSTRUCTION.proxySectors.set(key,{mat,ranges:[]});
    const sector=CONSTRUCTION.proxySectors.get(key);
+   // mergeGeos concatenates the vertex arrays. A pair of offsets per ground
+   // opening lets a moved sash update its sector without a second mesh.
+   let vertex=sector.vertices||0;
+   for(const geo of geos){
+    if(geo.aperture)Object.assign(geo.aperture,{sector,vertex});
+    vertex+=geo.attributes.position.count;
+   }
+   sector.vertices=vertex;
    const range={sector,geometry:mergeGeos(geos),hidden:false,culled:false,x:block.i*CELL+CELL/2,z:block.j*CELL+CELL/2};
    sector.ranges.push(range);block.proxies.push(range);geos.forEach(g=>g.dispose());
   }
@@ -225,28 +234,54 @@ function wallRect(rect,side,l,r,inner,outer){
  if(side==='W')return {x0:rect.x0+inner,x1:rect.x0+outer,z0:l,z1:r};
  return {x0:rect.x1-outer,x1:rect.x1-inner,z0:l,z1:r};
 }
-function addGlazing(holder,rect,side,l,r,base,top,key,operable,add,curtain=null){
+// Positive depth is indoors on all four faces. Both leaves meet at the centre
+// stile when closed. The flush pull runs past the fixed lite on its room side.
+function addGlazing(holder,rect,side,l,r,base,top,key,operable,add,curtain=null,finish=null){
  const along=side==='N'||side==='S'?'x':'z',w=(r-l)/2,mid=(r+l)/2;
- const W=(a,b,i,o)=>wallRect(rect,side,a,b,i,o),frame=curtain?.cap??MAT.darkMetal,pane=curtain?.glass??architecturalGlass();
- const sash=operable?{owner:holder,key,axis:along,travel:w-.07,parts:[],phase:holder.modified.get(key)||0,target:holder.modified.get(key)||0,
-  y0:base,h:top,area:W(l,mid,.035,.11)}:null;
- if(sash)holder.sashes.push(sash);
+ const W=(a,b,i,o)=>wallRect(rect,side,a,b,i,o),frame=finish?.frame??curtain?.cap??globalThis.Glazing?.frame??MAT.darkMetal;
+ const pane=finish?.glass??curtain?.glass??architecturalGlass();
+ const phase=holder.modified.get(key)||0;
+ const sash=operable&&w>.24&&top-base>.35?{owner:holder,key,axis:along,travel:w-.115,parts:[],phase,target:Math.round(phase),
+  y0:base,h:top,area:W(l+.032,mid+.026,.091,.146)}:null;
+ if(sash){
+  // A jammed leaf can return from streaming between stops. Invert the
+  // smoothstep so a subsequent command starts at its retained location.
+  sash.progress=phase===0||phase===1?phase:.5-Math.sin(Math.asin(1-2*phase)/3);
+  holder.sashes.push(sash);
+ }
  const item=(a,b,lo,hi,inside,outside,role,mat,mobile=false)=>{
   const p=partBox(W(a,b,inside,outside),lo,hi,role,mat);
+  if(role==='glass'){
+   p.paneKey='pane'+key+(mobile?'a':'b');p.side=side;p.sliding=!!sash;
+   const damage=holder.modified.get(p.paneKey);
+   if(damage)p.damage=damage;
+  }
   if(mobile&&sash){
    p.sash=sash;p.origin=p[along+'0'];p.width=p[along+'1']-p.origin;
-   moveSashPart(p,sash.phase);sash.parts.push(p);
-  }add(p);
+   moveSashPart(p,phase);sash.parts.push(p);
+  }
+  if(mat)add(p);
+  return p;
  };
- item(l-.026,r+.026,base-.038,base+.015,-.025,.145,'frame',frame);
- item(l-.026,r+.026,top-.017,top+.038,-.025,.145,'frame',frame);
- for(const [a,b,inset,mobile] of [[l,mid,.052,true],[mid,r,.104,false]]){
-  item(a+.028,b-.028,base+.031,top-.033,inset,inset+.012,'glass',pane,mobile);
-  for(const x of [a+.017,b-.017])item(x-.017,x+.017,base,top,inset-.014,inset+.027,'frame',frame,mobile);
-  item(a+.028,b-.028,base,base+.037,inset-.017,inset+.03,'frame',frame,mobile);
-  item(a+.028,b-.028,top-.039,top,inset-.017,inset+.03,'frame',frame,mobile);
+ item(l,r,base,base+.030,.012,.15,'frame',frame);
+ item(l,r,top-.030,top,.012,.15,'frame',frame);
+ if(sash)item(l,l+.032,base+.030,top-.030,.012,.15,'frame',frame);
+ for(const [a,b,depth,mobile] of [[l+.032,mid+.026,.114,true],[mid-.026,r-.032,.048,false]]){
+  const left=a+.052,right=b-.052;
+  item(left,right,base+.085,top-.085,depth-.006,depth+.006,'glass',pane,mobile);
+  if(mobile&&!sash)item(l,left,base+.030,top-.030,.012,.15,'frame',frame);
+  else item(a,left,base+.034,top-.034,depth-.022,depth+(mobile?.009:.022),'frame',frame,mobile);
+  if(mobile)item(right,b,base+.034,top-.034,depth-.022,depth+.022,'frame',frame,true);
+  else item(right,r,base+.030,top-.030,.012,.15,'frame',frame); // fixed jamb and stile share an extrusion
+  for(const y of [base+.034,top-.085])
+   item(left,right,y,y+.051,depth-.022,depth+.022,'frame',frame,mobile);
  }
- if(sash)item(mid-.095,mid-.060,base+(top-base)*.43,base+(top-base)*.43+.12,.068,.139,'trim',MAT.metal,true);
+ if(sash){
+  const y=base+Math.min(1.01,(top-base)*.43);
+  // The near batch draws the actual recess. This point is the interaction
+  // anchor and follows the leaf even when the fittings are culled.
+  sash.grip=item(l+.041,l+.075,y-.065,y+.065,.136,.138,'trim',null,true);
+ }
 }
 function storeyParts(l){
  if(l.parts)return l.parts;
@@ -314,7 +349,7 @@ function storeyParts(l){
  }
  l.parts=parts;return parts;
 }
-function groundGlazing(block,M,from,to,sill,top){
+function groundGlazing(block,M,from,to,sill,top,print=null){
  const yaw=Math.atan2(M.elements[8],M.elements[10]),side=Math.abs(Math.sin(yaw))>.5?(Math.sin(yaw)>0?'E':'W'):(Math.cos(yaw)>0?'S':'N');
  const rect=lrect(M,from,to,0,0),horizontal=side==='S'||side==='N',a=horizontal?rect.x0:rect.z0,b=horizontal?rect.x1:rect.z1;
  const bundle={...wallRect(rect,side,a-.029,b+.029,-.03,.15),y0:sill-.04,h:top+.04,glazing:true,
@@ -322,12 +357,25 @@ function groundGlazing(block,M,from,to,sill,top){
  const divisions=Math.max(1,Math.round((b-a)/3.1));
  for(let i=0;i<divisions;i++)addGlazing(bundle,rect,side,a+(b-a)*i/divisions,a+(b-a)*(i+1)/divisions,sill,top,i,true,p=>bundle.parts.push(p));
  block.bld.push(bundle);(block.lightsGlazing||(block.lightsGlazing=[])).push(bundle);
- // A pane and perimeter bars form the distant view. The fitted sashes replace these at walking distance.
- const pane=new THREE.PlaneGeometry(to-from,top-sill);
- pane.translate((to+from)/2,(top+sill)/2,-.079);pane.applyMatrix4(M);collectBuildingProxy(block,architecturalGlass(),pane);
- for(const p of bundle.parts)if(p.role==='frame'){
-  const g=new THREE.BoxGeometry(p.x1-p.x0,p.h-p.y0,p.z1-p.z0);
-  g.translate((p.x0+p.x1)/2,(p.y0+p.h)/2,(p.z0+p.z1)/2);collectBuildingProxy(block,p.mat,g);
+ // Independent quads keep open or missing lites clear in the distant view.
+ // The authored storefront print, where present, replaces the proxy glass.
+ for(const p of bundle.parts){
+  const width=p.x1-p.x0,depth=p.z1-p.z0;
+  if(p.role==='glass'){
+   const g=new THREE.PlaneGeometry(horizontal?width:depth,p.h-p.y0);
+   if(print){
+    const uv=g.attributes.uv,reversed=side==='N'||side==='E';
+    const half=p.paneKey.endsWith('a')!==reversed?0:.5;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(print.tile+.013+.974*(half+.5*uv.getX(i)))/4,(print.row+.01+.98*uv.getY(i))/2);
+   }
+   if(!bundle.glassProxy)g.aperture=bundle.glassProxy={};
+   g.rotateY(yaw);g.translate((p.x0+p.x1)/2,(p.y0+p.h)/2,(p.z0+p.z1)/2);
+   collectBuildingProxy(block,print?.mat??architecturalGlass(true),g);
+  }else if(p.role==='frame'){
+   const g=new THREE.BoxGeometry(width,p.h-p.y0,depth);
+   if(!bundle.frameProxy)g.aperture=bundle.frameProxy={};
+   g.translate((p.x0+p.x1)/2,(p.y0+p.h)/2,(p.z0+p.z1)/2);collectBuildingProxy(block,MAT.darkMetal,g);
+  }
  }
  return bundle;
 }
@@ -366,7 +414,11 @@ function buildPartBatches(parts){
   for(let i=0;i<group.length;i++){
    const p=group[i];batch.setMatrixAt(i,partMatrix(p));
    if(colored)batch.setColorAt(i,lin(p.tint||0xffffff));
-   if(p.sash)p.draw={batch,i};
+   if(p.sash||p.role==='glass')p.draw={batch,i};
+  }
+  if(group[0].role==='glass'){
+   batch.panes=group;
+   for(let j=group.length-1;j>=0;j--)if(group[j].damage?.missing)Glazing.removeLite(group[j]);
   }
   globalThis.CityView?.parts(batch,view);
   scene.add(batch);result.push(batch);
@@ -388,7 +440,10 @@ function constructionMeshes(x,z){
   disposePartBatches(b.partMeshes);b.partMeshes=null;
   for(const r of b.proxies||[]){r.hidden=false;changed.add(r.sector);}
   for(const p of b.suiteDoorBatches||[])p.visible=false;
-  for(const g of b.lightsGlazing||[])for(const p of g.parts)p.draw=null;
+  for(const g of b.lightsGlazing||[]){
+   globalThis.Glazing?.syncProxy(g);
+   for(const p of g.parts)p.draw=null;
+  }
   for(const s of b.structures||[])for(const l of s.levels){
    if(l.parts)for(const p of l.parts)p.draw=null;
    releaseStoreyParts(l);
@@ -403,7 +458,7 @@ function constructionMeshes(x,z){
   for(const p of b.suiteDoorBatches||[])p.visible=true;
  }
  for(const sector of changed)updateProxySector(sector);
- CONSTRUCTION.near=next;
+ CONSTRUCTION.near=next;globalThis.Glazing?.invalidate();
 }
 function releaseStoreyParts(l){
  if(l.body||l.owner.block.partMeshes||l.sashes?.some(s=>CONSTRUCTION.moving.has(s)))return;
@@ -414,7 +469,7 @@ function physicalParts(holder){
  const body=new CANNON.Body({mass:0,material:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
  body.position.set((r.x0+r.x1)/2,(holder.y0+holder.h)/2,(r.z0+r.z1)/2);
  for(const p of parts){
-  if(p.role==='trim')continue;
+  if(p.role==='trim'||p.damage?.missing)continue;
   const offset=new CV((p.x1+p.x0)/2-body.position.x,(p.h+p.y0)/2-body.position.y,(p.z1+p.z0)/2-body.position.z);
   if(p.obb){
    const {w,h,d,q}=p.obb;
@@ -422,6 +477,7 @@ function physicalParts(holder){
    p.shapeIndex=body.shapeOffsets.length-1;
   }else body.addShape(new CANNON.Box(new CV((p.x1-p.x0)/2,(p.h-p.y0)/2,(p.z1-p.z0)/2)),offset);
   if(p.sash)p.shapeOffset=body.shapeOffsets[body.shapeOffsets.length-1];
+  if(p.role==='glass')globalThis.Glazing?.bind(PH.w,body.shapes[body.shapes.length-1],holder,p);
  }
  PH.w.addBody(body);holder.body=body;return body;
 }
@@ -446,11 +502,11 @@ function streamConstructionPhysics(x,z,y){
  for(const l of next)if(!CONSTRUCTION.bodies.has(l))CONSTRUCTION.bodies.set(l,physicalParts(l));
 }
 function forConstructionParts(r,bottom,top,fn){
- if(r.glazing){for(const p of r.parts)if(p.role!=='trim'&&p.h>=bottom&&p.y0<=top)fn(p);return;}
+ if(r.glazing){for(const p of r.parts)if(p.role!=='trim'&&!p.damage?.missing&&p.h>=bottom&&p.y0<=top)fn(p);return;}
  for(const l of r.levels){
   if(l.y0>top+.15)break;
   if(l.h+.96<bottom)continue;
-  for(const p of storeyParts(l))if(p.role!=='trim'&&p.h>=bottom&&p.y0<=top)fn(p);
+  for(const p of storeyParts(l))if(p.role!=='trim'&&!p.damage?.missing&&p.h>=bottom&&p.y0<=top)fn(p);
   releaseStoreyParts(l);
  }
 }
@@ -459,8 +515,14 @@ function constructionWindowAction(pos){
  nearbyConstruction(pos.x,pos.z,2,block=>{
   const consider=sash=>{
    if(sash.y0>pos.y+1.82||sash.h<pos.y+.63)return;
-   const d=rectDistance(sash.area,pos.x,pos.z);
-   if(d<distance){choice=sash;distance=d;}
+   const g=sash.grip,d=rectDistance(g,pos.x,pos.z);
+   if(d>=distance||g.y0>pos.y+1.85||g.h<pos.y+.35)return;
+   // Aim a little short of the grip. A neighbouring pier or a tall display
+   // must not hand the visitor a control hidden behind it.
+   const t=Math.max(0,1-.08/Math.max(.08,d));
+   if(rayWorld(pos.x,pos.z,pos.x+((g.x0+g.x1)*.5-pos.x)*t,pos.z+((g.z0+g.z1)*.5-pos.z)*t,
+     pos.y+1.32,(g.y0+g.h)*.5,0,false)<1)return;
+   choice=sash;distance=d;
   };
   for(const g of block.lightsGlazing||[])if(rectDistance(g,pos.x,pos.z)<1.3)for(const sash of g.sashes)consider(sash);
   for(const s of block.structures||[])if(rectDistance(s,pos.x,pos.z)<1.3){
@@ -469,17 +531,31 @@ function constructionWindowAction(pos){
  });
  if(!choice)return null;
  return {label:choice.target?'CLOSE WINDOW':'SLIDE WINDOW OPEN',hot:true,fn:()=>{
-  choice.target=choice.target?0:1;CONSTRUCTION.moving.add(choice);noise(.10,610,.075);
+  choice.target=choice.target?0:1;choice.returning=false;CONSTRUCTION.moving.add(choice);noise(.10,610,.075);
  }};
+}
+function stopSash(sash){
+ CONSTRUCTION.moving.delete(sash);
+ if(!sash.owner.glazing)releaseStoreyParts(sash.owner);
+ else if(!sash.owner.block.partMeshes)globalThis.Glazing?.syncProxy(sash.owner);
 }
 function advanceSashes(dt,pos){
  for(const sash of CONSTRUCTION.moving){
-  const next=sash.phase+clamp(sash.target-sash.phase,-dt*2.1,dt*2.1),axis=sash.axis;
-  if(next<sash.phase&&sash.y0<pos.y+1.64&&sash.h>pos.y+.14){
-   const sliding={...sash.area};sliding[axis+'0']+=next*sash.travel;sliding[axis+'1']+=next*sash.travel;
-   if(rectDistance(sliding,pos.x,pos.z)<.35){sash.target=1;continue;}
+  const axis=sash.axis;
+  // Accelerate out of the stop and ease into the other bumper. Keep elapsed
+  // travel separate so reversing halfway never jumps a leaf to its endpoint.
+  const duration=Math.min(dt,.075);
+  const progress=clamp(sash.progress+(sash.target?1:-1)*duration*2,0,1);
+  const next=progress*progress*(3-2*progress);
+  if(globalThis.Glazing?.blocked(sash,next,pos,duration)){
+   // Retreat once on contact. If both directions are obstructed, leave
+   // the sash at rest until the next deliberate action.
+   sash.target=sash.target?0:1;
+   if(sash.returning||sash.target===sash.phase)stopSash(sash);
+   sash.returning=true;
+   continue;
   }
-  sash.phase=next;
+  sash.progress=progress;sash.phase=next;
   if(next)sash.owner.modified.set(sash.key,next);else sash.owner.modified.delete(sash.key);
   const body=sash.owner.body;
   for(const p of sash.parts){
@@ -488,6 +564,9 @@ function advanceSashes(dt,pos){
    if(body&&p.shapeOffset)p.shapeOffset[axis]=(p[axis+'0']+p[axis+'1'])/2-body.position[axis];
   }
   if(body){body.aabbNeedsUpdate=true;body.updateBoundingRadius();}
-  if(next===sash.target)CONSTRUCTION.moving.delete(sash);
+  globalThis.Glazing?.invalidate();
+  if(sash.owner.glazing)sash.owner.proxyDirty=true;
+  if(next===sash.target)stopSash(sash);
  }
+ globalThis.Glazing?.step(pos);
 }

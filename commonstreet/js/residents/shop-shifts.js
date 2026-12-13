@@ -5,8 +5,12 @@ globalThis.ShopShifts=(()=>{
  const records=[
   {id:'AH-R0046',name:'Miro Quade',approved:true,business:'Seabreeze Market',role:'Checking shelf prices',factory:'MiroQuade',
    windows:[[6.5,11.5],[15.5,19.5]],x:982.358,y:.17,z:606.449,yaw:Math.PI/2,
-   visit:[981.38,608.41],width:.46,depth:.48,
-   inspect:station=>ShoreShops.inspectRack(station)}
+   visit:[981.67,608.41],width:.46,depth:.48,eyes:1.566,
+   inspect:station=>ShoreShops.inspectRack(station),view:[-Math.PI*.65,.10,.89]},
+  {id:'AH-R0384',name:'Ivy Knight',approved:true,business:'Coastal Vinyl',role:'Checking a sleeve',factory:'IvyKnight',
+   windows:[[9,13],[14,18]],x:1006.535,y:.17,z:664.406,yaw:Math.PI,
+   visit:[1005.74,662.18],width:.48,depth:.44,eyes:1.573,
+   inspect:station=>ShoreShops.inspectTill(station),view:[.24,.14,1.1]}
  ];
  const directory=new Map(records.map(row=>[row.id,row]));
  const solids=[];
@@ -14,7 +18,7 @@ globalThis.ShopShifts=(()=>{
  const schedule=(row,hour)=>row.windows.some(([a,b])=>hour>=a&&hour<b);
  function available(id){
   const row=directory.get(id);
-  return !!(row&&globalThis[row.factory]?.acquire&&
+  return !!(row&&globalThis[row.factory]?.acquire&&(!globalThis.DistrictTest||DistrictTest.inside(row.x,row.z))&&
    (row.approved||typeof qp!=='undefined'&&qp.get('staff')==='trial')&&schedule(row,weather.hour));
  }
  function retire(row,record){
@@ -94,7 +98,7 @@ globalThis.ShopShifts=(()=>{
    const yaw=Math.atan2(dx,dz)-row.yaw;
    const face=Math.atan2(Math.sin(yaw),Math.cos(yaw));
    const near=Math.abs(dy)<1.2&&d2<3.55**2&&Math.abs(face)<2&&
-    rayWorld(row.x,row.z,pos.x,pos.z,row.y+1.43,pos.y+1.48,.025,true,true)>=.995;
+    rayWorld(row.x,row.z,pos.x,pos.z,row.y+row.eyes,pos.y+1.48,.025,true,true)>=.995;
    // Keep an uninterrupted close performance. Amortise distant breathing.
    live.pending=(live.pending||0)+dt;
    if(live.pending<.078&&d2>13**2)continue;
@@ -111,7 +115,7 @@ globalThis.ShopShifts=(()=>{
   const other=ResidentCast.active(id);
   if(other&&other!==row.live)return false;
   const [x,z]=row.visit;
-  // Keep the player beside the line of sight so the person at the ticket
+  // Keep the player beside the line of sight so the person at the station
   // can be seen over a shoulder with the normal chase camera.
   relocatePlayer(new THREE.Vector3(x,row.y,z),Math.atan2(row.x-x,row.z-z)+.37);
   globalThis.commonstreetAgentEvent?.('met-resident',{personId:id,business:row.business});

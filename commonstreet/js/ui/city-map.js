@@ -6,14 +6,51 @@
  const timeControl=$('mapTime'),clockLabel=$('mapClock'),weatherChoices=$('mapWeather');
  const legendLabels={store:'Shop',bank:'Bank',gunshop:'Gun shop',hospital:'Hospital',police:'Police',
   chop:'Salvage',spray:'Respray',harbor:'Harbor',port:'Port',lighthouse:'Lighthouse'};
- const icons={...MICON,harbor:['⚓','#abe1df'],port:['▥','#e6c57e'],lighthouse:['✦','#eedda9']};
+ const area=globalThis.DistrictTest;
+ if(area)legendLabels.site='Test stop';
+ const icons={...MICON,site:['•','#e8b679'],harbor:['⚓','#abe1df'],port:['▥','#e6c57e'],lighthouse:['✦','#eedda9']};
  const weatherIcons={clear:'☀',clouds:'⛅',overcast:'☁',fog:'≋',drizzle:'☂',rain:'🌧',
   storm:'⛈',mix:'🌨',snow:'❄',blizzard:'❅'};
  let destination=null,returnFocus=null,initialized=false,previewFrame=0;
 
+ const origin=area?area.bounds:{x0:-HALF,z0:-HALF};
+ const scale=area?6:MAP_SCALE;
  function mapPosition(element,x,z){
-  element.style.left=100*(x+HALF)*MAP_SCALE/MMB.width+'%';
-  element.style.top=100*(z+HALF)*MAP_SCALE/MMB.height+'%';
+  element.style.left=100*(x-origin.x0)*scale/map.width+'%';
+  element.style.top=100*(z-origin.z0)*scale/map.height+'%';
+ }
+ function streetPlan(){
+  const {x0,x1,z0,z1}=area.bounds;
+  map.width=(x1-x0)*scale;map.height=(z1-z0)*scale;
+  $('cityMapTitle').textContent=area.name;
+  const g=map.getContext('2d');
+  g.save();g.fillStyle='#192c35';g.fillRect(0,0,map.width,map.height);
+  g.scale(scale,scale);g.translate(-x0,-z0);
+  for(const b of area.lots()){
+   const w=b.x1-b.x0,d=b.z1-b.z0;
+   g.fillStyle='#708589';g.fillRect(b.x0,b.z0,w,d);
+   g.fillStyle=b.park?'#476e53':'#344950';g.fillRect(b.x0+SW,b.z0+SW,w-2*SW,d-2*SW);
+   for(const r of b.shopFloors||[]){
+    g.fillStyle='#8a6e51';g.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);
+   }
+   for(const r of b.bld){
+    if(r.y0>1.8||r.h<.55)continue;
+    g.fillStyle=r.glass?'#83c3c8':'#526770';
+    g.fillRect(r.x0,r.z0,Math.max(.32,r.x1-r.x0),Math.max(.32,r.z1-r.z0));
+   }
+  }
+  // Street names follow the same grid as the junction signs.
+  function street(x,z,turn,text){
+   g.save();g.translate(x,z);g.rotate(turn);
+   g.strokeStyle='#35535b';g.lineWidth=.22;
+   for(const sign of [-1,1]){g.beginPath();g.moveTo(-22,sign*3.6);g.lineTo(22,sign*3.6);g.stroke();}
+   g.fillStyle='#d1dfdd';g.font='600 '+(area.count===1?2.45:3.1)+'px system-ui,sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillText(text,0,0,38);g.restore();
+  }
+  const i0=Math.round(x0/CELL),j0=Math.round(z0/CELL);
+  for(let i=i0;i<=Math.round(x1/CELL);i++)street(i*CELL,(j0+.5)*CELL,-Math.PI/2,STREET_NAMES.ns[i]);
+  for(let j=j0;j<=Math.round(z1/CELL);j++)street((i0+.5)*CELL,j*CELL,0,STREET_NAMES.ew[j]);
+  g.restore();
  }
  function landmark(place){
   const at=place.road||place.door;
@@ -23,10 +60,29 @@
   return {kind:place.kind,name:place.name,x,z,yaw};
  }
  function setup(){
-  map.width=MMB.width;map.height=MMB.height;
-  frame.style.setProperty('--map-ratio',String(MMB.width/MMB.height));
-  map.getContext('2d').drawImage(MMB,0,0);
-  const destinations=places.map(landmark);
+  if(area)streetPlan();
+  else{
+   map.width=MMB.width;map.height=MMB.height;
+   map.getContext('2d').drawImage(MMB,0,0);
+  }
+  frame.style.setProperty('--map-ratio',String(map.width/map.height));
+  const destinations=places.map(landmark),legend=new Set();
+  if(area){
+   const stops=area.places();
+   if(stops.length){
+    const label=document.createElement('label'),list=document.createElement('select');
+    label.className='street-selector';label.append('Street test stops',list);
+    list.add(new Option('Choose a destination',''));
+    for(const p of stops)list.add(new Option(p.name,p.id));
+    list.onchange=()=>{
+     const at=stops.find(p=>p.id===list.value);
+     if(at)choose(at,list);
+     list.value='';
+    };
+    weatherChoices.closest('.city-map-controls').prepend(label);
+   }
+   destinations.push(...stops);
+  }
   const washHouse=globalThis.WashHouse?.destination();
   if(washHouse)destinations.push({...washHouse,kind:'store'});
   if(globalThis.Fitness)destinations.push(Fitness.destination());
@@ -34,9 +90,12 @@
   destinations.push({kind:'harbor',name:HARBOR.name,x:HARBOR.quay.x0+2,z:(HARBOR.approach.z0+HARBOR.approach.z1)/2});
   for(const gate of FREIGHT.gates)destinations.push({kind:'port',name:gate.name,x:gate.x,z:FREIGHT.z0+10});
   for(const target of destinations){
+   if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,1))continue;
+   legend.add(target.kind);
    const [icon,color]=icons[target.kind];
    const button=document.createElement('button');
    button.type='button';button.className='map-marker';button.textContent=icon;
+   if(target.kind==='site')button.classList.add('test-stop');
    button.title=target.name;button.setAttribute('aria-label',legendLabels[target.kind]+': '+target.name);
    button.style.setProperty('--marker-color',color);
    mapPosition(button,target.x,target.z);
@@ -44,6 +103,7 @@
    markers.append(button);
   }
   for(const [kind,label] of Object.entries(legendLabels)){
+   if(area&&!legend.has(kind))continue;
    const span=document.createElement('span'),badge=document.createElement('b');
    badge.textContent=icons[kind][0];badge.style.setProperty('--marker-color',icons[kind][1]);
    badge.setAttribute('aria-hidden','true');span.append(badge,label);$('mapLegend').append(span);
@@ -77,6 +137,9 @@
   destination=null;pin.hidden=confirm.hidden=true;status.textContent='';
  }
  function choose(target,source){
+  if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,1)){
+   clearSelection();status.textContent='Outside this street test. Pick a point further inside the map.';return;
+  }
   destination=target;returnFocus=source;
   mapPosition(pin,target.x,target.z);
   question.textContent=target.name?'Travel to '+target.name+'?':'Travel to this location?';
@@ -100,6 +163,7 @@
  }
  function landing(target){
   const car=player.car,radius=car?Math.hypot(car.spec.W,car.spec.L)/2:.36;
+  if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,radius+1))return null;
   if(target.x<MINX||target.z<MINZ||target.x>W+150||target.z>FREIGHT.z1)return null;
   // Clamp nothing to the shore. A point in the water should stay invalid.
   if(target.z>MAXZ&&!inFreightPort(target.x,target.z)&&!inDockYard(target.x,target.z))return null;
@@ -109,6 +173,7 @@
    const samples=range?Math.max(8,Math.ceil(range)):1;
    for(let i=0;i<samples;i++){
     const angle=i*2*Math.PI/samples,x=target.x+Math.cos(angle)*range,z=target.z+Math.sin(angle)*range;
+    if(globalThis.DistrictTest&&!DistrictTest.inside(x,z,radius+1))continue;
     const at=new V3(x,groundY(x,z),z);
     if(collideWorld(at,radius))continue;
     if(cars.some(other=>other!==car&&bodyInsideCar(other,at,radius)))continue;
@@ -126,8 +191,8 @@
  });
  map.addEventListener('click',event=>{
   const rect=map.getBoundingClientRect();
-  const x=(event.clientX-rect.left)/rect.width*map.width/MAP_SCALE-HALF;
-  const z=(event.clientY-rect.top)/rect.height*map.height/MAP_SCALE-HALF;
+  const x=(event.clientX-rect.left)/rect.width*map.width/scale+origin.x0;
+  const z=(event.clientY-rect.top)/rect.height*map.height/scale+origin.z0;
   choose({x,z},null);
  });
  $('mapCancel').addEventListener('click',()=>{

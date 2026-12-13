@@ -711,6 +711,17 @@ globalThis.ShoreShops=(()=>{
   block(0x8c8274,11.6,1.959,6.65,3.48,3.918,3.478,mottle);
   for(const s of sides)bar(steel,11.6+s*.562,1.22,8.4,1.112,2.44,.047);
  }
+ // Reuse the actual counter in the worker's local coordinates. This keeps
+ // the shelf depth and album support surface identical to the live shop.
+ function inspectTill(station){
+  const counter=layout(true).fixed.find(b=>b.kind==='till');
+  const root=new T.Group(),draw=builder(true,root);
+  const dx=972.5+counter.x-station.x,dz=654+counter.z-station.z;
+  const co=Math.cos(station.yaw),si=Math.sin(station.yaw);
+  checkout(draw.frame(dx*co-dz*si,dx*si+dz*co,counter.yaw-station.yaw),true);
+  draw.finish();root.name='Coastal Vinyl · checkout';
+  return root;
+ }
  // Isolate the real west-facing bay. Advance the stock generator in its
  // usual order, but allocate geometry only for this rack.
  function inspectRack(station){
@@ -894,5 +905,5 @@ globalThis.ShoreShops=(()=>{
     ['Till',[32.43,1.62,vinyl?7.65:28.5],[34.57,1.15,vinyl?9.69:26.31],53]
    ],proof:[0,1,2,3]};
  }
- return {layouts:{seabreeze:tour(false),vinyl:tour(true)},layout,build,inspectRack,install,setPower,advance,update};
+ return {layouts:{seabreeze:tour(false),vinyl:tour(true)},layout,build,inspectRack,inspectTill,install,setPower,advance,update};
 })();

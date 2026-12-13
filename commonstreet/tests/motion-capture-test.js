@@ -41,4 +41,23 @@ film.record(2,'test');
 recorder.onerror({error:Error('Unavailable')});
 assert(!film.info().recording&&button.disabled&&status.textContent.includes('Unavailable'));
 assert.equal(ctx.MotionCapture.session({},button,status).info().supported,false);
-console.log('Motion review bounds, canvas isolation, start/stop, error and unload passed.');
+let requested;
+ctx.MediaRecorder=class {
+ static isTypeSupported(){return true;}
+ constructor(s,opts){requested=opts.mimeType;recorder=this;}
+ start(){this.state='recording';}
+ stop(){this.state='inactive';this.onstop();}
+};
+const dynamic={width:1152,height:648,captureStream:canvas.captureStream};
+const sizes=ctx.MotionCapture.session(dynamic,button,status);
+for(const [width,height,codec] of [[1152,648,'avc1.42E01F'],[1440,990,'vp8'],
+ [1920,1080,'vp8'],[3840,2160,'vp8']]){
+ Object.assign(dynamic,{width,height});
+ sizes.record(3,'resolution');assert(requested.endsWith(codec),requested);
+ timers.at(-1).fn();
+}
+ctx.MediaRecorder.isTypeSupported=type=>type.startsWith('video/mp4');
+Object.assign(dynamic,{width:1440,height:990});
+sizes.record(3,'mp4-fallback');assert(requested.endsWith('avc1.42E028'));
+timers.at(-1).fn();
+console.log('Motion review bounds, profile negotiation, canvas isolation, start/stop, error and unload passed.');

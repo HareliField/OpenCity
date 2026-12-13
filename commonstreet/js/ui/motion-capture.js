@@ -1,13 +1,23 @@
 /* Local, bounded review footage. Record only the game's own WebGL canvas.
  * No microphone, system audio, desktop, account, upload or external library. */
 globalThis.MotionCapture=(()=>{
- function format(){
+ function format(canvas){
   if(typeof MediaRecorder!=='function')return null;
-  return ['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp8','video/webm'].find(
-   type=>MediaRecorder.isTypeSupported(type));
+  // A 1440 x 990 Workshop canvas is 5,580 macroblocks per frame.
+  // Do not request level 3.1 (3,600 at 30 Hz) for a larger surface.
+  const across=Math.ceil(canvas.width/16),down=Math.ceil(canvas.height/16);
+  const blocks=across*down;
+  const profile=blocks<=3600&&Math.max(across,down)<=169?'1F':
+   blocks<=8192&&Math.max(across,down)<=256?'28':null;
+  const choices=['video/webm;codecs=vp8','video/webm'];
+  // Large nonstandard captures can report success from the AVC encoder
+  // with a corrupt first intra frame. Prefer VP8 for these inspection sheets.
+  if(profile==='1F')choices.unshift('video/mp4;codecs=avc1.42E01F');
+  else if(profile)choices.push('video/mp4;codecs=avc1.42E0'+profile);
+  return choices.find(type=>MediaRecorder.isTypeSupported(type));
  }
  function session(canvas,save,status){
-  const type=format();
+  let type=format(canvas);
   let clip=null,recorder=null,url=null,reason='';
   const supported=!!type&&typeof canvas.captureStream==='function';
   save.disabled=true;
@@ -22,6 +32,9 @@ globalThis.MotionCapture=(()=>{
    if(!supported)throw Error('Canvas video recording is unavailable in this browser.');
    if(recorder)throw Error('A recording is in progress');
    if(!Number.isFinite(seconds)||seconds<1||seconds>8)throw Error('Record 1–8 seconds');
+   // The canvas can be resized between takes, including a quality change.
+   type=format(canvas);
+   if(!type)throw Error('No compatible video format for this canvas size.');
    reset();
    const stream=canvas.captureStream(30);
    const close=()=>stream.getTracks().forEach(t=>t.stop());

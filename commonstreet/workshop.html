@@ -24,6 +24,25 @@
    <label for="model">Inspect</label>
    <select id="model" aria-label="Model"></select>
    <p id="note">One model at a time. No city or crowd loaded.</p>
+   <details id="streets">
+    <summary>Test a street</summary>
+    <form action="index.html" method="get">
+     <p>Walk or drive through one to four blocks. Replaces this preview. Starts on Low with sound off.</p>
+     <label>Location<select name="district">
+      <option value="verve">Verve Street</option><option value="shore">Market and record shop</option>
+      <option value="cottages">Ferry Street cottages</option><option value="civic">Hospital frontage</option>
+      <option value="bank">Bank of the Coast</option><option value="water">Waterworks and market</option>
+      <option value="court">Seabright Court</option><option value="wharf">Wharf garage</option>
+      <option value="diner">Palm Street and Marina Arcade</option>
+     </select></label>
+     <label>Activity<select name="activity">
+      <option value="walk">Light traffic</option><option value="quiet">No passing traffic</option>
+      <option value="busy">Busy junctions</option>
+     </select></label>
+     <input type="hidden" name="q" value="0">
+     <button type="submit">Open street test <span aria-hidden="true">→</span></button>
+    </form>
+   </details>
   </section>
   <section>
    <h2>Scene</h2>
@@ -140,6 +159,7 @@
 <script src="js/residents/resident-assets.js"></script>
 <script src="js/residents/shop-shifts.js"></script>
 <script src="js/residents/miro.js"></script>
+<script src="js/residents/ivy.js"></script>
 <script src="js/scenery/scenery-library.js"></script>
 <script src="js/scenery/assemblies.js"></script>
 <script src="js/scenery/esplanade.js"></script>
@@ -149,11 +169,16 @@
 <script src="js/buildings/cottage-fittings.js"></script>
 <script src="js/buildings/bank-hall.js"></script>
 <script src="js/buildings/bookseller.js"></script>
+<script src="js/buildings/shop-geometry.js"></script>
+<script src="js/buildings/verve-studio.js"></script>
+<script src="js/buildings/ferris-market.js"></script>
 <script src="js/places/repair-yard.js"></script>
 <script src="js/places/waterworks.js"></script>
 <script src="js/places/shore-shops.js"></script>
 <script src="js/scenery/urban-planting.js"></script>
 <script src="js/scenery/city-vegetation.js"></script>
+<script src="js/buildings/building-construction.js"></script>
+<script src="js/buildings/glazing.js"></script>
 <script src="js/ui/room-tour.js"></script>
 <script src="js/ui/workshop-light.js"></script>
 <script src="js/buildings/retail-fixtures.js"></script>

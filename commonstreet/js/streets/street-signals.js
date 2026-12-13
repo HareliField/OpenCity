@@ -77,7 +77,7 @@ function pedestrianAtlas(){
  }
  return ctex(c);
 }
-function buildTrafficLights(){
+function buildTrafficLights(district=null){
  CITY_SIGNALS.material=makeStreetSigns();
  const housing=new THREE.MeshStandardMaterial({color:lin(0x333735),roughness:.67,metalness:.36});
  const buckets=new Map(),lens=new THREE.CircleGeometry(.15,16),pedFace=new THREE.PlaneGeometry(.53,.40);
@@ -100,6 +100,7 @@ function buildTrafficLights(){
   }
  }
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){
+  if(district&&!district.node(i,j))continue;
   const control=junctionControl(i,j),group=signalGroup(i,j),x=i*CELL,z=j*CELL;
   if(control==='signal'){
    // Cabinet doors open onto the furnishing strip, beyond the ramp landing.
@@ -174,6 +175,7 @@ function buildTrafficLights(){
   }
  }
  for(let line=1;line<N;line++)for(let block=0;block<N;block++)for(const axis of ['ns','ew']){
+  if(district&&!district.road(axis,line,block))continue;
   const hump=hasSpeedHump(axis,line,block),section=streetSection(axis,line,block);
   if(!hump && (line+block)%5!==0)continue;
   for(const sign of [-1,1]){

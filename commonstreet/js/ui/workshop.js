@@ -5,6 +5,7 @@
  const $ = id => document.getElementById(id);
  const query = new URLSearchParams(location.search);
  const view = $('view'), stage = $('stage');
+ if(location.hash==='#streets')$('streets').open=true;
  const T = THREE;
  const options = new Map();
  const add = (kind, id, title, source) => {
@@ -44,7 +45,7 @@
  const isPlayer = item.id === 'player', terrain = item.id.startsWith('ground-');
  const cycle = item.kind==='Shop transport', fitness=item.kind==='Seabright Court gym';
  $('driveSwitch').hidden=!fitness;
- $('powerSwitch').hidden = !['workstation','patisserie-case','coffee-counter','treadmill','bank','cottage','pump','yard','bookseller','seabreeze','vinyl'].includes(item.id);
+ $('powerSwitch').hidden = !RoomTour.shops[item.id]&&!['workstation','patisserie-case','coffee-counter','treadmill','bank','cottage','pump','yard','seabreeze','vinyl'].includes(item.id);
  let inspection=false,distanceRolled=0,rider=null,handleYaw=0;
  async function inspectRider(){
   if(!rider&&inspection&&$('rider').checked){
@@ -204,6 +205,7 @@
   const g=sheet.getContext('2d');
   const selected=document.querySelector('[data-view][aria-pressed=true]')?.dataset.view;
   const old=[yaw,pitch,zoom], pr=renderer.getPixelRatio(),station=tour?.index;
+  const states=tour?.spec.beginProof?.(tour.root);
   renderer.setPixelRatio(1);
   try {
    const topView=terrain||item.id.endsWith('-table')||item.id==='coffee-counter';
@@ -211,7 +213,7 @@
    const views=tour?proof.map(k=>tour.spec.views[k][0]):['angled','front','side',topView?'top':'back'];
    for (const [i,name] of views.entries()) {
     angle(name);zoom=tour?1:.89;
-    if(tour)tour.select(proof[i]);
+    if(tour){tour.select(proof[i]);states?.show(proof[i]);}
     const x=i%2*w,y=(i>>1)*h;
     draw(w,h);
     g.fillStyle='#e4e6e4';g.fillRect(x,y,w,h);
@@ -221,7 +223,7 @@
     g.fillText(item.title+'   /   '+name+'   /   '+$('light').value,x+18,y+25);
    }
   } finally {
-   if(tour)tour.select(station);
+   if(tour){states?.restore();tour.select(station);}
    angle(selected);[yaw,pitch,zoom]=old;
    renderer.setPixelRatio(pr);
    draw();
@@ -437,7 +439,7 @@
    }
    if(workplace)workplace.visible=$('showShelf').checked;
    if(workplace?.visible){
-    yaw=-Math.PI*.65;pitch=.10;zoom=.89;
+    [yaw,pitch,zoom]=station.view;
     angle('');
    }else angle('angled');
    geometry();
@@ -466,7 +468,7 @@
   $('partLabel').textContent='Model groups';
   $('note').textContent=coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
    tour.spec.planting?'Change the wind and surface moisture. Watch the root line as branches bend.':
-   item.id==='bookseller'?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
+   RoomTour.shops[item.id]?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
    item.id==='vinyl'?'Inspect the shelves and switch on the turntable for a silent 12-second motion test.':
    item.id==='yard'?'Inspect the gate at any height. Inside and Bench show the working bay.':
    item.id==='pump'?'Switch off the main or electricity and watch the drive and pressure recover.':

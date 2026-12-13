@@ -134,24 +134,6 @@
     font-size: 17px;
   }
 }
-#residentsButton {
-  pointer-events: auto;
-  min-height: 36px;
-  padding: 0 11px;
-  margin-top: 8px;
-  background: rgba(0, 0, 0, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 9px;
-  color: #fff;
-  font:
-    700 13px system-ui,
-    sans-serif;
-  cursor: pointer;
-}
-#residentsButton:focus-visible {
-  outline: 2px solid #ffe08a;
-  outline-offset: 2px;
-}
 .profileHead select {
   font: inherit;
   background: #303532;

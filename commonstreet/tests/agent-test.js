@@ -22,6 +22,13 @@ vm.runInContext('const weather=new CoastalWeather(30,10),weatherCover=null',cont
 vm.runInContext(source,context);
 const run=context.window.commonstreetAgent.run;
 assert.equal(run({op:'observe'}).paused,true);
+assert.throws(()=>run({op:'profile'}),/profile=1/);
+context.window.commonstreetFrameProfile={report:(offset,limit)=>({offset,limit})};
+assert.equal(run({op:'profile',offset:120,limit:60}).offset,120);
+assert.equal(run({op:'profile'}).limit,0);
+assert.throws(()=>run({op:'profile',limit:121}));
+assert.throws(()=>run({op:'profile',offset:-1}));
+delete context.window.commonstreetFrameProfile;
 assert.equal(run({op:'environment'}).clock,'10:00');
 assert(run({op:'help'}).weatherTypes.includes('storm'));
 assert.throws(()=>run({op:'step',forward:1,ticks:.5}));
