@@ -24,12 +24,23 @@ function placeCityMachine(id,x,y,z,yaw,dims){
  return m;
 }
 
+function unbindCityMachine(m){
+ const index=CITY_MACHINES.moving.indexOf(m);
+ if(index>=0)CITY_MACHINES.moving.splice(index,1);
+ m.parts=null;m.origins=null;
+}
 function bindCityMachine(m,node){
+ if(m.parts)unbindCityMachine(m);
  const names={'laundry-machine':['Drum'],'condenser-bank':['Fan1','Fan2'],'municipal-pump':['Coupling'],
   'grocery-cooler':['LeftDoor','RightDoor'],'barber-pole':['Rotor']};
  m.parts=names[m.id].map(name=>node.getObjectByName(name));
  if(m.parts.some(p=>!p))return;
  m.origins=m.parts.map(p=>p.position.x);
+ if(m.id==='laundry-machine')m.parts[0].rotation.z=m.phase;
+ if(m.id==='grocery-cooler'){
+  m.parts[0].position.x+=m.left*.743;
+  m.parts[1].position.x-=m.right*.743;
+ }
  CITY_MACHINES.moving.push(m);
 }
 function advanceLaundry(m,dt){

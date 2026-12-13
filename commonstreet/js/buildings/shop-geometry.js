@@ -19,12 +19,13 @@ globalThis.ShopGeometry=(()=>{
     else if(rotation)M.makeRotationFromEuler(new T.Euler(...rotation,'YXZ'));
     M.scale(p.set(w,h,d));M.setPosition(x,y,z);N.getNormalMatrix(M);
     if(!bins.has(mat))bins.set(mat,{position:[],normal:[],color:[],uv:[],index:[]});
-    const b=bins.get(mat),base=b.position.length/3,{position,normal,uv:src}=g.attributes;
+    const b=bins.get(mat),base=b.position.length/3,{position,normal,color:surface,uv:src}=g.attributes;
     c.setHex(color).convertSRGBToLinear();
     for(let i=0;i<position.count;i++){
      p.fromBufferAttribute(position,i).applyMatrix4(M);b.position.push(p.x,p.y,p.z);
      p.fromBufferAttribute(normal,i).applyNormalMatrix(N);b.normal.push(p.x,p.y,p.z);
-     b.color.push(c.r,c.g,c.b);
+     if(surface)b.color.push(c.r*surface.getX(i),c.g*surface.getY(i),c.b*surface.getZ(i));
+     else b.color.push(c.r,c.g,c.b);
      b.uv.push((uv[0]+src.getX(i)*uv[2])/width,1-(uv[1]+(1-src.getY(i))*uv[3])/height);
     }
     for(const i of g.index.array)b.index.push(base+i);

@@ -149,15 +149,18 @@ function cornerWall(B,r,side,base,top,floor,spec){
  }
 }
 
+// Counter sales have one payment point. A prepared product can defer the
+// health effect until collection without charging the visitor a second time.
+function payAtCounter(x,z,item,desc,price,heal){
+ if(!cityPowerAt(x,z)){toast('Register offline',1500);return false;}
+ if(player.cash<price){toast('Insufficient cash',1300);return false;}
+ player.cash-=price;player.hp=Math.min(100,player.hp+heal);
+ PALM_CORNER.receipts.push({shop:item,price,at:time});
+ if(PALM_CORNER.receipts.length>16)PALM_CORNER.receipts.shift();
+ toast(desc+' · $'+price,1600);return true;
+}
 function cornerCounterSale(x,y,z,item,desc,price,heal){
- worksPanel(x,y,z,()=>'BUY '+item+' · $'+price,()=>{
-  if(!cityPowerAt(x,z))return toast('Register offline',1500);
-  if(player.cash<price)return toast('Insufficient cash',1300);
-  player.cash-=price;player.hp=Math.min(100,player.hp+heal);
-  PALM_CORNER.receipts.push({shop:item,price,at:time});
-  if(PALM_CORNER.receipts.length>16)PALM_CORNER.receipts.shift();
-  toast(desc+' · $'+price,1600);
- },1.43);
+ worksPanel(x,y,z,()=>'BUY '+item+' · $'+price,()=>payAtCounter(x,z,item,desc,price,heal),1.43);
 }
 
 function furnishCornerShop(B,r,y,spec,lit){

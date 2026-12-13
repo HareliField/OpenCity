@@ -99,7 +99,9 @@ function shopFacade(block,row,M,u0,u1,storey,coastal,riverside=false){
  const box=(mat,x0,x1,a,b,z0,z1,opts={})=>plainBox(mat,x0,x1,a,b,z0,z1,{M,uvm:2.1,...opts});
  const fitted=block.j===5&&(
   block.i===3&&row===RETAIL.studio&&globalThis.VerveStudio||
-  block.i===4&&row===RETAIL.deli&&globalThis.FerrisMarket);
+  block.i===4&&row===RETAIL.deli&&globalThis.FerrisMarket||
+  block.i===4&&row===RETAIL.tailor&&globalThis.JuniperTailor||
+  block.i===4&&row===RETAIL.cafe&&globalThis.MareCoffee);
  if(fitted){
   box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
   fitted.place(block,M,u0,u1,roomDepth);

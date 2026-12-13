@@ -608,7 +608,7 @@ function special(B,sp){const side=sp.side||'S',M=sideFrame(B,side);const door=lp
   const {bounds:r,tier}=spec;
   if(highBay)tier.wallBase=first;
   const s=createStoreys(B,r,base,highBay?tier.h:first,[tier],{warehouse:highBay});
-  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,bank:sp.kind==='bank',
+  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,bank:sp.kind==='bank',hospital:sp.kind==='hospital',
    ceilingOpenings:s.core?[s.core.opening]:[],openRafters:highBay});
   return s;
  };

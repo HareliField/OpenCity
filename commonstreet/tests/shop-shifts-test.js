@@ -163,6 +163,26 @@ async function test(){
  weather.hour=13;step(visit);
  assert(!jobs.meet(clerk.id)&&!world.size&&!jobs.roster().length);
  assert(!cast.active(clerk.id));assert.equal(released,next);
- console.log('Two split shifts, real counter and shelf contact, zero duplicate occupants, arrival, cancellation, visual response and recovery passed.');
+ const tech=jobs.records.find(r=>r.id==='AH-R0101');
+ const worker=JSON.parse(read('assets/residents/cast.json')).find(r=>r.personId===tech.id);
+ assert.equal(tech.name,worker.name);
+ cast.prepare([worker],'http://127.0.0.1/assets/residents/cast.json');
+ ctx.SukiMossman=ctx.MiroQuade;
+ for(const [h,works] of [[9.49,false],[9.5,true],[13.499,true],[13.5,false],[14.499,false],[14.5,true],[18,false]]){
+  weather.hour=h;assert.equal(jobs.available(tech.id),works);
+ }
+ weather.hour=10;
+ assert(jobs.meet(tech.id));const guest=meeting.pos.clone();
+ step(guest);await ready();step(guest);
+ assert.equal(jobs.roster()[0].personId,tech.id);
+ assert.equal(jobs.solids.length,1);
+ assert.equal(jobs.solids[0].y0,.174);
+ assert(jobs.solids[0].z1<tech.z+.464);
+ assert(history.at(-1).near&&history.at(-1).yaw<-.80,'look towards the aisle');
+ ctx.DistrictTest={inside:(x,z)=>x>950};
+ step(guest);assert(!jobs.meet(tech.id)&&!world.size);
+ assert.equal(jobs.solids.length,0);assert.equal(released,next);
+ assert(jobs.available(clerk.id));assert(jobs.available(id));
+ console.log('Three split shifts, ticket, album and swatches, visitor directions, unique leases and district release passed.');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

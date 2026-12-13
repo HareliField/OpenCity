@@ -8,6 +8,8 @@ run(read('lib/cannon.js'));
 run(`
  const V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,CANNON=window.CANNON;
  const scene=new THREE.Scene(),QUALITY={physical:true,level:2},cars=[];
+ // This harness isolates the car with no outdoor dressing or network.
+ const sceneryPool={trim(){assert.equal(OUTDOOR_MODELS.length,0);}};
  const emit=()=>{},toast=()=>{},requestScenery=()=>null,lin=h=>new THREE.Color(h).convertSRGBToLinear();
 `);
 for(const file of ['environment/weather','environment/weather-cover','vehicles/phys','vehicles/cargen',

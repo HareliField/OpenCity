@@ -334,7 +334,8 @@ function buildAccessibleShell(block,R,settings={}){
  const room=variants&&rooms?registerGroundLight(R,base,ceiling,sides,lamp):null;
  const face=mat=>groundLightMaterial(mat,room);
  if(height>ceiling)block.bld.push({...R,y0:ceiling,h:height});
- if(!settings.bank||!globalThis.BankHall?.fits(R,settings))
+ if((!settings.bank||!globalThis.BankHall?.fits(R,settings))&&
+    (!settings.hospital||!globalThis.CivicLobby?.fits(R,settings)))
   markGroundLight(topQuad(face(kind==='home'?m.wood:m.tile),R.x0,R.x1,base+.006,R.z0,R.z1,2.4,null,false),room);
  if(base>.20)STREET.steps.push({...R,y:base});
  for(const r of settings.openRafters?[]:subtractCityOpenings(R,settings.ceilingOpenings||[])){
@@ -391,6 +392,7 @@ function buildAccessibleShell(block,R,settings={}){
 
  if(!rooms||kind==='garage')return true;
  if(settings.bank&&globalThis.BankHall?.place(block,R,settings))return true;
+ if(settings.hospital&&globalThis.CivicLobby?.place(block,R,settings))return true;
  if(variants){
   INTERIORS.emitters.push({x:lamp.x,y:ceiling-.25,z:lamp.z,cool:false,floorY:base});
   markGroundLight(plainBox(face(m.steel),lamp.x-.53,lamp.x+.53,ceiling-.225,ceiling-.10,lamp.z-.15,lamp.z+.15,{shadow:false}),room);

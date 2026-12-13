@@ -445,6 +445,10 @@
    geometry();
   };
   $('visitorYaw').oninput=()=>$('visitorLabel').textContent=$('visitorYaw').value+'°';
+  if(station.visitorAngle!=null){
+   $('visitorYaw').value=station.visitorAngle;
+   $('visitorYaw').oninput();
+  }
   $('draft').oninput=()=>$('draftLabel').textContent=$('draft').value+' m/s';
   function pauseWorker(value){workerPaused=value;$('workerPause').textContent=value?'Play':'Pause';}
   $('workerPause').onclick=()=>pauseWorker(!workerPaused);
@@ -468,6 +472,9 @@
   $('partLabel').textContent='Model groups';
   $('note').textContent=coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
    tour.spec.planting?'Change the wind and surface moisture. Watch the root line as branches bend.':
+   item.id==='hospital'?'Inspect the lobby and offices. Choose Drinks to test the vending machine and printer, then switch the power off.':
+   item.id==='mare'?'Select Espresso to brew. Switch views and return for another pour, or turn off power to check the gauges.':
+   item.id==='juniper'?'Choose Stitch for a four-second sewing test, or Fitting to draw and release the curtain. Power loss stops the needle.':
    RoomTour.shops[item.id]?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
    item.id==='vinyl'?'Inspect the shelves and switch on the turntable for a silent 12-second motion test.':
    item.id==='yard'?'Inspect the gate at any height. Inside and Bench show the working bay.':

@@ -378,6 +378,8 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
  GROUND_LIGHTS.uniforms.districtFeed.value.fromArray(CITY_SERVICES.sectors.map(s=>Number(s.power)));
  for(const room of SHOP_ROOMS){
   room.uniforms.shopPower.value=Number(cityPowerAt(room.x,room.z)&&(!room.municipal||CITY_WORKS.grid));
+  if(room.mare)MareCoffee.setPower(room.mare,room.uniforms.shopPower.value,weather.lamps);
+  if(room.juniper)JuniperTailor.setPower(room.juniper,room.uniforms.shopPower.value,weather.lamps);
   if(room.ferris)FerrisMarket.setPower(room.ferris,room.uniforms.shopPower.value,weather.lamps);
   if(room.verve)VerveStudio.setPower(room.verve,room.uniforms.shopPower.value,weather.lamps);
   if(room.bookseller)Bookseller.setPower(room.bookseller,room.uniforms.shopPower.value,weather.lamps);
@@ -410,17 +412,18 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
   }
   // Generic counters are built at the exact wall span. They have no
   // standalone catalog model, so keep the dimensioned fixture in place.
-  if(f.id!=='counter'&&!f.pending&&distance<(highReach+4)**2){
-   const asset=requestScenery(f.id);
-   if(!asset)continue;
-   f.pending=true;
-   asset.then(template=>{
-    if(!template){f.pending=false;return;}
+  if(f.artLoan&&distance>(highReach+28)**2){
+   if(f.device)unbindCityMachine(f.device);
+   if(f.model)f.node.remove(f.model);
+   f.model=null;f.fallback.visible=true;dropScenery(f);
+  }
+  if(f.id!=='counter'&&!f.artLoan&&!f.model&&distance<(highReach+4)**2){
+   borrowScenery(f,f.id,template=>{
     const model=modelInstance(template,f.dims);
-    f.model=model;f.fallback.visible=false;
     shadeFixture(model,f.node.position.x,f.node.position.y,f.node.position.z);
-    f.node.add(model);
     if(f.device)bindCityMachine(f.device,model);
+    f.model=model;f.fallback.visible=false;
+    f.node.add(model);
    });
   }
  }

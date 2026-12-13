@@ -12,7 +12,7 @@ function placeScenery(id,x,y,z,heading,dims,fallback){
 }
 
 function registerOutdoorModel(id,x,y,z,heading,dims,fallback,device=null){
- OUTDOOR_MODELS.push({id,x,y,z,heading,dims,fallback,device,display:null,started:false});
+ OUTDOOR_MODELS.push({id,x,y,z,heading,dims,fallback,device,display:null});
 }
 
 function outdoorModelInView(p){
@@ -28,19 +28,26 @@ function updateOutdoorModels(dt,x,z){
   const near=outdoorModelInView(p);
   if(p.display)p.display.visible=near;
   if(p.fallback)p.fallback(!p.display||!near);
-  if(p.started||!near)continue;
-  const promise=requestScenery(p.id);
-  if(!promise)continue;
-  p.started=true;
-  promise.then(template=>{
-   if(!template){p.started=false;return;}
+  if(!near){
+   if(p.artLoan){
+    const view=caseCamera.focus||player.pos;
+    if((p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2>(QUALITY.level===0?65:96)**2){
+     if(p.device)unbindCityMachine(p.device);
+     if(p.display)scene.remove(p.display);
+     p.display=null;dropScenery(p);
+    }
+   }
+   continue;
+  }
+  if(p.display||p.artLoan)continue;
+  borrowScenery(p,p.id,template=>{
    const node=modelInstance(template,p.dims);
    node.position.set(p.x,p.y,p.z);
    node.rotation.y=p.heading;
    node.traverse(o=>{if(o.isMesh)o.castShadow=true;});
    shadeFixture(node,p.x,p.y,p.z);
-   p.display=node;
    if(p.device)bindCityMachine(p.device,node);
+   p.display=node;
    node.visible=outdoorModelInView(p);
    p.fallback?.(!node.visible);
    scene.add(node);
@@ -48,6 +55,7 @@ function updateOutdoorModels(dt,x,z){
  }
  updateDoorModels();
  updatePropModels(x,z);
+ sceneryPool.trim();
  for(const c of cars)streamVehicleComponents(c,Math.hypot(x-c.pos.x,z-c.pos.z)<48);
  const featured=cars.find(c=>c.heroWanted&&!c.heroLoading&&!c.dead&&!(c.retryAfter>performance.now())&&Math.hypot(x-c.pos.x,z-c.pos.z)<85);
  if(featured){
@@ -73,12 +81,15 @@ function updatePropModels(x,z){
    syncPropMesh(p);
    syncLampGlow(p);
   }
-  if(p.artStarted||!near)continue;
-  const promise=requestScenery(id);
-  if(!promise)continue;
-  p.artStarted=true;
-  promise.then(template=>{
-   if(!template){p.artStarted=false;return;}
+  if(!near){
+   if(p.artLoan&&(pos.x-x)**2+(pos.z-z)**2>62**2){
+    if(p.display)scene.remove(p.display);
+    p.display=null;p.lens=null;dropScenery(p);
+   }
+   continue;
+  }
+  if(p.artLoan||p.display)continue;
+  borrowScenery(p,id,template=>{
    const node=modelInstance(template,dims);
    node.traverse(o=>{
     if(!o.isMesh)return;
@@ -87,7 +98,7 @@ function updatePropModels(x,z){
    });
    node.userData.roadwayLens=id==='dock-street-lamp';
    p.display=node;
-   node.visible=true;
+   node.visible=(pos.x-player.pos.x)**2+(pos.z-player.pos.z)**2<(id==='street-lamp'?39:29)**2;
    scene.add(node);
    syncPropMesh(p);
    syncLampGlow(p);
@@ -119,6 +130,7 @@ function bindLanternLens(p,mesh){
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(2.5,1.65,.81)*uLamp*('+mask+');');
   };
   on.customProgramCacheKey=()=>mask;
+  off.addEventListener('dispose',()=>{illuminatedLanternGlass.delete(off);on.dispose();});
   illuminatedLanternGlass.set(off,on);
  }
  p.lens={mesh,off,on};

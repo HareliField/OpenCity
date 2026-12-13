@@ -28,6 +28,8 @@ function actionCtx(){if(state!=='play'||shopOpen||player.down>0)return null;if(p
  const fitness=globalThis.Fitness?.interaction(player);if(fitness)return fitness;
  const serviceAction=worksAction(player.pos);if(serviceAction)return serviceAction;
  const doorway=doorInteraction(player.pos,1.83);if(doorway)return doorway;
+ const tailor=globalThis.JuniperTailor?.interaction(player.pos);if(tailor)return tailor;
+ const hospital=globalThis.CivicLobby?.interaction(player.pos);if(hospital)return hospital;
  const unitFixture=suiteFixtureAction(player.pos);if(unitFixture)return unitFixture;
  const windowAction=constructionWindowAction(player.pos);if(windowAction)return windowAction;
  const p=nearPlace();if(p){if(p.kind==='police')return {label:'CASE DESK',hot:1,fn:()=>openPoliceDesk(p.office)};if(p.kind==='store'||p.kind==='bank')return p.cd>0?{label:'CLOSED',fn:()=>toast('ALREADY HIT — COME BACK LATER',1500)}:{label:'ROB',fn:()=>startRob(p),hot:1};
@@ -289,6 +291,8 @@ let hudCache={};const starEls=[...$('stars').children];
 function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
  set('conditions',weather.clockText+' · '+weather.description+' · '+Math.round(globalThis.CoastalGround?.air(player.pos).airC??weather.temperature)+'°C',v=>$('conditions').textContent=v);
  set('cockpit',!!(player.car&&cameraMode===3),v=>$('ui').classList.toggle('cockpit',v));
+ set('equipment',!!(globalThis.Fitness?.active||globalThis.CycleRide?.current||globalThis.Handling?.held||globalThis.Handling?.busy),
+  v=>$('ui').classList.toggle('equipment',v));
  const sx=player.pos.x,sz=player.pos.z,i=clamp(Math.round(sx/CELL),0,N),j=clamp(Math.round(sz/CELL),0,N);
  const street=Math.abs(sx-i*CELL)<Math.abs(sz-j*CELL)?STREET_NAMES.ns[i]:STREET_NAMES.ew[j];
  const location=sz>W+HALF?inDockYard(sx,sz)?'South Shore Harbor':'Port of Asphalt':
@@ -320,9 +324,33 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
  set('obj',obj,v=>$('obj').textContent=v);
  set('prog',robbing?Math.round(robbing.t/robbing.p.time*100):-1,v=>{$('prog').style.display=v<0?'none':'block';if(v>=0){$('prog').lastChild.firstChild.style.width=v+'%';$('prog').firstChild.textContent=robbing.p.kind==='bank'?'CRACKING THE VAULT…':'EMPTYING THE REGISTER…';}});}
 /* ================= main loop ================= */
-const clock=new THREE.Clock();const camPos=new V3();let camInit=false,mmT=0,lodT=0;
+const clock=new THREE.Clock();const camPos=new V3();let camInit=false,mmT=0,lodT=0,poseDrop=0;
 function cameraClearance(ax,ay,az,bx,by,bz){
  const hit=rayWorld(ax,az,bx,bz,ay,by,.18);return hit<1?Math.max(.04,hit-.015):1;
+}
+// Bring the eye just inside foreground sign housings when the player is
+// still. Ease back as speed rises to keep more of the path in view.
+function walkingBoom(speed){
+ const u=Math.min(1,Math.abs(speed||0)/4.5);
+ return 3.78+.77*u*u*(3-2*u);
+}
+// The subject of a gym or cycling action is lower than a standing head.
+function followOffset(site,ride,handling){
+ if(site==='press-bench')return .91;
+ if(site==='spin-bike')return .55;
+ if(site==='treadmill')return .36;
+ if(ride)return .42;
+ return handling?.busy ? .45 : handling?.held ? .15 : 0;
+}
+// An unobstructed goal and an unobstructed last eye can be on opposite
+// sides of a corner. Test the interpolated boom, especially during a turn.
+function constrainEye(at,focusY,eye,goal){
+ if(eye.distanceToSquared(goal)<.0064)return false;
+ const hit=rayWorld(at.x,at.z,eye.x,eye.z,focusY,eye.y,.135);
+ if(hit>=1)return false;
+ const t=Math.max(0,hit-.01);
+ eye.set(lerp(at.x,eye.x,t),lerp(focusY,eye.y,t),lerp(at.z,eye.z,t));
+ return true;
 }
 function updateDrivingLight(){
  const car=player.car;
@@ -366,6 +394,9 @@ function step(dt,agentInput=null){
   }
  }
  globalThis.WashHouse?.tick(dt);
+ globalThis.JuniperTailor?.update(dt,player.pos);
+ globalThis.MareCoffee?.update(dt,player.pos);
+ globalThis.CivicLobby?.update(dt,player.pos);
  globalThis.Handling?.unpose();
  physStep(dt);updateDoorMeshes();
  for(const c of cars){if(c.phys)physCarRead(c);syncCarMesh(c);if(c.spec.form==='roadster'){updateSeatedDriver(c);updateRoadsterDials(c);}else if(c.hero?.coastal)CoastalCoupe.driver(c);c.mesh.visible=dist2(c.pos,player.pos)<230;if(dist2(c.pos,player.pos)<70)updateHeadlights(c,dt);}
@@ -440,14 +471,19 @@ function step(dt,agentInput=null){
  if(cameraMode===3 && !player.car?.steeringWheel)cameraMode=0;
  const aerial=cameraMode===2, low=cameraMode===1,car=player.car,yawC=camYaw+lookYaw;
  const speed=car?Math.hypot(car.vel.x,car.vel.z):0;
- const dist=aerial?25:car?((low?4.7:6.25)+car.spec.L*.39+Math.min(speed,45)*.047):low?3:4.55;
+ const posture=followOffset(globalThis.Fitness?.currentSite?.id,globalThis.CycleRide?.current,globalThis.Handling);
+ if(!camInit||aerial||car)poseDrop=0;
+ else poseDrop=lerp(poseDrop,posture,1-Math.exp(-(posture>poseDrop?5.2:3.9)*dt));
+ const dist=aerial?25:car?((low?4.7:6.25)+car.spec.L*.39+Math.min(speed,45)*.047):low?3:walkingBoom(player.spd);
  const height=aerial?35.0:(car?(low?.87:2.02)+car.spec.r*.47:low?1.42:2.16)+lookPitch*2.65;
  const gy=car?Math.max(0,car.mesh.position.y):Math.max(groundY(tgt.x,tgt.z,player.pos.y),player.c.root.position.y);
  const cx=tgt.x-Math.sin(yawC)*dist,cz=tgt.z-Math.cos(yawC)*dist;
- const f=cameraClearance(tgt.x,(car?1.15:1.62)+gy,tgt.z,cx,height+gy,cz);
- const want=new V3(lerp(tgt.x,cx,f),lerp((car?1.15:1.62)+gy,height+gy,f),lerp(tgt.z,cz,f));
+ const focusY=gy+(car?1.15:1.62-.68*poseDrop);
+ const f=cameraClearance(tgt.x,focusY,tgt.z,cx,height+gy,cz);
+ const want=new V3(lerp(tgt.x,cx,f),lerp(focusY,height+gy,f),lerp(tgt.z,cz,f));
  if(!camInit){camPos.copy(want);camInit=true;}
  camPos.lerp(want,1-Math.exp(-(f<.99?23:aerial?4.8:car?8:11)*dt));
+ if(cameraMode!==3&&!caseCamera.enabled)constrainEye(tgt,focusY,camPos,want);
  camera.position.copy(camPos);
  if(shake>0){
   camera.position.x+=Math.sin(time*34)*shake*.20;
@@ -456,7 +492,8 @@ function step(dt,agentInput=null){
  }
  const ahead=aerial?29:low?5:3.0;
  camera.up.set(0,1,0);
- camera.lookAt(tgt.x+Math.sin(yawC)*ahead,(aerial?3:car?1.06:1.43)+gy-lookPitch*1.3,tgt.z+Math.cos(yawC)*ahead);
+ const aim=aerial?3:car?1.06:1.43-poseDrop*(1+ahead/dist);
+ camera.lookAt(tgt.x+Math.sin(yawC)*ahead,aim+gy-lookPitch*1.3,tgt.z+Math.cos(yawC)*ahead);
  if(cameraMode===3 && car.seatedDriver){
   const rotation=car.mesh.quaternion,head=car.seatedDriver.bones[BMAP.Head];
   car.mesh.worldToLocal(head.getWorldPosition(camera.position));

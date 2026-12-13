@@ -18,7 +18,8 @@ run(`
  const weatherCeilings=[],weather={lamps:0},PROPSPOTS=[],OUTDOOR_MODELS=[],BUILDING_FITTINGS={lamps:[]};
  const CITY_SERVICES={sectors:[{power:true},{power:true},{power:true},{power:true}]};
  const cityPowerAt=()=>CITY_SERVICES.sectors[0].power;
- const plainBox=noop,cyl=noop,placeCityMachine=noop,registerLooseFixture=noop,framedShopPrint=noop,requestScenery=noop;
+ const plainBox=noop,cyl=noop,placeCityMachine=noop,registerLooseFixture=noop,framedShopPrint=noop;
+ const loans=new Set(),borrowScenery=(owner,id)=>{assert.equal(owner.id,id);loans.add(owner);};
  const groundY=()=>.174,models=[],worksModel=id=>models.push(id);
  const createStoreys=()=>({levels:[]}),planStairCore=noop,facadeBox=noop,roofDressing=noop;
 `);
@@ -62,6 +63,7 @@ run(`
  for(const [power,dusk] of [[true,0],[true,.4],[true,1],[false,1],[true,1]]){
   weather.lamps=dusk;CITY_SERVICES.sectors[0].power=power;
   updateInteriors(.31,244,345);
+  assert.equal(loans.size,INTERIORS.fixtures.filter(f=>f.id!=='counter').length);
   assert.equal(d.powered,power);
   assert.equal(room.uniforms.shopPower.value,Number(power));
   assert(near(d.wash.value,power?dusk:0));

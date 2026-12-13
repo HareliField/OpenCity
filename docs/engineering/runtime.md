@@ -54,6 +54,14 @@ For residents, 52 m is the entry threshold and 62 m is the retention threshold. 
 
 [ResidentAssets](../../commonstreet/js/residents/resident-assets.js) shares eligible external glTF resources. For instance, two accessors can reference different slices of one buffer. Their keys include the view range, stride and accessor details. A per-owner set avoids counting the same resource twice within one load. Disposal frees private assets and releases the owner’s keys. The pool removes a shared entry when its last reference goes away.
 
+## Scenery memory
+
+[Catalog loading](../../commonstreet/js/scenery/scenery-library.js) allows two new scenery decodes at a time on Low and three on other settings. Direct users of the template, such as roof tiles and trees, keep it because they use its geometry in other batches. A [temporary placement](../../commonstreet/js/scenery/scenery.js) or [shop fixture](../../commonstreet/js/buildings/interiors.js) takes a separate reference. Crossing an outer boundary releases that reference and removes its detailed mesh. An outstanding request checks that it still has the same owner before attaching. Returning before eviction reuses the existing buffers.
+
+Unused temporary models have up to eight seconds of grace. Together they may retain 4,194,304 distinct image pixels on Low or three times that on higher levels. Free older items first. This allowance excludes permanent assets, currently visible items, buffer objects and targets for the drawing passes. At initial Low decode a temporary texture can be reduced to a longest side of 1,024 pixels for colour or 512 for other maps. This uses browser bitmap resizing if available, preserves the original files, and has a native fallback. A loaded template keeps its current resolution until it leaves the pool. Changing graphics mid-visit has no effect on its existing bitmaps.
+
+In an agent test, compare `scenery` in `{"op":"draws"}` on the same street before leaving and after returning. Let pending loads finish and step again. `originalPixels` and `pixels` are source and retained image area in the templates currently resident. `released` counts disposed templates. `instances` counts temporary references, including pending ones. These metrics help detect a growing cache. They cannot report system RAM or GPU allocation. [Cancellation, retention, retry and return tests](../../commonstreet/tests/scenery-pool-test.js)
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.

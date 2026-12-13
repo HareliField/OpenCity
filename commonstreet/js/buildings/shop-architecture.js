@@ -304,7 +304,13 @@ function shopAt(p){return SHOP_ROOMS.find(room=>roomLightAt(room,p)<1);}
 function roomLightMaterial(mat,room){
  if(!room)return mat;
  let variants=ROOM_LIGHT_MATERIALS.get(mat);
- if(!variants){variants=new Map();ROOM_LIGHT_MATERIALS.set(mat,variants);}
+ if(!variants){
+  variants=new Map();ROOM_LIGHT_MATERIALS.set(mat,variants);
+  mat.addEventListener('dispose',()=>{
+   for(const v of variants.values())v.dispose();
+   variants.clear();ROOM_LIGHT_MATERIALS.delete(mat);
+  });
+ }
  if(variants.has(room))return variants.get(room);
  const shaded=mat.clone(),old=mat.onBeforeCompile,constant=typeof room==='number';
  shaded.onBeforeCompile=sh=>{

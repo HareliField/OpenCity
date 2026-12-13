@@ -1,0 +1,115 @@
+{
+  "bounds": [
+    [
+      -0.385352,
+      -0.0,
+      -0.283948
+    ],
+    [
+      0.275231,
+      1.654729,
+      0.355918
+    ]
+  ],
+  "counterZClearanceMM": 108.082,
+  "meshes": {
+    "Suki": 64707,
+    "Studs": 152,
+    "Shell": 3488,
+    "PressedTwill": 5280,
+    "Trainers": 2280,
+    "Soles": 932,
+    "Socks": 1076,
+    "Laces": 1600,
+    "Eyelets": 1728,
+    "Samples": 2128,
+    "Lacquer": 1880,
+    "Eyelet": 252,
+    "Cardigan": 4768
+  },
+  "triangles": 90271,
+  "poses": 305,
+  "runtimeBytes": 8274060,
+  "checks": {
+    "Shell / Suki": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Cardigan / Suki": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Cardigan / Shell": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Cardigan / PressedTwill": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Shell / PressedTwill": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Suki / Samples": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Suki / Lacquer": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Suki / Eyelet": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Lacquer / Lacquer": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Samples / Cardigan": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Lacquer / Cardigan": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "Eyelet / Cardigan": {
+      "samples": 305,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "PressedTwill / Trainers": {
+      "samples": 1,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "PressedTwill / Socks": {
+      "samples": 1,
+      "posesHit": 0,
+      "maxPairs": 0
+    },
+    "left grip under 1mm": 305,
+    "right finger under 1mm": 46
+  },
+  "cuffAxisHits": 610,
+  "cuffChecks": 610,
+  "sleeveBelowElbowMM": [
+    86.97,
+    98.25,
+    108.98
+  ],
+  "smallestSkinInsetMM": 78.51
+}

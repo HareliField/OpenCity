@@ -47,13 +47,94 @@ async function readSceneryRecord(id){
  return {...validateLibraryModel(await response.json()),url:SCENERY_ROOT+id+'.glb'};
 }
 
-function requestScenery(id){
- if(!sceneryId(id)||sceneryRetries.get(id)>performance.now())return null;
- if(!sceneryModels.has(id)){
-  const model=readSceneryRecord(id).then(async record=>{
-   if(!record)return null;
-   const gltf=await new THREE.GLTFLoader().loadAsync(record.url);
-   const model=gltf.scene;
+// A template whose geometry was handed to another system (tree batches,
+// vehicle assemblies or shared fittings) lives with that system. Street
+// placements instead release their loan after crossing an outer radius.
+const sceneryPool=(()=>{
+ const slots=new Map(),waiting=[];
+ let loading=0,released=0,skipped=0,downsized=0;
+ const slotsPerLoad=()=>typeof QUALITY==='undefined'||QUALITY.level>0?3:2;
+ function dispatch(){
+  while(waiting.length&&loading<slotsPerLoad()){
+   const entry=waiting.shift();
+   if(!entry.fixed&&!entry.users){
+    skipped++;remove(entry);entry.done(null);continue;
+   }
+   loading++;
+   read(entry).then(root=>{
+    if(!root)remove(entry);
+    else entry.root=root;
+    entry.done(root);
+   }).catch(error=>{
+    remove(entry);
+    sceneryRetries.set(entry.id,performance.now()+10000);
+    console.warn('Scenery '+entry.id,error);entry.done(null);
+   }).finally(()=>{loading--;dispatch();});
+  }
+ }
+ function remove(entry){
+  if(slots.get(entry.id)!==entry)return;
+  slots.delete(entry.id);sceneryModels.delete(entry.id);
+ }
+ function objects(root){
+  const materials=new Set(),geometries=new Set(),images=new Map(),maps=new Set();
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   geometries.add(o.geometry);
+   for(const mat of [o.material].flat()){
+    if(!mat||materials.has(mat))continue;
+    materials.add(mat);
+    for(const [key,t] of Object.entries(mat)){
+     if(!t?.isTexture||maps.has(t))continue;
+     maps.add(t);
+     if(!t.image?.width||!t.image.height)continue;
+     const img=images.get(t.image)||{maps:[],color:false};
+     img.maps.push(t);
+     if(key==='map'||key==='emissiveMap'||t.encoding===THREE.sRGBEncoding)img.color=true;
+     images.set(t.image,img);
+    }
+   }
+  });
+  return {materials,geometries,images,maps};
+ }
+ // Resize embedded bitmaps *before* creating any clones. Full-detail
+ // inspection, buildings sharing their native surfaces, and other tiers
+ // keep the original artwork. Never copy a canvas using a CPU pixel read.
+ async function budget(entry){
+  const {images}=entry.resources;
+  const low=!entry.fixed&&typeof QUALITY!=='undefined'&&QUALITY.level===0;
+  for(const [image,{maps,color}] of images){
+   const limit=color?1024:512;
+   const ratio=Math.min(1,limit/Math.max(image.width,image.height));
+   const before=image.width*image.height;
+   let after=before;
+   if(low&&ratio<1&&typeof createImageBitmap==='function'&&
+      !maps.some(t=>t.isDataTexture||t.isCompressedTexture||t.flipY)){
+    try{
+     const small=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(image.width*ratio)),
+      resizeHeight:Math.max(1,Math.round(image.height*ratio)),resizeQuality:'high',
+      premultiplyAlpha:'none',colorSpaceConversion:'none'});
+     if(small.width&&small.height&&small.width*small.height<before){
+      for(const t of maps){t.image=small;t.needsUpdate=true;}
+      after=small.width*small.height;
+      entry.owned.push(small);downsized++;
+     }else if(image!==small)small.close?.();
+    }catch{/* A decoder without resize support can keep the original. */}
+   }
+   entry.originalPixels+=before;entry.pixels+=after;
+  }
+  // The GLTF loader may share ImageBitmaps in THREE.Cache. Let it own
+  // every input. Keep explicit disposal only for images created above.
+  images.clear();
+ }
+ async function read(entry){
+  const record=await readSceneryRecord(entry.id);
+  if(!record){sceneryRetries.set(entry.id,performance.now()+10000);return null;}
+  if(!entry.users&&!entry.fixed){skipped++;return null;}
+  const gltf=await new THREE.GLTFLoader().loadAsync(record.url);
+  const model=gltf.scene;
+  entry.resources=objects(model);
+  try{
    model.rotation.y=record.yaw||0;
    model.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(model);
@@ -73,16 +154,91 @@ function requestScenery(id){
    });
    root.userData.dimensions=size;
    root.userData.heightScale=record.heightScale||1;
+   if(!entry.users&&!entry.fixed){dispose(entry);return null;}
+   await budget(entry);
+   if(!entry.users&&!entry.fixed){dispose(entry);return null;}
    return root;
-  }).catch(error=>{
-   sceneryModels.delete(id);
-   sceneryRetries.set(id,performance.now()+10000);
-   console.warn('Scenery '+id,error);
-   return null;
-  });
-  sceneryModels.set(id,model);
+  }catch(e){dispose(entry);throw e;}
  }
- return sceneryModels.get(id);
+ function dispose(entry){
+  const r=entry.resources;
+  if(!r)return;
+  for(const geometry of r.geometries)geometry.dispose();
+  for(const material of r.materials)material.dispose();
+  for(const texture of r.maps)texture.dispose();
+  for(const image of entry.owned)image.close?.();
+  entry.owned.length=0;entry.resources=entry.root=null;released++;
+ }
+ function get(id,fixed){
+  if(!sceneryId(id)||sceneryRetries.get(id)>performance.now())return null;
+  let e=slots.get(id);
+  if(e){
+   if(fixed)e.fixed=true;
+   else e.users++;
+   return e;
+  }
+  e={id,fixed,users:fixed?0:1,root:null,resources:null,owned:[],pixels:0,originalPixels:0,last:0};
+  e.ready=new Promise(resolve=>{e.done=resolve;});
+  slots.set(id,e);sceneryModels.set(id,e.ready);waiting.push(e);
+  dispatch();return e;
+ }
+ function acquire(id){
+  const e=get(id,false);
+  if(!e)return null;
+  let live=true;
+  return {ready:e.ready,release(){
+   if(!live)return;
+   live=false;e.users--;e.last=performance.now();
+  }};
+ }
+ function trim(){
+  const now=performance.now();
+  const idle=[];
+  let idlePixels=0;
+  for(const e of slots.values())if(e.root&&!e.fixed&&!e.users){
+   idle.push(e);idlePixels+=e.pixels;
+  }
+  idle.sort((a,b)=>a.last-b.last);
+  // A short memory of the last corner prevents a camera turn or a few
+  // centimetres of backtracking from forcing a reload.
+  const limit=typeof QUALITY!=='undefined'&&QUALITY.level===0?4*1024**2:12*1024**2;
+  for(const e of idle){
+   if(idlePixels<=limit&&now-e.last<8000)break;
+   remove(e);dispose(e);idlePixels-=e.pixels;
+  }
+ }
+ function stats(){
+  let live=0,fixed=0,idle=0,pixels=0,originalPixels=0,instances=0;
+  for(const e of slots.values()){
+   instances+=e.users;
+   if(!e.root)continue;
+   if(e.fixed)fixed++;else if(e.users)live++;else idle++;
+   pixels+=e.pixels;originalPixels+=e.originalPixels;
+  }
+  return {waiting:waiting.length,loading,live,fixed,idle,instances,released,skipped,downsized,pixels,originalPixels};
+ }
+ return {acquire,trim,stats,permanent:id=>get(id,true)?.ready||null};
+})();
+
+function requestScenery(id){return sceneryPool.permanent(id);}
+
+// Unloading a location cancels the *attachment*, even when several other
+// sites still await the same promise. The settlement cannot resurrect it.
+function borrowScenery(owner,id,attach){
+ if(owner.artLoan)return;
+ const loan=sceneryPool.acquire(id);if(!loan)return;
+ owner.artLoan=loan;
+ loan.ready.then(template=>{
+  if(owner.artLoan!==loan)return;
+  if(!template){dropScenery(owner);return;}
+  try{attach(template);}
+  catch(error){dropScenery(owner);console.warn('Place scenery '+id,error);}
+ });
+}
+function dropScenery(owner){
+ const loan=owner.artLoan;
+ if(!loan)return;
+ owner.artLoan=null;loan.release();
 }
 
 function modelInstance(template,dims){

@@ -1,7 +1,10 @@
 /* Fixed inspection stations within the real measured floor plans. Drag to look
  * from each station. No second world, navigation mesh or cast is allocated. */
 globalThis.RoomTour=(()=>{
- const shops={verve:globalThis.VerveStudio,ferris:globalThis.FerrisMarket,bookseller:globalThis.Bookseller};
+ const shops={
+  verve:globalThis.VerveStudio,ferris:globalThis.FerrisMarket,juniper:globalThis.JuniperTailor,
+  mare:globalThis.MareCoffee,bookseller:globalThis.Bookseller,hospital:globalThis.CivicLobby
+ };
  const layouts={
   ...globalThis.ShoreShops?.layouts,
   ...globalThis.UrbanPlanting?.layouts,

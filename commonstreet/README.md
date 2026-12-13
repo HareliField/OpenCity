@@ -59,6 +59,9 @@ Shore materials use the same `climateUniforms` as the sky. `uSun` points toward 
 
 - **Nail studio and shop row.** The game starts by Verve Nail Studio and the maroon coupe. Follow the same sidewalk to Paper & Pine Books, the brick passage, Night Shift Donuts, and the Wash House.
 - **Verve and Ferris.** Look through the studio glazing at the waiting seat, manicure lamps and equipment. Move a chair or go through to the supplies behind the workroom. Across Verve Street, Ferris Market has a fruit stand, a scale, chilled shelves and a produce register. Use **C** by the register for a bag of fruit. The coolers and receiving cartons are separate interactions.
+- **Juniper Tailor.** On the other side of the crossing, try the sewing machine and fitting-room curtain. The cloth sample advances as the needle clears it. The needle motor needs power and the curtain responds to someone in its path.
+- **Maré Coffee Co.** Use **C** at the till to pay for coffee. The machine pauses through power loss. Wait for **Collect coffee**. The cup remains ready if you leave and come back, and the collection adds five health points. Pastries are available at the display case.
+- **St. Mary Hospital.** The public lobby has seating, offices and a visitor counter. At the kiosk, take a ticket once the printer finishes. Check its number at the front desk. Order a drink for $2 from the vending machine, then collect it from the tray. Each location starts with 24 drinks per session. These are optional activities separate from the original hospital service.
 - **Opening windows.** On foot, look for **Slide window open** near a sliding pane, then use **C**. Step clear of the sash before closing it. A nearby door has priority. A broken pane can leave the frame and lower sill in place. Only a clear low opening allows passage.
 - **Bank and downtown avenue.** Cross the park on its diagonal paths or loop around the fountain. The bank across the avenue has climbable stone steps.
 - **Residential streets.** Head west from downtown for tile-roof houses, picket fences, and parked cars. Look for the three covered front porches on the quieter side street.
@@ -108,6 +111,8 @@ Use **C** at the hob to heat the kettle or turn off the ring. It turns off after
 Step into Seabreeze Market for seasonal fruit or Coastal Vinyl for a record. Browse the window bins and use **C** at the listening station to run the turntable. It plays a twelve-second original sample when game sound is already on. Walking away or losing power stops playback. The tonearm returns to its rest while the platter coasts down.
 
 At Seabreeze Market, Miro Quade checks the price ticket of an empty slot near the west entrance. Visit from 06:30 to 11:30 or 15:30 to 19:30. Miro acknowledges a visitor with a glance and a small nod. Use **Residents** to find the worker on a shift. The [one-worker build](../Character%20Sources/Coastal%20Cast/AH-R0046/README.md) includes the original casting and the motion study.
+
+At Verve Nail Studio, [Suki Mossman](../Character%20Sources/Coastal%20Cast/AH-R0101/README.md) checks ten colours for a birthday appointment. Watch from the aisle near the polish cabinet. She points to the turquoise sample and turns to greet a visitor. Her work periods run from 09:30 to 13:30 and 14:30 to 18:00.
 
 At Coastal Vinyl, [Ivy Knight](../Character%20Sources/Coastal%20Cast/AH-R0384/README.md) checks the back of a record sleeve, then shows the cover of *Landing Light* to a visitor. Visit the counter from 09:00 to 13:00 or 14:00 to 18:00. Buying an LP is a separate action.
 

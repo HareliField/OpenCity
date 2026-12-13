@@ -10,7 +10,11 @@ globalThis.ShopShifts=(()=>{
   {id:'AH-R0384',name:'Ivy Knight',approved:true,business:'Coastal Vinyl',role:'Checking a sleeve',factory:'IvyKnight',
    windows:[[9,13],[14,18]],x:1006.535,y:.17,z:664.406,yaw:Math.PI,
    visit:[1005.74,662.18],width:.48,depth:.44,eyes:1.573,
-   inspect:station=>ShoreShops.inspectTill(station),view:[.24,.14,1.1]}
+   inspect:station=>ShoreShops.inspectTill(station),view:[.24,.14,1.1]},
+  {id:'AH-R0101',name:'Suki Mossman',approved:true,business:'Verve Nail Studio',role:'Comparing colours',factory:'SukiMossman',
+   windows:[[9.5,13.5],[14.5,18]],x:240.09,y:.174,z:339.7,yaw:0,
+   visit:[238.8,339.50],cameraOffset:.625,width:.49,depth:.46,eyes:1.53,
+   inspect:station=>VerveStudio.inspectStation(station),view:[-Math.PI*.475,.098,.89],visitorAngle:-35,turnLimit:.92}
  ];
  const directory=new Map(records.map(row=>[row.id,row]));
  const solids=[];
@@ -103,9 +107,9 @@ globalThis.ShopShifts=(()=>{
    live.pending=(live.pending||0)+dt;
    if(live.pending<.078&&d2>13**2)continue;
    const step=live.pending;live.pending=0;
-   const wind=globalThis.CoastalGround?.air(row)?.wind||0;
+   const wind=globalThis.CoastalGround?.air(row)?.wind||0,turn=row.turnLimit??.65;
    try{
-    live.actor.update(Math.min(.12,step),{near,yaw:near?Math.max(-.65,Math.min(.65,face)):0,wind});
+    live.actor.update(Math.min(.12,step),{near,yaw:near?Math.max(-turn,Math.min(turn,face)):0,wind});
    }catch(error){fail(row,live,error);}
   }
  }
@@ -117,7 +121,7 @@ globalThis.ShopShifts=(()=>{
   const [x,z]=row.visit;
   // Keep the player beside the line of sight so the person at the station
   // can be seen over a shoulder with the normal chase camera.
-  relocatePlayer(new THREE.Vector3(x,row.y,z),Math.atan2(row.x-x,row.z-z)+.37);
+  relocatePlayer(new THREE.Vector3(x,row.y,z),Math.atan2(row.x-x,row.z-z)+(row.cameraOffset??.37));
   globalThis.commonstreetAgentEvent?.('met-resident',{personId:id,business:row.business});
   return true;
  }

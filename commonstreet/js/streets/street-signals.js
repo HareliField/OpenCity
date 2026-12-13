@@ -159,6 +159,10 @@ function buildTrafficLights(district=null){
       const yaw=Math.atan2(-sign*rightX,-sign*rightZ);
       signPole(qx,qz,2.51,.057);
       hardware(new THREE.BoxGeometry(.59,.47,.20),housing,qx,2.32,qz,yaw);
+      // The housing projects past the thin pole. Its underside leaves
+      // headroom for a walker while remaining solid at camera height.
+      const hx=dx?.295:.10,hz=dz?.295:.10;
+      STATIC.push({x0:qx-hx,x1:qx+hx,z0:qz-hz,z1:qz+hz,y0:2.085,h:2.555});
       instance(group+'|'+(dx?'ns':'ew')+'|ped',qx+Math.sin(yaw)*.106,2.32,qz+Math.cos(yaw)*.106,yaw);
      }
     }

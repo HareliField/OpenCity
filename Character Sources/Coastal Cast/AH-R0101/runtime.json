@@ -1,0 +1,109 @@
+{
+  "id": "AH-R0101",
+  "stats": [
+    {
+      "hz": 24,
+      "interrupt": false,
+      "minAisleFacing": 0.7004241477714221,
+      "offerWrist": 23.73211632014989,
+      "minSpread": 1.112,
+      "maxSpread": 1.9909999999999999,
+      "smallest": 0.01569917954234328,
+      "minX": -0.060582784,
+      "lowest": -2.873643878409382e-9,
+      "maxStep": 0.008349999785423279,
+      "firstCurl": [
+        1.125,
+        1.1666666666666667,
+        1.25
+      ],
+      "drop": 0.04160853839003198,
+      "frontYaw": -0.861,
+      "activities": [
+        "compare",
+        "spread",
+        "turquoise",
+        "welcome",
+        "offer"
+      ]
+    },
+    {
+      "hz": 30,
+      "interrupt": false,
+      "minAisleFacing": 0.7004241477714221,
+      "offerWrist": 23.73211632014989,
+      "minSpread": 1.112,
+      "maxSpread": 1.9909999999999999,
+      "smallest": 0.015699179542343254,
+      "minX": -0.0605778064,
+      "lowest": -2.873643878409382e-9,
+      "maxStep": 0.0066474974155426025,
+      "firstCurl": [
+        1.1,
+        1.1666666666666667,
+        1.2666666666666666
+      ],
+      "drop": 0.043663221384918405,
+      "frontYaw": -0.8609963568,
+      "activities": [
+        "compare",
+        "spread",
+        "turquoise",
+        "welcome",
+        "offer"
+      ]
+    },
+    {
+      "hz": 60,
+      "interrupt": false,
+      "minAisleFacing": 0.7004241477714221,
+      "offerWrist": 23.73245310515061,
+      "minSpread": 1.112,
+      "maxSpread": 1.9909999999999999,
+      "smallest": 0.015699179542343254,
+      "minX": -0.060582784,
+      "lowest": -2.873643878409382e-9,
+      "maxStep": 0.0033400021493434906,
+      "firstCurl": [
+        1.1,
+        1.1666666666666667,
+        1.25
+      ],
+      "drop": 0.04333174891095215,
+      "frontYaw": -0.861,
+      "activities": [
+        "compare",
+        "spread",
+        "turquoise",
+        "welcome",
+        "offer"
+      ]
+    },
+    {
+      "hz": 24,
+      "interrupt": true,
+      "minAisleFacing": 0.7004241477714221,
+      "offerWrist": 29.03848334028379,
+      "minSpread": 1.112,
+      "maxSpread": 1.9909999999999999,
+      "smallest": 0.015699179542343254,
+      "minX": -0.06058620000000001,
+      "lowest": -2.873643878409382e-9,
+      "maxStep": 0.008349999785423279,
+      "firstCurl": [
+        1.125,
+        1.1666666666666667,
+        1.25
+      ],
+      "drop": 0.028957300000000075,
+      "frontYaw": -0.861,
+      "activities": [
+        "compare",
+        "spread",
+        "welcome",
+        "offer",
+        "turquoise"
+      ]
+    }
+  ]
+}
