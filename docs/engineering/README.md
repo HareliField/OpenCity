@@ -12,7 +12,7 @@ A shop can have a story, a power connection, a door that swings into the street 
 | [What happens after a slow frame?](runtime.md) | Simulation time, resource ownership and graphics quality | `node commonstreet/tests/frame-test.js` |
 | [How should a replacement reach the street?](renewal.md) | Site planning, multi-view references, assemblies, independent review and low-memory checks | [Verification matrix](../development.md#focused-game-checks) |
 
-For local art and physics tests, [open the Workshop](workshop.md). For a new location, follow the [city renewal procedure](renewal.md).
+For matching camera angles, published game references and independent review, use [Reading a street reference](realism.md). For local art and physics tests, [open the Workshop](workshop.md). For a new location, follow the [city renewal procedure](renewal.md).
 
 ## Trace a change across files
 

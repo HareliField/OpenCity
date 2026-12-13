@@ -11,7 +11,7 @@ from serve import GameHandler, GameServer, root
 # Avoid copying a large cast and every texture for a script review. Only the
 # named static directories of the game are borrowed from the working tree.
 ASSETS = ("assets", "audio", "films", "lib", "models", "stories", "tex", "world")
-SOURCES = ("index.html", "model-preview.html", "workshop.html", "js", "css", "tests")
+SOURCES = ("index.html", "model-preview.html", "workshop.html", "verve-plan.html", "js", "css", "tests")
 
 
 def make_preview(target):

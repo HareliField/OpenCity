@@ -1,0 +1,89 @@
+*{box-sizing:border-box}
+:root{--ink:#173739;--quiet:#526964;--green:#12635c;--gold:#c79450;--hair:#d3d8d0;--paper:#fcfcf6}
+body{margin:0;background:#f1f1e9;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header,.brand,nav,.bar,#controls,.cap,.legend,footer,.key,.levels,.switch,.sum,.part{display:flex;align-items:center}
+header{justify-content:space-between;gap:1rem;background:#113b3e;color:white;padding:0 max(4vw,24px);min-height:73px}
+.brand{gap:12px;font-size:20px;font-weight:700;letter-spacing:-.7px}
+.brand svg{width:35px;color:#b4e1cc}
+.brand span{font-size:14px;font-weight:400;letter-spacing:0;color:#c7d9d4;border-left:1px solid #76948e;padding-left:16px;margin-left:5px}
+button,select,a{font:inherit;cursor:pointer}
+a{color:var(--green)}
+button,select{border:1px solid #c1cbc2;background:#fffefa;color:var(--ink);border-radius:5px;font-size:14px;padding:8px 12px}
+nav{align-self:stretch;gap:14px}
+nav button{border:0;border-radius:0;background:none;color:#c2d7d0;height:100%;padding:8px 10px 5px;border-bottom:3px solid transparent;font-weight:550}
+nav button[aria-current=page],nav button:hover{color:white;border-bottom-color:#e3b566}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #d69237;outline-offset:3px}
+main{width:min(92vw,1540px);margin:auto}
+.bar{justify-content:space-between;padding:26px 0 21px;gap:12px;flex-wrap:wrap}
+.kicker,.cap,.micro,.side-label,footer,.number{font:600 11px/1.4 ui-monospace,'SFMono-Regular',Menlo,monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--quiet)}
+.kicker{margin:0 0 5px;color:var(--green)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-1.4px;line-height:1.13}
+h1{font-size:clamp(33px,3.5vw,48px)}
+h2{font-size:30px;margin:7px 0 14px}
+h3{font-size:15px;margin:21px 0 7px}
+#controls,.switch,.levels{flex-wrap:wrap;gap:6px}
+#controls select{max-width:76vw}
+.spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,30%);gap:clamp(20px,3vw,55px);align-items:start}
+.sheet{background:var(--paper);border:1px solid #cbd3c8;box-shadow:0 3px 7px #22352d08;position:sticky;top:10px}
+.cap,footer{justify-content:space-between;gap:14px}
+.cap,.legend{padding:13px 19px}
+.cap{border-bottom:1px solid var(--hair);letter-spacing:.85px}
+.cap span:first-child{color:var(--green)}
+#paper{line-height:1;overflow:auto;background:linear-gradient(90deg,#49787609 1px,transparent 1px),linear-gradient(#49787609 1px,transparent 1px);background-size:19px 19px}
+#paper svg{display:block;width:100%;max-height:max(420px,calc(100vh - 290px))}
+#paper svg text{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+#paper svg .measure,#paper svg .streetLabel{font-family:Menlo,ui-monospace,monospace;font-weight:600;letter-spacing:1px}
+#paper .lot{cursor:pointer}
+#paper .lot circle[fill=none]{pointer-events:all}
+.travel{font-size:13px;padding-left:18px;color:var(--quiet)}
+.travel li+li{margin-top:4px}
+#paper .lot:hover>.block,#paper .lot:focus>.block{stroke:#116b62;stroke-width:2.4px}
+.legend{border-top:1px solid var(--hair);gap:9px 22px;flex-wrap:wrap}
+.key{font-size:12px;color:#455d58;gap:7px}
+.key i{width:14px;height:11px;display:inline-block;border:1px solid #163e403d}
+#brief{padding:5px 0 12px;max-height:calc(100vh - 142px);overflow:auto;scrollbar-width:thin;padding-right:6px}
+aside p{color:#405955;line-height:1.54}
+aside p+p{margin-top:11px}
+.side-label{color:var(--green)}
+.sum{margin:16px 0 18px;border-top:1px solid #aebeb5;border-bottom:1px solid #aebeb5;justify-content:space-between;gap:10px;padding:10px 4px 11px 0}
+.sum b{display:block;font-size:23px;letter-spacing:-.7px;font-weight:580}
+.sum span{font-size:12px;color:#4a6661;white-space:nowrap}
+.part{width:100%;text-align:left;gap:10px;border-radius:0;border:0;border-bottom:1px solid #cbd5ca;background:none;padding:9px 0}
+.part b{font-size:12px;font-family:Menlo,monospace;color:var(--green);min-width:27px}
+.part span{margin-left:auto;color:#5a716c;font-size:12px}
+.part:hover{background:#dfebe2}
+.levels button{min-width:36px}
+button[aria-pressed=true],.go{background:#194e49;color:white;border-color:#194e49}
+.levels{margin-bottom:15px}
+.go{margin-top:16px;padding:9px 14px}
+.tip{font-size:13px;color:#5b6b67}
+.step{padding-left:16px;border-left:3px solid #bb8b4b}
+footer{padding:24px 0 30px;font-size:10px;letter-spacing:.6px}
+@media(max-width:900px){.spread{display:block}.sheet{position:static}.brand span{display:none}#brief{max-height:none;margin-top:21px}#paper svg{min-height:auto;max-height:none}.bar{padding-top:17px}header{padding:0 4vw}nav{gap:0}}
+@media(max-width:620px){header{flex-wrap:wrap;gap:6px;padding-top:12px}nav{width:100%;justify-content:space-between}nav button{font-size:13px}.cap,.legend{padding:10px}.cap{font-size:9px}footer{display:block}footer span{display:block}nav button{padding-inline:4px}#controls select{max-width:calc(92vw - 104px)}#controls #building{max-width:90vw}}
+#zoom{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:0;text-transform:none;padding:6px 10px}
+.cap{padding-block:7px}
+.cap span:nth-child(2){margin-left:auto}
+#paper .district,#paper .room-name text{stroke:var(--paper);stroke-width:3.7px;stroke-linejoin:round;paint-order:stroke}
+#paper .district{stroke:#f7f2e3;stroke-width:3px}
+#paper .room-name{pointer-events:none}
+#paper .lot:hover .cityblock,#paper .lot:focus .cityblock{fill:#116b62}
+#paper .activity rect{stroke-dasharray:4 2}
+#paper.enlarged{max-height:70vh}
+#paper.enlarged svg{width:145%;min-width:1060px;max-height:none}
+.marking{width:100%;max-width:350px;display:block;margin:0 0 6px}
+.switch{flex-wrap:nowrap}
+.switch button{min-width:43px}
+#title:focus{outline:none}
+button:disabled{opacity:.45;cursor:default}
+.go:hover{background:#116b62}
+#brief p.step{margin-bottom:14px}
+@media(max-width:620px){
+ .cap{gap:5px;letter-spacing:.3px}
+ .cap span:nth-child(2){text-align:right}
+ .brand{font-size:18px}
+ #controls{max-width:100%}
+ #paper.enlarged svg{min-width:880px}
+}
+@media print{body{background:white}.sheet{position:static}header,footer,#zoom,#controls,.go,.levels{display:none}main{width:100%}.spread{display:grid;grid-template-columns:2fr 1fr;gap:14px}#brief{max-height:none;overflow:visible;font-size:11px}#paper.enlarged{max-height:none}#paper svg,#paper.enlarged svg{width:100%;min-width:auto;max-height:none}*{print-color-adjust:exact}}

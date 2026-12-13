@@ -60,6 +60,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js` |
 | Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js`, `node tests/suki-test.js` |
 | [Isolated streets](engineering/workshop.md#test-a-street), powered shopfronts, and sliding panes | `node tests/district-test.js`, `node tests/verve-studio-test.js`, `node tests/ferris-market-test.js`, `node tests/glazing-test.js` |
+| [Verve drawing book](../commonstreet/verve-plan.html#city) | `node tests/verve-book-test.js`, `node tests/verve-works-plan-test.js`, `node tests/verve-parcel-plan-test.js`, `node tests/verve-household-plan-test.js` |
 | Tailor, coffee and hospital | `node tests/juniper-tailor-test.js`, `node tests/mare-coffee-test.js`, `node tests/civic-lobby-test.js` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |

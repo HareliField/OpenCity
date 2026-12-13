@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Verve Street · Commonstreet drawing book</title>
+ <link rel="stylesheet" href="css/verve-plan.css">
+</head>
+<body id="city">
+ <header>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 38V16L22 5l18 11v22H27V22l-5-3-5 3v16H4Zm0-22 13 6M40 16l-13 6M22 5v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>Commonstreet <span>Drawing book</span></div>
+  <nav aria-label="Drawing">
+   <button data-view="city">City</button>
+   <button data-view="site">Street plan</button>
+   <button data-view="works">Road section</button>
+   <button data-view="floor">Buildings</button>
+  </nav>
+ </header>
+ <main>
+  <div class="bar">
+   <div><p class="kicker" id="kicker"></p><h1 tabindex="-1" id="title"></h1></div>
+   <div id="controls"></div>
+  </div>
+  <div class="spread">
+   <section class="sheet" aria-label="Measured drawing">
+    <div class="cap"><span id="number"></span><span>Proposal · Metres</span><button id="zoom" aria-pressed="false">Enlarge</button></div>
+    <div id="paper" role="region" aria-label="Drawing viewport" tabindex="0"></div>
+    <div class="legend" id="legend"></div>
+   </section>
+   <aside id="brief" aria-live="polite"></aside>
+  </div>
+  <footer><span>Verve Street &nbsp; / &nbsp; Studio Boulevard to Foundry Street</span><span>World coordinates &nbsp; · &nbsp; North up in plan</span></footer>
+ </main>
+ <script src="js/streets/verve/peninsula.js"></script>
+ <script src="js/streets/verve/works-plan.js"></script>
+ <script src="js/streets/verve/parcel-plan.js"></script>
+ <script src="js/streets/verve/household-plan.js"></script>
+ <script src="js/streets/verve/book.js"></script>
+</body>
+</html>

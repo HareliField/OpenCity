@@ -102,8 +102,9 @@ def main():
 
     # Include isolated review tools without requiring the game to load their UI.
     shells = [texts["commonstreet/index.html"], texts["commonstreet/model-preview.html"]]
-    if "commonstreet/workshop.html" in texts:
-        shells.append(texts["commonstreet/workshop.html"])
+    for page in ("commonstreet/workshop.html", "commonstreet/verve-plan.html"):
+        if page in texts:
+            shells.append(texts[page])
     for file in sorted(f for f in files if f.startswith("commonstreet/js/") and f.endswith(".js")):
         src = file[len("commonstreet/"):]
         if not any(f'src="{src}"' in page for page in shells):
