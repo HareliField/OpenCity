@@ -12,6 +12,36 @@ globalThis.VerveClay=(()=>{
   const {x0,x1,z0,z1}=box;
   const initial=datum.slice(),clods=[];
   const humidity={value:.865};let payload=null,dug=0,deposited=0,compacted=0,strokes=0,prints=0;
+  // A shallow active layer with an estimated 8 mm of available pore
+  // storage. The wet starting bed predates the storm being measured.
+  const capacityL=8*(x1-x0)*(z1-z0),initialL=humidity.value*capacityL;
+  let absorbedL=0,evaporatedL=0,externalL=0;
+  function dryRate(w){
+   const wind=w.wind??Math.hypot(w.windX||0,w.windZ||0);
+   return (1-clamp(w.rain||0))*(.00034+.0015*clamp(w.direct||0)+.00004*Math.max(0,wind));
+  }
+  function dry(exposure){
+   const before=humidity.value;
+   humidity.value*=Math.exp(-exposure);
+   evaporatedL+=(before-humidity.value)*capacityL;
+  }
+  function absorb(litres){
+   const taken=Math.min(litres,(1-humidity.value)*capacityL);
+   humidity.value=clamp(humidity.value+taken/capacityL);
+   absorbedL+=taken;
+   return taken;
+  }
+  function waterReport(){
+   const storedL=humidity.value*capacityL;
+   return {capacityL,initialL,externalL,absorbedL,evaporatedL,storedL,
+    balanceL:initialL+externalL+absorbedL-evaporatedL-storedL};
+  }
+  // The test reset and isolated clay exercises can replace moisture
+  // without drawing from (or returning water to) the running street.
+  function setHumidity(value){
+   externalL+=(value-humidity.value)*capacityL;
+   humidity.value=value;
+  }
   // Hand-packed backfill. Two shallow hollows between ridges hold water.
   // Keep even the larger lumps in the contact field, not a visual offset.
   function lump(i,j,x,z,rx,rz){
@@ -34,10 +64,9 @@ globalThis.VerveClay=(()=>{
   const mud=(x,z)=>ramp(.29,.84,wet(x,z));
   function weatherStep(dt,w){
    if(!(dt>0))return;
-   const rain=clamp(w.rain||0),dry=(1-rain)*(.00034+.0015*clamp(w.direct||0)+.00004*Math.max(0,w.wind||0));
-   const rate=rain*.045+dry;
+   const rain=clamp(w.rain||0),rate=rain*.045+dryRate(w);
    const goal=rate?rain*.045/rate:0;
-   humidity.value=clamp(goal+(humidity.value-goal)*Math.exp(-rate*dt));
+   setHumidity(clamp(goal+(humidity.value-goal)*Math.exp(-rate*dt)));
   }
   function target(p,yaw){
    const c=Math.cos(yaw),s=Math.sin(yaw),x=p.x+.76*s,z=p.z+.76*c;
@@ -264,10 +293,11 @@ globalThis.VerveClay=(()=>{
     balanceL:(variation+compacted+(payload?.volume||0))*1000,revision:grid.revision};
   }
   function reset(){
-   grid.reset(initial);clods.length=0;humidity.value=.865;
+   grid.reset(initial);clods.length=0;setHumidity(.865);
    payload=null;dug=deposited=compacted=strokes=prints=0;
   }
-  return {grid,box,initial,humidity,wet,mud,target,weatherStep,cut,tip,print,report,reset,clods};
+  return {grid,box,initial,humidity,wet,mud,target,weatherStep,cut,tip,print,report,reset,clods,
+   water:{dryRate,dry,absorb,report:waterReport}};
  }
  return {create,box};
 })();

@@ -424,6 +424,23 @@ async function ground(){
   }
   a.reset();near(hit(g,X,Z),before,'grade restored');
  }
+ // The review scene must connect the same clay store to the runoff and
+ // contact models, without applying the standalone weather update again.
+ vm.runInContext('weather=new CoastalWeather(179,12,"storm",()=>.5)',g);
+ s.step(2);
+ const storm=s.report().runoff;
+ assert(storm.soil.rainL>0&&storm.soil.storedL>storm.soil.initialL);
+ near(storm.soil.balanceL,0,'moisture after a shower',1e-8);
+ near(storm.balanceL,0,'street after a shower',1e-8);
+ near(storm.soil.storedL/storm.soil.capacityL,a.clay.humidity.value,'visible clay moisture',1e-8);
+ near(s.sample(x,z).wetness,a.bed.sample(x,z).moisture,'soil contact wetness',1e-8);
+ near(a.bed.sample(253.1,356).moisture,s.sample(253.1,356).wetness,'road contact wetness',1e-8);
+ near(a.bed.sample(247,356).moisture,vm.runInContext('weather.wetness',g),'outside the catchment',1e-8);
+ s.supervise({action:'reset-ground'});
+ const reset=s.report().runoff;
+ near(reset.soil.storedL,reset.soil.initialL,'restored soil',1e-8);
+ near(reset.soil.balanceL,0,'restored moisture',1e-8);
+ near(reset.rainL,storm.rainL,'rain retained after repair reset',1e-8);
  console.log('Verve road:',surfaceSamples,'render / foot / physical heights, repeat impact, streaming, support and reset.');
  console.log('Verve mud:',tested,'contact triples, 3 scoops,',built.removedL.toFixed(2),
   'L shifted,',built.holeM.toFixed(3),'m deep,',built.moundM.toFixed(3),'m mound.');

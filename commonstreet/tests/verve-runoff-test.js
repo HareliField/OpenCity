@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 globalThis.THREE=require('../lib/three.min.js');
 for(const file of ['environment/weather','city-services','streets/verve/works-plan',
- 'streets/verve/ironwork','streets/verve/runoff']){
+ 'streets/verve/ironwork','streets/verve/runoff','streets/verve/ground-field','streets/verve/clay']){
  vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),{filename:file});
 }
 const plan=VerveWorksPlan,create=VerveRunoff.create;
@@ -16,7 +16,15 @@ const original=JSON.stringify(CITY_SERVICES);
 function audit(model){
  const r=model.report();
  near(r.balanceL,0);
- near(r.rainL,r.surfaceL+r.sumpL+r.outfallL+r.overflowL+r.evaporatedL);
+ const spent=r.surfaceL+r.sumpL+r.outfallL+r.overflowL+r.evaporatedL;
+ near(r.rainL,spent+(r.soil?.absorbedL||0));
+ if(r.soil){
+  const b=r.soil;
+  near(b.balanceL,0);
+  near(r.rainL+b.initialL+b.externalL,spent+b.storedL+b.evaporatedL);
+  assert(b.storedL>=0&&b.storedL<=b.capacityL);
+  assert(b.absorbedL>=b.runonL&&b.absorbedL<=b.runonL+b.rainL+1e-8);
+ }
  near(r.drains.reduce((n,d)=>n+d.capturedL,0),r.sumpL+r.outfallL);
  assert(r.peakDepthM>=0&&r.peakDepthM<.15);
  assert(r.drains.reduce((n,d)=>n+d.outflowLps,0)<=r.maxLps*(1-r.blockage)+1e-7);
@@ -41,6 +49,77 @@ const sheltered=create({cover:{heightAt:()=>3}});
 sheltered.tick(5,storm);
 assert.equal(audit(sheltered).rainL,0);
 assert.equal(sheltered.sample(253,352).wetness,0);
+// A brief shower ending before a hydraulic step must not vanish. A late
+// shower must not claim the preceding dry interval either.
+for(const early of [true,false]){
+ const m=create();
+ m.tick(.1,early?storm:clear);m.tick(.025,early?clear:storm);
+ near(audit(m).rainL,768*.08*(early?.1:.025));
+}
+function repair(cover){
+ const m=create({cover}),clay=VerveClay.create();
+ m.attachClay(clay);return {m,clay};
+}
+const underRoof={heightAt:()=>8};
+for(const first of [null,underRoof]){
+ const {m}=repair();
+ globalThis.weatherCover=first;
+ m.tick(.0625,storm);
+ globalThis.weatherCover=first?null:underRoof;
+ m.tick(.0625,storm);
+ delete globalThis.weatherCover;
+ const r=audit(m);
+ near(r.rainL,768*.08*.0625);
+ near(r.soil.rainL,2.5*.08*.0625);
+}
+// Account separately for the pre-wet soil and the street. The roof may
+// stop direct rain on the cut while allowing runoff from above the crown.
+const cut=plan.repair.cut;
+const inside=(x,z)=>x>cut.x0&&x<cut.x1&&z>cut.z0&&z<cut.z1;
+for(const [roof,area,soilArea] of [
+ [()=>true,0,0],[(x,z)=>z<350,16*26,1.25],
+ [inside,768-2.5,0],[(x,z)=>!inside(x,z),2.5,2.5]
+]){
+ const {m,clay}=repair({heightAt:(x,z)=>roof(x,z)?8:0});
+ m.tick(60,storm);
+ const r=audit(m);
+ near(r.rainL,area*.08*60);near(r.soil.rainL,soilArea*.08*60);
+ if(area===0)near(r.soil.absorbedL,0);
+ if(roof===inside)assert(r.soil.runonL>0);
+ if(area===2.5){
+  near(r.soil.absorbedL,r.soil.capacityL-r.soil.initialL);
+  assert(r.surfaceL>0);
+ }
+ const patch=m.sample(250.5,350);
+ assert.equal(patch.depthM,0);near(patch.wetness,clay.wet(250.5,350));
+}
+function intermittent(hz){
+ const {m,clay}=repair();
+ m.setBlockage('storm',1);
+ for(let n=0;n<8;n++){
+  // Include frame boundaries that fall between solver ticks, a stall,
+  // and a nonlinear intensity change partway through the same tick.
+  for(let k=0;k<hz/3;k++)m.tick(1/hz,storm);
+  m.tick(.5,{rain:.5});
+  for(let k=0;k<hz/6;k++)m.tick(1/hz,clear);
+ }
+ const r=audit(m),depth=8*.08*(1/3+.5*.5**2);
+ near(r.rainL,768*depth);near(r.soil.rainL,2.5*depth);
+ m.setPaused(true);m.tick(60,storm);assert.deepEqual(audit(m),{...r,paused:true});
+ clay.reset();
+ const reset=audit(m);
+ near(reset.soil.externalL,r.soil.initialL-r.soil.storedL);
+ m.setPaused(false);m.setBlockage('storm',0);m.tick(60,clear);
+ const after=audit(m);
+ assert(after.soil.evaporatedL>r.soil.evaporatedL);
+ return r;
+}
+const mixed=intermittent(24);
+for(const hz of [30,60,120]){
+ const r=intermittent(hz);
+ for(const key of ['surfaceL','evaporatedL','sumpL','peakDepthM'])near(r[key],mixed[key]);
+ near(r.soil.storedL,mixed.soil.storedL);
+}
 // Rain only over the sealed sewer cover. The runoff must cross cells to
 // reach the gutter. An unexposed gutter can get wet from upstream.
 const local=create({cover:{heightAt:(x,z)=>Math.hypot(x-plan.cover.x,z-plan.cover.z)<1?0:3}});

@@ -35,6 +35,7 @@ globalThis.VerveGround=(()=>{
  function create(runoff){
   const clay=VerveClay.create(),marks=CoastalGround.newImpressions();
   const mesh=VerveClayFinish.make(clay,marks),ground=clay.grid;
+  runoff?.attachClay(clay);
   // The sheet model is for the intact pavement. Water in exposed,
   // permeable backfill belongs to the clay moisture store here.
   const sheet=runoff?.group.getObjectByName('Verve ponding and falling water');
@@ -73,7 +74,8 @@ globalThis.VerveGround=(()=>{
      return {kind:mud>.06?'mud':'soil',height,mud,moisture:clay.wet(x,z)};
     }
     const walk=x<248.45||x>263.55;
-    return {kind:walk?'concrete':'asphalt',height:builtStreetHeight(x,z),mud:0,moisture:weather.wetness};
+    const moisture=runoff?.sample(x,z)?.wetness??weather.wetness;
+    return {kind:walk?'concrete':'asphalt',height:builtStreetHeight(x,z),mud:0,moisture};
    },
    print(stamp){
     const {x,z,yaw,kind,amount,pressure}=stamp;
@@ -93,7 +95,7 @@ globalThis.VerveGround=(()=>{
    road.step(dt);
    bed.rain=w.rain||0;bed.wind=w.wind??Math.hypot(w.windX||0,w.windZ||0);
    bed.temperature=w.temperature??16;
-   clay.weatherStep(dt,{rain:bed.rain,direct:w.direct,wind:bed.wind});
+   if(!runoff)clay.weatherStep(dt,{rain:bed.rain,direct:w.direct,wind:bed.wind});
   }
   function free(p){
    return p?.c?.model?.visible&&p.c.root.visible&&!p.car&&!(p.down>0)&&!p.c.body&&p.hp>0&&

@@ -64,6 +64,8 @@ globalThis.VerveRunoff=(()=>{
   const maxLps=capacity(main);
   let paused=false,elapsed=0,carry=0,blockage=0,wetness=0,map;
   let rainL=0,evaporatedL=0,overflowL=0,outfallL=0,alongL=0,crossL=0,active=false;
+  let clay,bedArea=0,openBed=0,bedRainL=0,runonL=0;
+  const patches=[];
   for(let j=0;j<rows;j++){
    const dz=zs[j+1]-zs[j],z=zs[j]+dz*.5,cut=inset(z);
    for(let i=0;i<cols;i++){
@@ -71,7 +73,7 @@ globalThis.VerveRunoff=(()=>{
     // Route rain on each short extension to its road edge. The gross
     // contributing width remains 16 m. Never store water on a sidewalk.
     const catchment=area+(!i||i===cols-1?cut*dz:0);
-    const c={x,z,area,catchment,exposed:true,y:plan.surface(x,z),litres:0,depth:0,delta:0};
+    const c={x,z,area,catchment,exposed:true,rainArea:catchment,y:plan.surface(x,z),litres:0,depth:0,delta:0};
     function link(neighbor,width,longitudinal){
      edges.push({a:neighbor,b:c,width,longitudinal,
       distance:Math.hypot(neighbor.x-x,neighbor.z-z),
@@ -83,15 +85,50 @@ globalThis.VerveRunoff=(()=>{
     cells.push(c);
    }
   }
-  function updateCover(){
-   const current=cover??(typeof weatherCover==='undefined'?null:weatherCover);
-   if(current===map)return;
+  // The saw cut crosses parts of six cells on the straight west lane.
+  // Keep a single flow grid, but split its catchment exactly at the cut.
+  function attachClay(bed){
+   if(clay||elapsed||carry)throw Error('Attach Verve clay once before rainfall');
+   clay=bed;
+   const {x0,x1,z0,z1}=bed.box;
+   for(let j=0;j<rows;j++){
+    const north=Math.max(z0,zs[j]),south=Math.min(z1,zs[j+1]);
+    if(south<=north)continue;
+    for(let i=0;i<cols;i++){
+     const a=xAt(i,0),b=xAt(i+1,0);
+     const west=Math.max(x0,a),east=Math.min(x1,b);
+     if(east<=west)continue;
+     const area=(east-west)*(south-north);
+     bedArea+=area;
+     patches.push({c:cells[j*cols+i],area,west,east,north,south,a,b,z0:zs[j],z1:zs[j+1]});
+    }
+   }
+  }
+  function updateCover(current){
    map=current;
-   for(const c of cells)c.exposed=!map||c.y>=map.heightAt(c.x,c.z)-.25;
+   for(const c of cells){
+    c.exposed=!map||c.y>=map.heightAt(c.x,c.z)-.25;
+    c.rainArea=c.exposed?c.catchment:0;
+   }
+   function exposedArea(a,b,u,v){
+    if(b<=a||v<=u)return 0;
+    const x=(a+b)/2,z=(u+v)/2;
+    return !map||plan.surface(x,z)>=map.heightAt(x,z)-.25?(b-a)*(v-u):0;
+   }
+   openBed=0;
+   for(const p of patches){
+    const {a,b,z0,z1,west,east,north,south}=p;
+    p.open=exposedArea(west,east,north,south);
+    openBed+=p.open;
+    p.c.rainArea=exposedArea(a,b,z0,north)+exposedArea(a,b,south,z1)+
+     exposedArea(a,west,north,south)+exposedArea(east,b,north,south);
+   }
   }
   function sample(x,z){
    const c=cells[locate(x,z)];
    if(!c)return null;
+   if(clay?.grid.contains(x,z))return {depthM:0,wetness:clay.wet(x,z),
+    exposed:!map||plan.surface(x,z)>=map.heightAt(x,z)-.25};
    const depthM=c.litres/(1000*c.area);
    return {depthM,wetness:Math.max(c.exposed?wetness:0,clamp(depthM/.0008)),exposed:c.exposed};
   }
@@ -144,30 +181,67 @@ globalThis.VerveRunoff=(()=>{
    }
   }
   const view=visual?buildView(cells,drains):null;
+  // Average the rates after applying the quadratic rainfall curve.
+  // Constant weather stays bit-identical at every display frame rate.
+  let pending=0,rainRate=0,dryRate=0,soilRate=0;
+  function weatherStep(){
+   const rain=rainRate*pending,dry=dryRate*pending;
+   if(clay){
+    const water=clay.water;
+    water.dry(soilRate*pending*(.18+.82*openBed/bedArea));
+    const direct=rain*openBed;
+    bedRainL+=direct;rainL+=direct;
+    // Saturated backfill sheds the excess to the bordering sheet.
+    const excess=direct-water.absorb(direct);
+    for(const p of patches){
+     const c=p.c;
+     if(excess)c.litres+=excess*p.open/openBed;
+     // Cap lateral soaking at 0.04 mm/s and draw only from the
+     // overlapping fraction of the mobile film, leaving bonded water.
+     const mobile=Math.max(0,c.litres/c.area-.12);
+     const taken=water.absorb(p.area*Math.min(.04*pending,mobile));
+     c.litres-=taken;runonL+=taken;
+    }
+   }
+   pending=0;
+   if(!active&&!rain)return;
+   active=true;
+   let intake=0,losses=0;
+   for(const c of cells){
+    const input=rain*c.rainArea;
+    const loss=Math.min(c.litres,dry*c.area*(c.exposed?1:.18));
+    intake+=input;losses+=loss;c.litres+=input-loss;
+    c.depth=c.litres/(1000*c.area);
+   }
+   rainL+=intake;evaporatedL+=losses;
+  }
   function tick(dt,w={}){
    if(paused||!(dt>0)||!Number.isFinite(dt))return;
-   updateCover();
+   const current=cover??(typeof weatherCover==='undefined'?null:weatherCover);
+   if(current!==map){
+    if(pending)weatherStep();
+    updateCover(current);
+   }
    wetness=clamp(w.wetness||0);
    // City time advances one minute per second. At full intensity the
    // authored storm supplies 4.8 mm per city hour. Snow stays with weather.
    const rain=.08*clamp(w.rain||0)**2;
    const dry=(1-clamp(w.rain||0))*(.001+.024*clamp(w.direct||0)+.00025*Math.max(0,w.gust||0));
-   carry+=dt;
-   const steps=Math.floor((carry+1e-10)/step);
-   if(!steps)return;
-   carry-=steps*step;elapsed+=steps*step;
-   if(!active&&!rain)return;
-   for(let k=0;k<steps;k++){
-    let intake=0,losses=0;
-    for(const c of cells){
-     const input=c.exposed?rain*c.catchment*step:0;
-     const loss=Math.min(c.litres,dry*c.area*step*(c.exposed?1:.18));
-     intake+=input;losses+=loss;c.litres+=input-loss;
-     c.depth=c.litres/(1000*c.area);
-    }
-    rainL+=intake;evaporatedL+=losses;
-    route();drain();
+   const soil=clay?clay.water.dryRate(w):0;
+   let advanced=false;
+   while(dt>0){
+    const span=step-carry,part=dt>=span-1e-10?span:dt;
+    const weight=part/(pending+part);
+    rainRate=pending?rainRate+(rain-rainRate)*weight:rain;
+    dryRate=pending?dryRate+(dry-dryRate)*weight:dry;
+    soilRate=pending?soilRate+(soil-soilRate)*weight:soil;
+    pending+=part;dt-=part;
+    if(part<span){carry+=part;break;}
+    carry=0;elapsed+=step;
+    weatherStep();
+    if(active){route();drain();advanced=true;}
    }
+   if(!advanced)return;
    active=!!rain||cells.some(c=>c.litres>0)||drains.some(d=>d.sumpL>d.trapL+1e-8||d.outflowLps||d.inflowLps);
    if(view)view.update(elapsed);
   }
@@ -187,15 +261,16 @@ globalThis.VerveRunoff=(()=>{
     surfaceL+=c.litres;peakDepthM=Math.max(peakDepthM,c.litres/(1000*c.area));
    }
    const sumpL=drains.reduce((sum,d)=>sum+d.sumpL,0);
-   return {paused,elapsed,rainL,surfaceL,sumpL,peakDepthM,evaporatedL,overflowL,outfallL,
-    balanceL:rainL-surfaceL-sumpL-evaporatedL-overflowL-outfallL,alongL,crossL,
+   const soil=clay?{...clay.water.report(),rainL:bedRainL,runonL}:null;
+   return {paused,elapsed,rainL,surfaceL,sumpL,peakDepthM,evaporatedL,overflowL,outfallL,soil,
+    balanceL:rainL-surfaceL-sumpL-evaporatedL-overflowL-outfallL-(soil?.absorbedL||0),alongL,crossL,
     outlet:main.from,blockage,maxLps,drains:drains.map(d=>({
      id:d.id,openM2:d.openM2,blockage:d.blockage,sumpL:d.sumpL,levelM:level(d),capacityL:d.capacityL,
      trapL:d.trapL,pipeLps:d.pipeLps,capturedL:d.capturedL,backedUpL:d.backedUpL,
      inflowLps:d.inflowLps,outflowLps:d.outflowLps
     }))};
   }
-  return {tick,sample,setBlockage,report,setPaused(value){paused=!!value;},group:view?.group};
+  return {tick,sample,setBlockage,report,attachClay,setPaused(value){paused=!!value;},group:view?.group};
  }
  // Two draws for both basins and the entire block. The paving shader still
  // owns damp aggregate, snow and thin films. Only standing water rises.
