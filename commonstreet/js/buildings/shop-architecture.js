@@ -48,19 +48,20 @@ function frontageMasonry(mat,M,x0,x1,y0,y1,outer,coastal){
   const v=Math.abs(n.getY(i))>.5?pos.getZ(i):pos.getY(i);
   uv.setXY(i,u/(coastal?1:3.16),v/(coastal?1:1.58));
  }
- g.applyMatrix4(M);addGeo(mat,g,true);
+ g.applyMatrix4(M);addGeo(mat,g,true);return g;
 }
 
-function buildUpperShopFront(B,M,u0,u1,top,coastal){
+function buildUpperShopFront(B,M,u0,u1,top,coastal,elevation=null){
  const a=SHOP_ELEVATIONS,wall=coastal?a.stucco:a.brick,w=u1-u0;
  const floors=Math.max(1,Math.round((top-4.1)/3.43)),h=(top-4.1)/floors;
  const n=Math.max(2,Math.round(w/(coastal?3.0:2.73))),pitch=w/n;
  const yaw=Math.atan2(M.elements[8],M.elements[10]);
  const side=Math.abs(Math.sin(yaw))>.5?(Math.sin(yaw)>0?'E':'W'):(Math.cos(yaw)>0?'S':'N');
  const strip=(l,r,b,t)=>{
-  frontageMasonry(wall,M,l,r,b,t,.022,coastal);
+  if(elevation)elevation.strip(l,r,b,t);
+  else frontageMasonry(wall,M,l,r,b,t,.022,coastal);
   addRoomCollider(B,M,l,r,-.022,.288,t,b);
-  if(!coastal)(B.bondWalls||(B.bondWalls=[])).push({...lrect(M,l,r,-.022,.288),y0:b,h:t,side});
+  if(!coastal&&!elevation)(B.bondWalls||(B.bondWalls=[])).push({...lrect(M,l,r,-.022,.288),y0:b,h:t,side});
  };
  const box=(mat,l,r,b,t,back,front)=>plainBox(mat,l,r,b,t,back,front,{M,uvm:1});
  for(let j=0;j<floors;j++){
@@ -70,9 +71,12 @@ function buildUpperShopFront(B,M,u0,u1,top,coastal){
    const center=u0+(k+.5)*pitch,half=Math.min(pitch*.277,coastal?.85:.70);
    const l=center-half,r=center+half;
    strip(u0+k*pitch,l,sill,head);strip(r,u0+(k+1)*pitch,sill,head);
-   box(a.sill,l-.11,r+.11,sill-.105,sill+.028,-.11,.148);
-   box(coastal?a.sill:wall,l-.052,r+.052,head-.012,head+.104,-.137,.060);
-   for(const x of [l+.038,r-.038])box(a.sash,x-.038,x+.038,sill+.028,head-.012,-.218,-.124);
+   if(elevation)elevation.bay(j,k,l,r,sill,head);
+   else{
+    box(a.sill,l-.11,r+.11,sill-.105,sill+.028,-.11,.148);
+    box(coastal?a.sill:wall,l-.052,r+.052,head-.012,head+.104,-.137,.060);
+    for(const x of [l+.038,r-.038])box(a.sash,x-.038,x+.038,sill+.028,head-.012,-.218,-.124);
+   }
    // The slider supplies its own head, meeting stiles and tracks. A fixed
    // rail across the middle of this opening would obstruct the moving leaf.
    const ac=!coastal&&half>.42&&head-sill>.8&&(k+2*j+B.j)%5===2,low=sill+.028+(ac?.34:0);
@@ -87,7 +91,7 @@ function buildUpperShopFront(B,M,u0,u1,top,coastal){
    }
    const tile=(B.i+k+(j%3===1?1:0))%4,row=coastal?0:1;
    const reveal=M.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,-.112));
-   groundGlazing(B,reveal,l+.076,r-.076,low,head-.012,{mat:a.panes,tile,row});
+   groundGlazing(B,reveal,l+.076,r-.076,low,head-.012,elevation?null:{mat:a.panes,tile,row});
    for(const x of [l+.038,r-.038])addRoomCollider(B,M,x-.038,x+.038,.124,.218,head-.012,sill+.028);
   }
  }

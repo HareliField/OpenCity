@@ -83,6 +83,7 @@ globalThis.VerveSite=(()=>{
   if(!road)return;
   moveLift(dt);runoff?.tick(dt,weather);ground?.step(dt,weather);
   globalThis.NightShift?.step(dt,weather);
+  globalThis.VervePassage?.step(dt,weather);
  }
  // Each grate sits at zero datum. A tyre centred on a slot can also
  // bear on the closest crossbar, at most half a pitch away (46.5 mm).
@@ -193,7 +194,7 @@ globalThis.VerveSite=(()=>{
   }
   return {revision,stage,closed,section:cut,sun:globalThis.VerveShade?.report(),lens:globalThis.VerveLens?.report(),frontageLights:contact?.sources(),ground:ground?.report(),pass:pass&&{...pass,seen:pass.seen.slice(),loads:fixture?.impact?globalThis.VerveTyreContact?.evidence?.():undefined},geometry:road?.stats,barriers:barriers?.userData.count,
    installation:hoist?.state||null,travelPhase:hoist?.phase||null,travelDone:hoist?.done??true,lots,runoff:runoff?.report(),wheels:wheelReport(),
-   bakery:globalThis.NightShift?.report()};
+   passage:globalThis.VervePassage?.report(),bakery:globalThis.NightShift?.report()};
  }
  function supervise(c){
   if(!road)throw Error('Play the street before inspecting a service');
@@ -257,6 +258,7 @@ globalThis.VerveSite=(()=>{
     feeds[c.side][c.service]=c.on;
     CITY_SERVICES.next=0;updateServiceGraph(0);
     globalThis.NightShift?.step(0,weather);
+    globalThis.VervePassage?.step(0,weather);
     if(c.service==='power'&&typeof updateInteriors==='function'&&typeof player!=='undefined'&&player){
      INTERIORS.clock=0;updateInteriors(0,player.pos.x,player.pos.z);
      if(typeof updateStreetLighting==='function'&&typeof PROPS!=='undefined'&&PROPS.glow){

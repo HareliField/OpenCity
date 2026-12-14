@@ -314,7 +314,7 @@ function storeyParts(l){
      add(partBox(wallRect(r,side,a,b,outer+.010,outer+.026),bottom,bottom+.084,'trim',MAT.trim));
    }
   };
-  if(lowRoom){wall(a,b,bottom,top);continue;}
+  if(lowRoom||s.elevation?.party.includes(side)){wall(a,b,bottom,top);continue;}
   const exit=l.fireDoor?.side===side?l.fireDoor:null;
   if(exit){wall(a,exit.center-.60,bottom,sill);wall(exit.center+.60,b,bottom,sill);}
   else wall(a,b,bottom,sill);

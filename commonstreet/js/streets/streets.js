@@ -90,12 +90,14 @@ function shopFacade(block,row,M,u0,u1,storey,coastal,riverside=false){
  const tier={...buildingArgs,mat:material,rect:main,h:storey,authoredSide:frontSide};
  const shell=createStoreys(block,main,.174,4.10,[tier]);
  shell.core=planStairCore(back,.174,shell.levels.map(f=>f.h));
- facadeBox(material,main.x0,main.x1,4.1,storey,main.z0,main.z1,{...buildingArgs,frontYaw:yaw,block});
- buildUpperShopFront(block,M,u0,u1,storey,coastal);
+ const elevation=globalThis.VerveElevations?.prepare(shell,row,M,u0,u1);
+ if(!elevation)facadeBox(material,main.x0,main.x1,4.1,storey,main.z0,main.z1,{...buildingArgs,frontYaw:yaw,block});
+ buildUpperShopFront(block,M,u0,u1,storey,coastal,elevation);
  rememberShopGlass(M,u0,u1);
  buildAccessibleShell(block,back,{height:4.10,ceiling:4.10,structure:shell,kind:'home',wall:texMat,
   selected:[backSide],rooms:false,ceilingOpenings:shell.core?[shell.core.opening]:[]});
- roofDressing(main,storey,coastal?'deco':'old',shell.core?.opening);
+ roofDressing(main,storey,coastal?'deco':'old',shell.core?.opening,!!elevation,!!elevation);
+ elevation?.roof();
  const box=(mat,x0,x1,a,b,z0,z1,opts={})=>plainBox(mat,x0,x1,a,b,z0,z1,{M,uvm:2.1,...opts});
  const fitted=block.j===5&&(
   block.i===3&&row===RETAIL.donuts&&globalThis.NightShift||
@@ -104,12 +106,12 @@ function shopFacade(block,row,M,u0,u1,storey,coastal,riverside=false){
   block.i===4&&row===RETAIL.tailor&&globalThis.JuniperTailor||
   block.i===4&&row===RETAIL.cafe&&globalThis.MareCoffee);
  if(fitted){
-  box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
+  if(!elevation)box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
   fitted.place(block,M,u0,u1,roomDepth);
   return main;
  }
  if(globalThis.Bookseller&&row===RETAIL.books&&block.i===3&&block.j===5){
-  box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
+  if(!elevation)box(texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
   buildBooksellerFront(block,M,u0,u1,storey,roomDepth);
   return main;
  }
@@ -118,7 +120,7 @@ function shopFacade(block,row,M,u0,u1,storey,coastal,riverside=false){
  const door0=center-.68,door1=center+.68;
  for(const [a,b] of [[u0,door0],[door1,u1]])box(texMat,a,b,.15,.43,-.31,.06,{shadow:false});
  box(MAT.darkMetal,u0+.22,u1-.22,3.29,3.98,-.09,.075);
- box(coastal?MAT.whiteMetal:texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
+ if(!elevation)box(coastal?MAT.whiteMetal:texMat,u0-.06,u1+.06,storey-.55,storey-.30,-.21,.28);
 
  for(const [a,b] of [[u0+.34,door0],[door1,u1-.34]]){
   facadePlane(m.glass,M,a,b,.42,3.32,-.035);
@@ -192,7 +194,7 @@ function buildAuthoredBlock(block){
    ['laundry',-21.5,-9.1,15.0],['donuts',-9.1,.2,15.0],
    ['books',2.95,11.1,18.5],['studio',11.1,21.5,18.5]
   ]);
-  buildPassage(M);
+  buildPassage(M,block);
   return true;
  }
  if(key==='4,5'){
@@ -208,7 +210,7 @@ function buildAuthoredBlock(block){
  return false;
 }
 
-function buildPassage(M){
+function buildPassage(M,block){
  const m=STREET.materials,left=.22,right=2.94;
  topQuad(MAT.sidewalk,left,right,.158,-23,.25,2.3,M,false);
  plainBox(m.passage,left-.07,left,.15,5,-17.5,0,{M,uvm:2.4});
@@ -222,10 +224,12 @@ function buildPassage(M){
    plainBox(MAT.darkMetal,u-.022,u+.022,.44,3.2,.035,.069,{M:paneM});
   }
   for(const y of [.43,2.11,3.17])plainBox(MAT.darkMetal,x1,x0,y,y+.045,.035,.069,{M:paneM});
+  if(globalThis.VervePassage)continue;
   plainBox(m.bulb,x1+.15,x1+.64,3.31,3.38,.1,.32,{M:paneM,shadow:false});
   topQuad(m.shopLight,left,right,.172,x1,x0,3,M,false);
   plainBox(m.pipe,left+.043,left+.09,.15,6.2,x1-.09,x1-.043,{M});
  }
+ globalThis.VervePassage?.install(M,block);
 }
 
 function streetDetails(block){

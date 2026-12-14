@@ -56,6 +56,7 @@ function planUpperRooms(block){
     }
    }
   }
+  s.elevation?.finish();
  }
 }
 function suiteParts(l,add){

@@ -13,3 +13,7 @@ The private city photographs and external game imagery are visual references onl
 ## Shop and vehicle studies
 
 The [bakery front](Targets/night-shift-front.png) interprets [the original elevation](Survey/donuts-front.jpg). The [room](Targets/night-shift-room.png) uses that first study and the [entry survey](Survey/donuts-entry.jpg). Retain 105's actual 9.30 m frontage, right-hand hinge seen from outdoors and opposite block. The reverse reference invents a water view and reverses the door. The [estate study](Targets/estate-views.png) guides the window seals, roof posts, seats and door cards. The fleet owns the dimensions. All three studies are original generated design targets with prompts alongside. None is a game capture or a runtime texture. [Inspect the candidates](../../docs/engineering/verve-review.md#review-the-shops-and-parked-wagon).
+
+## Above and beside the shops
+
+[Upper works](Targets/upper-works.png) interprets the [corner elevation](Survey/studio-upper.jpg) and [overhead survey](Survey/street-overhead.jpg). The labels and window counts in this interpretation are unreliable. Keep the real shop names, sash openings, water tanks and existing stairs. [Passage works](Targets/passage-works.png) follows the [original walk](Survey/passage.jpg) between Paper & Pine and Night Shift. The lower views show the intended fittings. Keep the route open into the service lane. Both are generated photographic targets with the prompts alongside. [Inspection route](../../docs/engineering/verve-review.md#upper-floors-and-the-service-passage)
