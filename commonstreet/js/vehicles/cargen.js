@@ -26,6 +26,7 @@ function carProfile(s){const h=s.L/2;const P=[[-h,s.tail-.3],[-h+.04,s.tail-.03]
   return{pts,g:open?0:g,yT,bl,wB,open};};
  return{sect,top,plan,beltLine,h};}
 function carGeo(type){if(CARGEO[type])return CARGEO[type];const s=CARSPEC[type],pr=carProfile(s),h=pr.h;
+ if(type==='volvo240'&&globalThis.EstateReview)return CARGEO[type]=EstateReview.build(s);
  const pos=[],uv=[],idx=[[],[],[],[],[],[]];/* 0 paint 1 glass 2 dark 3 head 4 tail 5 plate */
  const dz=QUALITY.level>=2?.065:.1,N=Math.round(s.L*.997/dz),K=20;const zs=[];for(let i=0;i<=N;i++)zs.push(-h*.997+i*(s.L*.997)/N);
  const secs=zs.map(z=>pr.sect(z));
@@ -341,7 +342,7 @@ function tailSpillTexture(){
 let beamMat=null,beamGeo=null;
 function makeCarMesh(type,color,livery){const G=carGeo(type),s=G.s;const grp=new THREE.Group();
  const snowDepth={value:0},paint=coatVehicle(carPaint(type,color,livery),snowDepth);
- const mats=[paint,s.form==='roadster'?roadsterGlass:glassMat,darkMat,LENS.headOff,LENS.tailOff,carPlateMat()];const body=new THREE.Mesh(G.geo,mats);body.castShadow=true;body.receiveShadow=false;grp.add(body);
+ const mats=[paint,s.form==='roadster'?roadsterGlass:glassMat,G.fittings||darkMat,LENS.headOff,LENS.tailOff,carPlateMat()];const body=new THREE.Mesh(G.geo,mats);body.castShadow=true;body.receiveShadow=false;grp.add(body);
  if(!beamMat){beamMat=new THREE.MeshBasicMaterial({map:carBeamTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.09,fog:false});beamGeo=new THREE.PlaneGeometry(HEADLIGHT_SPILL_WIDTH,HEADLIGHT_SPILL_LENGTH);beamGeo.rotateX(-Math.PI/2);beamGeo.rotateY(Math.PI);}
  const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,.06,s.L/2+.05+HEADLIGHT_SPILL_LENGTH/2);beam.visible=false;beam.renderOrder=3;grp.add(beam);
  const rearGlow=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({
@@ -370,6 +371,9 @@ function carDent(c,lx,ly,lz,amount){
   }
  }else{
   const body=c.body3;
+  // Dents keep the near frame alive. Split before cloning a distant
+  // estate so the original closed doors cannot draw beneath moving ones.
+  if(c.components?.fitted&&!c.components.section.visible)streamVehicleComponents(c,true);
   if(!c.ownGeo){body.geometry=body.geometry.clone();c.ownGeo=true;}
   meshes.push(body);
  }

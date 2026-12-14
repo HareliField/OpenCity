@@ -18,6 +18,14 @@ globalThis.VerveTrials=(()=>{
   ['drain','Water at the inlet',5.7,'east-gutter','grate-lip'],
   ['facade','Lighting on the sidewalk',5.6,'studio-threshold','studio-front']
  ];
+ if(qp.get('bakery')==='1')choices.push(
+  ['bakery','From doorway to case',5.2,'donuts-entry','bakery-trays'],
+  ['counter','Across the counter',4.1,'bakery-counter','bakery-trays'],
+  ['worktop','Mixer from the staff aisle',5.4,'bakery-mixer'],
+  ['sign','Approach from the curb',5.7,'donuts-front','bakery-sign']);
+ if(qp.get('estate')==='1')choices.push(
+  ['estate','Along the estate',5.8,'wagon-pass','wagon-front'],
+  ['roof','Roof and side glass',5.3,'wagon-side','wagon-near']);
  const route={
   turn:[{seconds:.438,forward:1,sprint:true},{seconds:.239,turn:1,forward:1,sprint:true}],
   walk:[{seconds:3.05,forward:.42}],sprint:[{seconds:6.65,forward:1,sprint:true}],

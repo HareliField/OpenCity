@@ -9,3 +9,7 @@ The original street and drawing book belong to Commonstreet. This folder contain
 - Only [native earth](../../commonstreet/tex/verve/native-earth.png) and [pavement minerals](../../commonstreet/tex/verve/pavement-minerals.png) supply texture inputs to the prototype. The other generated studies stay outside the game. The material code supplies scale, variation and live weather response. The [lab layouts](../../commonstreet/js/streets/verve/lab.js) reuse the street's components.
 
 The private city photographs and external game imagery are visual references only. The [research log](../../docs/engineering/realism.md) links to the published sources. Keep original camera captures, generated interpretations and test results separately identifiable.
+
+## Shop and vehicle studies
+
+The [bakery front](Targets/night-shift-front.png) interprets [the original elevation](Survey/donuts-front.jpg). The [room](Targets/night-shift-room.png) uses that first study and the [entry survey](Survey/donuts-entry.jpg). Retain 105's actual 9.30 m frontage, right-hand hinge seen from outdoors and opposite block. The reverse reference invents a water view and reverses the door. The [estate study](Targets/estate-views.png) guides the window seals, roof posts, seats and door cards. The fleet owns the dimensions. All three studies are original generated design targets with prompts alongside. None is a game capture or a runtime texture. [Inspect the candidates](../../docs/engineering/verve-review.md#review-the-shops-and-parked-wagon).

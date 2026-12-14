@@ -7,7 +7,9 @@ const noop=()=>{},printed=new Set(),document={createElement:()=>({getContext:()=
  fillRect:noop,stroke:noop,save:noop,restore:noop,beginPath:noop,rect:noop,translate:noop,clip:noop,
  lineTo:noop,rotate:noop,ellipse:noop,fill:noop,fillText:s=>printed.add(s)
 })})};
-const ctx=vm.createContext({THREE,console,assert,document,noop});
+function check(review){
+const location={hostname:'127.0.0.1',search:review?'?vinyl=review':''};
+const ctx=vm.createContext({THREE,console,assert,document,noop,location,URLSearchParams,review});
 const run=src=>vm.runInContext(src,ctx);
 const region=(name,from,to)=>{const src=read(name);run(src.slice(src.indexOf(from),src.indexOf(to)));};
 run(`
@@ -68,6 +70,8 @@ run(`
   for(const side of ['S','N','W','E'])cornerWall(B,r,side,y,4.09,0,spec);
   const doors=ACCESS.grid.get(15*N+j);assert.equal(doors.length,3);
   const plan=S.layout(vinyl),solids=[...plan.fixed,...plan.loose];
+  const tables=plan.fixed.filter(b=>b.kind==='pressings');
+  assert.equal(tables.length,review&&vinyl?3:0);
   const start=STATIC.length;
   furnishCornerShop(B,r,y,spec,lit);
   assert.equal(STATIC.length-start,plan.fixed.length+1); // retained outdoor newspaper vendor
@@ -109,10 +113,65 @@ run(`
    [34.5,vinyl?8.75:27.25],[34.5,vinyl?11:25],[5,vinyl?25:21]]){
    assert.equal(free[Math.round(v*4)*w+Math.round(u*4)],2,[id,u,v].join(' '));
   }
+  for(const row of tables){
+   // Both faces must have a route from the west entrance and clearance
+   // for a visitor browsing the end or middle bay.
+   for(const s of [-1,1])for(const i of [-1,0,1]){
+    const u=row.x+s*1.17*Math.sin(row.yaw)+i*1.08*Math.cos(row.yaw);
+    const v=row.z+s*1.17*Math.cos(row.yaw)-i*1.08*Math.sin(row.yaw);
+    assert.equal(free[Math.round(v*4)*w+Math.round(u*4)],2,[row.x,row.z,u,v].join(' '));
+   }
+   assert(row.h<=1.1);
+  }
   const pos=new V3(x+5,y,z+25.06);
   const move=(p=pos,dt=.05)=>S.update(dt,p);
   move();
   const root=scene.getObjectByName(spec.shop),d=root.userData,stats=measure(root);
+  if(vinyl){
+   const leads=root.getObjectByName('lead/print/2');
+   assert.equal(leads?.count??0,review?3:0);
+   assert.equal(d.stock.sleeves,review?742:700);
+   // Walk from the west entrance past the browsing islands, then turn
+   // south off the northern entrance aisle to the register and Ivy's stop.
+   const waypoints=[[1.2,21],[2.1,21.38],[30.15,21.38],[30.15,1.9],
+    [30.15,7.46],[34.56,7.46],[34.56,8.7],[33.24,8.18]];
+   for(let i=1;i<waypoints.length;i++){
+    const [a,b]=waypoints[i-1],[c,e]=waypoints[i];
+    const steps=Math.ceil(Math.hypot(c-a,e-b)/.04);
+    for(let j=0;j<=steps;j++){
+     const p={x:a+(c-a)*j/steps,z:b+(e-b)*j/steps};
+     assert(!obstacles.some(o=>pushOut({...p},.45,o)),JSON.stringify(p));
+    }
+   }
+   if(leads){
+    // Check actual vertices, including the widest coil, against the swept
+    // platter radius and the rear edge of the desk. Both ends are captured.
+    const m=new THREE.Matrix4(),p=new V3(),attr=leads.geometry.attributes.position;
+    for(let i=0;i<leads.count;i++){
+     leads.getMatrixAt(i,m);
+     let bottom=Infinity,top=-Infinity;
+     for(let j=0;j<attr.count;j++){
+      p.fromBufferAttribute(attr,j).applyMatrix4(m);
+      bottom=Math.min(bottom,p.y);top=Math.max(top,p.y);
+      assert(p.z<26.389&&p.z>26.15&&Math.hypot(p.x-4.964,p.z-25.878)>.18);
+     }
+     assert(bottom>.88&&bottom<.907&&top>1.499&&top<1.515);
+    }
+    // Each trestle touches the floor, and each top seats a divider at
+    // the recorded collision height. Check the rendered instance transforms.
+    const feet=root.getObjectByName('box/metal/1'),cards=root.getObjectByName('box/print/1');
+    for(const row of tables)for(const parts of [feet,cards]){
+     let matches=0;
+     for(let i=0;i<parts.count;i++){
+      parts.getMatrixAt(i,m);p.setFromMatrixPosition(m);
+      if(p.x<row.x0||p.x>row.x1||p.z<row.z0||p.z>row.z1)continue;
+      if(parts===feet&&Math.abs(p.y-.5*m.elements[5])<1e-6)matches++;
+      if(parts===cards&&Math.abs(p.y+.5*m.elements[5]-row.h)<1e-6)matches++;
+     }
+     assert.equal(matches,parts===feet?4:6);
+    }
+   }
+  }
   assert(stats.triangles<96000&&stats.draws<45&&stats.bytes<2500000);
   assert(vinyl?d.stock.sleeves>=600:d.stock.fruit>=260&&d.stock.products>2500&&d.stock.bottles>=150);
   const panel=worksAction({x:x+34.56,y,z:z+(vinyl?8.7:27.3)}),amount=vinyl?14:5;
@@ -175,3 +234,6 @@ run(`
  assert.deepEqual(placed,['corner-news-vendor','corner-news-vendor']);
 `);
 for(const s of ['SEABREEZE MARKET','COASTAL VINYL','Salt & Brass','CIDER','ORANGES','CARROTS','FOLK'])assert(printed.has(s));
+}
+check(false);
+check(true);

@@ -6,6 +6,10 @@
  * assemblies. Labels describe display stock, not separate inventory items. */
 globalThis.ShoreShops=(()=>{
  const T=THREE,pi=Math.PI,H=pi*.5,W=38.25,D=36,sides=[-1,1];
+ // Keep the floor study on the loopback city and Workshop until both
+ // entry routes and the listening station have passed a filmed review.
+ const study=typeof location!=='undefined'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)
+  &&new URLSearchParams(location.search).get('vinyl')==='review';
  const navy=0x172a40,green=0x29534b,ink=0x282829,brass=0xc59652,cream=0xf8e9c8,
   steel=0xaaa99e,oak=0xcb9556,walnut=0x925331,white=0xffffff;
  const titles=['Harbor Lights','Tidal Forest','Salt & Brass','Dune Hymns','Night Ferry','Low Sun',
@@ -215,6 +219,17 @@ globalThis.ShoreShops=(()=>{
    pp.setXYZ(i,pp.getX(i)*r,y,pp.getZ(i)*r);
   }
   geometries.pear.computeVertexNormals();
+  if(study&&vinyl){
+   // Strain relief, seven relaxed coils, then a straight run into the
+   // cable gland. The cable stays behind the lid and stylus sweep.
+   const path=[new T.Vector3(0,1.51,0),new T.Vector3(0,1.41,0)];
+   for(let i=0;i<=70;i++){
+    const a=i*pi/5;
+    path.push(new T.Vector3(.014*Math.cos(a),1.383-i*.004,.014*Math.sin(a)));
+   }
+   path.push(new T.Vector3(0,1.06,0),new T.Vector3(0,.896,0));
+   geometries.lead=new T.TubeGeometry(new T.CatmullRomCurve3(path),94,.00285,6,false);
+  }
   // Boxes rest on solid shelves. Omit the unseen underside, rear and front
   // under the printed wrapper. The other three faces carry its paper tint.
   geometries.carton=geometries.box.clone();
@@ -395,6 +410,57 @@ globalThis.ShoreShops=(()=>{
    }
   }
  }
+ // Local pressings. The lower crate rails are bolted into the trestles.
+ // Use the same illustrated jackets and $14 price as the register.
+ function pressings(a,n,counts){
+  const {block,bar,face,pole}=a;
+  for(const s of sides){
+   for(const d of sides){
+    const x=s*1.19,z=d*.36;
+    bar(ink,x,.346,z,.037,.656,.037);
+    bar(ink,x,.009,z,.065,.018,.065,1);
+    bar(brass,s*1.292,.812,d*.45,.052,.08,.038,1);
+   }
+   bar(ink,s*1.19,.112,0,.035,.038,.718);
+   block(oak,0,.15,s*.14,2.414,.038,.27);
+   block(oak,s*1.292,.786,0,.039,.224,.927);
+   block(oak,0,.771,s*.453,2.547,.181,.026);
+   bar(ink,0,.793,s*.462,.395,.132,.014,1);
+   face(priceList,0,.793,s*.47,.378,.117,1,0,s>0?0:pi);
+  }
+  block(oak,0,.694,0,2.548,.04,.891);
+  block(walnut,0,.834,0,2.547,.24,.02);
+  for(let i=-3;i<3;i++)block(oak,(i+.5)*.36,.803,0,.014,.178,.879,grain,1);
+  for(const s of sides)for(let i=-3;i<=3;i++){
+   const x=i*.36,cover=(i+3+7*n+(s>0?4:0))%24,ry=s>0?0:pi;
+   // Alternating displayed copies and dense stock. The leading sleeve
+   // bears on the deck with an angled wire stay behind its upper edge.
+   const packed=Math.abs(i)%2===1,front=packed?.347:.259;
+   if(packed)block(cream,x,.868,s*.163,.32,.308,.3,lines,1);
+   else{
+    for(const d of sides)bar(brass,x+d*.098,.839,s*(front-.0035),.009,.253,.009,1,-s*.18);
+    bar(brass,x,.726,s*(front+.042),.277,.024,.012,1);
+   }
+   const y=.714+.16*Math.cos(.18)+.005*Math.sin(.18);
+   block(cream,x,y,s*front,.322,.32,.01,paper,1,-s*.18);
+   face(card(cover),x,y+.0012,s*(front+.0065),.319,.317,1,-.18,ry);
+   if(i%2===0){
+    block(cream,x,1.026,s*.012,.302,.148,.004,paper,1);
+    face(tag(i===0?5:7),x,1.068,s*.015,.267,.047,1,0,ry);
+   }
+   counts.sleeves++;
+  }
+  for(let i=-1;i<=1;i++){
+   const x=i*.776,z=.034*(i===n-1?1:-1);
+   block(walnut,x,.18,z,.469,.022,.41);
+   block(cream,x,.35,z,.407,.318,.335,lines,1);
+   for(const s of sides){
+    block(oak,x+s*.223,.298,z,.023,.214,.405);
+    for(const y of [.229,.323,.413])block(oak,x,y,z+s*.197,.425,.067,.016);
+    for(const d of sides)pole(ink,x+d*.197,.413,z+s*.207,.009,.005,2,H);
+   }
+  }
+ }
  function gallery(a,vinyl,n,counts){
   const {block,bar,face}=a;
   block(vinyl?navy:green,0,1.669,0,6.356,3.338,.169,mottle);
@@ -552,7 +618,12 @@ globalThis.ShoreShops=(()=>{
     pole(brass,x+s*.138,1.553,-.187,.064,.008,1,0,H);
     add('sphere','print',0x3d332d,x+s*.087,1.553,-.187,.061,.134,.123,mottle,1);
    }
-   pole(ink,x+.123,1.182,-.187,.006,.664,2);
+   if(study){
+    add('lead','print',0x282320,x+.123,0,-.187,1,1,1,paper,2);
+    pole(ink,x+.123,1.503,-.187,.013,.028,2);
+    pole(brass,x+.123,.874,-.187,.042,.016,1);
+    pole(ink,x+.123,.893,-.187,.016,.029,2);
+   }else pole(ink,x+.123,1.182,-.187,.006,.664,2);
   }
   // Feet, plinth, pitch slider, power button, cue lever and arm support.
   for(const s of sides)for(const j of sides)pole(ink,s*.217,.875,.112+j*.174,.056,.018,1);
@@ -648,6 +719,11 @@ globalThis.ShoreShops=(()=>{
    for(const z of [16.48,24.06,31.55])place('gallery',34.6,z,6.4,3.34,1,-H,Math.floor(z));
    for(const x of [22.3,27.44])for(const z of [15.47,19.06])place('records',x,z,3.28,1.18,.939,H,Math.floor(x+z));
    place('records',11.21,25.88,3.28,1.18,.939,0,6);
+   if(study){
+    place('pressings',8.65,22.65,2.64,1.1,.94);
+    place('pressings',16.5,17.51,2.64,1.1,.94,H,1);
+    place('pressings',32.28,4.96,2.64,1.1,.94,H,2);
+   }
   }else{
    for(const [i,z] of [3,9,15,27,33].entries()){
     if(z===3||z===9)place('press',.692,z,1.395,1.638,.62,-H);
@@ -755,6 +831,7 @@ globalThis.ShoreShops=(()=>{
     case 'window':windowAlbums(a,n,counts);break;
     case 'gallery':gallery(a,vinyl,n,counts);break;
     case 'records':browsable(a,n,rnd,counts);break;
+    case 'pressings':pressings(a,n,counts);break;
     case 'cool':case 'rack':grocery(a,n,rnd,counts,kind==='cool');break;
     case 'press':magazines(a);break;
     case 'deck':soundDesk(root,a);break;

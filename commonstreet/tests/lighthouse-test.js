@@ -74,3 +74,128 @@ run(`prepareCove(layout);
  assert.equal(COVE.optic.rotation.y,angle);assert.equal(COVE.lit[0].emissiveIntensity,0);
  console.log('Climbed and descended',layout.steps,'treads, cleared the complete gallery, landed a parcel at',height.toFixed(3),'m and isolated the beacon circuit.');
 `);
+
+// Load the exported node names, pivots, materials and geometry, substituting
+// empty textures for image decoding in Node. Exercise the actual panel
+// callback on the local review path as well as the ordinary display.
+async function checkBeacon(){
+ Object.assign(cx,{self:{URL},Blob,ArrayBuffer,TextDecoder,qp:new URLSearchParams(),location:{hostname:'127.0.0.1'}});
+ run(read('lib/GLTFLoader.js'));
+ run(read('js/buildings/shop-geometry.js'));
+ const bytes=fs.readFileSync(path.join(__dirname,'../models/scenery/cove-lighthouse.glb'));
+ const load=THREE.TextureLoader.prototype.load;
+ THREE.TextureLoader.prototype.load=function(src,done){done(new THREE.Texture());};
+ try{
+  const gltf=await new Promise((resolve,reject)=>new THREE.GLTFLoader().parse(
+   bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',resolve,reject));
+  cx.source=gltf.scene;
+ }finally{THREE.TextureLoader.prototype.load=load;}
+ run(`
+ const scene=new THREE.Scene(),STREET={materials:{},steps:[]},STREET_TERRAIN=new Map();
+ const lin=h=>new THREE.Color(h).convertSRGBToLinear(),cellKey=()=>0,topQuad=()=>{},toast=()=>{},registerDoor=()=>{};
+ let panel;
+ const worksPanel=(x,y,z,label,use,radius)=>{panel={x,y,z,label,use,radius};};
+ const originalLoad=THREE.GLTFLoader.prototype.load;
+ THREE.GLTFLoader.prototype.load=(path,done)=>{
+  assert.equal(path,'models/scenery/cove-lighthouse.glb');done({scene:source.clone()});
+ };
+ supply.power=true;
+ lighthouse();
+ assert.equal(COVE.fitting,null);
+ assert.equal(COVE.optic.children.length,3);
+ assert.equal(COVE.solids.length,layout.solids.length);
+ assert(COVE.display.getObjectByName('Frame').children.some(o=>o.material.name==='Beacon filament'));
+ const ordinaryPanel=panel;
+ scene.clear();
+ qp.set('beacon','review');location.hostname='example.org';
+ assert(!coveBeaconReview());
+ location.hostname='127.0.0.1';
+ prepareCove(layout);
+ lighthouse();
+ THREE.GLTFLoader.prototype.load=originalLoad;
+ assert(COVE.fitting);
+ const {pilot,rocker}=COVE.fitting;
+ for(const key of ['x','y','z','radius'])assert.equal(panel[key],ordinaryPanel[key]);
+ assert.equal(collideCove(new V3(panel.x,panel.y,panel.z),.36,panel.y),null);
+ assert.equal(COVE.optic.children.length,1);
+ assert.equal(COVE.optic.children[0].name,'Fresnel drum');
+ assert(!COVE.display.getObjectByName('Frame').children.some(o=>o.material.name==='Beacon filament'));
+ assert.equal(COVE.lit.length,2);
+ assert.equal(COVE.solids.length,layout.solids.length+2);
+ assert.equal(coveBody().shapes.length,COVE.solids.length);
+ const active=on=>{
+  assert.equal(pilot.emissiveIntensity>0,on);
+  for(const lamp of COVE.lit)assert.equal(lamp.emissiveIntensity>0,on);
+ };
+ active(true);
+ const selected=rocker.rotation.x;
+ assert.equal(panel.label(),'SWITCH BEACON OFF');
+ panel.use();active(false);
+ assert.equal(panel.label(),'SWITCH BEACON ON');
+ assert.equal(rocker.rotation.x,-selected);
+ const stop=COVE.phase;
+ updateCoveBeacon(15);assert.equal(COVE.phase,stop);
+ panel.use();active(true);
+ updateCoveBeacon(.1);assert.notEqual(COVE.phase,stop);
+ supply.power=false;
+ const loss=COVE.phase;
+ updateCoveBeacon(12);active(false);
+ assert.equal(COVE.phase,loss);
+ assert.equal(rocker.rotation.x,selected);
+ supply.power=true;
+ updateCoveBeacon(0);active(true);
+ assert.equal(COVE.phase,loss);
+ supply.power=false;
+ panel.use();active(false);
+ supply.power=true;
+ updateCoveBeacon(12);active(false);
+ assert.equal(COVE.phase,loss);
+ panel.use();active(true);
+ for(const hz of [24,30,60]){
+  const phase=COVE.phase;
+  for(let i=0;i<hz;i++)updateCoveBeacon(1/hz);
+  assert(Math.abs(COVE.phase-(phase+.51)%(2*Math.PI))<1e-9);
+ }
+ for(const dt of [0,-1,NaN,Infinity,10000]){updateCoveBeacon(dt);assert(Number.isFinite(COVE.phase));}
+ scene.updateMatrixWorld(true);
+ const ray=new THREE.Raycaster(new V3(x+2.25,1.362,z+.625),new V3(1,0,0));
+ assert.equal(ray.intersectObject(COVE.display,true)[0].object.material,pilot);
+ const paddle=rocker.children.find(p=>p.material.name==='Keeper enamel and Bakelite');
+ const face=paddle.geometry.attributes.position,tip=new V3();
+ for(let i=0;i<=50;i++){
+  rocker.rotation.x=-.26+.52*i/50;rocker.updateMatrix();
+  for(let j=0;j<face.count;j++){
+   tip.fromBufferAttribute(face,j).applyMatrix4(rocker.matrix);
+   assert(tip.z>.018&&Math.abs(tip.x+.072)<.042&&Math.abs(tip.y)<.085);
+  }
+ }
+ updateCoveBeacon(0);
+ const glass=COVE.lit.find(m=>m.name==='Pressed lamp prisms');
+ assert(glass.transparent&&!glass.depthWrite&&glass.opacity<.2);
+ const drum=COVE.optic.children[0],point=new V3();
+ let triangles=0,radius=0;
+ for(const part of drum.children){
+  const g=part.geometry;
+  triangles+=g.index.count/3;
+  for(let i=0;i<g.attributes.position.count;i++){
+   point.fromBufferAttribute(g.attributes.position,i);
+   radius=Math.max(radius,Math.hypot(point.x,point.z));
+   assert(point.y>=-.5001&&point.y<=.554);
+  }
+ }
+ assert(radius<COVE.solids.at(-1).lo[0][0]*Math.cos(Math.PI/20));
+ assert(triangles<12156);
+ for(let i=0;i<layout.steps;i+=.125){
+  const p=stairPoint(i+.01);
+  assert.equal(collideCove(p,.36,layout.door.floor+(Math.floor(i)+1)*tread),null);
+ }
+ for(let i=0;i<120;i++){
+  const a=i*Math.PI/60;
+  const walk=r=>new V3(x+r*Math.cos(a),layout.gallery,z+r*Math.sin(a));
+  assert.equal(collideCove(walk(1.08),.36,layout.gallery),null);
+  assert(collideCove(walk(.745),.36,layout.gallery));
+ }
+ console.log('Foyer and optic circuit passed on the shipped model. Rotating triangles',triangles,'swept radius',radius.toFixed(4));
+ `);
+}
+checkBeacon().catch(e=>{console.error(e);process.exitCode=1;});

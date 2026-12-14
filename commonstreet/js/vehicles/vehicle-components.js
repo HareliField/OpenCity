@@ -11,6 +11,7 @@ const VEHICLE_DOORS=['DoorFrontL','DoorFrontR','DoorRearL','DoorRearR'];
 function splitFleetGeometry(type){
  if(FLEET_SECTIONS.has(type))return FLEET_SECTIONS.get(type);
  const G=carGeo(type),{geo,s,pr,zg0,zg1,zg2,zg3,zB}=G,P=geo.attributes.position,I=geo.index.array;
+ if(G.sections)return G.sections;
  const groups=new Map(),rearEngine=type==='nineeleven',roadster=s.form==='roadster',width=s.W/2,h=s.L/2;
  function part(m,x,y,z){
   const side=x<0?'L':'R',forward=z>zB;
@@ -80,10 +81,17 @@ function createVehicleAssembly(c,heroRoot=null){
  const section=new THREE.Group();c.mesh.add(section);
  const v={section,panes:new Map(),joints:new Map(),boards:[],near:true,hero:!!heroRoot,engine:null,cabin:null};
  c.components=v;
- let find;
+ let find,glazing=VEHICLE_GLASS;
  if(heroRoot)find=name=>heroRoot.getObjectByName(name);
  else{
   const sections=splitFleetGeometry(c.type);
+  const source=carGeo(c.type);
+  if(source.quarters)glazing=glazing.concat(source.quarters);
+  if(source.cabin){
+   v.cabin=source.cabin();section.add(v.cabin);
+   v.wheel=v.cabin.getObjectByName('Steering wheel');
+   v.fitted=true;
+  }
   if(c.ownGeo){
    const damaged=c.body3.geometry,frame=sections.get('Frame').clone();
    frame.setAttribute('position',damaged.attributes.position.clone());
@@ -91,13 +99,14 @@ function createVehicleAssembly(c,heroRoot=null){
   }else c.body3.geometry=sections.get('Frame');
   for(const [name,g] of sections){
    if(name==='Frame')continue;
-   const mesh=new THREE.Mesh(g,VEHICLE_GLASS.includes(name)?autoGlass:c.mats);
-   mesh.name=name;mesh.castShadow=!VEHICLE_GLASS.includes(name);mesh.receiveShadow=true;section.add(mesh);
+   const mesh=new THREE.Mesh(g,glazing.includes(name)?autoGlass:c.mats);
+   if(g.userData.hinge)mesh.userData.hinge=g.userData.hinge;
+   mesh.name=name;mesh.castShadow=!glazing.includes(name);mesh.receiveShadow=true;section.add(mesh);
   }
   find=name=>section.getObjectByName(name);
  }
  // Collect all panes before reparenting the moving sheet metal. The hinge transform stays inside the chassis.
- const panes=VEHICLE_GLASS.map(name=>[name,find(name)]).filter(([,n])=>n);
+ const panes=glazing.map(name=>[name,find(name)]).filter(([,n])=>n);
  for(const name of ['Bonnet',...VEHICLE_DOORS]){
   const part=find(name);if(!part)continue;
   const bounds=boundsInCar(c,part),centre=bounds.getCenter(new V3()),rear=c.type==='nineeleven'&&name==='Bonnet';
@@ -160,11 +169,11 @@ function streamVehicleComponents(c,near){
  if(!c.components&&near&&!c.heroWanted)createVehicleAssembly(c);
  const v=c.components;if(!v)return;v.near=near;
  if(!v.hero){
-  const detailed=near||Object.values(c.serviceState).some(s=>s.phase>.001||s.damage);
+  const detailed=near||(v.fitted&&c.ownGeo)||Object.values(c.serviceState).some(s=>s.phase>.001||s.damage);
   v.section.visible=detailed;
   if(!c.ownGeo)c.body3.geometry=detailed?splitFleetGeometry(c.type).get('Frame'):carGeo(c.type).geo;
  }
- if(v.cabin&&!c.hero?.coastal)v.cabin.visible=near;
+ if(v.cabin&&!c.hero?.coastal)v.cabin.visible=v.fitted?v.section.visible:near;
  if(near&&!v.cabin&&c.spec.form!=='roadster'&&(c.type!=='harborbox'||!v.hero)){
   const s=c.spec,back=v.panes.get('RearGlass')?.centre.z??(-s.L/2+s.tr+.29),
    front=v.panes.get('Windshield')?.centre.z??(s.L/2-s.hood-.28),base=Math.max(s.gc+.023,.236);
@@ -253,10 +262,12 @@ function panelCollider(c,j,centre,size,rot,enabled){
 }
 function updateVehicleAssembly(c,dt){
  const v=c.components;if(!v)return;
+ if(v.wheel)v.wheel.rotation.z=clamp(-(c.steerA||0)*5.2,-1.22,1.22);
  for(const j of v.joints.values()){
   const s=j.state;if(Math.abs(c.speed)>1.45)s.target=0;
   const old=s.phase,next=old+clamp(s.target-old,-dt*2.4,dt*2.4);
-  s.phase=c.hero?.coastal?CoastalCoupe.doorTravel(c,j,next):next;
+  const checkTravel=c.hero?.coastal||(v.fitted&&globalThis.CoastalCoupe);
+  s.phase=checkTravel?CoastalCoupe.doorTravel(c,j,next):next;
   if(old===s.phase&&j.synced&&(!s.phase||!c.body||j.collision))continue;
   j.synced=true;const travel=s.phase*s.phase*(3-2*s.phase);
   if(j.name==='Bonnet')j.joint.rotation.x=travel*(j.rear?1.13:-1.13);
@@ -302,7 +313,9 @@ function vehicleServiceAction(c,pos){
  if(side<c.spec.W*.46||side>c.spec.W*.5+1.37)return null;
  for(const [name,j] of v.joints){
   if(!name.startsWith('Door')||name==='DoorFrontL'||(local.x>0)!==name.endsWith('R'))continue;
-  const reach=j.bounds.min.z+.17;
+  // The estate's short front-door overhang puts its handle in the normal
+  // entry strip. Stand just ahead of that strip to operate the passenger leaf.
+  const reach=v.fitted&&name.startsWith('DoorFront')?.49:j.bounds.min.z+.17;
   if(Math.abs(local.z-reach)>.28||Math.abs(local.z)<.44)continue;
   const label=name.includes('Rear')?'REAR DOOR':'PASSENGER DOOR';
   return {label:(j.state.target?'CLOSE ':'OPEN ')+label,hot:true,fn:()=>{j.state.target=1-j.state.target;}};

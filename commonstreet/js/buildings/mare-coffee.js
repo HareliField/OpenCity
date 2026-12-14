@@ -160,6 +160,10 @@ globalThis.MareCoffee=(()=>{
    crystal:make('Carafes and patisserie glass',.072,.15,{transparent:true,opacity:.112,depthWrite:false,...both}),
    water:make('Filtered water',.07,.08,{transparent:true,opacity:.195,depthWrite:false,...both})
   };
+  if(!room||globalThis.VerveSite?.revision==='street'){
+   m.pour=make('Espresso extract',.115,.035);
+   m.foam=make('Crema and meniscus',.22,.02);
+  }
   // Local spill inside the showcase is below the room field's sampling
   // interval. Ground the plinth, chair legs and wall skirtings in both modes.
   m.current={value:1};m.contact.name='Contact falloff';
@@ -483,7 +487,9 @@ globalThis.MareCoffee=(()=>{
    [0,.791,-.231],[.089,.756,-.213],[.118,.632,-.182],[.108,.449,-.172]],.013,16,6);
  }
  function cup(a,x,y,z,full=true,side=1,n=12){
-  a.turn('enamel',cream,x,y,z,[[0,0],[.029,0],[.042,.021],[.049,.071],[.044,.071],[.04,.027],[0,.021]],n);
+  const lip=n===40?[[.049,.069],[.0484,.0705],[.0465,.071],[.0446,.0705],[.04382,.069]]:
+   [[.049,.071],[.044,.071]];
+  a.turn('enamel',cream,x,y,z,[[0,0],[.029,0],[.042,.021],...lip,[.04,.027],[0,.021]],n);
   tube(a,'enamel',cream,[[x+.045*side,y+.059,z],[x+.065*side,y+.058,z],[x+.069*side,y+.04,z],
    [x+.057*side,y+.024,z],[x+.04*side,y+.023,z]],.0055,7,5);
   if(full){
@@ -720,6 +726,94 @@ globalThis.MareCoffee=(()=>{
    b.metal(i===2&&j===1?0x51a445:nickel,x+j*.038,bar+.057,z+.152+i*.032,.031,.01,.024);
   solids.push([x-.195,x+.195,3.358,3.722,bar,bar+.372]);
  }
+ // Review only. Use two reusable indexed surfaces for the two heads.
+ // Bounds cover the whole stroke, including the detached final beads.
+ const prime=.61,release=2.92,depressurize=.42;
+ const pumpPressure=t=>Math.min(1,t/prime,Math.max(0,(release+depressurize-t)/depressurize));
+ function extraction(root,m,x,z,needles){
+  function pair(name,finish,columns,rows,lo,hi,r){
+   const b=batch(root,m,name,3);
+   const lathe=grid(columns,rows,(u,v)=>[r*Math.sin(2*pi*u),lo+(hi-lo)*v,r*Math.cos(2*pi*u)]);
+   for(const s of sides)b.add(lathe,finish,white,s*.204,0,0);
+   const node=b.finish(),mesh=node.children[0],g=mesh.geometry;
+   node.position.set(x,bar+.259,z);
+   for(const a of Object.values(g.attributes))a.setUsage(T.DynamicDrawUsage);
+   mesh.visible=false;g.computeBoundingBox();
+   return node;
+  }
+  const seam=new T.Vector3(),endNormal=new T.Vector3();
+  const flow=pair('Twin pour','pour',12,16,-.086,.002,.006);
+  const crema=pair('Crema level','foam',28,12,-.004,.002,.045);
+  function surface(node,columns,rows,sample){
+   const g=node.children[0].geometry,{position,color}=g.attributes;
+   let k=0;
+   for(const s of sides)for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
+    sample(position,color,k++,s,-2*pi*i/columns,j/rows);
+   }
+   position.needsUpdate=color.needsUpdate=true;
+   g.computeVertexNormals();
+   const normal=g.attributes.normal;
+   for(let i=0;i<normal.count;i+=columns+1){
+    seam.fromBufferAttribute(normal,i).add(endNormal.fromBufferAttribute(normal,i+columns)).normalize();
+    normal.setXYZ(i,seam.x,seam.y,seam.z);
+    normal.setXYZ(i+columns,seam.x,seam.y,seam.z);
+   }
+  }
+  const clamp=v=>T.MathUtils.clamp(v,0,1);
+  // Flow begins above half pressure. Integrate the rising and falling
+  // ramps, then delay delivery by the approximate free-flight time.
+  const start=prime/2,cut=release+depressurize/2;
+  const ramp=(a,b,t)=>{const u=clamp((t-a)/(b-a));return .5*u*u*(b-a)+Math.max(0,t-b);};
+  const dose=t=>ramp(start,prime,t)-ramp(release,cut,t);
+  const travel=t=>t*(.322+4.905*t);
+  const total=dose(cut),last=cut+.105,hit=last+Math.sqrt(2*.047/9.81);
+  let lastTime,lastPower,lastReady;
+  function pour(t,powered,ready){
+   if(t===lastTime&&powered===lastPower&&lastReady===ready)return;
+   lastTime=t;lastPower=powered;lastReady=ready;
+   const level=ready?1:clamp(dose(t-.1)/total)*(t<hit?.9995:1);
+   // Inner porcelain wall rises from radius .040 to .044 over .044 m.
+   // Invert the volume of this truncated cone, with 10 mm headroom.
+   const radius=Math.cbrt(.04**3+level*((.04+.034/11)**3-.04**3));
+   const rise=11*(radius-.04),gap=.081-rise;
+   crema.position.y=bar+.178+rise;
+   const wet=crema.children[0].visible=level>0;
+   const age=Math.max(0,t-start),tail=Math.max(0,t-cut);
+   const bead=t>=cut+.073;
+   const strength=powered?clamp((age-.1)*8)*clamp((cut+.074-t)*10):0;
+   const splash=powered&&t>=hit?Math.exp(-36*(t-hit)):0;
+   const dent=.0023*strength+.0017*splash;
+   if(wet)surface(crema,28,12,(p,col,k,s,a,u)=>{
+    const r=u*(radius+.00045),swirl=a*3+u*13+s*.8;
+    const wave=.00045*(strength+splash)*Math.sin(26*u-32*t+.15*Math.sin(swirl))*Math.sin(pi*u);
+    const y=.0011*u**15-dent*Math.exp(-65*u*u)+wave;
+    p.setXYZ(k,.204*s+r*Math.sin(a),y,r*Math.cos(a));
+    const vein=Math.sin(swirl+Math.sin(a*5+u*24)+3*level)*Math.sin(a*4+u*31);
+    const toast=.71+.28*vein*u-.4*u**12-.47*strength*Math.exp(-15*u*u);
+    col.setXYZ(k,.78*toast,.34*toast**2,.079*toast**2);
+   });
+   // During shutoff the trailing end falls free. Surface tension holds
+   // the last bead at the outlet before its gravity-only descent.
+   const active=powered&&t>start&&t<hit;
+   flow.children[0].visible=active;
+   if(!active)return;
+   const head=Math.min(gap+dent+.0003,travel(age)),end=Math.min(head,travel(tail));
+   const drop=bead?.0027*clamp((t-cut-.073)/.027):0;
+   surface(flow,12,16,(p,col,k,s,a,u)=>{
+    const d=bead?4.905*Math.max(t-last,0)**2+drop*(1-1.33*Math.cos(u*pi)):end+(head-end)*u;
+    const flight=(Math.sqrt(.322**2+19.62*Math.max(0,d))-.322)/9.81;
+    const source=t-flight,feed=clamp(2*pumpPressure(source)-1);
+    const phase=source*34+s;
+    const r=bead?drop*Math.sin(u*pi):(.00026+.00245*Math.sqrt(feed))*
+     Math.sqrt(.322/(.322+9.81*flight))*(1+.084*Math.sin(phase));
+    const sway=Math.max(0,d)*.018;
+    p.setXYZ(k,.204*s+r*Math.sin(a)+sway*Math.sin(phase*.59),-d,r*Math.cos(a)+sway*Math.sin(phase*.43));
+    const stain=.68+.21*Math.sin(a*3+phase*.32)+.31*level;
+    col.setXYZ(k,.31*stain,.071*stain,.018*stain);
+   });
+  }
+  return {needles,flow,crema,pour,elapsed:null,ready:false};
+ }
  function machine(root,m,b,solids){
   const x=5.343,z=-3.86;
   for(const s of sides)for(const t of sides)
@@ -731,11 +825,16 @@ globalThis.MareCoffee=(()=>{
   for(let j=-18;j<=18;j++)b.metal(nickel,x+j*.024,bar+.147,z-.14,.009,.008,.265);
   for(const s of sides){
    const u=x+s*.204;
-   b.turn('metal',brass,u,bar,z-.154,[[.046,.299],[.079,.316],[.078,.349],[.059,.36],[.056,.372]],16);
-   b.turn('metal',nickel,u,bar,z-.154,[[.012,.259],[.017,.28],[.061,.293],[.061,.301],[.049,.312]],16);
+   const facets=m.pour?32:16;
+   b.turn('metal',brass,u,bar,z-.154,[[.046,.299],[.079,.316],[.078,.349],[.059,.36],[.056,.372]],facets);
+   b.turn('metal',nickel,u,bar,z-.154,[[.012,.259],[.017,.28],[.061,.293],[.061,.301],[.049,.312]],facets);
+   if(m.pour){
+    b.turn('metal',nickel,u,bar,z-.154,[[.008,.258],[.012,.259]],24);
+    b.turn('metal',ink,u,bar,z-.154,[[0,.260],[.004,.26],[.004,.259],[.008,.258]],24);
+   }
    b.line(nickel,[u,bar+.304,z-.15],[u+.014*s,bar+.301,z-.259],.009);
    b.line(ink,[u+.014*s,bar+.301,z-.259],[u+.046*s,bar+.279,z-.382],.016);
-   cup(b,u,bar+.151,z-.154,false,s);
+   cup(b,u,bar+.151,z-.154,false,s,m.pour?40:12);
    const steam=x+.424*s;
    tube(b,'metal',nickel,[[steam,bar+.372,z-.154],[steam,bar+.309,z-.13],
     [steam+s*.024,bar+.243,z-.164],[steam+s*.066,bar+.159,z-.23]],.009);
@@ -765,6 +864,7 @@ globalThis.MareCoffee=(()=>{
    n.metal(ink,0,.014,0,.0027,.033,.002);
    const node=n.finish();node.position.set(x+s*.204,bar+.424,z-.321);return node;
   });
+  if(m.pour)return extraction(root,m,x,z-.154,needles);
   const pump=batch(root,m,'Twin pour',3);
   for(const s of sides)pump.line(0x632c14,[s*.204,0,0],[s*.204,-.064,0],.0045,'enamel');
   const flow=pump.finish();flow.position.set(x,bar+.261,z-.154);
@@ -813,9 +913,10 @@ globalThis.MareCoffee=(()=>{
  let active=null;
  function pumpState(d){
   const {needles,flow,crema,elapsed}=d.pump,t=elapsed??0;
-  const pressure=d.powered?Math.min(1,t/.61,Math.max(0,(3.34-t)/.42)):0;
-  const level=d.pump.ready?1:T.MathUtils.clamp((t-.481)/2.45,0,1);
+  const pressure=d.powered?pumpPressure(t):0;
   for(const node of needles)node.rotation.z=d.powered?-.86+pressure*2.12:-2.16;
+  if(d.pump.pour)return d.pump.pour(t,d.powered,d.pump.ready);
+  const level=d.pump.ready?1:T.MathUtils.clamp((t-.481)/2.45,0,1);
   crema.children[0].visible=level>0;crema.position.y=bar+.18+.031*level;
   flow.children[0].visible=pressure>.733&&level<1;
   flow.scale.y=1.27-.469*level;
@@ -931,13 +1032,14 @@ globalThis.MareCoffee=(()=>{
    ['Espresso',[4.86,1.748,-5.119],[5.463,1.508,-3.916],39],
    ['Bar',[-1.032,1.625,-1.041],[4.32,1.61,-4.135],51],
    ['Sign',[.035,2.514,6.019],[.023,2.867,.032],48],
-   ['Doorway',[.43,1.691,-.595],[.55,1.431,-5.3],67]
+   ['Doorway',[.43,1.691,-.595],[.55,1.431,-5.3],67],
+   ['Extraction',[5.212,1.618,-4.343],[5.139,1.411,-4.014],24]
   ],proof:[0,1,2,3],
   // Workshop demonstrates a cycle without dispatching a transaction.
   advance(root,dt,index){
    const d=root.userData,old=d.pump.elapsed;
    // Let the finished cup rest until the inspector leaves the station.
-   if(index===6&&d.powered)d.pump.elapsed=Math.min(3.46,(old??0)+dt);
+   if((index===6||index===10)&&d.powered)d.pump.elapsed=Math.min(3.46,(old??0)+dt);
    else d.pump.elapsed=null;
    if(old===d.pump.elapsed)return false;
    pumpState(d);return true;
@@ -945,7 +1047,7 @@ globalThis.MareCoffee=(()=>{
   beginProof(root){
    const d=root.userData,old=d.pump.elapsed;
    function show(t){d.pump.elapsed=t;pumpState(d);}
-   return {show:i=>show(i===6&&d.powered?1.5:null),restore:()=>show(old)};
+   return {show:i=>show((i===6||i===10)&&d.powered?1.5:null),restore:()=>show(old)};
   }
  };
  return {layout,doors,place,setDoor,setPower,update};

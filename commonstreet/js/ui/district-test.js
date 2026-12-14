@@ -75,9 +75,10 @@ globalThis.DistrictTest=(()=>{
  function seed(){
   // Existing vehicle and pedestrian constructors, bounded before allocation.
   if(key==='verve'&&!globalThis.VerveSite?.closed){
-   const c=spawnCar('sport',CELL*4-HALF+1.9,STREET_START.z+2.75,0,null);
-   paintCar(c,0x711b29);c.keep=true;c.heroWanted=true;
-   globalThis.CoastalCoupe?.mount(c,scene);
+   const estate=!!globalThis.EstateReview;
+   const c=spawnCar(estate?'volvo240':'sport',CELL*4-HALF+1.9,STREET_START.z+2.75,0,null);
+   paintCar(c,estate?0x0d4a30:0x711b29);c.keep=true;c.heroWanted=!estate;
+   if(!estate)globalThis.CoastalCoupe?.mount(c,scene);
   }
   const local=lots();
   for(let k=0;k<walkers;k++){

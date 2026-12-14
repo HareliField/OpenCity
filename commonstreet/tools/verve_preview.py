@@ -15,7 +15,7 @@ MODULES = '<template id="verve-preview">'
 ANCHOR = '<script src="js/ui/district-test.js"></script>'
 
 
-def preview_index(game=GAME):
+def preview_index(game=GAME, *, bakery=False, estate=False):
     source = (game / 'index.html').read_text(encoding='utf-8')
     if source.count(ANCHOR) != 1:
         raise ValueError("Missing unique district loader")
@@ -25,7 +25,22 @@ def preview_index(game=GAME):
     tags, closing, _ = book.split(MODULES)[1].partition("</template>")
     if not closing:
         raise ValueError("Unterminated Verve review template")
-    return source.replace(ANCHOR, tags + ANCHOR).encode("utf-8")
+    source = source.replace(ANCHOR, tags + ANCHOR)
+    for enabled, name, owner in (
+        (bakery, "bakery", "buildings/shop-geometry"),
+        (estate, "estate", "vehicles/fleet"),
+    ):
+        if not enabled:
+            continue
+        opening = f'<template id="verve-{name}">'
+        anchor = f'<script src="js/{owner}.js"></script>'
+        if book.count(opening) != 1 or source.count(anchor) != 1:
+            raise ValueError(f"Missing {name} review anchor")
+        scripts, closing, _ = book.split(opening)[1].partition("</template>")
+        if not closing:
+            raise ValueError(f"Unclosed {name} review template")
+        source = source.replace(anchor, anchor + scripts)
+    return source.encode("utf-8")
 
 
 def preview_workshop(game=GAME):
@@ -64,7 +79,11 @@ class StreetHandler(GameHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return None
-        return self.send_page(preview_index(Path(self.directory)))
+        return self.send_page(preview_index(
+            Path(self.directory),
+            bakery=args.get("bakery") == "1" and args.get("revision") in ("street", "ground"),
+            estate=args.get("estate") == "1",
+        ))
 
     def send_page(self, page):
         self.send_response(200)

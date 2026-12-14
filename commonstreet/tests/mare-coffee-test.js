@@ -5,7 +5,8 @@ const document={createElement:()=>({getContext:()=>({
  fillRect:noop,clearRect:noop,beginPath:noop,lineTo:noop,stroke:noop,fillText:s=>labels.push(s)
 })})};
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop});
+for(const review of [false,true]){
+const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop,review});
 const run=s=>vm.runInContext(s,ctx);
 function region(id,start,end){
  const s=read('js/'+id+'.js');
@@ -46,10 +47,13 @@ run(`
  createStoreys=()=>({levels:[]});buildUpperShopFront=noop;buildAccessibleShell=noop;
  planStairCore=noop;const facadeBox=noop,roofDressing=noop;
  const start=performance.now();
+ if(review)globalThis.VerveSite={revision:'street'};
  shopFacade(block,RETAIL.cafe,M,3.1,21.5,22.2,false);
+ delete globalThis.VerveSite;
  const buildTime=performance.now()-start;
  const room=SHOP_ROOMS[0],root=room.mare,d=root.userData;
  const near=(a,b,tol=1e-5)=>Math.abs(a-b)<tol;
+ assert.equal(!!d.pump.pour,review);
  assert.equal(SHOP_ROOMS.length,1);assert.equal(ACCESS.doors.length,1);
  assert.equal(PROPS.list.length,10);assert.equal(INTERIORS.fixtures.length,0);
  assert.equal(block.shopFloors[0].y,.174);assert.equal(weatherCeilings[0].h,3.67);
@@ -87,6 +91,44 @@ run(`
  MareCoffee.layout.advance(exhibit,5.1,6);assert.equal(sample.crema.position.y,filled);
  assert(!sample.flow.children[0].visible);
  MareCoffee.layout.advance(exhibit,.05,0);assert(!sample.crema.children[0].visible);
+ // The close station shares the clock and meshes with the transaction.
+ const {flow,crema}=sample,thread=flow.children[0],surface=crema.children[0];
+ const jet=thread.geometry.attributes.position,foam=surface.geometry.attributes.position;
+ const station=MareCoffee.layout.views.findIndex(([label])=>label==='Extraction');
+ const advance=dt=>MareCoffee.layout.advance(exhibit,dt,station);
+ const yAt=(a,i)=>flow.position.y+a.getY(i);
+ const width=i=>Math.hypot(jet.getX(i)-jet.getX(i+6),jet.getZ(i)-jet.getZ(i+6));
+ advance(.28);assert(!thread.visible&&!surface.visible);
+ advance(.07);assert(thread.visible&&!surface.visible);
+ assert(yAt(jet,208)>1.416,'leading edge still above the rim');
+ advance(.95);
+ assert(thread.visible&&surface.visible&&thread.material.roughness<.15);
+ assert(width(0)>.004&&width(0)<.007&&width(208)<width(0)*.8);
+ assert(near(yAt(jet,0),1.453));
+ assert(near(yAt(jet,208),crema.position.y+foam.getY(0),.0005));
+ assert(foam.getY(0)<-.002&&foam.getY(348)>.001);
+ const jetBefore=jet.array.slice(),low=crema.position.y;
+ advance(.033);assert.notDeepEqual(jet.array,jetBefore);
+ advance(1.4);assert(crema.position.y>low);
+ exhibit.updateMatrixWorld(true);
+ const cam=new V3(...MareCoffee.layout.views[station][1]);
+ const to=new V3(5.139,1.43,-4.014);
+ const through=new THREE.Raycaster(cam,to.sub(cam).normalize());
+ assert.equal(through.intersectObject(exhibit,true)[0]?.object,thread,'unobstructed extraction close-up');
+ advance(3.16-sample.elapsed);
+ assert(yAt(jet,0)<1.445,'thread leaves spout');
+ advance(.09);
+ const bead=yAt(jet,0);assert(thread.visible&&width(104)>.003);
+ advance(.041);assert(yAt(jet,0)<bead-.01&&yAt(jet,208)>crema.position.y);
+ advance(.056);assert(!thread.visible&&surface.visible&&foam.getY(0)<-.0005);
+ advance(.4);
+ assert(near(crema.position.y,1.406)&&foam.getY(0)>-.0001);
+ assert(near(Math.abs(foam.getZ(348)),.0435,.0002));
+ assert.equal(thread.geometry.attributes.position,jet);
+ assert.equal(surface.geometry.attributes.position,foam);
+ for(const m of [thread,surface]){
+  for(const b of Object.values(m.geometry.attributes))assert(b.array.every(Number.isFinite));
+ }
  prepareShopFields();assert.equal(room.lamps.length,13);
  function power(on,night=0){
   CITY_SERVICES.sectors[0].power=on;weather.lamps=night;
@@ -178,12 +220,17 @@ run(`
   assert.equal(PALM_CORNER.receipts.length,receipts+1);
   tick(1);assert(d.pump.crema.position.y>first&&pouring());
   if(hz===30){
+   const paused=d.pump.crema.position.y;
    power(false);assert(!pouring());const atRest=d.pump.elapsed;
    tick(8);assert.equal(d.pump.elapsed,atRest);
+   assert.equal(d.pump.crema.position.y,paused);
    assert.equal(worksAction(pay).label,'AWAITING POWER');worksAction(pay).fn();
    assert.equal(player.cash,8);power(true);
   }
+  player.pos.set(589,.174,589);CityView.collect(player.pos,0);
+  assert(!d.pump.flow.visible);
   tick(3);assert.equal(d.pump.elapsed,null);assert(!pouring());
+  player.pos.copy(pay);CityView.collect(player.pos,0);assert(d.pump.crema.visible);
   assert.equal(worksAction(pay).label,'COLLECT COFFEE');
   assert(d.pump.crema.children[0].visible);
   tick(15);assert.equal(worksAction(pay).label,'COLLECT COFFEE');
@@ -259,6 +306,7 @@ run(`
  assert(nearCost.draws<45&&nearCost.triangles<100000&&nearCost.bytes<7*1024*1024);
  assert(nearCost.triangles>mid.triangles&&mid.triangles>far.triangles&&far.triangles>0);
  assert.equal(budget(589).draws,0);assert.deepEqual(budget(267,2),nearCost);
- console.log('Maré Coffee Co.',nearCost,'mid',mid.triangles,'far',far.triangles,'build ms',buildTime.toFixed(1));
+ console.log('Maré Coffee Co.',review?'review':'ordinary',nearCost,'mid',mid.triangles,'far',far.triangles,'build ms',buildTime.toFixed(1));
 `);
 for(const str of ['Maré Coffee Co.','Croissant','House coffee','Coffee','Bakery'])assert(labels.includes(str));
+}

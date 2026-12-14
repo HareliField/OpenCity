@@ -1,8 +1,22 @@
 /* The stair, wall tapers and headroom use the same metric loops exported by Blender. */
 const COVE={x:W+35,z:838.8,layout:null,solids:[],floor:[],display:null,optic:null,lit:[],running:true,phase:0};
+// Keep the candidate out of ordinary play pending a walk and camera review.
+function coveBeaconReview(){
+ return typeof qp!=='undefined'&&qp.get('beacon')==='review'&&
+  ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+}
 function prepareCove(layout){
  COVE.layout=layout;
- COVE.solids=layout.solids.map(row=>{
+ const rows=layout.solids.slice();
+ if(coveBeaconReview()){
+  // The pedestal and moving frame have separate swept radii. Keep the
+  // envelope in the same body, avatar and trace queries as the landing.
+  for(const [r,lo,hi] of [[.314,0,.99],[.456,.99,2.045]]){
+   const footprint=Array.from({length:20},(_,i)=>[r*Math.cos(i*Math.PI/10),-r*Math.sin(i*Math.PI/10)]);
+   rows.push({kind:'wall',footprint,bottom:layout.gallery+lo,top:layout.gallery+hi});
+  }
+ }
+ COVE.solids=rows.map(row=>{
   const lo=row.footprint,hi=row.upper||lo,n=lo.length;
   const verts=[...hi.map(p=>new V3(p[0],row.top,p[1])),...lo.map(p=>new V3(p[0],row.bottom,p[1]))];
   const top=hi.map((_,i)=>i);
@@ -119,6 +133,101 @@ function covePreview(){
  mesh.position.set(COVE.x,0,COVE.z);mesh.castShadow=mesh.receiveShadow=true;
  scene.add(mesh);return mesh;
 }
+
+// Fit the keeper's existing enamel enclosure and reuse the exported spindle
+// centre. The static Frame and moving LampOptic share the opal material in
+// the GLB. Only the four small fuse blocks use that material in Frame.
+function fitCoveBeacon(display,optic){
+ const frame=display.getObjectByName('Frame');
+ const fuses=frame?.children.find(m=>m.material?.name==='Beacon filament');
+ if(!fuses||!optic?.children.length)return null;
+ const {batch,cube,grid}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1,height:1});
+ const T=THREE,H=Math.PI/2,gold=0xd3a65a,aged=0x946532,iron=0x333438,cream=0xffefd0;
+ const make=(name,roughness,metalness,extra={})=>new T.MeshStandardMaterial({name,vertexColors:true,roughness,metalness,...extra});
+ const m={
+  metal:make('Turned brass and iron',.31,.67),
+  enamel:make('Keeper enamel and Bakelite',.27,.11),
+  pilot:make('Beacon supply indicator',.16,.16,{emissive:0x62efaa}),
+  core:make('Beacon filament',.33,.07),
+  glass:make('Pressed lamp prisms',.095,.2,{transparent:true,opacity:.106,depthWrite:false,envMapIntensity:1.4})
+ };
+ // A thin green tint straight through the prism, stronger reflections
+ // on grazing facets. No full-screen transmission pass for one fixture.
+ m.glass.onBeforeCompile=sh=>{
+  sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`
+   float edge=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+   gl_FragColor.a+=.48*edge*edge*edge;
+   #include <tonemapping_fragment>`);
+ };
+ const panel=batch(display,m,'Keeper switch plate');
+ panel.node.position.set(3.153,1.31,.53);panel.node.rotation.y=-H;
+ panel.metal(aged,0,0,.005,.387,.41,.012);
+ panel.add(cube,'enamel',0x364b4e,0,0,.013,.376,.399,.007);
+ for(const x of [-.166,.166])for(const y of [-.177,.177]){
+  panel.line(gold,[x,y,.016],[x,y,.022],.011);
+  panel.metal(iron,x,y,.022,.016,.002,.001,[0,0,x*6+y]);
+ }
+ // Recess with open travel for the paddle and two pivot cheeks.
+ panel.metal(iron,-.072,0,.017,.114,.207,.002);
+ for(const d of [-1,1]){
+  panel.metal(gold,-.072+d*.047,0,.026,.01,.194,.016);
+  panel.metal(gold,-.072,d*.091,.026,.084,.012,.016);
+  panel.metal(aged,-.072+d*.047,0,.043,.01,.034,.019);
+ }
+ // Raised I and O marks stay readable when both lamps are dark.
+ panel.add(cube,'enamel',cream,-.072,.135,.018,.007,.032,.004);
+ panel.turn('enamel',cream,-.072,-.136,.019,[[.012,0],[.016,0],[.016,.003],[.012,.003],[.012,0]],20,[H,0,0]);
+ panel.turn('metal',gold,.095,.052,.016,[[.026,0],[.049,0],[.047,.011],[.041,.015],[.032,.015],[.032,0]],24,[H,0,0]);
+ panel.turn('pilot',0x448067,.095,.052,.017,[[.032,0],[.032,.018],[.024,.025],[0,.03]],24,[H,0,0]);
+ for(let i=0;i<4;i++)panel.metal(iron,.095,-.054-.016*i,.018,.085,.006,.004);
+ const rocker=batch(panel.node,m,'Beacon rocker');
+ rocker.node.position.set(-.072,0,.053);
+ rocker.line(gold,[-.052,0,0],[.052,0,0],.012);
+ rocker.add(cube,'enamel',0xa13825,0,0,0,.076,.151,.027);
+ for(let i=0;i<4;i++)rocker.add(cube,'enamel',0xdd6947,0,-.059+.009*i,.014,.058,.003,.003);
+ rocker.finish();panel.finish();
+
+ // Fixed lantern socket and filament inside a bearing on the old pedestal.
+ const bulb=batch(display,m,'Lantern socket');
+ bulb.node.position.copy(optic.position);
+ bulb.turn('metal',aged,0,0,0,[[0,-.5],[.267,-.5],[.267,-.493],[.09,-.493],[.066,-.199],[.081,-.199],[.081,-.148],[0,-.148]],32);
+ bulb.turn('core',cream,0,0,0,[[.056,-.148],[.092,-.119],[.112,-.062],[.112,.078],[.093,.123],[.042,.158],[0,.16]],24);
+ bulb.finish();
+ // Two opposed stepped bull's-eyes, side condensers and upper/lower
+ // crown prisms. Their section returns along a distinct inner surface.
+ const cage=batch(optic,m,'Fresnel drum'),tint=0xb3d7cc;
+ const lens=[[0,-.009],[.269,-.009],[.269,.002]];
+ for(let i=5;i>=1;i--)lens.push([i*.045+.043,.003],[i*.045,.019],[i*.045,.003]);
+ lens.push([.044,.003],[.031,.017],[0,.023]);
+ for(const sign of [-1,1]){
+  const rot=[0,0,-sign*H];
+  cage.turn('glass',tint,sign*.299,0,0,lens,36,rot);
+  cage.turn('metal',gold,sign*.299,0,0,[[.268,-.012],[.279,-.012],[.28,.007],[.274,.011],[.268,.011],[.268,-.012]],36,rot);
+  for(const d of [-1,1]){
+   cage.metal(aged,sign*.299,d*.279,0,.031,.028,.603);
+   cage.metal(aged,0,d*.279,sign*.299,.57,.028,.031);
+   const x=d*.299,z=sign*.299;
+   cage.line(gold,[x,-.299,z],[x,.299,z],.019);
+   for(const y of [-.296,.296])cage.line(aged,[x,y-.018,z],[x,y+.018,z],.023);
+  }
+  const ribs=grid(1,24,(u,v,i,j)=>[(u-.5)*.57*sign,(v-.5)*.53,sign*(.286+.019*(j%2))]);
+  cage.add(ribs,'glass',tint,0,0,0);
+  for(let k=0;k<4;k++){
+   const h=sign>0?.045:.04,r=.39-.04*k,level=.31+h*k;
+   const section=[[r-.052,0],[r,0],[r-.003,.009],[r-.039,h],[r-.052,h],[r-.052,0]];
+   cage.turn('glass',tint,0,sign*level,0,section,28,sign>0?undefined:[Math.PI,0,0]);
+  }
+  for(const [level,r] of [[.302,.403],[sign>0?.5:.481,.275]]){
+   const y=sign*level;
+   cage.turn('metal',gold,0,y,0,[[r-.042,-.012],[r,-.012],[r,.012],[r-.042,.012],[r-.042,-.012]],32);
+  }
+ }
+ cage.finish();
+ // Keep the original GLB intact outside the local trial.
+ frame.remove(fuses);
+ for(const old of optic.children.slice())if(old!==cage.node)optic.remove(old);
+ return {rocker:rocker.node,pilot:m.pilot};
+}
 function lighthouse(){
  const {x,z,layout}=COVE;
  const door=layout.door,M=new THREE.Matrix4().makeRotationY(-Math.PI/2);M.setPosition(x+door.x,0,z);
@@ -136,12 +245,14 @@ function lighthouse(){
  const preview=covePreview();
  new THREE.GLTFLoader().load('models/scenery/cove-lighthouse.glb',gltf=>{
   COVE.display=gltf.scene;COVE.display.position.set(x,0,z);
+  COVE.optic=COVE.display.getObjectByName('LampOptic');
+  COVE.fitting=coveBeaconReview()?fitCoveBeacon(COVE.display,COVE.optic):null;
+  COVE.lit.length=0;
   COVE.display.traverse(mesh=>{
    if(!mesh.isMesh)return;
    mesh.castShadow=!mesh.material.transparent;mesh.receiveShadow=true;
    if(mesh.material.name==='Beacon filament'||mesh.material.name==='Pressed lamp prisms')COVE.lit.push(mesh.material);
   });
-  COVE.optic=COVE.display.getObjectByName('LampOptic');
   scene.add(COVE.display);scene.remove(preview);preview.geometry.dispose();preview.material.dispose();
   updateCoveBeacon(0);
  },undefined,e=>console.warn('Lighthouse detail',e));
@@ -149,6 +260,11 @@ function lighthouse(){
 function updateCoveBeacon(dt){
  if(!COVE.optic)return;
  const on=COVE.running&&cityPowerAt(COVE.x,COVE.z);
+ if(COVE.fitting){
+  COVE.fitting.rocker.rotation.x=COVE.running?-.26:.26;
+  COVE.fitting.pilot.emissiveIntensity=on?1.4:0;
+  if(!Number.isFinite(dt)||dt<0)dt=0;
+ }
  if(on){COVE.phase=(COVE.phase+dt*.51)%(Math.PI*2);COVE.optic.rotation.y=COVE.phase;}
  for(const m of COVE.lit){
   m.emissive.setHex(0xffdf9a);

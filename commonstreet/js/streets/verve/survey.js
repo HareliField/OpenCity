@@ -34,6 +34,20 @@ globalThis.VerveReview=(()=>{
   add(id+'-entry',[x+dir*1.26,1.7,z],[x+dir*5.8,1.32,z],75);
   add(id+'-upper',[x-dir*14,7.1,z+dir*3.64],[x,10.7,z],60);
  }
+ // Camera anchors stay in open customer or service space. Use the same
+ // views on the original frontage and the bakery candidate.
+ add('bakery-counter',[242.68,1.68,356.30],[239.09,1.56,355.98],68,[242.68,.174,356.30]);
+ add('bakery-reverse',[239.26,1.73,356.39],[244,1.54,356.45],66,[239.26,.174,356.39]);
+ add('bakery-trays',[241.79,1.48,355.68],[240.41,1.19,356.05],41,[241.79,.174,355.68]);
+ add('bakery-mixer',[239.30,1.73,353.98],[237.95,1.43,352.84],53,[239.30,.174,353.98]);
+ add('bakery-sign',[247.28,2.66,359.83],[244,3.69,356.63],47,[247.28,.15,359.83]);
+ // Aisle-length sweep for both versions of the parked vehicle.
+ for(const [name,eye,fov] of [
+  ['near',[251.90,1.12,340.75],65],['curb',[246.61,1.21,340.75],58],
+  ['pass',[252.96,1.31,336.62],48],['side',[257.90,1.36,340.75],39],
+  ['front',[253.40,1.49,345.74],46],['row',[254.4,1.60,360.237],32],
+  ['far',[254.4,1.63,385.524],25],['horizon',[254.4,1.63,389.548],25]
+ ])add('wagon-'+name,eye,[249.9,.829,340.75],fov);
  const walk=[246.12,.15,338];
  add('north-ramp',[252.17,1.38,331.08],[248.9,.1,332.58],56,walk);
  add('south-ramp',[251.25,1.21,373.32],[247.91,.08,371.36],53,[245.86,.15,369.8]);
