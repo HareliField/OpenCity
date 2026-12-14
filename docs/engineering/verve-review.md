@@ -1,0 +1,52 @@
+# Inspect the Verve Street ground
+
+[Street drawings](../../commonstreet/verve-plan.html#city) · [Reference method](realism.md) · [Running checks](../development.md#verify-the-change) · [Final acceptance](street-acceptance.md)
+
+The review area covers the facing blocks between Studio Boulevard and Foundry Street. The [local server](../../commonstreet/tools/verve_preview.py) inserts the review modules into the real game and Workshop. The ordinary city keeps its existing Verve Street. A lab result cannot release the street or qualify the whole map.
+
+## Play or inspect one part
+
+From the repository root run `python3 commonstreet/tools/verve_preview.py`. Use one preview at a time. To inspect the Git index during a shared edit, use `python3 commonstreet/tools/verve_preview.py --staged --port 8792` and change the port in these links. The staged option reads scripts, styles and HTML from the index. Both modes read local art.
+
+| Open | What to try |
+| --- | --- |
+| [Workshop spade](http://127.0.0.1:8790/workshop.html?item=verve-spade) | Inspect the cutting edge, folded steps, socket, pins, grip and wood grain. |
+| [Paving courses](http://127.0.0.1:8790/workshop.html?item=verve-paving) | Separate and reseat the layers. Check the change in height and the return to the original grade. |
+| [Grate](http://127.0.0.1:8790/workshop.html?item=verve-grate) and [cover](http://127.0.0.1:8790/workshop.html?item=verve-cover) | Attach the lifting frame, cycle the load and return it to its seat. Inspect the moving clearance from another angle. |
+| [Free play](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&hour=10&weather=clear&revision=ground) | Press **Play** and verify **Sound off**. Stop facing the wet cut on the west side. Press **C** or the contextual action when **Dig** appears. Walk out onto the road to inspect the track. |
+| [High test routes](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&hour=10&weather=clear&revision=ground&profile=1&agent=1&lab=1&test=rolling) | Use the same game, physics and camera controls with a repeatable approach. The simulation waits while the controller is paused. |
+| [Rain](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&hour=10&weather=rain&revision=ground&profile=1&agent=1&lab=1&test=drive) and [traffic](http://127.0.0.1:8790/index.html?district=verve&activity=busy&q=2&hour=10&weather=clear&revision=ground&profile=1&agent=1&lab=1&test=drive) | Compare the sprint and drive, note the initial wetness and actual traffic, then repeat at a different time of day. |
+
+The movement keys and touch controls are described in the [player manual](../../commonstreet/README.md). The spade has a location. If the player walks away without it, go back to the tool before trying another scoop. The ground changes survive local streaming. Reloading the review starts a fresh session.
+
+## Record a comparable run
+
+1. Press **Play**, verify **Sound off**, expand **Agent controller**, run `{"op":"help"}` and collapse the controller. Use **Run test** for wall time without a video encoder. Repeat with **Record** to inspect the movement. Export **Save measurements** and **Save video** in the controller before a new run replaces the sample.
+2. The [route definitions](../../commonstreet/js/streets/verve/trials.js) restore the local ground before each take. **Running turn** uses sprint and turn input. **Slip and recover** starts a repeatable fall. **Third scoop** prepares the first two strokes. Use **Wheel crossing**, **Wheel over loose stone** and **Back over the break** separately. **Reverse angle** changes the camera only.
+3. **60 km/h approach** seeds the coupe at 16.67 m/s just before the crossing in the quiet test. The ordinary tire, throttle and drag calculations take over. Compare it with **Drive**, which accelerates from rest. Read the actual speed in every frame. A short two-block route leaves little time at the higher speed.
+4. Keep **High** and the full drawing size throughout. Report the output width and height, device, density, weather, population, eye, initial state and capture mode. Use every completed interval in `all`. The minimum is 30 fps. Count each interval over 1000/30 ms. Aim for 60 fps, especially at speed. Report the longest interval alongside the average. A short run may have no `warm` sample.
+5. The [measurement export](../../commonstreet/js/streets/verve/evidence.js) includes active wall intervals, individual speeds in m/s, pass counts, the trial setup time and measurements at both ends. Reject hidden or truncated samples and runs with unexpected settings changes. Keep cold and repeated runs. Startup before the first live frame, time between commands and the last incomplete interval are separate. A video has its own presentation clock. Use the [frame meter](runtime.md#measure-active-frames) for game timing.
+
+## Inspect the state behind a frame
+
+Use the controller in a paused session. The [camera list](../../commonstreet/js/streets/verve/survey.js) uses world metres. A survey station hides the operator for the photograph. An observer camera keeps the actor in frame. Use the ordinary moving view as well.
+
+| Command | Meaning |
+| --- | --- |
+| `{"op":"survey","station":"list"}` | List the active stations. |
+| `{"op":"survey","station":"studio-crossing"}` | Match the Studio approach. Repeat with `revision=survey` to see the earlier street. |
+| `{"op":"survey","station":"clear"}` | Return to the player's camera. |
+| `{"op":"works","action":"read"}` | Inspect grade, moisture, shifted volume, runoff, services, contacts and render configuration. |
+| `{"op":"works","action":"blockage","id":"east-inlet","ratio":1}` | Obstruct one inlet. Step the wet simulation, read the sump and repeat with ratio 0. |
+| `{"op":"works","action":"supply","side":"west","service":"power","on":false}` | Test the west shop row at night, then repeat with `true`. The opposite branch should stay live. |
+| `{"op":"works","action":"cycle","id":"east-inlet"}` | Use only in the [closed service phase](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&agent=1&revision=service). Step the clock, inspect the seat and release the rig when seated. |
+| `{"op":"works","action":"reset-ground"}` | While standing on foot, restore the local test bed and pavement. This is a test reset, separate from any eventual city repair. |
+
+## What shares a surface
+
+- The [roadbed](../../commonstreet/js/streets/verve/roadbed.js), [paving](../../commonstreet/js/streets/verve/paving.js) and [ironwork](../../commonstreet/js/streets/verve/ironwork.js) follow the [surveyed stations](../../commonstreet/js/streets/verve/works-plan.js). The [drainage model](../../commonstreet/js/streets/verve/runoff.js) has a separate water budget. The visual rain film is an approximation.
+- The [height field](../../commonstreet/js/streets/verve/ground-field.js) supplies the mesh, foot height and rigid terrain. [Wet clay](../../commonstreet/js/streets/verve/clay.js) retains compaction, [the blade](../../commonstreet/js/streets/verve/dig-motion.js) carries a load and each arriving clod contributes once. Check displaced volume, the active load, the pile and compaction separately. [Contact masks](../../commonstreet/js/streets/verve/soil-contact.js) use the posed actor. [Recovery](../../commonstreet/js/streets/verve/recovery.js) handles a fall on that bed.
+- A local [surface event](../../commonstreet/js/streets/verve/fracture.js) replaces only affected asphalt with a displaced field. The six larger pieces have [physical hulls](../../commonstreet/js/streets/verve/fragments.js). Fine bonded grains are visual relief. [Tire contact](../../commonstreet/js/streets/verve/tyre-contact.js) accounts for tread width. Check `end.works.pass.loads` for substep contact, load and peak piece travel. A wheel seen in front of a piece may have missed it.
+- High keeps the primary buffer at scale one, 2048-pixel sun maps, HDR on supported devices, ambient occlusion, bloom and half-size planar reflections. The [review filter](../../commonstreet/js/streets/verve/lens.js) follows local edges at the full pixel count. Append `&lens=coverage` for the ordinary four-sample coverage comparison. The [reflection scheduler](../../commonstreet/js/streets/verve/render-budget.js) can reuse a projected reflection for several frames. Check the edges during turns, rain and movement behind glass. GPU work can stall a later frame. Submission times alone cannot identify GPU duration.
+
+These are game estimates on a short section of road. The [source views](../../Blender%20Sources/Verve%20Street/README.md) identify the originals and design targets. Visual review, mechanical checks and the full populated-street review remain separate.

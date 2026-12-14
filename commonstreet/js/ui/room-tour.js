@@ -6,6 +6,7 @@ globalThis.RoomTour=(()=>{
   mare:globalThis.MareCoffee,bookseller:globalThis.Bookseller,hospital:globalThis.CivicLobby
  };
  const layouts={
+  ...globalThis.VerveLab?.layouts,
   ...globalThis.ShoreShops?.layouts,
   ...globalThis.UrbanPlanting?.layouts,
   ...globalThis.Glazing?.layouts,
@@ -94,6 +95,7 @@ globalThis.RoomTour=(()=>{
     lights.key.position.set(-6,skyMode==='sunset'?4:10,9);
    }
    lights.key.intensity=skyMode==='cloud'?.49:skyMode==='sunset'?1.4:1.82;
+   spec.relight?.(lights,skyMode);
    refresh();
   }
   const controls=document.querySelector('nav[aria-label="Camera"]');
@@ -106,19 +108,21 @@ globalThis.RoomTour=(()=>{
   }
   function select(index) {
    selected=index;
+   spec.station?.(root,index);
    portals.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
    const b=portals[index];
    if(b&&controls.scrollWidth>controls.clientWidth)
     controls.scrollLeft=b.offsetLeft+b.offsetWidth/2-controls.clientWidth/2;
   }
   const originalClear=scene.background;
-  const tex=coupe?null:new THREE.TextureLoader().load('tex/sky-daylight.jpg',t=>{
+  const tex=coupe||spec.studio?null:new THREE.TextureLoader().load('tex/sky-daylight.jpg',t=>{
    t.encoding=THREE.sRGBEncoding;
    const g=new THREE.SphereGeometry(74,32,18);
    sky=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,depthWrite:false}));
    sky.renderOrder=-100;scene.add(sky);refresh();
   });
   function cameraAt(camera,yaw,pitch,zoom){
+   if(spec.cameraAt)return spec.cameraAt(root,selected,camera,yaw,pitch,zoom);
    const [,from,to,fov]=spec.views[selected];
    camera.position.fromArray(from);
    direction.fromArray(to).sub(camera.position).normalize();
@@ -133,7 +137,8 @@ globalThis.RoomTour=(()=>{
   let gate=0,target=0,meterAt=0;
   const el=key=>document.getElementById(key);
   const deck=id==='vinyl'?root.userData.deck:null;
-  el('roomControls').hidden=!(yard||pump||shop||deck||spec.planting);
+  const simulate=spec.connect?.(root,el,refresh);
+  el('roomControls').hidden=!(yard||pump||shop||deck||spec.planting||simulate);
   el('plantControls').hidden=!spec.planting;
   if(spec.planting){
    el('wind').oninput=()=>el('windLabel').textContent=el('wind').value+' m/s';
@@ -163,6 +168,7 @@ globalThis.RoomTour=(()=>{
   }
   if(pump)el('valve').onchange=()=>Waterworks.setValve(root,el('valve').checked);
   function update(dt) {
+   if(simulate)simulate(dt);
    if(spec.advance?.(root,dt,selected))refresh();
    if(spec.planting){
     UrbanPlanting.advance(root,dt,Number(el('wind').value),Number(el('damp').value)/100,lights.key);

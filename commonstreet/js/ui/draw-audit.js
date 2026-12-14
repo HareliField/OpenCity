@@ -36,7 +36,7 @@ function auditSceneDraws(){
   if(!o.isMesh)continue;
   let owner;
   for(let node=o;node;node=node.parent)if((owner=owners.get(node)))break;
-  const instances=o.isInstancedMesh?o.count:1;
+  const instances=o.isInstancedMesh?(globalThis.VerveShells?.submitted(o)??globalThis.VerveFittingView?.submitted(o)??o.count):1;
   const n=(g.index||g.attributes.position)?.count;
   if(!n||!instances)continue;
   const lo=Math.max(g.drawRange.start,group?.start??0);

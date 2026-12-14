@@ -32,9 +32,19 @@ In [agent mode](../../commonstreet/README.md#agent-controller), the browser loop
 
 ## Measure active frames
 
-Use [the optional meter](http://127.0.0.1:8765/index.html?profile=1) in a muted local session. Its [implementation](../../commonstreet/js/ui/frame-profile.js) keeps the last 360 active frame intervals in memory. It excludes four seconds of warmup and the interval across a pause. Graphics or drawing-buffer changes start a new sample. It includes stalls at their actual length even when simulation catches up for only 100 ms. The display reports mean frame rate, intervals longer than 41.67 ms, median, 95th percentile and worst interval, JavaScript update and render-submission times, draw calls and triangles across render passes. Submission time cannot isolate GPU work. Nothing is sent over the network. [Controlled meter test](../../commonstreet/tests/frame-profile-test.js)
+Use [the optional meter](http://127.0.0.1:8765/index.html?profile=1) in a muted local session. Its [implementation](../../commonstreet/js/ui/frame-profile.js) keeps the last 360 active frame intervals in memory. It excludes four seconds of warmup and the interval across a pause. Graphics or drawing-buffer changes start a new sample. It includes stalls at their actual length even when simulation catches up for only 100 ms. The display reports mean frame rate, intervals longer than 33.33 ms, median, 95th percentile and worst interval, JavaScript update and render-submission times, draw calls and triangles across render passes. Submission time cannot isolate GPU work. Nothing is sent over the network. [Controlled meter test](../../commonstreet/tests/frame-profile-test.js)
 
 The overlay is a rolling window. To measure **the entire run**, use `?profile=1&agent=1`, run `{"op":"clock","paused":false,"seconds":14}`, then use `{"op":"profile"}` after it pauses. The `all` result includes warmup. The `warm` result excludes the first four active seconds after each graphics or resolution change. A short test may have no warm sample. Check the settings list before comparing runs. `{"op":"profile","offset":0,"limit":120}` pages through the raw intervals, including the warmup flag and the previous frame's CPU and drawing counts. The page size limit is 120. The meter flags truncation at 32,768 intervals or 256 graphics changes. It measures active frame intervals in the running game. Loading before the first frame and the interval across a pause or mode switch are outside its scope.
+
+### Repeating a drive
+
+The optional frame meter starts a fresh capture for a timed clock or a film. The `stages` entries report average and peak JavaScript milliseconds per frame and the mean in intervals slower than 30 fps. A step split into multiple substeps counts all of them. The few milliseconds spent submitting a render are separate from these CPU sections. A slow interval can also reflect the GPU, encoder or system scheduling.
+
+For an encoder comparison, launch the same quiet district, sit in the same car and match the camera and weather. Use the same command in fresh runs, replacing only `clock` with `film` for the recorded run. Wait for each to finish before asking for `{"op":"profile"}`. The film limit is eight seconds. For a longer unrecorded route the clock accepts up to 60 seconds.
+
+```json
+{"op":"clock","paused":false,"seconds":6.9,"lookYaw":0,"lookPitch":0,"moves":[{"seconds":0.85},{"seconds":1.15,"forward":0.42,"turn":-0.47},{"seconds":1,"forward":0.24,"turn":0.68},{"seconds":0.84,"turn":-0.38},{"seconds":0.65,"forward":-0.36},{"seconds":0.55,"turn":0.42}]}
+```
 
 ## Contact between frames
 

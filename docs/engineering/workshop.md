@@ -4,21 +4,23 @@
 
 Run `python3 commonstreet/tools/serve.py` at the repository root. Open the [isolated Workshop](http://127.0.0.1:8765/workshop.html) in its own in-app browser tab. No game boot, player save, audio, traffic or background cast is required. In particular, this page does not instantiate [the city](../../commonstreet/js/main.js). One selected model, outfit or room owns the scene. Changing the model, finish or geometry reloads the page to release the previous scene and graphics context.
 
+For the unapproved Verve surface and the isolated grate, cover, paving and spade, use the [local Verve review](verve-review.md). Its extra controls and stations load only through the dedicated server.
+
 ## Test a street
 
 For a small integration test, expand **Test a street** below the model list. Choose a location and activity, select **Open street test**, then press **Play**. Verify **Sound off**. The previous model closes. The label at the top takes you back to the Workshop. Open the radar for local travel, time and weather.
 
 | Preset | Area to inspect |
 | --- | --- |
-| [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=0) | Compare the two shop rows, enter both stockrooms and test the coupe on a crossing. |
-| [Seabreeze and Coastal Vinyl](http://127.0.0.1:8765/index.html?district=shore&activity=walk&q=0) | Visit Miro and Ivy on shift, then try the bicycle and motorcycle. |
-| [Cottages](http://127.0.0.1:8765/index.html?district=cottages&activity=quiet&q=0) | Walk through a garden, a home and a neighboring gate. |
-| [East lobby](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=0) | Open the slider from the street, step through and close it from inside. |
-| [Bank](http://127.0.0.1:8765/index.html?district=bank&activity=walk&q=0) | Approach the entrance, stairs, teller area and offices. |
-| [Waterworks](http://127.0.0.1:8765/index.html?district=water&activity=quiet&q=0) | Inspect the pump system and its connection to the market. |
-| [Seabright Court](http://127.0.0.1:8765/index.html?district=court&activity=quiet&q=0) | Enter the gym and check a pose alongside the equipment. |
-| [Wharf garage](http://127.0.0.1:8765/index.html?district=wharf&activity=walk&q=0) | Inspect the bay, gate and breaker. |
-| [Palm Street](http://127.0.0.1:8765/index.html?district=diner&activity=walk&q=0) | Walk between the diner and the arcade. |
+| [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=2) | Compare the two shop rows, enter both stockrooms and test the coupe on a crossing. |
+| [Seabreeze and Coastal Vinyl](http://127.0.0.1:8765/index.html?district=shore&activity=walk&q=2) | Visit Miro and Ivy on shift, then try the bicycle and motorcycle. |
+| [Cottages](http://127.0.0.1:8765/index.html?district=cottages&activity=quiet&q=2) | Walk through a garden, a home and a neighboring gate. |
+| [East lobby](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=2) | Open the slider from the street, step through and close it from inside. |
+| [Bank](http://127.0.0.1:8765/index.html?district=bank&activity=walk&q=2) | Approach the entrance, stairs, teller area and offices. |
+| [Waterworks](http://127.0.0.1:8765/index.html?district=water&activity=quiet&q=2) | Inspect the pump system and its connection to the market. |
+| [Seabright Court](http://127.0.0.1:8765/index.html?district=court&activity=quiet&q=2) | Enter the gym and check a pose alongside the equipment. |
+| [Wharf garage](http://127.0.0.1:8765/index.html?district=wharf&activity=walk&q=2) | Inspect the bay, gate and breaker. |
+| [Palm Street](http://127.0.0.1:8765/index.html?district=diner&activity=walk&q=2) | Walk between the diner and the arcade. |
 
 The [area selector](../../commonstreet/js/ui/district-test.js) bounds the normal street, building and signal builders. Omitted cells retain small index records so existing surface and utility queries keep the same addresses. Exterior rails mark the edge. Distant neighborhoods, shoreline scenery, elevated routes, citywide traffic replenishment and incident progression are absent. The local simulation retains ground, weather, collision, individual shop actions, resident leases, lighting and time. Only the waterworks test builds the service gallery. A test uses separate in-memory incident records. Return to [ordinary Play](http://127.0.0.1:8765/index.html) for travel across districts, persistent cases or whole-game measurements.
 
@@ -43,7 +45,7 @@ Try [Verve](http://127.0.0.1:8765/workshop.html?item=verve) and [Ferris](http://
 
 For [Juniper](http://127.0.0.1:8765/workshop.html?item=juniper), choose **Stitch** to watch the thread guide, wheel, needle and fabric. Select **Fitting** to draw and gather the pleats, then use the street test to walk through the sweep. The hanging clothes are shaped display meshes. The curtain preserves the cut using calculated pleats. These pieces do not use the resident coat solver.
 
-At [Maré](http://127.0.0.1:8765/workshop.html?item=mare) choose **Espresso**. Let the pressure return to rest and check that the drink remains visible. Choose another station and return for a fresh test. In the [hospital](http://127.0.0.1:8765/workshop.html?item=hospital), switch between the street window, reception, terminal and office. Try a power interruption during **Drinks**. The [street-level test](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=0) uses real transactions, stock and the entrance routes.
+At [Maré](http://127.0.0.1:8765/workshop.html?item=mare) choose **Espresso**. Let the pressure return to rest and check that the drink remains visible. Choose another station and return for a fresh test. In the [hospital](http://127.0.0.1:8765/workshop.html?item=hospital), switch between the street window, reception, terminal and office. Try a power interruption during **Drinks**. The [street-level test](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=2) uses real transactions, stock and the entrance routes.
 
 The guided test cart weighs 62 kg. Its wheels stay on a single axis. The [fixed solver](../../commonstreet/js/vehicles/phys.js) advances at 90 Hz. The one-tick button advances a single physics step. A street interaction may have additional conditions such as installation, a person's presence or district supply. Breaking an uninstalled machine in the Workshop does not damage the city's installed machines.
 
@@ -69,7 +71,7 @@ An empty product slot can retain its own price. [The shift test](../../commonstr
 
 The [fitting room](http://127.0.0.1:8765/workshop.html?item=player) loads one calibrated performance and the garments in the [build record](../../Character%20Sources/Coastal%20Player/README.md). Inspect normal and quarter speed, transitions, both supported outfits, then step around the loop boundary. The shirt is required below the jacket. Layer toggles support visual inspection. A covered triangle can still intersect another layer.
 
-For a development-only world check, use [the optional street fitting](http://127.0.0.1:8765/index.html?agent=1&q=0&study=player). Press **Play**, verify **Sound off**, open **Agent controller**, and run `{"op":"help"}`. Inspect `player.study` in `observe`. The visual child follows the player's own transform and uses measured walking and running speeds. Exercising, riding, vehicle entry, falls, held poses and unsupported hand actions restore the standard actor. Ordinary game URLs do not fetch this additional GLB or cloth cache. The trial makes no changes to resident records.
+For a development-only world check, use [the optional street fitting](http://127.0.0.1:8765/index.html?agent=1&q=2&study=player). Press **Play**, verify **Sound off**, open **Agent controller**, and run `{"op":"help"}`. Inspect `player.study` in `observe`. The visual child follows the player's own transform and uses measured walking and running speeds. Exercising, riding, vehicle entry, falls, held poses and unsupported hand actions restore the standard actor. Ordinary game URLs do not fetch this additional GLB or cloth cache. The trial makes no changes to resident records.
 
 ## Add a component
 

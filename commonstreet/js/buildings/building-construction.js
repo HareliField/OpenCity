@@ -421,6 +421,7 @@ function buildPartBatches(parts){
    for(let j=group.length-1;j>=0;j--)if(group[j].damage?.missing)Glazing.removeLite(group[j]);
   }
   globalThis.CityView?.parts(batch,view);
+  if(globalThis.VerveSite)globalThis.VerveShells?.register(batch,group);
   scene.add(batch);result.push(batch);
  }return result;
 }

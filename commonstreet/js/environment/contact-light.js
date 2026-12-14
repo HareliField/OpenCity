@@ -9,8 +9,12 @@ globalThis.ContactLight=(()=>{
   varying vec2 vUv;
   vec3 positionAt(vec2 uv){
    vec2 q=(floor(uv/texel)+.5)*texel;
-   vec4 p=inverseProjection*vec4(q*2.-1.,texture2D(sceneDepth,q).r*2.-1.,1.);
-   return p.xyz/p.w;
+   // Main depth is perspective. Reconstruct the projected ray with
+   // the nonzero coefficients, including an off-axis principal point.
+   float d=texture2D(sceneDepth,q).r*2.-1.;
+   float w=inverseProjection[2].w*d+inverseProjection[3].w;
+   vec2 scale=vec2(inverseProjection[0].x,inverseProjection[1].y);
+   return vec3((q*2.-1.)*scale+inverseProjection[3].xy,inverseProjection[3].z)/w;
   }
   void main(){
    // Round once before sampling adjacent pixels. Exact half-texel ties at
@@ -51,11 +55,15 @@ globalThis.ContactLight=(()=>{
   float raw=texture2D(depthMap,vUv).r,z=nearFar.x*nearFar.y/(nearFar.y-raw*(nearFar.y-nearFar.x));
   if(z>64.)return 1.;
   vec2 base=(floor(vUv/aoTexel)+.5)*aoTexel;
+  vec2 d=(base-vUv)/aoTexel;
+  vec3 ax=d.x+vec3(-1.,0.,1.),ay=d.y+vec3(-1.,0.,1.);
+  vec3 wx=exp(-.78*ax*ax),wy=exp(-.78*ay*ay);
+  float slope=144./max(z,1.);
   float value=0.,weight=0.;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
    vec2 q=base+vec2(float(x),float(y))*aoTexel;
-   vec2 result=texture2D(aoMap,q).rg,dist=(q-vUv)/aoTexel;
-   float w=exp(-.78*dot(dist,dist))/(1.+abs(result.g-z)*144./max(z,1.));
+   vec2 result=texture2D(aoMap,q).rg;
+   float w=wx[x+1]*wy[y+1]/(1.+abs(result.g-z)*slope);
    value+=result.r*w;
    weight+=w;
   }

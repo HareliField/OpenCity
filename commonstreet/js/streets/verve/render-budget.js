@@ -1,0 +1,115 @@
+/* High Verve preview. The main drawing buffer, AA samples, map texel
+ * density, materials and simulation are independent of these decisions. */
+globalThis.VerveFrame=(()=>{
+ if(!globalThis.VerveSite)return null;
+ const T=THREE,area=new T.Box3(),view=new T.Frustum(),vp=new T.Matrix4();
+ const candidates=[],crop=new T.Matrix4(),point=new T.Vector4();
+ let sunAt=-Infinity,wetAt=-Infinity;
+ function begin(c){
+  view.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+  candidates.length=0;
+ }
+ function collect(f){
+  // Include the ends of both tracks, the recessed pane, and its transom.
+  const {x,z}=f.center,n=f.normal;
+  const w=f.half+.18,dx=Math.abs(n.z)*w+Math.abs(n.x)*.42,dz=Math.abs(n.x)*w+Math.abs(n.z)*.42;
+  area.min.set(x-dx,(f.y0??.10)-.1,z-dz);area.max.set(x+dx,(f.h??3.76)+.1,z+dz);
+  if(!view.intersectsBox(area))return false;
+  candidates.push(f);
+  return true;
+ }
+ function matches(a,b,e=.002){
+  if(!a||!b)return false;
+  const n=a.normal;
+  return Math.abs(n.dot(b.normal))>.99999&&Math.abs(n.dot(a.center)-n.dot(b.center))<=e;
+ }
+ function sunlight(t,elapsed){
+  // Keep the previous complete shadow transform and map together. A camera
+  // cut, time discontinuity, or sun move always wins in CityView.prepare.
+  return elapsed>=1/30-1e-5||elapsed<=0;
+ }
+ function lighting(t,refresh){sunAt=refresh?t:-Infinity;}
+ function usePrevious(r,c,t,limit,radius=.82){
+  return t>r.last&&t-r.last<limit&&r.eye.distanceToSquared(c.position)<radius*radius&&
+   Math.abs(r.orientation.dot(c.quaternion))>.99940&&Math.abs(r.cam.fov-c.fov)<1.4&&r.cam.aspect===c.aspect;
+ }
+ function wet(r,c,t){
+  // A thin, broken film is dominated by the diffuse aggregate. Retain
+  // the world-projected exposure longer until continuous puddles form.
+  const film=climateUniforms.uWetness.value;
+  const steady=r.eye.distanceToSquared(c.position)<.009&&Math.abs(r.orientation.dot(c.quaternion))>.99995;
+  const exposure=film<.12?.123:film<.33?.093:steady?.095:.069;
+  const updateSun=sunAt===t;
+  if(usePrevious(r,c,t,exposure+(updateSun?.033:0),film<.33||updateSun?1.8:1.38))return false;
+  wetAt=t;
+  return true;
+ }
+ function glass(r,c,t,f,moved){
+  if(!matches(f,r.front)||t<=r.last)return true;
+  const shared=wetAt===t||sunAt===t;
+  if(!moved&&c.aspect===r.cam.aspect&&Math.abs(c.fov-r.cam.fov)<.25)return t-r.last>(shared?.151:.101);
+  // Prefer a pane on a frame without a road or sun refresh. A different
+  // plane or turning past the rim still refreshes without delay.
+  return !usePrevious(r,c,t,shared?.109:.055,shared?1.87:1.22);
+ }
+ // Each vertex is in the original reflected camera's homogeneous UV
+ // system. Only divide by w after clipping to the visible half-space.
+ // A pane can cross behind the eye when walking past its edge.
+ function windowFor(f,m,w,h){
+  let x0=1,x1=0,y0=1,y1=0;
+  const local=Array.from({length:8},()=>new T.Vector4());
+  function include(q){
+   const x=q.x/q.w,y=q.y/q.w;
+   x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+  }
+  const near=.001;
+  for(const p of candidates){
+   if(!matches(f,p,.8))continue;
+   const {x,z}=p.center,n=p.normal;
+   for(let i=0;i<8;i++){
+    const d=(i&1?1:-1)*(p.half+.22),e=(i&2?1:-1)*.41;
+    const y=i&4?(p.h??3.76)+.13:(p.y0??.10)-.13;
+    const q=local[i].set(x+n.z*d+n.x*e,y,z-n.x*d+n.z*e,1).applyMatrix4(m);
+    if(q.w>=near)include(q);
+    for(let bit=1;bit<=4;bit*=2)if(i&bit){
+     const a=local[i-bit];
+     if((a.w>=near)!==(q.w>=near))include(point.copy(a).lerp(q,(near-a.w)/(q.w-a.w)));
+    }
+   }
+  }
+  if(!(x0<x1&&y0<y1))return null;
+  // Guard both filtering and a small reprojection between refreshes. A
+  // cropped render uses the same pixels as the full reflected image.
+  const l=Math.max(0,Math.floor((x0-.04)*w)-3),b=Math.max(0,Math.floor((y0-.04)*h)-3);
+  const r=Math.min(w,Math.ceil((x1+.04)*w)+3),t=Math.min(h,Math.ceil((y1+.04)*h)+3);
+  if(l>=r||b>=t||(!l&&!b&&r===w&&t===h))return null;
+  return {l,b,w:r-l,h:t-b};
+ }
+ // The virtual road eye sits below the lowest receiver. All valid
+ // reflected rays aim above the true horizon. Clip only unused rows,
+ // with padding for normal perturbation, lookup taps and filter support.
+ function roadWindow(rc,w,h){
+  if(rc.position.y>-.41)return null;
+  const e=rc.matrixWorld.elements,p=rc.projectionMatrix.elements;
+  if(!(e[5]<-.18&&p[5]>0&&p[0]>0))return null;
+  const across=Math.abs(e[1])*(1+Math.abs(p[8]))/p[0];
+  const end=.5+.5*((e[9]-across)*p[5]/e[5]-p[9]);
+  const rows=Math.min(h,Math.ceil((end+.045)*h)+4);
+  return rows<h&&rows>4?{l:0,b:0,w,h:rows}:null;
+ }
+ function fit(rc,rt,m,f){
+  const W=rt.width,H=rt.height;
+  const box=f?windowFor(f,m,W,H):roadWindow(rc,W,H);
+  if(!box)return;
+  const {l,b,w,h}=box;
+  crop.set(W/w,0,0,(W-2*l-w)/w,0,H/h,0,(H-2*b-h)/h,0,0,1,0,0,0,0,1);
+  rc.projectionMatrix.premultiply(crop);
+  rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert();
+  const viewport=rt.viewport.clone();
+  // Full clear before the viewport draw. The sampled matrix is still the
+  // original one, and stale captures cannot bleed across the new boundary.
+  rt.viewport.set(l,b,w,h);
+  return ()=>rt.viewport.copy(viewport);
+ }
+ return {begin,collect,matches,sunlight,lighting,wet,glass,windowFor,roadWindow,fit};
+})();

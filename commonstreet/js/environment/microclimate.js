@@ -604,5 +604,6 @@ globalThis.CoastalGround=(()=>{
   return {root,update,dispose};
  }
  return {drain,stampDrains,air,shoreDistance,surface,ground,pace,wheel,step,
-  windGLSL,surfGLSL,bladeMaterial,clumps,nearVerge,fieldMaterial,beachMaterial,exhibit};
+  windGLSL,surfGLSL,bladeMaterial,clumps,nearVerge,fieldMaterial,beachMaterial,exhibit,
+  newImpressions:()=>new Impressions(),trackGLSL};
 })();

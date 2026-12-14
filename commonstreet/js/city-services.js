@@ -4,7 +4,7 @@ const CITY_SERVICES={sectors:['Northwest','Northeast','Southwest','Southeast'].m
 function serviceSector(x,z){
  return CITY_SERVICES.sectors[(x>=W/2?1:0)+(z>=W/2?2:0)];
 }
-function cityPowerAt(x,z){return serviceSector(x,z).power;}
+function cityPowerAt(x,z){return serviceSector(x,z).power&&(globalThis.VerveSite?.powerAt(x,z)??true);}
 function liftPowered(lift){
  return cityPowerAt(lift.shaft.x0,lift.shaft.z0)&&(!lift.municipal||CITY_WORKS.grid);
 }
@@ -29,7 +29,7 @@ function pressureAtFixture(f){
  const lot=supplyAt(f.x,f.z);
  // The gallery inlet also drives the market faucet. Each upper-storey fixture loses static head.
  if(!lot)return CITY_WORKS.pressure;
- const boosted=f.riserZone&&lot.sector.power&&lot.pressure>35?22*f.riserZone:0;
+ const boosted=f.riserZone&&cityPowerAt(f.x,f.z)&&lot.pressure>35?22*f.riserZone:0;
  return clamp((lot.pressure-9.81*Math.max(0,(f.y||0)-boosted))/260,0,1);
 }
 function updateServiceGraph(dt){
@@ -38,8 +38,9 @@ function updateServiceGraph(dt){
  s.next=.20;
  for(const lot of s.lots){
   lot.draw=lot.discharge=0;
-  lot.volts=lot.sector.power?230-.003*(lot.distance+14):0;
-  lot.pressure=CITY_WORKS.pressure*Math.max(0,385-.034*(lot.distance+14));
+  lot.volts=lot.sector.power&&(globalThis.VerveSite?.powerAt(lot.x,lot.z)??true)?230-.003*(lot.distance+14):0;
+  lot.pressure=(globalThis.VerveSite?.pressureAt(lot.x,lot.z)??true)?
+   CITY_WORKS.pressure*Math.max(0,385-.034*(lot.distance+14)):0;
  }
  for(const f of CITY_WORKS.fixtures){
   if(f.time<=0)continue;
@@ -54,7 +55,7 @@ function updateServiceGraph(dt){
   const lot=supplyAt(machine.x,machine.z);
   if(!lot)continue;
   lot.discharge+=machine.discharge;
-  if(machine.remaining>32&&machine.water<12&&lot.sector.power){
+  if(machine.remaining>32&&machine.water<12&&lot.volts>0){
    const pressure=pressureAtFixture(machine);
    if(pressure>=.12)lot.draw+=1.5*pressure;
   }
@@ -73,6 +74,11 @@ function updateServiceGraph(dt){
   yard.draw+=plant.baseReturn;yard.discharge+=plant.baseReturn;
   s.root.draw+=plant.sampleFlow;s.root.discharge+=plant.sampleFlow;
   for(const p of plant.leaks)supplyAt(p.x,p.z).draw+=Waterworks.leakRate(p);
+ }
+ // The inspection meters read each lateral before downstream flow joins
+ // its trunk. The pump and sanitary plant still consume the network totals.
+ if(globalThis.VerveSite)for(const lot of s.lots){
+  lot.localDraw=lot.draw;lot.localDischarge=lot.discharge;
  }
  for(const lot of s.downstream)if(lot.parent){
   lot.parent.discharge+=lot.discharge;lot.parent.draw+=lot.draw;

@@ -13,6 +13,26 @@
  // Never grow unbounded if a run is interrupted or the display is very fast.
  const maximum=32768;
  let capture=null;
+ // Sections end at the named mark. A long frame can contain several
+ // substeps, so accumulate every visit under the same name. Only a timed
+ // capture requests this detail. Normal play never creates a phase log.
+ let phaseMs=null,phaseStart=0;
+ function phase(key){
+  if(!phaseMs)return;
+  const now=performance.now();
+  phaseMs[key]=(phaseMs[key]||0)+now-phaseStart;
+  phaseStart=now;
+ }
+ // Render counters are cumulative in Three across secondary cameras.
+ // Publication intervals and CPU submission costs use different clocks.
+ let passes=null,submit=0,calls=0,tris=0;
+ function markPass(key){
+  if(!passes)return;
+  const now=performance.now(),r=info.render;
+  passes[key]={ms:now-submit,calls:r.calls-calls,tris:r.triangles-tris};
+  globalThis.VerveLens?.timing(key,passes[key]);
+  submit=now;calls=r.calls;tris=r.triangles;
+ }
  function restart(){
   reset();
   capture={active:true,truncated:false,segments:[],rows:[]};
@@ -27,15 +47,38 @@
    const n=ms.length,seconds=sum('ms')/1000;
    const round=v=>Math.round(v*100)/100;
    const at=q=>round(ms[Math.ceil(q*n)-1]);
-   return {frames:n,seconds:round(seconds),fps:seconds?round(n/seconds):null,
-    slowerThan24:ms.filter(v=>v>1000/24).length,p50:at(.5),p95:at(.95),p99:at(.99),worst:at(1),
+   const stages={};
+   const keys=new Set();
+   for(const row of rows)if(row.stages)for(const key in row.stages)keys.add(key);
+   for(const key of keys){
+    let total=0,peak=0,slow=0,missed=0;
+    for(const r of rows){
+     const value=r.stages?.[key]||0;
+     total+=value;peak=Math.max(peak,value);
+     if(r.ms>1000/30){slow+=value;missed++;}
+    }
+    stages[key]={mean:round(total/n),max:round(peak),meanSlow:missed?round(slow/missed):null};
+   }
+   const passes={};
+   for(const r of rows)if(r.passes)for(const k in r.passes){
+    const a=passes[k]??={frames:0,ms:0,calls:0,tris:0},v=r.passes[k];
+    if(v.calls)a.frames++;
+    a.ms+=v.ms;a.calls+=v.calls;a.tris+=v.tris;
+   }
+   for(const p of Object.values(passes)){
+    p.ms=round(p.ms/n);p.calls=Math.round(p.calls/n);p.tris=Math.round(p.tris/n);
+   }
+   return {frames:n,stages,passes,seconds:round(seconds),fps:seconds?round(n/seconds):null,
+    slowerThan24:ms.filter(v=>v>1000/24).length,slowerThan30:ms.filter(v=>v>1000/30).length,
+    over60Budget:ms.filter(v=>v>1000/60).length,p50:at(.5),p95:at(.95),p99:at(.99),worst:at(1),
     update:round(sum('update')/n),draw:round(sum('draw')/n),
     calls:Math.round(sum('calls')/n),triangles:Math.round(sum('tris')/n)};
   }
   const summary={active,truncated,settings:segments.map(s=>({...s})),
    all:summarizeRange(rows),warm:summarizeRange(rows.filter(r=>!r.warming))};
   if(limit){
-   summary.rows=rows.slice(offset,offset+limit).map(r=>({...r}));
+   summary.rows=rows.slice(offset,offset+limit).map(r=>({...r,resources:r.resources?{...r.resources}:undefined,stages:{...r.stages},
+    passes:Object.fromEntries(Object.entries(r.passes||{}).map(([k,p])=>[k,{...p}]))}));
    summary.nextOffset=offset+limit<rows.length?offset+limit:null;
   }
   return summary;
@@ -51,10 +94,10 @@
   const ms = samples.map(s => s.ms).sort((a,b) => a-b);
   const mean = key => samples.reduce((n,s) => n+s[key], 0) / samples.length;
   const p = q => ms[Math.ceil(ms.length*q)-1].toFixed(1);
-  const slow = ms.filter(n => n > 1000/24).length;
+  const slow = ms.filter(n => n > 1000/30).length;
   return [
    settings + ' · ' + ms.length + ' frames · ' + (ms.length * mean('ms') / 1000).toFixed(1) + ' s',
-   (1000/mean('ms')).toFixed(1) + ' fps · ' + slow + ' slower than 24 fps',
+   (1000/mean('ms')).toFixed(1) + ' fps · ' + slow + ' slower than 30 fps',
    'ms  p50 ' + p(.50) + '  p95 ' + p(.95) + '  worst ' + p(1),
    'JS ms  update ' + mean('update').toFixed(1) + '  draw ' + mean('draw').toFixed(1),
    Math.round(mean('calls')) + ' draws · ' + Math.round(mean('tris')/1000) + 'k triangles/frame'
@@ -63,11 +106,12 @@
  function pause() {
   // Exclude pauses, including the interval straddling a hidden browser tab.
   previous = null;
+  phaseMs=passes=null;
  }
  document.addEventListener('visibilitychange', pause);
  reset();
  window.commonstreetFrameProfile = {
-  pause,restart,report,
+  pause,restart,report,phase,markPass,
   finish(){
    pause();
    if(capture)capture.active=false;
@@ -86,6 +130,7 @@
     settings = mode;
     panel.textContent = settings + ' · warming up';
    }
+   phaseMs=capture?.active?{}:null;phaseStart=start;
    if (!previous) return;
    if(capture?.active){
     if(capture.rows.length<maximum)capture.rows.push({...previous,ms:elapsed*1000,warming:warm<4});
@@ -103,14 +148,43 @@
    }
   },
   draw() {
+   phase('hud');
    split = performance.now();
    // Otherwise the final fullscreen pass replaces all geometry counters.
    info.autoReset = false;
    info.reset();
+   if(phaseMs){passes={};submit=split;calls=tris=0;globalThis.VerveLens?.timing('begin');}
   },
   end() {
+   markPass('compose');
    previous = {update: split-start, draw: performance.now()-split,
     calls: info.render.calls, tris: info.render.triangles};
+   if(phaseMs&&globalThis.VerveSite&&typeof player!=='undefined'&&player){
+    previous.speed=Math.abs(player.car?.speed??player.spd??0);
+    previous.x=player.pos.x;previous.z=player.pos.z;previous.car=!!player.car;
+   }
+   if(phaseMs&&renderer.info.memory){
+    const {memory,programs}=renderer.info;
+    previous.resources={textures:memory.textures,geometries:memory.geometries,programs:programs?.length};
+    if(globalThis.VerveSite&&programs?.length){
+     const last=programs[programs.length-1];
+     previous.resources.latest=last.id;
+     if(capture.rows.at(-1)?.resources?.latest!==last.id){
+      previous.resources.variant=last.name||'unknown';
+      if(typeof scene!=='undefined'&&renderer.renderLists&&renderer.properties){
+       const l=renderer.renderLists.get(scene,0);
+       for(const {object:o,material:m} of [...l.opaque,...l.transparent]){
+        if(renderer.properties.get(m).currentProgram!==last)continue;
+        previous.resources.subject=[o.name?.slice(0,52),o.parent?.name?.slice(0,48),
+         m.name?.slice(0,60),o.geometry?.attributes?.position?.count,o.count,o.userData?.partKind,
+         !!o.isSkinnedMesh,!!o.isInstancedMesh];break;
+       }
+      }
+      previous.resources.material=last.cacheKey?.split(',').slice(-2).join(',').slice(-115);
+     }
+    }
+   }
+   if(phaseMs){previous.stages=phaseMs;previous.passes=passes;phaseMs=passes=null;}
    info.autoReset = true;
   }
  };

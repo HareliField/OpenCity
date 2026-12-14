@@ -37,7 +37,9 @@ Touch devices show an on-screen stick, action controls, camera and HUD buttons. 
 
 For a small, silent test, start the same local server and open the [Workshop](http://127.0.0.1:8765/workshop.html). Choose one model or room. The [Workshop guide](../docs/engineering/workshop.md) covers loading one rider, checking moving joints, dropping furniture, comparing lighting and saving four views. The Workshop has its own frame counter and does not start the city.
 
-Select **Test a street** in the Workshop to walk or drive through one to four blocks. [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=0) includes the shops on both sides of the road. The [quiet hospital block](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=0) starts within reach of a window. Press **Play** and leave **Sound off**. Use the map to travel within the test. Return to the Workshop before changing districts. The [street test guide](../docs/engineering/workshop.md#test-a-street) explains which parts of the simulation run there.
+For the separate [Verve ground review](../docs/engineering/verve-review.md), run `python3 commonstreet/tools/verve_preview.py` from the repository root. In [free play](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&revision=ground), press **Play** and leave **Sound off**. Stop facing the soil and press **C** when **Dig** appears. The review runs at full High resolution. It leaves the street in the ordinary city untouched.
+
+Select **Test a street** in the Workshop to walk or drive through one to four blocks. [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=2) includes the shops on both sides of the road. The [quiet hospital block](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=2) starts within reach of a window. Press **Play** and leave **Sound off**. Use the map to travel within the test. Return to the Workshop before changing districts. The [street test guide](../docs/engineering/workshop.md#test-a-street) explains which parts of the simulation run there.
 
 ## Handling objects
 

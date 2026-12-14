@@ -360,7 +360,7 @@ globalThis.WashHouse = (() => {
  function load(){
   if(loading||actor||!site||performance.now()<retryAt)return;
   loading=true;
-  new Promise((resolve,reject)=>new THREE.GLTFLoader().load('assets/residents/ida-mercer.glb',resolve,undefined,reject)).then(install).catch(e=>{
+  return new Promise((resolve,reject)=>new THREE.GLTFLoader().load('assets/residents/ida-mercer.glb',resolve,undefined,reject)).then(install).catch(e=>{
    retryAt=performance.now()+10000;loadingError=String(e);console.warn('Wash House resident',e);
   }).finally(()=>{loading=false;});
  }
@@ -792,5 +792,5 @@ globalThis.WashHouse = (() => {
   return [{id,personId:id,name:'Ida Mercer',team:'civilian',kind:'Laundromat operator',position:{x,y,z},
    yaw:actor.root.rotation.y,activity:actor.mode,animationTime:actor.action.time,clip:actor.action.getClip().name,basketHeld:!!actor.held,colliders:actor.volumes.length}];
  }
- return {isShop,shelfStock,register,destination,tick,push,movementClearance,ray,hit,contactTrace,interaction,portrait,record,get error(){return loadingError;}};
+ return {isShop,shelfStock,register,destination,prime:load,get root(){return actor?.root;},tick,push,movementClearance,ray,hit,contactTrace,interaction,portrait,record,get error(){return loadingError;}};
 })();

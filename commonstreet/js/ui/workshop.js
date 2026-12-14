@@ -23,7 +23,7 @@
  }
  for(const [i,title] of ['Pier Beach','Rain-soaked verge','Dry verge'].entries()) add('Ground and water','ground-'+i,title);
  for(const [id,entry] of Object.entries(RoomTour.layouts)){
-  add(entry.planting?'Living landscapes':id==='coupe'?'Vehicles':'Room inspections',id,entry.title);
+  add(entry.category||(entry.planting?'Living landscapes':id==='coupe'?'Vehicles':'Room inspections'),id,entry.title);
  }
  for(const row of globalThis.ShopShifts?.records||[]){
   const source=globalThis[row.factory];
@@ -174,6 +174,7 @@
    renderer.render(scene,camera);
    renderer.setClearColor(0x000000,0);
   }
+  if(tour?.spec.liveGeometry)geometry();
   $('calls').textContent=renderer.info.render.calls.toLocaleString('en-US');
   dirty=false;
  }
@@ -465,12 +466,13 @@
    dirty=true;
   });
   model=tour.root;
+  if(tour.spec.sectionPlanes)renderer.localClippingEnabled=true;
   if(model.userData.ready)await model.userData.ready;
   geometry();
   $('size').textContent=tour.spec.size.map(v=>v.toFixed(2)).join(' × ')+' m';
   $('parts').textContent=String(model.children.length);
   $('partLabel').textContent='Model groups';
-  $('note').textContent=coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
+  $('note').textContent=tour.spec.note?tour.spec.note:coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
    tour.spec.planting?'Change the wind and surface moisture. Watch the root line as branches bend.':
    item.id==='hospital'?'Inspect the lobby and offices. Choose Drinks to test the vending machine and printer, then switch the power off.':
    item.id==='mare'?'Select Espresso to brew. Switch views and return for another pour, or turn off power to check the gauges.':

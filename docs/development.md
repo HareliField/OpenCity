@@ -60,6 +60,11 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js` |
 | Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js`, `node tests/suki-test.js` |
 | [Isolated streets](engineering/workshop.md#test-a-street), powered shopfronts, and sliding panes | `node tests/district-test.js`, `node tests/verve-studio-test.js`, `node tests/ferris-market-test.js`, `node tests/glazing-test.js` |
+| [Verve ground and live contact](engineering/verve-review.md) | `node tests/verve-site-test.js`, `node tests/verve-roadbed-test.js`, `node tests/verve-paving-test.js`, `node tests/verve-clay-finish-test.js`, `node tests/verve-dig-motion-test.js`, `node tests/verve-soil-contact-test.js`, `node tests/verve-recovery-test.js` |
+| [Fracture and wheel loads](engineering/verve-review.md) | `node tests/verve-fragments-test.js`, `node tests/verve-scar-finish-test.js`, `node tests/verve-tyre-contact-test.js` |
+| [Verve installation and drainage](engineering/verve-review.md) | `node tests/verve-lab-test.js`, `node tests/verve-ironwork-test.js`, `node tests/verve-barriers-test.js`, `node tests/verve-runoff-test.js`, `node tests/verve-contact-test.js` |
+| [High street visibility and shadows](engineering/verve-review.md) | `node tests/verve-bounds-test.js`, `node tests/verve-occlusion-test.js`, `node tests/verve-shells-test.js`, `node tests/verve-fitting-view-test.js`, `node tests/verve-render-test.js`, `node tests/verve-roof-light-test.js`, `node tests/verve-skin-pass-test.js`, `node tests/verve-sightlines-test.js` |
+| [Verve measurements](engineering/verve-review.md) | `node tests/verve-evidence-test.js`, `node tests/verve-trials-test.js`, `node tests/verve-radiance-test.js` |
 | [Verve drawing book](../commonstreet/verve-plan.html#city) | `node tests/verve-book-test.js`, `node tests/verve-works-plan-test.js`, `node tests/verve-parcel-plan-test.js`, `node tests/verve-household-plan-test.js` |
 | Tailor, coffee and hospital | `node tests/juniper-tailor-test.js`, `node tests/mare-coffee-test.js`, `node tests/civic-lobby-test.js` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |

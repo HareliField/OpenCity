@@ -60,6 +60,7 @@ globalThis.RoadMirrors=(()=>{
    type:POST?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter
   });
   const roads=new Set([MAT.asphalt,PAVING.paint,MAT.sidewalk,PAVING.gutter,MAT.curb,PAVING.repair]);
+  if(globalThis.VerveSite)for(const mat of Object.values(VervePaving.materials()))roads.add(mat);
   const walls=new Set(Object.values(MAT.fac));
   const streets=[],fronts=[],lights=[],finishes=new Set();
   // The street batches and facade sectors are resident. Their draw ranges
@@ -71,6 +72,7 @@ globalThis.RoadMirrors=(()=>{
     else if(walls.has(o.material)||o.material===CONSTRUCTION.paneMaterial)fronts.push(o);
    }
   }
+  if(globalThis.VerveSite)for(const o of VerveSite.roadMeshes())if(roads.has(o.material))streets.push(o);
   const capacity=[4,6,8][level];
   const tyres=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,10).rotateZ(Math.PI/2),wheelTire.material,4*capacity);
   tyres.frustumCulled=false;

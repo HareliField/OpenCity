@@ -247,6 +247,7 @@ globalThis.StreetFurniture=(()=>{
   for(const b of batches.values())for(const mesh of b.meshes) {
    mesh.visible=b.count>0;mesh.count=b.count;
    if(b.count){
+    if(globalThis.VerveSite)globalThis.VerveBounds?.instances(mesh);
     mesh.instanceMatrix.updateRange.offset=0;
     mesh.instanceMatrix.updateRange.count=b.count*16;
     mesh.instanceMatrix.needsUpdate=true;

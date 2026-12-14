@@ -57,7 +57,7 @@ function reflResize(w,h){
  REFL.uniforms.tRefl.value=REFL.rt.texture;REFL.on=true;REFL.uniforms.reflOn.value=1;}
 const _rtv=new V3(),_rn=new V3(0,1,0),_rl=new V3(),_rq=new THREE.Vector4(),_rp=new THREE.Plane(),_rc=new THREE.Vector4();
 const ROAD_MIRROR_POINT=new V3(0,.016,0);
-function capturePlanar(rc,target,matrix,normal,point){
+function capturePlanar(rc,target,matrix,normal,point,windowFace){
  const c=camera;
  rc.copy(c);
  rc.position.copy(c.position).addScaledVector(normal,-2*(normal.dot(c.position)-normal.dot(point)));
@@ -75,8 +75,14 @@ function capturePlanar(rc,target,matrix,normal,point){
  const prev=renderer.getRenderTarget(),shadow=renderer.shadowMap.autoUpdate,hidden=REFL.hide.filter(o=>o.visible);
  renderer.shadowMap.autoUpdate=false;
  for(const o of hidden)o.visible=false;
- try{renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);}
- finally{renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
+ const undo=globalThis.VerveFrame?.fit(rc,target,matrix,windowFace);
+ try{
+  globalThis.VerveShells?.select(rc);globalThis.VerveOcclusion?.select(scene,rc);
+  globalThis.VerveCrowd?.select(scene,rc);globalThis.VerveFittingView?.select(scene,rc);
+  renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);
+  globalThis.VerveLens?.note(scene,windowFace?'glass':'wet');
+ }
+ finally{globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
 }
 function renderReflection(t){
  if(!REFL.on)return;
@@ -91,6 +97,7 @@ function renderReflection(t){
  // Reproject the last capture between refreshes at Medium quality. Keep fast camera changes responsive.
  if(QUALITY.level===1&&t>REFL.last&&t-REFL.last<.075&&
     camera.position.distanceToSquared(REFL.eye)<4&&Math.abs(camera.quaternion.dot(REFL.orientation))>.996)return;
+ if(QUALITY.level===2&&globalThis.VerveFrame&&!VerveFrame.wet(REFL,camera,t))return;
  u.tRefl.value=null;u.reflOn.value=0;
  try{
   capturePlanar(REFL.cam,REFL.rt,u.reflMat.value,_rn,ROAD_MIRROR_POINT);
@@ -181,7 +188,10 @@ function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
       vec2 edge=abs(ru.xy/max(.001,ru.w)-.5);
       float valid=1.-smoothstep(.46,.50,max(edge.x,edge.y));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,clamp(kk*valid,0.,1.));}}
-    #include <tonemapping_fragment>`);};
+    #include <tonemapping_fragment>`);
+  globalThis.VerveRadiance?.noise(sh);
+  globalThis.VerveRadiance?.moisture(sh,opt);
+ };
  mat.customProgramCacheKey=()=>'wet'+(opt.tint?1:0)+(opt.inst?1:0)+(opt.paint?1:0)+(opt.road?1:0)+(opt.paving?1:0);return mat;}
 
 /* ---- post: HDR target, bloom, filmic tonemap ---- */
@@ -202,7 +212,7 @@ function postInit(){if(!POST)return;PP.scene=new THREE.Scene();PP.cam=new THREE.
    c+=(fract(sin(dot(vUv*vec2(12.9898,78.233)+time,vec2(1.,1.)))*43758.5453)-.5)*.007;gl_FragColor=vec4(c,1.);}`,{t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},bs:{value:.42},imageTexel:{value:new THREE.Vector2()},edgeBlend:{value:0},aoOn:{value:0},aoMap:{value:null},depthMap:{value:null},aoTexel:{value:new THREE.Vector2()},nearFar:{value:new THREE.Vector2()},ex:{value:1.02},time:{value:0},hurt:{value:0}});}
 function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Math.floor(w*pr),H2=Math.floor(h*pr);for(const k of['main','occlusion','b0','b1a','b1b','b2a','b2b','b3a','b3b']){PP[k]?.dispose();PP[k]=null;}
  const o={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
- if(QUALITY.msaa&&THREE.WebGLMultisampleRenderTarget){PP.main=new THREE.WebGLMultisampleRenderTarget(W2,H2,{type:THREE.HalfFloatType});PP.main.samples=QUALITY.msaa;}else PP.main=new THREE.WebGLRenderTarget(W2,H2,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+ if(QUALITY.msaa&&THREE.WebGLMultisampleRenderTarget&&!globalThis.VerveLens?.edge){PP.main=new THREE.WebGLMultisampleRenderTarget(W2,H2,{type:THREE.HalfFloatType});PP.main.samples=QUALITY.msaa;}else PP.main=new THREE.WebGLRenderTarget(W2,H2,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  PP.main.depthTexture=new THREE.DepthTexture(W2,H2,THREE.UnsignedIntType);
  const mk=s=>new THREE.WebGLRenderTarget(Math.max(8,W2*s|0),Math.max(8,H2*s|0),o);PP.occlusion=mk([.425,.5,.6][QUALITY.level]);
  PP.occlusion.texture.magFilter=PP.occlusion.texture.minFilter=THREE.NearestFilter;
@@ -210,21 +220,46 @@ function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Ma
  const fragment=ContactLight.ambient([12,18,28][QUALITY.level]);
  if(PP.ao.fragmentShader!==fragment){PP.ao.fragmentShader=fragment;PP.ao.needsUpdate=true;}
  PP.final.uniforms.imageTexel.value.set(1/W2,1/H2);
- PP.final.uniforms.edgeBlend.value=QUALITY.msaa?0:1;
+ PP.final.uniforms.edgeBlend.value=PP.main.isWebGLMultisampleRenderTarget?0:1;
+ globalThis.VerveLens?.apply(PP.final);
  if(QUALITY.bloom){PP.b0=mk(.5);PP.b1a=mk(.25);PP.b1b=mk(.25);PP.b2a=mk(.125);PP.b2b=mk(.125);PP.b3a=mk(.0625);PP.b3b=mk(.0625);}
 }
 function pass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.scene,PP.cam);}
 function blurTo(src,a,b){PP.blur.uniforms.t.value=src.texture;PP.blur.uniforms.d.value.set(1/a.width,0);pass(PP.blur,a);PP.blur.uniforms.t.value=a.texture;PP.blur.uniforms.d.value.set(0,1/a.height);pass(PP.blur,b);}
 function renderFrame(t){
- preparePrecipitation();
+ const mark=globalThis.commonstreetFrameProfile?.markPass;
  try{
-  const refresh=CityView.prepare(t);
+  globalThis.VerveSunFilter?.prime(renderer,scene,sun);
+  globalThis.VerveReview?.beforeDraw();
+  preparePrecipitation();
+  const refresh=CityView.prepare(t);mark?.('prepare');
   globalThis.RoadMirrors?.update(t,player?.car,cameraMode===3);
-  renderReflection(t);updateShopReflection(t);
-  CityView.beforeMain(refresh);
+  mark?.('car');
+  renderReflection(t);mark?.('road');
+  updateShopReflection(t);mark?.('glass');
+  const standardSun=refresh&&!globalThis.VerveShade?.draw(t,renderer,scene,camera,sun,mark);
+  CityView.beforeMain(standardSun);
+  if(globalThis.VerveShells){
+   if(standardSun){
+    // r128 updates these matrices again before drawing its map. Preserve
+    // the previous map during the preceding reflection renders.
+    sun.shadow.camera.updateProjectionMatrix();sun.shadow.updateMatrices(sun);
+   }
+   VerveShells.select(camera,standardSun?sun.shadow.camera:null);
+   globalThis.VerveOcclusion?.select(scene,camera,standardSun);
+   globalThis.VerveCrowd?.select(scene,camera,standardSun);
+   globalThis.VerveFittingView?.select(scene,camera,standardSun);
+  }
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
-  renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
- }finally{CityView.restore();}
+  if(!globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
+   renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
+  }
+  globalThis.VerveLens?.note(scene,'main');
+  mark?.(standardSun?'mainAndSun':'main');
+ }finally{
+  globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();
+  globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();CityView.restore();globalThis.VerveReview?.afterDraw();
+ }
  const F=PP.final.uniforms;F.t.value=PP.main.texture;F.time.value=t%10;F.aoOn.value=PP.occlusion?1:0;
  if(PP.occlusion){
   PP.ao.uniforms.sceneDepth.value=PP.main.depthTexture;
@@ -233,9 +268,10 @@ function renderFrame(t){
   pass(PP.ao,PP.occlusion);F.aoTexel.value.set(1/PP.occlusion.width,1/PP.occlusion.height);
   F.aoMap.value=PP.occlusion.texture;F.depthMap.value=PP.main.depthTexture;F.nearFar.value.set(camera.near,camera.far);
  }else{F.aoMap.value=F.depthMap.value=null;}
+ mark?.('contactLight');
  if(QUALITY.bloom){PP.bright.uniforms.t.value=PP.main.texture;pass(PP.bright,PP.b0);blurTo(PP.b0,PP.b1a,PP.b1b);blurTo(PP.b1b,PP.b2a,PP.b2b);blurTo(PP.b2b,PP.b3a,PP.b3b);F.b1.value=PP.b1b.texture;F.b2.value=PP.b2b.texture;F.b3.value=PP.b3b.texture;F.bs.value=.24;}
  else{F.b1.value=F.b2.value=F.b3.value=PP.main.texture;F.bs.value=0;}
- pass(PP.final,null);}
+ mark?.('bloom');pass(PP.final,null);}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(QUALITY.pr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?72:58;camera.updateProjectionMatrix();postResize(w,h);reflResize(Math.floor(w*QUALITY.pr),Math.floor(h*QUALITY.pr));}
 postInit();addEventListener('resize',resize);
 /* ---- generic merged-geometry buckets ---- */

@@ -281,8 +281,11 @@ globalThis.CityView=(()=>{
   const change=t-lastTime;
   // A paused agent can redraw at the same simulation time after travel or a
   // weather change. Regenerate the shadow for any such discontinuity.
-  const refresh=change<=0||change>=interval||lastShadow.distanceToSquared(pos)>1||
+  const budget=level===2?globalThis.VerveFrame:null;
+  const due=budget?budget.sunlight(t,change):change<=0||change>=interval;
+  const refresh=due||lastShadow.distanceToSquared(pos)>1||
    lastLight.distanceToSquared(sun.position)>3||!sun.shadow.map;
+  budget?.lighting(t,refresh);
   renderer.shadowMap.autoUpdate=false;
   if(refresh){
    lastTime=t;lastShadow.copy(pos);lastLight.copy(sun.position);

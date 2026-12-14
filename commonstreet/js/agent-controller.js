@@ -11,30 +11,42 @@
   if(program.elapsed+1e-9>=input.end)program.index++;
   return input;
  }
- function filmTake(c){
-  playing();
-  if(!paused||program)throw Error('Pause the game before recording');
-  if(!film)throw Error('Video recording is unavailable');
-  const seconds=number(c.seconds??6,'seconds',1,8);
+ // A timed drive can replay a film's exact input without paying for video
+ // capture. Validate the entire route before changing clock or camera state.
+ function movement(c,seconds){
   if(!Array.isArray(c.moves??[])||(c.moves||[]).length>16)throw Error('Use up to 16 moves');
   let end=0;
   const moves=(c.moves||[]).map(input=>{
    end+=number(input.seconds,'seconds',.1,seconds);
-   if(end>seconds+.0001)throw Error('Moves exceed recording time');
+   if(end>seconds+.0001)throw Error('Moves exceed run time');
    return {forward:number(input.forward??0,'forward',-1,1),turn:number(input.turn??0,'turn',-1,1),
     sprint:flag(input.sprint??false,'sprint'),fire:false,looking:true,end};
   });
   const yaw=number(c.lookYaw??lookYaw,'lookYaw',-Math.PI,Math.PI);
   const pitch=number(c.lookPitch??lookPitch,'lookPitch',-.35,.6);
-  const title='street-'+[player.pos.x,player.pos.z].map(n=>Math.round(n*10)).join('-');
+  return {moves,yaw,pitch};
+ }
+ function followRoute(route,kind){
+  lookYaw=route.yaw;lookPitch=route.pitch;
+  program={moves:route.moves,index:0,elapsed:0,kind};
+ }
+ function filmTake(c){
+  playing();
+  if(!paused||program)throw Error('Pause the game before recording');
+  if(!film)throw Error('Video recording is unavailable');
+  const seconds=number(c.seconds??6,'seconds',1,8);
+  const route=movement(c,seconds);
+  const id=globalThis.VerveReview?.state().id;
+  const title=id?'verve-'+id:'street-'+[player.pos.x,player.pos.z].map(n=>Math.round(n*10)).join('-');
   const result=film.record(seconds,title,status=>{
    paused=true;program=null;clock.getDelta();
+   window.commonstreetFrameProfile?.finish();
    record('film-end',status);
   });
-  lookYaw=yaw;lookPitch=pitch;
-  program={moves,index:0,elapsed:0};
+  followRoute(route,'film');
+  window.commonstreetFrameProfile?.restart();
   paused=false;clock.getDelta();
-  record('film-start',{seconds,moves});
+  record('film-start',{seconds,moves:route.moves});
   return result;
  }
  let sequence = 0;
@@ -211,6 +223,8 @@
   const yaw=number(c.yaw??target.yaw??player.yaw,'yaw',-1e6,1e6);
   const at=new V3(x,y,z),car=player.car;
   if(globalThis.DistrictTest&&!DistrictTest.inside(x,z,car?3:.6))throw Error('Outside this street test');
+  if(globalThis.VerveSite?.closed&&x>=247.2&&x<=264.8&&z>=327.2&&z<=376.8)
+   throw Error('Closed worksite. Use a survey camera from the sidewalk.');
   collideWorld(at,car?Math.hypot(car.spec.W,car.spec.L)/2:.36);
   if(car && cars.some(other=>other!==car && Math.abs(other.pos.y-y)<2 && dist2(other.pos,at)<(car.spec.L+other.spec.L)/2))
    throw new Error('Another vehicle occupies the landing area');
@@ -246,7 +260,23 @@
  function run(c) {
   if(!c || typeof c!=='object' || Array.isArray(c)) throw new Error('Enter a JSON command object');
   switch(c.op) {
-   case 'help': return structuredClone(help);
+   case 'help': return structuredClone(globalThis.VerveReview?{...help,survey:{op:'survey',station:'list'},...(globalThis.VerveSite?{works:{op:'works',action:'read',...(VerveSite.ground?{operations:['dig','slip','impact','reset-ground','rolling']}:{})}}:{})}:help);
+   case 'works': {
+    if(!globalThis.VerveSite)throw Error('Open a Verve construction phase');
+    playing();
+    if(!paused&&c.action&&c.action!=='read')throw Error('Pause before changing a service');
+    const status=VerveSite.supervise(c);
+    if(c.action&&c.action!=='read'){draw();record('works',{action:c.action,id:c.id});}
+    return structuredClone(status);
+   }
+   case 'survey': {
+    if(!globalThis.VerveReview)throw Error('Use the Verve review server');
+    playing();
+    if(!paused||program)throw Error('Pause the game before changing stations');
+    const status=VerveReview.select(c.station||'status',jump,c);
+    if(!['list','status'].includes(c.station)){draw();record('survey',{station:c.station});}
+    return structuredClone(status);
+   }
    case 'film': return filmTake(c);
    case 'filmStatus': return film?.info()||{supported:false};
    case 'observe': return observe();
@@ -256,7 +286,8 @@
     // Export from the same canvas while its frame is still valid. The DOM
     // controls, agent panel, device information and any logs are excluded.
     const {x,y,z}=player.pos;
-    const filename='commonstreet-'+[x,y,z].map(n=>Math.round(n*10)).join('-')+'.jpg';
+    const label=globalThis.VerveReview?.state().id;
+    const filename='commonstreet-'+(label?'verve-'+label:[x,y,z].map(n=>Math.round(n*10)).join('-'))+'.jpg';
     const canvas=renderer.domElement;
     canvas.toBlob(blob=>{
      if(!blob){record('error',{message:'Could not encode the scene'});return;}
@@ -277,16 +308,24 @@
     if(c.hour===undefined&&c.weather===undefined)return environment();
     playing();setCityEnvironment(c.hour,c.weather);break;
    case 'clock': {
-    if(program)throw Error('Wait for the short film to finish');
+    if(program?.kind==='film')throw Error('Wait for the short film to finish');
     const target=flag(c.paused,'paused');
     const seconds=c.seconds===undefined?null:number(c.seconds,'seconds',1,60);
     if(target&&seconds!==null)throw Error('Set paused to false for a timed sample');
-    if(pauseTimer!==null){clearTimeout(pauseTimer);pauseTimer=null;window.commonstreetFrameProfile?.finish();}
+    const scripted=c.moves!==undefined||c.lookYaw!==undefined||c.lookPitch!==undefined;
+    if(scripted&&seconds===null)throw Error('Provide a duration for a route');
+    if(scripted)playing();
+    const route=scripted?movement(c,seconds):null;
+    if(pauseTimer!==null){clearTimeout(pauseTimer);pauseTimer=null;program=null;window.commonstreetFrameProfile?.finish();}
     paused=target;clock.getDelta();
     if(seconds!==null) {
+     if(route){
+      followRoute(route,'sample');
+      record('sample-start',{seconds,moves:route.moves});
+     }
      window.commonstreetFrameProfile?.restart();
      pauseTimer=setTimeout(()=>{
-      paused=true;pauseTimer=null;clock.getDelta();
+      paused=true;pauseTimer=null;program=null;clock.getDelta();
       window.commonstreetFrameProfile?.finish();
       record('sample-end',{seconds});
      },seconds*1000);
@@ -315,7 +354,9 @@
    default: throw new Error('Unknown operation. Use help');
   }
   record('command',{command:structuredClone(c)});
-  draw();
+  // Resuming gameplay schedules the next draw on the browser's next
+  // animation frame. Do not submit a second unchanged frame in this task.
+  if(c.op!=='clock'||paused||!globalThis.VerveSite)draw();
   return observe();
  }
  window.commonstreetAgent=Object.freeze({get paused(){return paused;},run,cue});

@@ -287,7 +287,17 @@ function rayWorld(ax,az,bx,bz,ay=groundY(ax,az)+1.48,by=groundY(bx,bz)+1.48,pad=
 }
 const los=(a,b)=>rayWorld(a.x,a.z,b.x,b.z,(a.y??groundY(a.x,a.z))+1.48,(b.y??groundY(b.x,b.z))+1.48,0,false)>=1;
 const nearestNode=p=>[clamp(Math.round(p.x/CELL),0,N),clamp(Math.round(p.z/CELL),0,N)];
-function neighbors(n){const r=[];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=n[0]+a,j=n[1]+b;if(i>=0&&j>=0&&i<=N&&j<=N&&(!globalThis.DistrictTest||DistrictTest.node(i,j)))r.push([i,j]);}return r;}
+function neighbors(n){
+ const r=[];
+ for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const i=n[0]+a,j=n[1]+b;
+  if(i<0||j<0||i>N||j>N||globalThis.DistrictTest&&!DistrictTest.node(i,j))continue;
+  // Keep the two junctions available to cross traffic during the closure.
+  if(globalThis.VerveSite?.closed&&VerveSite.boundary(i,j,a,b))continue;
+  r.push([i,j]);
+ }
+ return r;
+}
 const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function physWorld(){
  for(const r of STREET.steps)if(r.y>.005&&!r.elevated&&r.soffit===undefined)physBox(r.x0,r.x1,.005,r.y,r.z0,r.z1);
@@ -542,6 +552,9 @@ function explode(c){c.burn=0;c.wreckT=0;c.mats[0]=burntMat;c.mats[1]=burntMat;c.
  if(c===player.car)player.hp=0;explodeAt(c.pos.x,c.pos.z,9,c);if(c.phys){c.body.wakeUp();c.body.applyImpulse(new CV(rnd(-1,1)*c.spec.mass*1.2,c.spec.mass*4.5,rnd(-1,1)*c.spec.mass*1.2),new CV(rnd(-1,1),.5,rnd(-1,1)));}}
 function explodeAt(x,z,r,src,y=src?.pos.y??groundY(x,z),playerCaused=!!src?.playerCaused){
  globalThis.commonstreetAgentEvent?.('explosion',{position:{x,y,z},radius:r});
+ // A near-ground world event can remove pavement. Commit the contact
+ // surface during the next simulation step, outside the solver.
+ globalThis.VerveSite?.ground?.impact(x,y,z);
  const distance=p=>Math.hypot(p.x-x,p.y-y,p.z-z);
  const exposed=p=>rayWorld(x,z,p.x,p.z,y+.8,p.y+.8)>=1;for(let k=0;k<34;k++)emit(x,y+1,z,rnd(-8,8),rnd(3,12),rnd(-8,8),rnd(.5,1.1),2,6,pick([0xffa030,0xff6020,0xffd060]),true,6);
  for(let k=0;k<18;k++)emit(x+rnd(-1,1),y+1.5,z+rnd(-1,1),rnd(-2,2),rnd(2,5),rnd(-2,2),rnd(1.8,3.2),3,11,0x2a2624,false);

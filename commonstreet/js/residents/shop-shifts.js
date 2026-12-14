@@ -83,6 +83,7 @@ globalThis.ShopShifts=(()=>{
   record.bounds=bounds;record.body=body;solids.push(bounds);
   scene.add(record.actor.root);
   record.actor.root.updateMatrixWorld(true);
+  if(globalThis.VerveSite)globalThis.VerveBounds?.worker(row.id,record.actor.root);
   return true;
  }
  function update(dt,pos){
@@ -90,7 +91,10 @@ globalThis.ShopShifts=(()=>{
   for(const row of records){
    const live=row.live,dx=pos.x-row.x,dz=pos.z-row.z;
    const d2=dx*dx+dz*dz,dy=pos.y-row.y;
-   if(!available(row.id)||d2>(live?35:24)**2||Math.abs(dy)>(live?5.5:3.3)||ResidentCast.excluded(row.id)){
+   // The review district is only two blocks. A fast crossing can pass
+   // the far end of a shift radius and return before an outfit reloads.
+   const reach=globalThis.VerveSite&&row.x>230&&row.x<270?(live?61:52):(live?35:24);
+   if(!available(row.id)||d2>reach**2||Math.abs(dy)>(live?5.5:3.3)||ResidentCast.excluded(row.id)){
     retire(row,live);continue;
    }
    if(!live){

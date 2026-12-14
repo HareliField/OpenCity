@@ -23,6 +23,8 @@ function actionCtx(){if(state!=='play'||shopOpen||player.down>0)return null;if(p
  if(globalThis.Fitness?.active)return Fitness.interaction(player);
  const handle=!globalThis.CycleRide?.current&&globalThis.Handling?.interaction(player);
  if(handle)return handle;
+ const groundWork=globalThis.VerveSite?.ground?.interaction(player);
+ if(groundWork)return groundWork;
  const cycle=globalThis.CycleRide?.interaction(player);if(cycle)return cycle;
  const residentAction=globalThis.WashHouse?.interaction(player.pos);if(residentAction)return residentAction;
  const fitness=globalThis.Fitness?.interaction(player);if(fitness)return fitness;
@@ -146,7 +148,7 @@ function renderShop(){const items=[['pistol','Pistol ammo ×36','Reliable sidear
 $('shopX').addEventListener('click',()=>{shopOpen=false;$('shop').style.display='none';});
 function gameOver(kind){if(state!=='play')return;globalThis.Handling?.drop();globalThis.CycleRide?.leave(player);if(policeDesk.open)policeDesk.close();if(kind==='BUSTED')PoliceDepartment.book(player.personId);shopOpen=false;$('shop').style.display='none';player.pendingPunch=null;state='dead';deadT=4.5;deadKind=kind;globalThis.commonstreetAgentEvent?.('gameOver',{kind});const b=$('big');b.textContent=kind;b.className='show'+(kind==='BUSTED'?' busted':'');robbing=null;
  if(kind==='BUSTED')player.c.hands=1;else if(!player.car&&!player.c.body)ragdoll(player.c,rnd(-1,1),1,rnd(-1,1));noise(.8,300,.4);}
-function respawn(){globalThis.Handling?.drop();globalThis.CycleRide?.leave(player);globalThis.PlayerStudy?.detach();state='play';$('big').className='';const busted=deadKind==='BUSTED';const lost=busted?Math.round(player.cash*.3):Math.min(player.cash,200);player.cash-=lost;
+function respawn(){globalThis.VerveSite?.ground?.clear(player);globalThis.Handling?.drop();globalThis.CycleRide?.leave(player);globalThis.PlayerStudy?.detach();state='play';$('big').className='';const busted=deadKind==='BUSTED';const lost=busted?Math.round(player.cash*.3):Math.min(player.cash,200);player.cash-=lost;
  if(player.car){const car=player.car;player.car=null;car.driver=null;setCarLights(car,false);}player.hp=100;player.arrestT=0;player.down=0;player.pace=0;player.turn=0;heat=0;wanted=0;evadeT=0;resetDispatch();
  if(busted){player.own.smg=player.own.shotgun=false;player.ammo={pistol:12,smg:0,shotgun:0};player.weapon='fist';player.armor=0;}
  const sp=busted?SPAWN.police:SPAWN.hospital;camInit=false;player.pos.set(sp.x,groundY(sp.x,sp.z),sp.z);player.yaw=sp.yaw;camYaw=sp.yaw;removeChar(player.c);player.c=makePlayerChar();dressPlayerHands();
@@ -269,6 +271,7 @@ function drawMap(){const Wd=300,k=Wd/(globalThis.DistrictTest?128:240),pp=player
  mg.lineWidth=3;mg.strokeStyle='#142125';mg.strokeText('N',0,0);mg.fillText('N',0,0);mg.restore();
  mg.save();mg.translate(150,150);mg.rotate(yaw-(player.car?player.car.h:player.yaw));mg.fillStyle='#fff';mg.strokeStyle='#000';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-15);mg.lineTo(10,11);mg.lineTo(0,5);mg.lineTo(-10,11);mg.closePath();mg.stroke();mg.fill();mg.restore();}
 function relocatePlayer(at,yaw){
+ globalThis.VerveSite?.ground?.cancel();
  globalThis.Handling?.drop();
  globalThis.PlayerStudy?.detach();
  globalThis.CycleRide?.leave(player);
@@ -364,97 +367,7 @@ function updateDrivingLight(){
   lamp.distance=Math.min(HEADLIGHT_RANGE,(car.headlightReach??HEADLIGHT_RANGE)+.85);
  }
 }
-function step(dt,agentInput=null){
- globalThis.PavementPose?.restore();time+=dt;WATERT.value=time;
- weather.advance(dt);applyWeatherLight();
- advanceSashes(dt,player.pos);animateRefrigerators(dt,player.pos);updateCityWorks(dt,player.pos);updateCityMachines(dt,player.pos);updateCoveBeacon(dt);updateSupplyLights();updateForestLOD(dt);
- refreshPhysicalWorld(player.pos.x,player.pos.z);streamBuildingFittings(player.pos);retireSuiteTaps();
- const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);const play=state==='play'&&!shopOpen&&!caseCamera.enabled;
- const jx=play?(agentInput?.turn??clamp(inp.jx+kx,-1,1)):0,jy=play?(agentInput?.forward??clamp(inp.jy+ky,-1,1)):0,fire=play&&(agentInput?.fire??(inp.fire||keys.Space)),sprint=play&&(agentInput?.sprint??(inp.sprint||keys.KeyX));
- const riding=globalThis.CycleRide?.step(dt,player,play,jx,jy,sprint);
- const exercising=!riding&&globalThis.Fitness?.step(dt,player,play,jx,jy);
- if(player.pendingPunch&&time>=player.pendingPunch.at){player.pendingPunch.land();player.pendingPunch=null;}player.fireCd-=dt;if(fire&&!exercising&&!riding&&!globalThis.Handling?.held&&!globalThis.Handling?.busy)playerAttack();updLights(time);
- lodT-=dt;if(lodT<=0){lodT=.5;physLOD();}
- /* controls before physics */
- for(const c of cars){if(c.dead){c.wreckT+=dt;if(c.burn>0){c.burn-=dt;if(Math.random()<dt*35)emit(c.pos.x+rnd(-.6,.6),c.pos.y+1.3,c.pos.z+rnd(-.6,.6),rnd(-.5,.5),rnd(2,4),rnd(-.5,.5),rnd(.4,.8),.8,1.8,pick([0xff8a20,0xffb040]),true);if(Math.random()<dt*24)emit(c.pos.x,c.pos.y+1.8,c.pos.z,rnd(-.5,.5),rnd(2,4),rnd(-.5,.5),2.2,1.5,5.5,0x302a28,false);if(c.burn<=0)explode(c);}
-   else if(c.wreckT<15&&Math.random()<dt*10)emit(c.pos.x,c.pos.y+1.4,c.pos.z,rnd(-.3,.3),rnd(1.5,3),rnd(-.3,.3),2.5,1,4,0x3a3634,false);if(c.phys)physCarControl(c,0,0,true,dt);continue;}
-  if(c.hp<c.max*.4&&Math.random()<dt*13){const fx=Math.sin(c.h),fz=Math.cos(c.h);emit(c.pos.x+fx*c.spec.L*.36,c.pos.y+c.spec.hb+.1,c.pos.z+fz*c.spec.L*.36,rnd(-.3,.3),rnd(1,2.5),rnd(-.3,.3),1.6,.6,2.5,c.hp<c.max*.2?0x333030:0x9a9a9a,false);}
-  if(c===player.car){drive(c,jy,-jx,sprint,dt);}
-  else if(workingPortAt(c.pos)&&(c.driver==='ai'||c.driver==='police'&&(!wanted||!c.dispatched)))driveToFreightExit(c,dt);
-  else if(c.driver==='scene')driveSceneCar(c,dt);
-  else if(c.driver==='ai'||c.driver==='scene return')aiTraffic(c,dt);
-  else if(c.driver==='police'){if(wanted>0){aiPolice(c,dt);}else{c.siren=false;c.route=null;c.dispatched=false;aiTraffic(c,dt);}}
-  else if(c.phys)physCarControl(c,0,0,true,dt);
-  updateVehicleSnow(c,dt);if(c.components)updateVehicleAssembly(c,dt);
-  updateTurnLamps(c,time);
-  if(c.bar){
-   const responding=c.siren&&(c.sceneFileId&&c.driver!=='player'||(wanted>0||c.block)&&(c.driver==='police'||c.block));
-   const on=responding||c.driver==='police'&&time<c.ticketLightsUntil,f=(time*7|0)%2;
-   c.bar.r.material=on&&f?SIREN.onR:SIREN.offR;c.bar.b.material=on&&!f?SIREN.onB:SIREN.offB;
-  }
- }
- globalThis.WashHouse?.tick(dt);
- globalThis.JuniperTailor?.update(dt,player.pos);
- globalThis.MareCoffee?.update(dt,player.pos);
- globalThis.CivicLobby?.update(dt,player.pos);
- globalThis.Handling?.unpose();
- physStep(dt);updateDoorMeshes();
- for(const c of cars){if(c.phys)physCarRead(c);syncCarMesh(c);if(c.spec.form==='roadster'){updateSeatedDriver(c);updateRoadsterDials(c);}else if(c.hero?.coastal)CoastalCoupe.driver(c);c.mesh.visible=dist2(c.pos,player.pos)<230;if(dist2(c.pos,player.pos)<70)updateHeadlights(c,dt);}
- updateDrivingLight();
-
- applyCarHits();
- wheelBegin();for(const c of cars)pushWheels(c,dt);wheelEnd();
- /* player on foot */
- if(player.car){player.pos.copy(player.car.pos);player.yaw=player.car.h;}
- else if(player.down>0){player.down-=dt;const b=player.c.body;if(b)player.pos.set(b.position.x,b.position.y-.55,b.position.z);updChar(player.c,0,dt,true);if(player.down<=0&&state==='play'){releaseRagdoll(player.c);collideWorld(player.pos,.4);player.c.root.position.set(player.pos.x,groundY(player.pos.x,player.pos.z,player.pos.y),player.pos.z);}}
- else if(!exercising&&!riding&&!(state==='dead'&&deadKind==='WASTED')){
-  const yawTarget=Math.abs(jx)>.12?-jx*(Math.abs(jy)>.3?2.28:2.85):0;
-  player.turn=lerp(player.turn||0,yawTarget,1-Math.exp(-14*dt));
-  if(globalThis.Handling?.busy)player.turn=0;
-  player.yaw+=player.turn*dt;
-  const groundPace=globalThis.CoastalGround?.pace(player.pos)??1;
-  let pace=0;
-  if(jy>.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??(sprint?6.9:3.9))*Math.min(1,jy*1.2);
-  else if(jy<-.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??-1.85)*Math.min(1,-jy);
-  pace*=groundPace;
-  if(globalThis.Handling?.held){
-   pace=clamp(pace,-2.2,2.2);
-   player.pace=clamp(player.pace||0,-2.2,2.2);
-  }
-  if(globalThis.Handling?.busy)pace=player.pace=0;
-  player.pace=lerp(player.pace||0,pace,1-Math.exp(-(pace?8:14)*dt));
-  const speed=player.pace,dx=Math.sin(player.yaw)*speed*dt,dz=Math.cos(player.yaw)*speed*dt;
-  const sx=player.pos.x,sz=player.pos.z;
-  player.pos.x+=dx;player.pos.z+=dz;
-  const hitWall=collideWorld(player.pos,.36,{dx,dz,dt,startX:sx,startZ:sz});
-  if(hitWall){
-   const actual=Math.min(Math.abs(speed),Math.hypot(player.pos.x-sx,player.pos.z-sz)/Math.max(dt,.001));
-   player.pace=Math.sign(speed)*actual;
-  }
-  const spd=player.pace;
-  const hit=carHitsBody(player.pos,.3,sx,sz);if(hit&&state==='play'&&hit!==player.car){damagePlayer(Math.hypot(hit.vel.x,hit.vel.z)*1.8);shake=.6;knockPlayer(hit.vel.x*1.1,2+Math.abs(hit.speed)*.2,hit.vel.z*1.1);scare(player.pos.x,player.pos.z,10);if(hit.driver==='ai')hit.wait=2;}
-  for(const c of cars){if(c===player.car||!bodyInsideCar(c,player.pos,.3))continue;const dx=player.pos.x-c.pos.x,dz=player.pos.z-c.pos.z;const fx=Math.sin(c.h),fz=Math.cos(c.h);const f=dx*fx+dz*fz,l=dx*fz-dz*fx;const hl=c.spec.L/2+.3,hw=c.spec.W/2+.3;if(Math.abs(f)<hl&&Math.abs(l)<hw){const pf=hl-Math.abs(f),pl=hw-Math.abs(l);if(pf<pl){player.pos.x+=fx*Math.sign(f)*pf;player.pos.z+=fz*Math.sign(f)*pf;}else{player.pos.x+=fz*Math.sign(l)*pl;player.pos.z-=fx*Math.sign(l)*pl;}}}
-  player.spd=Math.abs(spd);player.guardT-=dt;player.c.guard=player.guardT>0?1:0;const gy=groundY(player.pos.x,player.pos.z,player.pos.y),R=player.c.root;player.pos.y=gy;R.position.set(player.pos.x,R.position.y+(gy-R.position.y)*Math.min(1,dt*12),player.pos.z);player.c.yaw=player.yaw;player.c.back=spd<0;updChar(player.c,spd<0?1.2:spd,dt,true);
-  }
- globalThis.Handling?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);
- globalThis.CoastalGround?.step(player,dt);
- if(state==='play'&&player.hp<=0)gameOver('WASTED');
- if(state==='dead'){deadT-=dt;if(player.c.body){const b=player.c.body;player.pos.set(b.position.x,b.position.y-.55,b.position.z);}updChar(player.c,0,dt,true);if(deadT<=0)respawn();}
- if(play&&!player.car&&player.weapon!=='fist'&&player.c.aim>0)for(const p of peds){if(p.mode!=='walk'&&p.mode!=='stand')continue;const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);if(d<12&&Math.abs(wrapA(Math.atan2(dx,dz)-player.yaw))<.5&&los(player.pos,p.pos)){p.mode='cower';p.c.talk=0;p.cowerT=rnd(3,6);}}
- player.arrestContact=false;updPeds(dt);updUnits(cops,dt);player.arrestT=player.arrestContact?player.arrestT+dt:0;
- if(state==='play'&&player.arrestT>4.2)gameOver('BUSTED');
- updUnits(gang,dt);updUnits(guards,dt);updHelis(dt);if(!globalThis.DistrictTest)manage(dt);updParts(dt);updPickups(dt);updRob(dt);updProps(dt,player.pos.x,player.pos.z);updateStreetLighting(dt,player.pos.x,player.pos.z);updateInteriors(dt,caseCamera.focus?.x??player.pos.x,caseCamera.focus?.z??player.pos.z,caseCamera.focus?.y??player.pos.y);updateOutdoorModels(dt,player.pos.x,player.pos.z);for(const p of places)if(p.clerk){
-  const root=p.clerk.root,distance=dist2(root.position,player.pos);
-  const visible=updatePersonVisibility(root,root.position,distance,65);
-  if(visible)updChar(p.clerk,0,dt,true);
- }
- for(const T of tracers)if(T.l.visible){T.t-=dt;if(T.t<=0)T.l.visible=false;}muzzleL.intensity=Math.max(0,muzzleL.intensity-dt*150);boomL.intensity=Math.max(0,boomL.intensity-dt*25);
- /* wanted */
- if(state==='play'&&!globalThis.DistrictTest){updateStreetEncounter(dt);updateDepartment(dt);updateTrafficPatrol(dt);updateLaw(dt);}
- globalThis.ResidentCast?.tick(dt,caseCamera.focus||player.pos,QUALITY.level>=2?9:5);
- if(globalThis.PavementPose)for(const p of peds)PavementPose.apply(p);
- globalThis.ShopShifts?.update(dt,player.pos);
- globalThis.PlayerStudy?.tick(dt,player,state==='play'&&!riding&&!exercising&&!globalThis.Handling?.held&&!globalThis.Handling?.busy);
+function updateMarkers(){
  const cleanView=$('ui').classList.contains('cleanView');
  for(const m of markerObjs){
   const at=m.p.road||m.p.interact||m.p.door,d=Math.hypot(at.x-player.pos.x,at.z-player.pos.z);
@@ -465,6 +378,8 @@ function step(dt,agentInput=null){
   m.beam.material.opacity=m.p.cd>0?.02:.055+.024*Math.sin(time*3);
   m.ring.material.opacity=m.p.cd>0?.19:.55;
  }
+}
+function moveCamera(dt,agentInput=null){
  /* camera */
  if(dragId===null&&!agentInput?.looking){lookYaw*=Math.exp(-4*dt);lookPitch*=Math.exp(-4*dt);}
  const tgt=player.car?player.car.pos:player.pos;if(player.car){const c=player.car;const vh=Math.hypot(c.vel.x,c.vel.z)>4&&c.speed>0?Math.atan2(c.vel.x,c.vel.z):c.h;camYaw=lerpA(camYaw,lerpA(c.h,vh,.5),1-Math.exp(-4.5*dt));}else camYaw=lerpA(camYaw,player.yaw,1-Math.exp(-9*dt));
@@ -506,7 +421,7 @@ function step(dt,agentInput=null){
  const baseFov=cameraMode===3?72:innerWidth<innerHeight?68:low?53:56;
  const fov=baseFov+(aerial?4:car?Math.min(speed,46)*.17:0);
  if(Math.abs(fov-camera.fov)>.01){
-  camera.fov=lerp(camera.fov,fov,1-Math.exp(-3.4*dt));
+  camera.fov=dt===0?fov:lerp(camera.fov,fov,1-Math.exp(-3.4*dt));
   camera.updateProjectionMatrix();
  }
  globalThis.WashHouse?.portrait(camera);
@@ -516,6 +431,118 @@ function step(dt,agentInput=null){
  sun.position.copy(viewTarget).addScaledVector(keyDirection,250);
  sun.target.position.copy(viewTarget);
  if(POST){PP.final.uniforms.hurt.value=Math.max(0,hurtT>0?hurtT*2.5:0)+(player.hp<30&&state==='play'?(.3+.2*Math.sin(time*5)):0);hurtT-=dt;}
+ return tgt;
+}
+function step(dt,agentInput=null){
+ const phase=globalThis.commonstreetFrameProfile?.phase;
+ globalThis.PavementPose?.restore();time+=dt;WATERT.value=time;
+ weather.advance(dt);applyWeatherLight();globalThis.VerveSite?.step(dt);
+ advanceSashes(dt,player.pos);animateRefrigerators(dt,player.pos);updateCityWorks(dt,player.pos);updateCityMachines(dt,player.pos);updateCoveBeacon(dt);updateSupplyLights();updateForestLOD(dt);
+ refreshPhysicalWorld(player.pos.x,player.pos.z);streamBuildingFittings(player.pos);retireSuiteTaps();
+ phase?.('environment');
+ const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);const play=state==='play'&&!shopOpen&&!caseCamera.enabled;
+ const jx=play?(agentInput?.turn??clamp(inp.jx+kx,-1,1)):0,jy=play?(agentInput?.forward??clamp(inp.jy+ky,-1,1)):0,fire=play&&(agentInput?.fire??(inp.fire||keys.Space)),sprint=play&&(agentInput?.sprint??(inp.sprint||keys.KeyX));
+ const riding=globalThis.CycleRide?.step(dt,player,play,jx,jy,sprint);
+ const exercising=!riding&&globalThis.Fitness?.step(dt,player,play,jx,jy);
+ if(player.pendingPunch&&time>=player.pendingPunch.at){player.pendingPunch.land();player.pendingPunch=null;}player.fireCd-=dt;if(fire&&!exercising&&!riding&&!globalThis.Handling?.held&&!globalThis.Handling?.busy)playerAttack();updLights(time);
+ lodT-=dt;if(lodT<=0){lodT=.5;physLOD();}
+ phase?.('controls');
+ /* controls before physics */
+ for(const c of cars){if(c.dead){c.wreckT+=dt;if(c.burn>0){c.burn-=dt;if(Math.random()<dt*35)emit(c.pos.x+rnd(-.6,.6),c.pos.y+1.3,c.pos.z+rnd(-.6,.6),rnd(-.5,.5),rnd(2,4),rnd(-.5,.5),rnd(.4,.8),.8,1.8,pick([0xff8a20,0xffb040]),true);if(Math.random()<dt*24)emit(c.pos.x,c.pos.y+1.8,c.pos.z,rnd(-.5,.5),rnd(2,4),rnd(-.5,.5),2.2,1.5,5.5,0x302a28,false);if(c.burn<=0)explode(c);}
+   else if(c.wreckT<15&&Math.random()<dt*10)emit(c.pos.x,c.pos.y+1.4,c.pos.z,rnd(-.3,.3),rnd(1.5,3),rnd(-.3,.3),2.5,1,4,0x3a3634,false);if(c.phys)physCarControl(c,0,0,true,dt);continue;}
+  if(c.hp<c.max*.4&&Math.random()<dt*13){const fx=Math.sin(c.h),fz=Math.cos(c.h);emit(c.pos.x+fx*c.spec.L*.36,c.pos.y+c.spec.hb+.1,c.pos.z+fz*c.spec.L*.36,rnd(-.3,.3),rnd(1,2.5),rnd(-.3,.3),1.6,.6,2.5,c.hp<c.max*.2?0x333030:0x9a9a9a,false);}
+  if(c===player.car){drive(c,jy,-jx,sprint,dt);}
+  else if(workingPortAt(c.pos)&&(c.driver==='ai'||c.driver==='police'&&(!wanted||!c.dispatched)))driveToFreightExit(c,dt);
+  else if(c.driver==='scene')driveSceneCar(c,dt);
+  else if(c.driver==='ai'||c.driver==='scene return')aiTraffic(c,dt);
+  else if(c.driver==='police'){if(wanted>0){aiPolice(c,dt);}else{c.siren=false;c.route=null;c.dispatched=false;aiTraffic(c,dt);}}
+  else if(c.phys)physCarControl(c,0,0,true,dt);
+  updateVehicleSnow(c,dt);if(c.components)updateVehicleAssembly(c,dt);
+  updateTurnLamps(c,time);
+  if(c.bar){
+   const responding=c.siren&&(c.sceneFileId&&c.driver!=='player'||(wanted>0||c.block)&&(c.driver==='police'||c.block));
+   const on=responding||c.driver==='police'&&time<c.ticketLightsUntil,f=(time*7|0)%2;
+   c.bar.r.material=on&&f?SIREN.onR:SIREN.offR;c.bar.b.material=on&&!f?SIREN.onB:SIREN.offB;
+  }
+ }
+ globalThis.WashHouse?.tick(dt);
+ globalThis.JuniperTailor?.update(dt,player.pos);
+ globalThis.MareCoffee?.update(dt,player.pos);
+ globalThis.CivicLobby?.update(dt,player.pos);
+ globalThis.Handling?.unpose();globalThis.VerveSite?.ground?.unpose();
+ phase?.('traffic');
+ physStep(dt);updateDoorMeshes();
+ phase?.('physics');
+ for(const c of cars){if(c.phys)physCarRead(c);syncCarMesh(c);if(c.spec.form==='roadster'){updateSeatedDriver(c);updateRoadsterDials(c);}else if(c.hero?.coastal)CoastalCoupe.driver(c);c.mesh.visible=dist2(c.pos,player.pos)<230;if(dist2(c.pos,player.pos)<70)updateHeadlights(c,dt);}
+ updateDrivingLight();
+
+ applyCarHits();
+ wheelBegin();for(const c of cars)pushWheels(c,dt);wheelEnd();
+ /* player on foot */
+ if(player.car){player.pos.copy(player.car.pos);player.yaw=player.car.h;}
+ else if(globalThis.VerveSite?.ground?.recovery.busy){
+  updChar(player.c,0,dt,true);VerveSite.ground.recovery.step(dt,player);
+ }
+ else if(player.down>0){player.down=Math.max(0,player.down-dt);const b=player.c.body;if(b)player.pos.set(b.position.x,b.position.y-.55,b.position.z);updChar(player.c,0,dt,true);if(player.down<=0&&state==='play'){releaseRagdoll(player.c);collideWorld(player.pos,.4);player.c.root.position.set(player.pos.x,groundY(player.pos.x,player.pos.z,player.pos.y),player.pos.z);}}
+ else if(!exercising&&!riding&&!(state==='dead'&&deadKind==='WASTED')){
+  const yawTarget=Math.abs(jx)>.12?-jx*(Math.abs(jy)>.3?2.28:2.85):0;
+  player.turn=lerp(player.turn||0,yawTarget,1-Math.exp(-14*dt));
+  if(globalThis.Handling?.busy||globalThis.VerveSite?.ground?.busy)player.turn=0;
+  player.yaw+=player.turn*dt;
+  const groundPace=globalThis.VerveSite?.ground?.pace(player.pos)??globalThis.CoastalGround?.pace(player.pos)??1;
+  let pace=0;
+  if(jy>.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??(sprint?6.9:3.9))*Math.min(1,jy*1.2);
+  else if(jy<-.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??-1.85)*Math.min(1,-jy);
+  pace*=groundPace;
+  if(globalThis.Handling?.held){
+   pace=clamp(pace,-2.2,2.2);
+   player.pace=clamp(player.pace||0,-2.2,2.2);
+  }
+  if(globalThis.Handling?.busy||globalThis.VerveSite?.ground?.busy)pace=player.pace=0;
+  player.pace=lerp(player.pace||0,pace,1-Math.exp(-(pace?8:14)*dt));
+  const speed=player.pace,dx=Math.sin(player.yaw)*speed*dt,dz=Math.cos(player.yaw)*speed*dt;
+  const sx=player.pos.x,sz=player.pos.z;
+  player.pos.x+=dx;player.pos.z+=dz;
+  const hitWall=collideWorld(player.pos,.36,{dx,dz,dt,startX:sx,startZ:sz});
+  if(hitWall){
+   const actual=Math.min(Math.abs(speed),Math.hypot(player.pos.x-sx,player.pos.z-sz)/Math.max(dt,.001));
+   player.pace=Math.sign(speed)*actual;
+  }
+  const spd=player.pace;
+  const hit=carHitsBody(player.pos,.3,sx,sz);if(hit&&state==='play'&&hit!==player.car){damagePlayer(Math.hypot(hit.vel.x,hit.vel.z)*1.8);shake=.6;knockPlayer(hit.vel.x*1.1,2+Math.abs(hit.speed)*.2,hit.vel.z*1.1);scare(player.pos.x,player.pos.z,10);if(hit.driver==='ai')hit.wait=2;}
+  for(const c of cars){if(c===player.car||!bodyInsideCar(c,player.pos,.3))continue;const dx=player.pos.x-c.pos.x,dz=player.pos.z-c.pos.z;const fx=Math.sin(c.h),fz=Math.cos(c.h);const f=dx*fx+dz*fz,l=dx*fz-dz*fx;const hl=c.spec.L/2+.3,hw=c.spec.W/2+.3;if(Math.abs(f)<hl&&Math.abs(l)<hw){const pf=hl-Math.abs(f),pl=hw-Math.abs(l);if(pf<pl){player.pos.x+=fx*Math.sign(f)*pf;player.pos.z+=fz*Math.sign(f)*pf;}else{player.pos.x+=fz*Math.sign(l)*pl;player.pos.z-=fx*Math.sign(l)*pl;}}}
+  player.spd=Math.abs(spd);player.guardT-=dt;player.c.guard=player.guardT>0?1:0;const gy=groundY(player.pos.x,player.pos.z,player.pos.y),R=player.c.root;player.pos.y=gy;R.position.set(player.pos.x,R.position.y+(gy-R.position.y)*Math.min(1,dt*12),player.pos.z);player.c.yaw=player.yaw;player.c.back=spd<0;updChar(player.c,spd<0?1.2:spd,dt,true);
+  if(play&&!hitWall)globalThis.VerveSite?.ground?.footing(player,dt,pace);
+  }
+ globalThis.Handling?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);
+ globalThis.CoastalGround?.step(player,dt);
+ if(state==='play'&&player.hp<=0)gameOver('WASTED');
+ if(state==='dead'){deadT-=dt;if(player.c.body){const b=player.c.body;player.pos.set(b.position.x,b.position.y-.55,b.position.z);}updChar(player.c,0,dt,true);if(deadT<=0)respawn();}
+ if(play&&!player.car&&player.weapon!=='fist'&&player.c.aim>0)for(const p of peds){if(p.mode!=='walk'&&p.mode!=='stand')continue;const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);if(d<12&&Math.abs(wrapA(Math.atan2(dx,dz)-player.yaw))<.5&&los(player.pos,p.pos)){p.mode='cower';p.c.talk=0;p.cowerT=rnd(3,6);}}
+ phase?.('movement');
+ player.arrestContact=false;updPeds(dt);updUnits(cops,dt);player.arrestT=player.arrestContact?player.arrestT+dt:0;
+ if(state==='play'&&player.arrestT>4.2)gameOver('BUSTED');
+ updUnits(gang,dt);updUnits(guards,dt);updHelis(dt);if(!globalThis.DistrictTest)manage(dt);updParts(dt);updPickups(dt);updRob(dt);
+ phase?.('crowd');
+ updProps(dt,player.pos.x,player.pos.z);updateStreetLighting(dt,player.pos.x,player.pos.z);updateInteriors(dt,caseCamera.focus?.x??player.pos.x,caseCamera.focus?.z??player.pos.z,caseCamera.focus?.y??player.pos.y);updateOutdoorModels(dt,player.pos.x,player.pos.z);for(const p of places)if(p.clerk){
+  const root=p.clerk.root,distance=dist2(root.position,player.pos);
+  const visible=updatePersonVisibility(root,root.position,distance,65);
+  if(visible)updChar(p.clerk,0,dt,true);
+ }
+ for(const T of tracers)if(T.l.visible){T.t-=dt;if(T.t<=0)T.l.visible=false;}muzzleL.intensity=Math.max(0,muzzleL.intensity-dt*150);boomL.intensity=Math.max(0,boomL.intensity-dt*25);
+ phase?.('scenery');
+ /* wanted */
+ if(state==='play'&&!globalThis.DistrictTest){updateStreetEncounter(dt);updateDepartment(dt);updateTrafficPatrol(dt);updateLaw(dt);}
+ globalThis.ResidentCast?.tick(dt,caseCamera.focus||player.pos,QUALITY.level>=2?9:5);
+ if(globalThis.PavementPose)for(const p of peds)PavementPose.apply(p);
+ globalThis.ShopShifts?.update(dt,player.pos);
+ phase?.('residents');
+ globalThis.PlayerStudy?.tick(dt,player,state==='play'&&!riding&&!exercising&&!globalThis.Handling?.held&&!globalThis.Handling?.busy);
+ globalThis.VerveSite?.ground?.actors(dt,player,peds);
+ phase?.('outfit');
+ updateMarkers();
+ const tgt=moveCamera(dt,agentInput);
+ phase?.('camera');
  updateWeatherSound();
  if(ac){const t=ac.currentTime;const c=player.car;if(c){const sp=Math.abs(c.speed),rpm=enginePitch(sp);engG.gain.setTargetAtTime(.06+Math.min(1,Math.abs(jy))*.04,t,.1);engO.frequency.setTargetAtTime(40+rpm*90*(c.type==='sport'?1.4:1),t,.06);engO2.frequency.setTargetAtTime(20+rpm*45,t,.06);engF.frequency.setTargetAtTime(300+rpm*900,t,.1);
    scrG.gain.setTargetAtTime(c.sliding&&sp>5?.12:0,t,.05);}else{engG.gain.setTargetAtTime(0,t,.2);scrG.gain.setTargetAtTime(0,t,.1);}
@@ -528,7 +555,7 @@ let graphicsElapsed=0,graphicsFrames=0,graphicsSlowFrames=0,graphicsGrace=1;
 function syncGraphicsControls(){
  const autoLabel=QUALITY.scale<1?'Auto · 80%':`Auto · ${GRAPHICS_LEVELS[QUALITY.level]}`;
  for(const control of graphicsControls){
-  control.options[0].textContent=graphicsMode==='auto'?autoLabel:'Auto';
+  if(!globalThis.VerveSite)control.options[0].textContent=graphicsMode==='auto'?autoLabel:'Auto';
   control.value=graphicsMode;
  }
 }
@@ -551,6 +578,13 @@ function setGraphics(level,scale=1){
  syncGraphicsControls();
 }
 for(const control of graphicsControls){
+ if(globalThis.VerveSite){
+  // The dedicated street server starts this inspection at q=2. Keep
+  // test and free play matched without modifying the saved city choice.
+  control.add(new Option('High','2'));
+  control.disabled=true;
+  continue;
+ }
  control.add(new Option('Auto','auto'));
  GRAPHICS_LEVELS.forEach((label,level)=>control.add(new Option(label,String(level))));
  control.addEventListener('change',()=>{
@@ -639,6 +673,59 @@ function initGame(){
  {const q=dropPickup('armor',CELL*2.5,CELL*2.5+20,0);q.fixed=true;}
  {const court=blocks.find(B=>B.gang);if(court)for(let k=0;k<4;k++)spawnUnit('gang',court.gang.x+rnd(-10,10),court.gang.z+rnd(-6,6),'gang');}
  state='title';}
+// Prime just the opening block behind the launch art. This is also used in
+// controller mode, so no input, appointments or physics clocks may advance.
+async function settleFirstBlock(pending,limit=1200){
+ if(!pending.length)return;
+ let timer;
+ try{
+  await Promise.race([
+   Promise.allSettled(pending),
+   new Promise(resolve=>{timer=setTimeout(resolve,limit);})
+  ]);
+ }finally{clearTimeout(timer);}
+}
+async function prepareFirstBlock(){
+ const {pos,c}=player;
+ pos.y=groundY(pos.x,pos.z,pos.y);
+ c.root.position.copy(pos);c.yaw=player.yaw;
+ updChar(c,0,0,true);
+ globalThis.PlayerStudy?.tick(0,player,true);
+ refreshPhysicalWorld(pos.x,pos.z);
+ streamBuildingFittings(pos);
+ updateDoorMeshes();
+ updateForestLOD(0,true);
+ updateInteriors(0,pos.x,pos.z,pos.y);
+ updateOutdoorModels(0,pos.x,pos.z);
+ for(const car of cars){
+  syncCarMesh(car);
+  car.mesh.visible=dist2(car.pos,pos)<230;
+ }
+ wheelBegin();for(const car of cars)pushWheels(car,0);wheelEnd();
+ globalThis.ResidentCast?.tick(0,pos,QUALITY.level>=2?9:5);
+ globalThis.ShopShifts?.update(0,pos);
+ updateMarkers();
+ moveCamera(0);
+ setLoad('Fitting the first block…',.987);
+ // Snapshot only requests already made by the active district. The hard
+ // timeout also covers a missing asset or an offline local connection.
+ if(globalThis.VerveSite)fittingTemplate('seat');
+ globalThis.VerveLens?.request();
+ const pending=Array.from(sceneryModels.values());
+ if(globalThis.VerveSite)pending.push(globalThis.WashHouse?.prime?.());
+ for(const s of globalThis.ShopShifts?.records||[]){
+  if(s.live?.actor?.ready)pending.push(s.live.actor.ready);
+ }
+ await settleFirstBlock(pending);
+ if(globalThis.VerveSite)streamBuildingFittings(pos);
+ globalThis.VerveSite?.ground?.prime(player);
+ globalThis.ShopShifts?.update(0,pos);
+ setLoad('Checking the street view…',.995);
+ renderFrame(0);
+ if(globalThis.VerveLens){
+  await VerveLens.prepare(renderer,scene,camera);renderFrame(0);
+ }
+}
 async function boot(){resize();state='loading';setLoad('Loading city…',0);
  const mgr=THREE.DefaultLoadingManager;let tot=1,done=0;mgr.onStart=(u,l,t)=>{done=l;tot=t;};mgr.onProgress=(u,l,t)=>{done=l;tot=t;if(state==='loading')setLoad('Loading city & people… '+Math.round(l/t*100)+'%',l/t*.85);};
  const district=globalThis.DistrictTest;
@@ -661,7 +748,8 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  if(qp.get('study')==='player'){setLoad('Fitting player…',.9);await PlayerStudy.prepare(qp);}
  setLoad('Building streets…',.92);await new Promise(r=>setTimeout(r,30));state='building';
  await buildCityRest(decorationsReady,district);CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(district?128:320);initGame();initWeatherCover();setCityEnvironment();
- refreshPhysicalWorld(player.pos.x,player.pos.z);camera.position.set(302,52,390);camera.lookAt(262,4,312);renderFrame(0);
+ if(globalThis.VerveSite)await prepareFirstBlock();
+ else{refreshPhysicalWorld(player.pos.x,player.pos.z);camera.position.set(302,52,390);camera.lookAt(262,4,312);renderFrame(0);}
  setLoad('Ready',1);}
 async function buildCityRest(decorationsReady,district=null){
  const coastReady=district?null:loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
@@ -692,7 +780,9 @@ async function buildCityRest(decorationsReady,district=null){
  }
  finishCityDetail();
  if(!district)buildGradeRoads();
- buildStreetNetwork(district);finishStreetDetails();flushBuckets();
+ buildStreetNetwork(district);
+ if(globalThis.VerveSite)VerveSightlines.install(district);
+ finishStreetDetails();flushBuckets();
  for(const m of scene.children)if(m.isMesh&&m.material===ATLAS.neon)m.renderOrder=2;
  plantTrees();buildTrafficLights(district);flushBuckets();initializeDoorMeshes();
 }

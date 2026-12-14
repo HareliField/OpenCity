@@ -15,8 +15,8 @@
 
 ## Graphics and frame pacing
 
-- [ ] Reproduce the reported visual problems on **Low**. Compare resolution, text and material clarity, edge shimmer, popping, broken shadows, flicker and unstable surfaces during a walk, camera turn and drive.
-- [ ] Reproduce the reported sluggish or erratic movement on **High**. Compare the same route on Low, Medium, High and Auto. Include busy activity, wet roads and room entry. Record actual display resolution, cold and warm intervals, worst stalls, dropped frames, memory and swap. Aim for 60 FPS and flag every interval longer than 41.67 ms against the 24 FPS floor. Identify which hardware was actually measured.
+- [ ] Review resolution, text and material clarity, edge shimmer, popping, broken shadows, flicker and unstable surfaces on **High**. Preserve prior Low reports as historical observations. Use High for new comparisons.
+- [ ] Reproduce the reported sluggish or erratic movement on **High**. Repeat the same route on High without automatic fallback or resolution reduction. Include a sprint, fast drive, busy activity, wet roads and room entry. Record actual drawing resolution, cold and warm intervals, worst stalls, dropped frames, memory and swap. Aim for 60 fps, especially at speed. Flag every interval longer than 1/30 second against the 30 fps minimum. Identify which hardware was actually measured.
 
 ## Buildings and homes
 
@@ -41,11 +41,17 @@
 - [ ] Check street columns, posts, poles, bins and other fixtures individually. Direction, mass, foundation, anchor strength and connections determine whether each stays fixed, tips, bends, detaches or fails. A loose bin need not fracture. Check attached fixtures and utility response after damage.
 - [ ] Keep damage consistent when returning to the area. Verify detached pieces retain contacts, no duplicate intact object appears, and eventual repair restores the right geometry, power, operation and boundaries.
 
+## Soil and road surfaces
+
+- [ ] Walk, run, turn and fall on dry soil, wet clay and paving. Check heel-to-toe contact, sinking, traction, prints and transfer from the point of contact to soles, hands and clothes. Follow the marks onto clean pavement and check wear, drying and rain.
+- [ ] Dig into exposed soil. Watch the blade enter, lift and tip. Check that the cut, carried mass and pile agree throughout, including interrupted strokes. Verify that feet, tires and loose objects use the changed surface after departure and return.
+- [ ] Observe a surface impact in the game. Check the onset, displacement, debris, settling, exposed layers, painted lines and runoff. Drive over the cut, across a loose piece and in reverse. Verify loaded wheels, suspension, contact and clearance before and after repair.
+
 ## Vegetation, lighting and water
 
 - [ ] Compare neighboring trees at street level and from upper windows. Vary species, age, trunk, branching, canopy shape and health. Remove the flat paper-leaf appearance. Check leaf depth, light transmission, wind, moving shade, roots and planting direction.
 - [ ] Review streetlights as complete fixtures. Check scale, position, orientation toward the actual route, fasteners, base, lens, light distribution, power, night operation and response to an impact. Check clearance from neighboring trees and windows.
-- [ ] Inspect water on the road at low and high settings. Follow rainfall, pooling, flow along the grade, blocked drains, moving reflections, tire response, splash, runoff and drying. Avoid floating sheets, abrupt boundaries and motionless repeating patterns.
+- [ ] Inspect water on the road at full High resolution. Follow rainfall, pooling, flow along the grade, blocked drains, moving reflections, tire response, splash, runoff and drying. Avoid floating sheets, abrupt boundaries and motionless repeating patterns.
 
 ## Cleaning and repair
 

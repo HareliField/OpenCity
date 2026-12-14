@@ -182,7 +182,10 @@ async function loadSky() {
   t.mapping=THREE.EquirectangularReflectionMapping; t.flipY=true; t.needsUpdate=true;
   t.magFilter=t.minFilter=THREE.LinearFilter;
   const pm=new THREE.PMREMGenerator(renderer);
-  try {scene.environment=pm.fromEquirectangular(t).texture;}
+  try {
+   const generated=pm.fromEquirectangular(t);
+   scene.environment=globalThis.VerveRadiance?.linear(generated,renderer)??generated.texture;
+  }
   finally {pm.dispose();t.dispose();}
  });
  for(const result of await Promise.allSettled([panorama,clouds,evening,probe])) if(result.status==='rejected') console.warn(result.reason);

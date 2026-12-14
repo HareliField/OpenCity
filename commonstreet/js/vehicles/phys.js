@@ -288,6 +288,10 @@ function physStep(dt){
   globalThis.Handling?.step(PHYS_DT);
   PH.w.step(PHYS_DT);
   sweepRigidContacts(PH.w.broadphase);
+  // Cannon samples before integration. Refresh the broken-road contact
+  // at the same final pose used for the wheels and their shadows.
+  const road=globalThis.VerveSite?.ground?.road;
+  if(road)globalThis.VerveTyreContact?.finish(road,PH.cars,PHYS_DT);
   PH.accumulator=Math.max(0,PH.accumulator-PHYS_DT);
  }
 }
@@ -298,6 +302,32 @@ class StreetVehicle extends CANNON.RaycastVehicle{
   this.spec=spec;
   this.parkingBrake=false;
  }
+ castRay(wheel){
+  const depth=super.castRay(wheel);
+  const road=globalThis.VerveSite?.ground?.road;
+  const tread=road&&globalThis.VerveTyreContact?.solve(road,this,wheel,0);
+  if(tread!=null)return tread;
+  // A slightly tilted centre ray can also graze the vertical wall of a
+  // slot below the tread. That wall cannot carry the suspension load.
+  if(!globalThis.VerveSite||depth>=0&&wheel.raycastResult.hitNormalWorld.y>0)return depth;
+  const p=wheel.chassisConnectionPointWorld,v=wheel.directionWorld;
+  if(v.y>=0)return depth;
+  const t=-p.y/v.y;
+  if(t<0||t>wheel.suspensionRestLength+wheel.radius)return depth;
+  const dz=VerveSite.grateOffset(p.x+t*v.x,p.z+t*v.z);
+  if(!dz)return depth;
+  // Recast from within the tread onto the actual bar. Cannon resolves
+  // the suspension and impulse at that hit. Loose objects keep the slots.
+  const mount=wheel.chassisConnectionPointLocal;
+  const patch=this.chassisBody.vectorToLocalFrame(new CV(0,0,dz));
+  mount.vadd(patch,patch);
+  wheel.chassisConnectionPointLocal=patch;
+  try{return super.castRay(wheel);}
+  finally{
+   wheel.chassisConnectionPointLocal=mount;
+   this.chassisBody.pointToWorldFrame(mount,p);
+  }
+ }
  updateFriction(dt){
   const wheels=this.wheelInfos;
   for(let i=0;i<wheels.length;i++){
@@ -305,11 +335,13 @@ class StreetVehicle extends CANNON.RaycastVehicle{
    const surface=wheel.raycastResult.body?.material;
    const contact=wheel.raycastResult.hitPointWorld;
    const exposed=contact.y>=weatherCover.heightAt(contact.x,contact.z)-.25;
-   const water=exposed?weather.wetness:0,snow=exposed?weather.snowCover:0;
+   const film=globalThis.VerveSite&&wheel.raycastResult.body&&VerveSite.sample(contact.x,contact.z);
+   const water=Math.max(exposed?weather.wetness:0,film?.wetness||0),snow=exposed?weather.snowCover:0;
    const traction=surface===PH.mat.sand?.58-.16*snow:surface===PH.mat.concrete?
     .92-.15*water-.45*snow:.88-.20*water-.49*snow;
    const rear=i>=2;
-   const patch=wheel.raycastResult.body&&globalThis.CoastalGround?.wheel(wheel,contact,surface===PH.mat.sand);
+   const patch=wheel.raycastResult.body&&(globalThis.VerveSite?.ground?.wheel(wheel,contact)??
+    globalThis.CoastalGround?.wheel(wheel,contact,surface===PH.mat.sand));
    wheel.rollingLoss=patch?.resistance;
    wheel.frictionSlip=(rear?this.spec.gripR:this.spec.gripF)*(patch?.traction??traction)*(rear&&this.parkingBrake?.43:1);
    wheel.suspensionForce=Math.min(wheel.suspensionForce,wheel.maxSuspensionForce);

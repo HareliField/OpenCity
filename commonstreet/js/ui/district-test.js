@@ -6,7 +6,7 @@ globalThis.DistrictTest=(()=>{
  if(!qp.has('district'))return null;
  const half=Math.PI/2;
  const sites={
-  verve:['Verve Street',3,4,5,6,246.12,338,0],
+  verve:['Verve Street',3,4,5,globalThis.VerveReview?5:6,246.12,338,0],
   shore:['Market and record shop',15,15,9,10,970.2,608,half],
   cottages:['Ferry Street cottages',11,12,2,3,724.7,157.1,half],
   civic:['Hospital frontage',6,6,12,12,431.63,783.435,-half],
@@ -18,14 +18,15 @@ globalThis.DistrictTest=(()=>{
  };
  const requested=qp.get('district'),key=Object.hasOwn(sites,requested)?requested:'verve';
  const [name,i0,i1,j0,j1,x,z,yaw]=sites[key];
- const count=(i1-i0+1)*(j1-j0+1),start={x,z,yaw};
+ const count=(i1-i0+1)*(j1-j0+1),start=globalThis.VerveSite?.landing||{x,z,yaw};
  const bounds={x0:i0*CELL-HALF,x1:(i1+1)*CELL+HALF,z0:j0*CELL-HALF,z1:(j1+1)*CELL+HALF};
  const block=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1;
  const node=(i,j)=>i>=i0&&i<=i1+1&&j>=j0&&j<=j1+1;
  const road=(axis,line,part)=>axis==='ns'?node(line,part)&&part<=j1:node(part,line)&&part<=i1;
  const inside=(x,z,pad=0)=>Number.isFinite(x)&&Number.isFinite(z)&&
   x>=bounds.x0+pad&&x<=bounds.x1-pad&&z>=bounds.z0+pad&&z<=bounds.z1-pad;
- const mode=['quiet','walk','busy'].includes(qp.get('activity'))?qp.get('activity'):'walk';
+ const mode=globalThis.VerveSite?.closed?'quiet':
+  ['quiet','walk','busy'].includes(qp.get('activity'))?qp.get('activity'):'walk';
  const walkers=mode==='quiet'?0:mode==='busy'?12:4;
  const traffic=mode==='quiet'?0:mode==='busy'?Math.min(count*4+4,15):Math.min(count+1,4);
  const cast=new Set(['Male_Adult_07','Male_Adult_01','Female_Adult_01','Male_Adult_03']);
@@ -42,6 +43,19 @@ globalThis.DistrictTest=(()=>{
  function rail(x0,x1,z0,z1){
   const span={x0,x1,z0,z1,h:1.09,y0:-.05};
   STATIC.push(span);
+  if(globalThis.VerveSite){
+   // Low open rail at the test limit rather than an opaque wall masking
+   // the far blocks. Leave the real protection in place behind the sightline.
+   const dx=x1-x0,dz=z1-z0,side=dx>dz,n=Math.ceil(Math.max(dx,dz)/2.6);
+   const x=(x0+x1)/2,z=(z0+z1)/2;
+   for(const y of [.39,.88])plainBox(MAT.metal,side?x0:x-.04,side?x1:x+.04,y,y+.085,side?z-.04:z0,side?z+.04:z1,{shadow:false});
+   for(let k=0;k<=n;k++){
+    const f=k/n,px=x0+dx*(side?f:.5),pz=z0+dz*(side?.5:f);
+    plainBox(MAT.darkMetal,px-.06,px+.06,0,1.035,pz-.06,pz+.06,{shadow:true});
+    plainBox(MAT.whiteMetal,px-.067,px+.067,.925,1.05,pz-.067,pz+.067,{shadow:false});
+   }
+   return;
+  }
   plainBox(MAT.curb,x0,x1,.01,.92,z0,z1,{shadow:true});
   plainBox(MAT.metal,x0,x1,.92,1.09,z0,z1,{shadow:false});
   const dx=x1-x0,dz=z1-z0,side=dx>dz;
@@ -60,7 +74,7 @@ globalThis.DistrictTest=(()=>{
  function lots(){return blocks.filter(b=>!b.omitted);}
  function seed(){
   // Existing vehicle and pedestrian constructors, bounded before allocation.
-  if(key==='verve'){
+  if(key==='verve'&&!globalThis.VerveSite?.closed){
    const c=spawnCar('sport',CELL*4-HALF+1.9,STREET_START.z+2.75,0,null);
    paintCar(c,0x711b29);c.keep=true;c.heroWanted=true;
    globalThis.CoastalCoupe?.mount(c,scene);
@@ -114,6 +128,7 @@ globalThis.DistrictTest=(()=>{
   const chosen=lots();
   return {...meta,built:chosen.map(b=>[b.i,b.j]),loadedTemplates:Object.keys(CAST).length,
    vehicles:cars.length,pedestrians:peds.length,streetTiles:STREET_TERRAIN.size,
+   ...(globalThis.VerveSite?{revision:VerveSite.revision,closed:VerveSite.closed}:{}),
    physicalBodies:PH.w.bodies.length};
  }
  return {key,name,start,count,bounds,meta,cast,block,node,road,inside,delimit,lots,seed,places,describe};

@@ -1,0 +1,16 @@
+/* Loaded only by the loopback review entry. */
+#verve-trial{position:fixed;top:54px;left:50%;transform:translateX(-50%);width:min(385px,91vw);
+ box-sizing:border-box;padding:9px 12px 8px;font:500 13px/1.4 system-ui,sans-serif;
+ background:#10202cf2;border:1px solid #93abba7d;box-shadow:0 4px 16px #06142440;
+ border-radius:9px;color:#eef4f8;text-align:left;pointer-events:auto;z-index:950}
+#verve-trial[hidden]{display:none}
+#verve-trial div{display:flex;align-items:center;gap:7px}
+#verve-trial select,#verve-trial button{min-width:0;flex:0 0 auto;padding:7px 10px;background:#30404b;
+ font:600 13px/1.3 system-ui;color:white;cursor:pointer;border:0;border-radius:5px}
+#verve-trial select{flex:1 1 135px;width:100%;text-overflow:ellipsis}
+#verve-trial .go{background:#ffca75;color:#221601}
+#verve-trial output{display:block;color:#d0dee6;margin-top:5px;font-size:12px;font-variant-numeric:tabular-nums}
+#verve-trial :focus-visible{outline:2px solid #ffca75;outline-offset:2px}
+#verve-trial :disabled{opacity:.6}
+@media(max-width:760px){#verve-trial{top:96px;max-width:86vw}#verve-trial div{flex-wrap:wrap}}
+@media(max-width:520px){#verve-trial{top:151px}#verve-trial select{flex-basis:100%}}

@@ -42,7 +42,8 @@ function indexGroundFace(points){
  }
 }
 function builtStreetHeight(x,z){
- let height=0;
+ // A cut below the normal street datum may itself have a supporting face.
+ let height=globalThis.VerveSite?.ground?.height(x,z)??-Infinity;
  for(const f of GROUND_FACES.get(groundBin(x,z))||[]){
   if(x<f.l || x>f.r || z<f.t || z>f.b)continue;
   let inside=true;
@@ -52,7 +53,7 @@ function builtStreetHeight(x,z){
   }
   if(inside){const a=f.points[0];height=Math.max(height,a[1]+(x-a[0])*f.gx+(z-a[2])*f.gz);}
  }
- return height;
+ return height===-Infinity?0:height;
 }
 function initPaving(){
  PAVING.gutter=makeWet(pbr('concrete',1,{rough:.9,color:0x938c80,ns:.48}),{wet:1});
@@ -125,12 +126,14 @@ function finishTerrain(tile){
  }
 }
 function terrainBody(tile){
+ if(tile.buildFieldBody)return tile.buildFieldBody();
  const body=new CANNON.Body({mass:0,material:tile.concrete?PH.mat.concrete:PH.mat.ground,
   collisionFilterGroup:PHYS_GROUP.world});
  body.position.set((tile.x0+tile.x1)/2,0,(tile.z0+tile.z1)/2);
  for(const face of tile.faces){
   const n=face.length,x=face.reduce((sum,p)=>sum+p[0],0)/n,z=face.reduce((sum,p)=>sum+p[2],0)/n;
-  const bottom=-.10,top=Math.max(...face.map(p=>p[1])),y=(bottom+top)/2;
+  const bottom=tile.bottom??-.10,top=Math.max(...face.map(p=>p[1])),y=(bottom+top)/2;
+  if(tile.bottom!==undefined&&face.some(p=>p[1]<=bottom))throw Error('Terrain prism with no thickness');
   const offset=new CV(x-body.position.x,y,z-body.position.z);
   if(n===4 && face.every(p=>p[1]===top) && face.every((p,k)=>p[0]===face[(k+1)%4][0] || p[2]===face[(k+1)%4][2])){
    const w=Math.max(...face.map(p=>Math.abs(p[0]-x))),d=Math.max(...face.map(p=>Math.abs(p[2]-z)));
@@ -155,11 +158,18 @@ function curbLip(tile,a,b,inside){
 }
 function buildSidewalk(B){
  const tile=newTerrain(true),height=STREET_DESIGN.curb,r=STREET_DESIGN.radius,end=7;
+ const verve=globalThis.VerveSite&&B.j===5&&(B.i===3||B.i===4)?VervePaving.materials():null;
+ const inWalk=([x,,z])=>x>=241&&x<=271&&z>=328&&z<=376;
  // In the two municipal lots, the stairs and lift extend below street level.
  // Cut the same flat sidewalk faces used for rendering, foot height and wheel collision.
  const holes=STREET_OPENINGS.filter(r=>r.x0<B.x1&&r.x1>B.x0&&r.z0<B.z1&&r.z1>B.z0);
  function pave(material,points,solid=true,panels=null){
   const emit=p=>{
+   if(verve&&p.every(inWalk)){
+    const m=material===MAT.sidewalk?verve.sidewalk:material===PAVING.warning?verve.warning:
+     material===PAVING.gutter?verve.gutter:material;
+    terrainFace(tile,m,p,solid);return;
+   }
    terrainFace(tile,material,p,solid,panels ? .009 : 0);
    if(!panels)return;
    const xs=p.map(v=>v[0]),zs=p.map(v=>v[2]);
@@ -186,7 +196,7 @@ function buildSidewalk(B){
   g.setAttribute('uv',new THREE.Float32BufferAttribute([0,.15,Math.hypot(b[0]-a[0],b[2]-a[2]),.15,Math.hypot(b[0]-a[0],b[2]-a[2]),0,0,0],2));
   const inward=(b[2]-a[2])*((B.x0+B.x1)/2-a[0])-(b[0]-a[0])*((B.z0+B.z1)/2-a[2]);
   const palm=paintedPalmCurb(a,b);
-  g.setIndex(inward>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();addGeo(palm?PAVING.redCurb:MAT.curb,g,false);
+  g.setIndex(inward>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();addGeo(palm?PAVING.redCurb:verve&&inWalk(a)&&inWalk(b)?verve.curb:MAT.curb,g,false);
   if(palm)curbLip(tile,a,b,inward>0?1:-1);
  };
  for(const [sx,sz] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
@@ -240,6 +250,11 @@ function buildSidewalk(B){
    if(outer>edge)face([[a,Math.max(inner,edge)],[b,Math.max(inner,edge)],[b,outer],[a,outer]]);
   }
   if(!spans.length){
+   if(verve&&VerveSite.owns(axis,line,block)){
+    level(start,finish,.165,end);
+    VerveEdges.run(tile,point,start,finish,side,verve.curb);
+    continue;
+   }
    level(start,finish,0,end);wall(point(start,0),point(finish,0));continue;
   }
   level(start,finish,depth,end);
@@ -283,7 +298,7 @@ function buildCarriageway(axis,line,block){
  }
  finishTerrain(tile);
 }
-function paintSheet(){
+function paintSheet(finishMaterial=PAVING.paint){
  const pos=[],colors=[],index=[];
  return {
   face(points,color){
@@ -298,7 +313,7 @@ function paintSheet(){
    const g=new THREE.BufferGeometry();
    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-   g.setIndex(index);g.computeVertexNormals();addGeo(PAVING.paint,g,false);
+   g.setIndex(index);g.computeVertexNormals();addGeo(finishMaterial,g,false);
   }
  };
 }
@@ -399,6 +414,10 @@ function intersectionMarkings(i,j){
  const X=i*CELL,Z=j*CELL;
  for(const [dx,dz] of CARDINAL){
   if(!hasApproach(i,j,dx,dz))continue;
+  if(globalThis.VerveSite?.boundary(i,j,dx,dz)){
+   if(VerveSite.extension(i,j,dx,dz)&&hasCurbExtension(i,j,dx,dz))buildCurbExtension(i,j,dx,dz);
+   continue;
+  }
   const point=(d,u)=>{
    const x=X-dx*d-dz*u,z=Z-dz*d+dx*u,deck=sampleGrade(x,z,0);
    return [x,deck?deck.height+.034:.011,z];
@@ -490,6 +509,9 @@ function buildStreetNetwork(district=null){
   if(line<N)for(let j=0;j<N;j++)if(!district||district.block(line,j))buildSidewalk(blocks[line*N+j]);
   for(let block=0;block<N;block++)for(const axis of ['ns','ew']){
    if(district&&!district.road(axis,line,block))continue;
+   if(globalThis.VerveSite?.owns(axis,line,block)){
+    VerveSite.start();VerveSite.paint();continue;
+   }
    buildCarriageway(axis,line,block);stripeSegment(axis,line,block);utilityHardware(axis,line,block);
   }
   for(let j=0;j<=N;j++)if(!district||district.node(line,j))intersectionMarkings(line,j);
@@ -498,17 +520,19 @@ function buildStreetNetwork(district=null){
  cityTerrainReady=true;
 }
 function buildCurbExtension(i,j,dx,dz){
+ const verve=globalThis.VerveSite?.boundary(i,j,dx,dz)?VervePaving.materials():null;
  const tile=newTerrain(true),d=STREET_DESIGN,cross=d.crossing,lo=cross-d.rampHalf,hi=cross+d.rampHalf;
  for(const side of [-1,1]){
   const point=(t,offset,y=d.curb)=>[i*CELL-dx*t-dz*side*(HALF-offset),y,j*CELL-dz*t+dx*side*(HALF-offset)];
-  const face=(coords,mat=MAT.sidewalk,solid=true)=>terrainFace(tile,mat,coords.map(p=>point(...p)),solid);
+  const face=(coords,mat=MAT.sidewalk,solid=true)=>terrainFace(tile,
+   verve?(mat===PAVING.warning?verve.warning:verve.sidewalk):mat,coords.map(p=>point(...p)),solid);
   function rim(a,b){
    const g=new THREE.BufferGeometry(),q=point(...a),r=point(...b);
    const pos=[...q,...r,r[0],-.005,r[2],q[0],-.005,q[2]];
    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
    g.setAttribute('uv',new THREE.Float32BufferAttribute([0,.15,1,.15,1,0,0,0],2));
    const palm=paintedPalmCurb(q,r);
-   const k=side>0?[0,2,1,0,3,2]:[0,1,2,0,2,3];g.setIndex(k);g.computeVertexNormals();addGeo(palm?PAVING.redCurb:MAT.curb,g,false);
+   const k=side>0?[0,2,1,0,3,2]:[0,1,2,0,2,3];g.setIndex(k);g.computeVertexNormals();addGeo(palm?PAVING.redCurb:verve?.curb||MAT.curb,g,false);
    if(palm){
     const inner=point((a[0]+b[0])/2,(a[1]+b[1])/2-.2);
     const sign=(r[2]-q[2])*(inner[0]-q[0])-(r[0]-q[0])*(inner[2]-q[2]);

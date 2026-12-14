@@ -36,5 +36,67 @@
  <script src="js/streets/verve/parcel-plan.js"></script>
  <script src="js/streets/verve/household-plan.js"></script>
  <script src="js/streets/verve/book.js"></script>
+ <!-- Only the loopback preview server imports this isolated game extension. -->
+ <template id="verve-preview">
+ <script src="js/streets/verve/survey.js"></script>
+ <script src="js/streets/verve/sightlines.js"></script>
+ <script src="js/streets/verve/works-plan.js"></script>
+ <script src="js/streets/verve/section.js"></script>
+ <script src="js/streets/verve/paving.js"></script>
+ <script src="js/streets/verve/roadbed.js"></script>
+ <script src="js/streets/verve/ironwork.js"></script>
+ <script src="js/streets/verve/runoff.js"></script>
+ <script src="js/streets/verve/barriers.js"></script>
+ <script src="js/streets/verve/edges.js"></script>
+ <script src="js/streets/verve/contact.js"></script>
+ <script src="js/streets/verve/ground-field.js"></script>
+ <script src="js/streets/verve/clay.js"></script>
+ <script src="js/streets/verve/clay-finish.js"></script>
+ <script src="js/streets/verve/soil-contact.js"></script>
+ <script src="js/streets/verve/recovery.js"></script>
+ <script src="js/streets/verve/dig-motion.js"></script>
+ <script src="js/streets/verve/scar-finish.js"></script>
+ <script src="js/streets/verve/fragments.js"></script>
+ <script src="js/streets/verve/fracture.js"></script>
+ <script src="js/streets/verve/tyre-contact.js"></script>
+ <script src="js/streets/verve/ground.js"></script>
+ <script src="js/streets/verve/site.js"></script>
+ <script src="js/streets/verve/skin-pass.js"></script>
+ <script src="js/streets/verve/bounds.js"></script>
+ <script src="js/streets/verve/shells.js"></script>
+ <script src="js/streets/verve/occlusion.js"></script>
+ <script src="js/streets/verve/crowd.js"></script>
+ <script src="js/streets/verve/fitting-view.js"></script>
+ <script src="js/streets/verve/render-budget.js"></script>
+ <script src="js/streets/verve/roof-light.js"></script>
+ <script src="js/streets/verve/shade.js"></script>
+ <script src="js/streets/verve/lens.js"></script>
+ <script src="js/streets/verve/depth.js"></script>
+ <script src="js/streets/verve/radiance.js"></script>
+ <script src="js/streets/verve/sun-filter.js"></script>
+ <script src="js/streets/verve/evidence.js"></script>
+ <link rel="stylesheet" href="css/verve-trials.css">
+ <script src="js/streets/verve/trials.js"></script>
+</template>
+<template id="verve-lab-scripts">
+ <script src="js/streets/verve/works-plan.js"></script>
+ <script src="js/streets/verve/section.js"></script>
+ <script src="js/streets/verve/ironwork.js"></script>
+ <script src="js/streets/verve/dig-motion.js"></script>
+ <script src="js/streets/verve/lab.js"></script>
+</template>
+<template id="verve-lab-controls">
+   <div id="verveControls" hidden>
+    <label class="row" for="verveLift"><span id="verveLabel">Vertical travel</span><output id="verveTravel"></output></label>
+    <input type="range" id="verveLift" min="0" max="560" step="1" value="0">
+    <div class="actions"><button id="verveToggle">Lift</button><button id="verveReset">Reset</button></div>
+    <div class="actions"><button id="verveStage">Fit hoist</button><button id="verveCycle">Full cycle</button></div>
+    <dl>
+     <dt id="verveMassLabel">Est. mass</dt><dd id="verveMass"></dd>
+     <dt id="verveWorkLabel">Lift work</dt><dd id="verveWork"></dd>
+     <dt>State</dt><dd id="verveState"></dd>
+    </dl>
+   </div>
+</template>
 </body>
 </html>

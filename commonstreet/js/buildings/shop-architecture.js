@@ -166,8 +166,11 @@ function updateShopReflection(t){
  }
  if(camera.position.y<-.2||camera.position.y>22){u.shopMirrorOn.value=0;return;}
  camera.getWorldDirection(r.direction);
+ const budget=globalThis.VerveFrame;
+ budget?.begin(camera);
  let best=null,bestDistance=44;
  const consider=f=>{
+  if(budget&&!budget.collect(f))return;
   if(f.room&&roomLightAt(f.room,camera.position)===1)return;
   const rel=r.relative.copy(camera.position).sub(f.center),ahead=rel.dot(f.normal);
   if(ahead<.18||ahead>bestDistance)return;
@@ -193,10 +196,11 @@ function updateShopReflection(t){
  }
  const moved=r.eye.distanceToSquared(camera.position)>.018||Math.abs(r.orientation.dot(camera.quaternion))<.99990;
  // Moving traffic refreshes in a stationary shop window too.
- if(best!==r.front||moved||t-r.last>.17){
+ const due=budget?budget.glass(r,camera,t,best,moved):best!==r.front||moved||t-r.last>.17;
+ if(due){
   const n=best.normal;
   u.shopMirror.value=null;u.shopMirrorOn.value=0;r.clip.copy(best.center).addScaledVector(n,.06);
-  capturePlanar(r.cam,r.rt,u.shopProject.value,n,r.clip);
+  capturePlanar(r.cam,r.rt,u.shopProject.value,n,r.clip,best);
   u.shopPlane.value.set(n.x,n.y,n.z,-n.dot(best.center));
   r.eye.copy(camera.position);r.orientation.copy(camera.quaternion);r.front=best;r.last=t;
  }

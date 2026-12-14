@@ -36,7 +36,7 @@ function subtractCityOpenings(rect,holes){
 }
 
 function worksGroundMesh(r,y,meters,originX=r.x0,originZ=r.z1){
- const geos=subtractCityOpenings(r,[...STREET_OPENINGS,HARBOR.basin]).map(p=>{
+ const geos=subtractCityOpenings(r,[...STREET_OPENINGS,HARBOR.basin,...(globalThis.VerveSite?.groundCut||[])]).map(p=>{
   const width=p.x1-p.x0,depth=p.z1-p.z0;
   // Keep the near-plane and shadow interpolation local even under a shallow driving camera.
   const g=new THREE.PlaneGeometry(width,depth,Math.ceil(width/12),Math.ceil(depth/12));
@@ -115,7 +115,7 @@ function installWorksPhysics(){
  // The shaft mouths and sheltered basin cut through the common street surface.
  PH.w.removeBody(PH.ground);
  const basin=HARBOR.basin;
- for(const r of subtractCityOpenings(worksRect(-4096,4096,-4096,4096),[...STREET_OPENINGS,basin])){
+ for(const r of subtractCityOpenings(worksRect(-4096,4096,-4096,4096),[...STREET_OPENINGS,basin,...(globalThis.VerveSite?.groundCut||[])])){
   physBox(r.x0,r.x1,-.13,0,r.z0,r.z1,PH.mat.ground);
  }
  physBox(basin.x0,basin.x1,basin.bed-.19,basin.bed,basin.z0,basin.z1,PH.mat.sand);

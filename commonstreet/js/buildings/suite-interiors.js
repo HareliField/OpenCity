@@ -195,19 +195,19 @@ function fittingTemplate(id){
 }
 // Keep a live prefix for each model primitive. r128 owns instance buffers
 // per mesh, while the geometry and finish stay with the shared template.
-function fittingBatch(id,p,old,count,colored){
+function fittingBatch(id,p,old,count,colored,geometry=p.geo){
  const material=colored?instancedTintMaterial(p.mat):p.mat;
  let capacity=count;
  if(old){
   const previous=old.instanceMatrix.count;
-  if(old.geometry===p.geo&&old.material===material&&count<=previous&&
+  if(old.geometry===geometry&&old.material===material&&count<=previous&&
      (previous<=64||count*2>=previous))return old;
   // Give growing batches a little space. Shed oversized buffers when
   // leaving dense brickwork and never reserve a second copy of a district.
   if(count>previous)capacity+=Math.min(32,Math.ceil(count/8));
   scene.remove(old);old.dispose();
  }
- const mesh=new THREE.InstancedMesh(p.geo,material,capacity);
+ const mesh=new THREE.InstancedMesh(geometry,material,capacity);
  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  if(colored)mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(3*capacity),3).setUsage(THREE.DynamicDrawUsage);
  mesh.castShadow=id!=='concrete-panel'&&id!=='municipal-cover'&&id!=='pier-board'&&!p.mat.transparent;
@@ -216,13 +216,18 @@ function fittingBatch(id,p,old,count,colored){
 }
 function refreshFittingBatches(id,rows,template){
  const a=BUILDING_FITTINGS,batches=a.pool.get(id)||[];
+ const bounds=globalThis.VerveSite?globalThis.VerveBounds:null;
  a.pool.set(id,batches);
  const parts=template.primitives.map((p,j)=>{
   const hasTint=f=>f.tint&&(!f.tintMaterial||p.mat.name===f.tintMaterial);
-  const mesh=batches[j]=fittingBatch(id,p,batches[j],rows.length,rows.some(hasTint));
+  // Individual apartments stream in and out. The seat shader must not
+  // change when the last tinted instance leaves the active range.
+  const tinted=bounds&&id==='seat'||rows.some(hasTint);
+  const mesh=batches[j]=fittingBatch(id,p,batches[j],rows.length,tinted,bounds?.fitting(template,j));
+  const countChanged=mesh.count!==rows.length;
   mesh.count=rows.length;
   a.batches.push(mesh);
-  return {p,mesh,hasTint,offset:p.hinge?.clone().invert().multiply(p.local),matrixDirty:false,colorDirty:false};
+  return {p,mesh,hasTint,offset:p.hinge?.clone().invert().multiply(p.local),matrixDirty:false,colorDirty:false,countChanged};
  });
  const q=new THREE.Quaternion(),angles=new THREE.Euler(),scale=new V3(),at=new V3();
  const dims=new V3(...template.dimensions),pose=new THREE.Matrix4(),base=new THREE.Matrix4();
@@ -236,6 +241,7 @@ function refreshFittingBatches(id,rows,template){
    if(p.hinge&&f.leaf){
     a.drawnLeaves.add(f.leaf);
     const entry={batch:mesh,i,base:pose.clone().multiply(p.hinge),offset:part.offset};
+    if(bounds)(part.leaves||=[])[i]=entry;
     (f.leaf.draw||=[]).push(entry);moveRefrigeratorDraw(entry,f.leaf.phase);
    }else{
     base.multiplyMatrices(pose,p.local);
@@ -251,7 +257,8 @@ function refreshFittingBatches(id,rows,template){
    }
   }
  }
- for(const {mesh,matrixDirty,colorDirty} of parts){
+ for(const {mesh,matrixDirty,colorDirty,leaves,countChanged} of parts){
+  if(bounds&&(matrixDirty||countChanged||leaves||!mesh.frustumCulled))bounds.instances(mesh,leaves);
   if(matrixDirty)uploadFittingPrefix(mesh.instanceMatrix,mesh.count);
   if(colorDirty)uploadFittingPrefix(mesh.instanceColor,mesh.count);
  }
