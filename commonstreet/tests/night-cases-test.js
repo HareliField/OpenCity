@@ -32,8 +32,8 @@ function contacts(group,tolerance=1e-5){
   }
  }
 }
-function drawing(group,near){
- api.lod(group,near);
+function drawing(group,near,range=Infinity,close=false){
+ api.lod(group,near,range);
  let calls=0,tris=0,stock=0;
  const visible=[],bounds=new T.Box3(),m=new T.Matrix4(),v=new T.Vector3();
  group.traverseVisible(mesh=>{
@@ -43,6 +43,20 @@ function drawing(group,near){
   calls++;tris+=geo.index.count/3*(mesh.isInstancedMesh?mesh.count:1);
   geo.computeBoundingBox();
   if(!mesh.isInstancedMesh){bounds.union(geo.boundingBox);return;}
+  if(near){
+   const {position, pastry}=geo.attributes;
+   // The garnish sits on the crown. The contact patch stays inside the
+   // collision disk and has enough width for a continuous outer fade.
+   let patch=0,points=0;
+   for(let i=0;i<position.count;i++){
+    const r=Math.hypot(position.getX(i),position.getZ(i));
+    assert.ok(r<=.080001);
+    if(pastry.getY(i)===-2){patch++;approx(r,.08);approx(position.getY(i),.00032);}
+    if(pastry.getY(i)>=0&&r>.04&&r<.052&&position.getY(i)>.060)points++;
+   }
+   assert.equal(patch,8);
+   assert.ok(close?points>=26:points<26);
+  }
   stock+=mesh.count;
   for(let i=0;i<mesh.count;i++){
    mesh.getMatrixAt(i,m);v.setFromMatrixPosition(m);
@@ -55,10 +69,24 @@ function drawing(group,near){
  for(const q of items(group))assert.ok(visible.some(v=>v.distanceTo(q)<1e-5));
  approx(bounds.min.x,-.905);approx(bounds.max.x,3.525);approx(bounds.min.y,.174);
  approx(bounds.max.y,1.65);approx(bounds.min.z,-4.16);approx(bounds.max.z,-3.28);
- assert.ok(tris<(near?35000:4000));return tris;
+ assert.ok(tris<(close?61000:near?35000:4000));return tris;
 }
 contacts(g);
 const high=drawing(g,true),low=drawing(g,false);
+const saleFirst=api.next(g),close=drawing(g,true,1.1,true);
+assert.ok(close>high);
+const heroMesh=g.getObjectByName('Glazed Raised'),detail=heroMesh.geometry;
+assert.equal(drawing(g,true,2.87,true),close);
+assert.equal(drawing(g,true,3.06),high);
+assert.equal(drawing(g,true,2.87),high);
+assert.equal(drawing(g,true,2.63,true),close);
+assert.equal(heroMesh.geometry,detail);assert.deepEqual(api.next(g),saleFirst);
+assert.equal(drawing(g,false),low);
+const ratios=new Set(),mat=new T.Matrix4(),scale=new T.Vector3();
+for(let i=0;i<heroMesh.count;i++){
+ heroMesh.getMatrixAt(i,mat);scale.setFromMatrixScale(mat);ratios.add((scale.z/scale.x).toFixed(3));
+}
+assert.ok(ratios.size>6,'varied oval sections');
 assert.equal(api.impact(g,1.31,300,10),false);
 assert.equal(api.impact(g,.2,1,2),false);
 assert.equal(api.impact(g,.2,NaN,300),false);
@@ -77,7 +105,7 @@ while(api.stock(g)){
  const id=api.take(g);assert.equal(id,sale.id);assert.ok(id&&!sold.has(id));sold.add(id);
  assert.ok(mass(g)<kg);kg=mass(g);
  assert.equal(api.stock(g),104-sold.size);
- if(sold.size%19===1){drawing(g,true);drawing(g,false);}
+ if(sold.size%19===1){drawing(g,true);drawing(g,true,1.6,true);drawing(g,false);}
 }
 assert.equal(kg,0);assert.equal(api.next(g),null);assert.equal(api.take(g),null);assert.equal(api.impact(g,.17,100,0),false);
 drawing(g,true);drawing(g,false);
@@ -109,10 +137,15 @@ assert.ok(labels.includes('Berry')&&labels.includes('Vermicelli'));
 const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
 lit.getObjectByName('Berry Raised').material.onBeforeCompile(shader);
 assert.ok(shader.uniforms.shopPower&&shader.fragmentShader.includes('caseStrip'));
+assert.ok(shader.vertexShader.includes('attribute vec2 pastry')&&shader.fragmentShader.includes('crust.z'));
+const glass={...T.ShaderLib.standard,uniforms:{}};
+lit.getObjectByName('Bent display glass').material.onBeforeCompile(glass);
+assert.ok(glass.fragmentShader.includes('reflect(ray,bend)')&&glass.uniforms.shopPower);
+assert.ok(glass.fragmentShader.includes('glassLip')&&glass.fragmentShader.includes('paneLight'));
 for(const on of [false,true]){
  api.setPower(lit,on);
  assert.equal(shader.uniforms.caseStrip.value,Number(on));
  assert.equal(lit.getObjectByName('Warm shelf strips').material.emissiveIntensity,Number(on));
  assert.equal(api.stock(lit),104);
 }
-console.log('Night Shift cases pass.',high,'near /',low,'far triangles, 104 unique sales, 24/30/60 Hz and stalled contact.');
+console.log('Night Shift cases pass.',close,'close /',high,'near /',low,'far triangles, 104 unique sales, 24/30/60 Hz and stalled contact.');

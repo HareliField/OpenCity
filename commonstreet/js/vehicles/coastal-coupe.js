@@ -3,6 +3,7 @@
  * transforms, plate, drive train and service joints belong to the existing car. */
 globalThis.CoastalCoupe=(()=>{
  const T=THREE,PI=Math.PI,TAU=PI*2,lerp=T.MathUtils.lerp;
+ const review=()=>!!globalThis.VerveSite&&!VerveSite.closed;
  const charcoal=0x282829,seal=0x181819,black=0x101113,nickel=0xb3b3ac;
  const finishes=[
   {paint:0x711b29,cloth:0x494745,trim:0x363534,rim:0xc9c7bd,spokes:5},
@@ -208,6 +209,17 @@ globalThis.CoastalCoupe=(()=>{
   }
   yield;
   liner.box(0,.201,0,.922,.044,4.19,0x252525);
+  if(review()){
+   // Stamped floor stiffeners, rear valance return and exhaust shield.
+   // Keep the fixed channels inside the wheelhouse at full lock.
+   for(const side of [-1,1]){
+    liner.box(side*.38,.178,-.1,.068,.032,3.73,0x343334);
+    liner.box(side*.27,.177,-1.785,.034,.022,.342,0x55504a);
+    liner.box(side*.602,.223,-1.938,.284,.045,.214,0x302e2c);
+   }
+   for(const z of [-1.604,-.724,.732,1.66])liner.box(0,.179,z,.685,.021,.068,0x413f3f);
+   bright.box(.517,.232,-1.928,.214,.104,.226,0x71695e);
+  }
   // A central bonnet stamping flanked by fixed wings. Shape a pair of shallow swages.
   const hoodPoint=(z,u)=>{
    const x=u*(.615-.036*(z-.761));
@@ -364,6 +376,9 @@ globalThis.CoastalCoupe=(()=>{
    };
    const border=(x0,x1,a,b,d)=>{
     panel(trim,x0-.01,x1+.01,a-.009,b+.009,d,black);
+    if(review())for(const y of [a,b]){
+     trim.band(axis(8,x0,x1).map(x=>[edge(x,y,d),edge(x,y,.024)]),seal);
+    }
    };
    // A tight crease gives the rub-strip and squared bumper openings a radiused lip.
    const by=front?.427:.468;
@@ -461,9 +476,11 @@ globalThis.CoastalCoupe=(()=>{
    [.333,.096],[.313,.109],[.287,.115],[.267,.113],[.245,.109],[.241,.114],[.232,.11],[.227,.101]],0x313132);
   rings(rim,[[.225,-.088],[.232,-.088],[.233,.095],[.231,.108],[.226,.113],[.218,.111],[.216,.102],[.212,.098]],nickel);
   rings(rim,[[.212,.098],[.21,.073],[.21,-.077],[.223,-.082]],0x585955);
-  rings(rim,[[.0001,.047],[.081,.047],[.083,.043],[.176,.043],[.174,.024],[.0001,.024]],0x73736f,axis(32,0,TAU));
-  for(const r of [.105,.16])rings(rim,[[r,.044],[r+.0015,.044]],0x525551,axis(32,0,TAU));
-  for(const t of axis(18,0,TAU).slice(1)){
+  const detail=review(),rotor=axis(detail?24:32,0,TAU);
+  rings(rim,[[.0001,.047],[.081,.047],[.083,.043],[.176,.043],[.174,.024],[.0001,.024]],detail?0xa7a5a0:0x73736f,rotor);
+  for(const r of [.105,.16])rings(rim,[[r,.044],[r+.0015,.044]],0x525551,rotor);
+  if(detail)rings(tyre,[[.255,.112],[.258,.115],[.261,.113]],0x494848,axis(32,0,TAU));
+  for(const t of axis(detail?14:18,0,TAU).slice(1)){
    const point=polar(t,.145,.045);
    rim.band([.004,.0001].map(r=>axis(5,0,TAU).map(a=>[point[0],point[1]+r*Math.cos(a),point[2]+r*Math.sin(a)])),black);
   }
@@ -482,7 +499,7 @@ globalThis.CoastalCoupe=(()=>{
   rim.mesh(hub,'Machined alloy, lugs and rotor',m.metal);
   const brake=surfaces();
   brake.band([[.021,.124],[.052,.124],[.061,.14],[.061,.186],[.046,.196],[.018,.196],[.015,.127]]
-   .map(([x,r])=>axis(8,.56,1.415).map(a=>polar(a,r,x))),0x89483a);
+   .map(([x,r])=>axis(8,.56,1.415).map(a=>polar(a,r,x))),detail?0xb44f36:0x89483a);
   for(const a of [.66,1.311])brake.bead([polar(a,.136,.062),polar(a,.188,.062)],.006,0xc08866,5);
   brake.mesh(hub,'Fixed caliper',m.vinyl);
   return hub;
@@ -495,7 +512,8 @@ globalThis.CoastalCoupe=(()=>{
    const sidewall=y>.694,bead=Math.abs(y-.744)<.006||Math.abs(y-.88)<.006;
    for(let i=0;i<16;i++){
     const channel=y>.144&&y<.682&&(rain||((i+shift)&15)<3);
-    const height=channel?24:sidewall?(bead?186:131)+(i*3+j*7)%8:169+(i*67+j*71)%18;
+    const ribs=review()&&sidewall&&y<.789&&(i+j)%8<2;
+    const height=channel?24:sidewall?(bead?186:ribs?88:131)+(i*3+j*7)%8:169+(i*67+j*71)%18;
     const k=4*(j*w+i);
     a[k]=a[k+1]=a[k+2]=height;a[k+3]=255;
    }
@@ -782,6 +800,9 @@ globalThis.CoastalCoupe=(()=>{
    // first link over the far face and curl the pad towards the inner face.
    // The fitted hand has no terminal helpers; its last bone runs along +X.
    const inverse=wheel.matrixWorld.clone().invert();
+   // The descending hand rolls across the wheel rather than remaining
+   // square to it. Bring its opposing thumb back to the inner rubber.
+   const opposition=review()?clamp(.38-1.4*sign*angle,0,1):0;
    for(const [i,[base,mid,tip]] of fingers.entries()){
     const p=world(base).applyMatrix4(inverse);
     const radial=i?Math.atan2(p.y,p.x):Math.atan2(.042,sign*.155);
@@ -791,9 +812,10 @@ globalThis.CoastalCoupe=(()=>{
      pointBone(mid,tip,aim(mid,.143,.023));
     }else{
      pointBone(base,mid,aim(base,.149,-.056));
-     pointBone(mid,tip,aim(mid,.137,-.028));
+     pointBone(mid,tip,aim(mid,.137+.010*opposition,-.028+.009*opposition));
     }
-    const direction=aim(tip,i===1 ? .13 : .135,i ? .007 : .001).applyQuaternion(mid.getWorldQuaternion(new T.Quaternion()).invert());
+    const radius=i===0?.135+.008*opposition:i===1?.13:.135;
+    const direction=aim(tip,radius,i ? .007 : .001).applyQuaternion(mid.getWorldQuaternion(new T.Quaternion()).invert());
     tip.quaternion.setFromUnitVectors(new V3(1,0,0),direction);
    }
   }
@@ -858,6 +880,68 @@ globalThis.CoastalCoupe=(()=>{
   return {shell,m,wheels:[prototype,prototype.clone(),prototype.clone(),prototype.clone()]};
  }
  let ready;
+ // Review only. Keep the car paint's existing weather and snow program.
+ // The lower, more exposed part of each panel scatters reflections more
+ // than the upper belt. A shallow rolled highlight follows the waist.
+ function panelFinish(mat){
+  const before=mat.onBeforeCompile;
+  mat.customProgramCacheKey=()=>'coupe-clearcoat-review';
+  mat.onBeforeCompile=(sh,r)=>{
+   before.call(mat,sh,r);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`
+    float skirt=1.-smoothstep(.20,.71,vPanel.y);
+    float swage=exp(-abs(vPanel.y-.625+.027*vPanel.z)*48.)*smoothstep(.70,.89,abs(vPanel.x));
+    float ripple=sin(vPanel.z*17.+vPanel.y*6.)*sin(vPanel.y*25.+vPanel.x*13.);
+    roughnessFactor=clamp(roughnessFactor+.102*skirt+.016*ripple-.037*swage,.08,1.);
+    diffuseColor.rgb*=1.-.09*skirt+.046*swage;
+    #include <lights_physical_fragment>
+    #ifdef CLEARCOAT
+     material.clearcoatRoughness+=.017*skirt+.009*ripple;
+    #endif`);
+  };
+ }
+ // Fit the visible contact band to a common supporting plane only when
+ // all four suspension rays agree. The rolling radius stays at 345 mm.
+ function loadTyres(m){
+  const plane={value:new T.Vector4(0,0,0,1)};
+  m.rubber.customProgramCacheKey=()=>'coupe-loaded-rubber';
+  m.rubber.onBeforeCompile=sh=>{
+   sh.uniforms.tyreSupport=plane;
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 tyreSupport;')
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+     float height=dot(tyreSupport,modelMatrix*vec4(position,1.));
+     float pressure=1.-smoothstep(.007,.030,height);
+     vec3 up=tyreSupport.xyz*mat3(modelMatrix);
+     transformed-=up*clamp(height,-.009,.007)*pressure;
+     transformed.x+=.0025*sign(position.x)*pressure;`);
+  };
+  return {plane,at:new V3(),normal:new V3(),p:new V3(),size:{tyreWidth:1.05,wr:2.93}};
+ }
+ function contact(c){
+  const h=c.hero.coastal,s=h.support;
+  if(!s)return;
+  const {at,normal,p,plane}=s;
+  plane.value.set(0,0,0,1);
+  if(c.hero.far||!c.mesh.visible||c.upY<.92||!c.phys)return;
+  at.set(0,0,0);normal.set(0,0,0);
+  const wheels=c.veh.wheelInfos;
+  for(const w of wheels){
+   const ray=w.raycastResult;
+   if(!ray.body){
+    if(c.body.sleepState!==CANNON.Body.SLEEPING)return;
+    const floor=groundY(c.pos.x,c.pos.z,c.pos.y);
+    if(Math.abs(c.mesh.position.y-floor)>.018)return;
+    at.set(c.pos.x,floor,c.pos.z);normal.set(0,1,0);
+    break;
+   }
+   if(ray.hitNormalWorld.y<.92)return;
+   at.addScaledVector(ray.hitPointWorld,.25);normal.add(ray.hitNormalWorld);
+  }
+  normal.normalize();
+  for(const w of wheels)if(w.raycastResult.body&&Math.abs(p.copy(w.raycastResult.hitPointWorld).sub(at).dot(normal))>.01)return;
+  plane.value.set(normal.x,normal.y,normal.z,-normal.dot(at));
+  drawWheelContact(at,normal,c.h,s.size);
+ }
  async function prepare(){
   if(ready)return;
   const build=construct(CARSPEC.sport,0);
@@ -880,6 +964,7 @@ globalThis.CoastalCoupe=(()=>{
   if(c.snowDepth){
    const original=m.paint;
    m.paint=coatVehicle(original,c.snowDepth);
+   if(review())panelFinish(m.paint);
    shell.traverse(node=>{if(node.material===original)node.material=m.paint;});
    original.dispose();
   }
@@ -893,6 +978,7 @@ globalThis.CoastalCoupe=(()=>{
   }
   const coastal={world,loose:new Map(),footprint:new V3(),mats:m,originalSignal:c.turnLamps?.left.geometry,steering:shell.getObjectByName('Steering wheel'),
    calipers:wheels.map(w=>w.getObjectByName('Fixed caliper'))};
+  if(review()&&world!==c.mesh)coastal.support=loadTyres(m);
   const node=shell.getObjectByName('Instruments, fascia and fittings');
   coastal.mirrors=globalThis.RoadMirrors?.finish(m.vinyl);
   coastal.cluster={node,first:node.userData.firstHand};
@@ -1273,5 +1359,5 @@ globalThis.CoastalCoupe=(()=>{
    ['Mirror',[2.29,.968,-.346],[.962,.526,.522],48],
    ['Windscreen',[.677,1.37,2.712],[.275,.852,-.19],29]
   ],proof:[2,1,4,3]}};
- return {layouts,prepare,mount,driver,update,near,lights,dispose,repair,doorTravel,dent};
+ return {layouts,prepare,mount,driver,update,near,lights,dispose,repair,doorTravel,dent,contact};
 })();

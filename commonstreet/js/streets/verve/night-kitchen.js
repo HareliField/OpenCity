@@ -191,7 +191,18 @@ globalThis.NightKitchen=(()=>{
   const z=-6.272;
   b.turn('glass',0xd2e4e0,x,y,z,[[r*.89,0],[r,.013],[r,h-.043],[r*.77,h-.018],[r*.77,h]],12);
   a.turn('stock',c,x,y,z,[[0,.002],[r-.004,.002],[r-.004,h*.69],[0,h*.702]],10);
-  a.line(bright,[x,y+h-.009,z],[x,y+h+.01,z],r*.853,'chrome');
+  // The rolled lip remains attached in both tiers. Two thickness
+  // highlights on the shoulders connect the screw band to the fill.
+  a.line(bright,[x,y+h-.027,z],[x,y+h+.01,z],r*.853,'chrome');
+  b.turn('metal',0x83918c,x,y,z,[[r*.85,h-.032],[r*.89,h-.026]],10);
+  for(const s of [-1,1]){
+   const u=.706*s;
+   const neck=grid(1,2,(i,j,k,l)=>{
+    const dx=(k-.5)*.055+u,q=[1,.99,.778][l],v=[h*.656,h-.043,h-.019][l];
+    return [r*q*dx,v,r*q*Math.sqrt(1-dx*dx)];
+   });
+   b.add(neck,'chrome',s>0?bright:dull,x,y,z);
+  }
   b.line(dull,[x,y+h+.01,z],[x,y+h+.013,z],r*.731);
   b.line(bright,[x,y+h+.013,z],[x,y+h+.027,z],.016,'chrome');
  }

@@ -6,14 +6,37 @@
 globalThis.EstateReview=(()=>{
  const T=THREE,V=T.Vector3,pi=Math.PI,sides=[-1,1],white=0xffffff;
  const paint=0,glass=1,trim=2,rubber=0x252628,black=0x15171a,chrome=0xa6aaa9,
-  tan=0xa58d75,charcoal=0x393c40;
+  tan=0x8c7763,charcoal=0x393c40;
  const fittings=new T.MeshStandardMaterial({vertexColors:true,metalness:.20,roughness:.54});
  fittings.name='Estate · weather seals, woven door cards and satin rails';
  const unit=new T.BoxGeometry(),up=new V(0,1,0);
  // A continuous shell at distance, the exact same indexed faces on the
  // individual hinges up close. Faces acquire their owner as they are made.
+ // Closed rings with shared vertices. Both the aperture and the rounded
+ // outer edge continue around the upholstered opening without endcaps.
+ function ring(steps,profile,point){
+  const xyz=[],uv=[],ids=[];
+  for(let j=0;j<profile;j++)for(let i=0;i<steps;i++){
+   const next=(i+1)%steps,upper=(j+1)%profile;
+   const a=j*steps+i,b=j*steps+next,c=upper*steps+i,d=upper*steps+next;
+   xyz.push(...point(i*2*pi/steps,j*2*pi/profile));uv.push(i/steps,j/profile);
+   ids.push(a,b,c,c,b,d);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ids);
+  return g;
+ }
+ const curve=(x,a)=>Math.sign(x)*Math.abs(x)**a;
+ function pillow(cols,rows,power){
+  const g=new T.SphereGeometry(1,cols,rows),p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setXYZ(i,curve(p.getX(i),power),curve(p.getY(i),power),curve(p.getZ(i),power));
+  return g;
+ }
+ const mirror=pillow(16,8,.59);
  function builder(){
   const xyz=[],uv=[],color=[],owners=new Map(),tint=new T.Color();
+  const smooth=[];
   let bins;
   function part(name){
    if(!owners.has(name))owners.set(name,Array.from({length:6},()=>[]));
@@ -43,10 +66,13 @@ globalThis.EstateReview=(()=>{
    const v=new V(...b).sub(new V(...a)),h=v.length(),p=v.clone().multiplyScalar(.5).add(new V(...a));
    add(unit,m,col,p.x,p.y,p.z,w,h,d,new T.Quaternion().setFromUnitVectors(up,v.normalize()));
   }
-  function sheet(m,col,points,out){
+  function sheet(m,col,points,out,normal){
    const base=xyz.length/3,[a,b,c]=points.map(p=>new V(...p));
    const reverse=b.sub(a).cross(c.sub(a)).dot(new V(...out))<0;
-   for(let i=0;i<4;i++)vertex(points[i],m,col,i%2,i>>1);
+   for(let i=0;i<4;i++){
+    vertex(points[i],m,col,i%2,i>>1);
+    if(normal)smooth.push([base+i,normal(...points[i]).normalize()]);
+   }
    for(const i of reverse?[0,2,1,1,2,3]:[0,1,2,1,3,2])bins[m].push(base+i);
   }
   function finish(){
@@ -65,6 +91,7 @@ globalThis.EstateReview=(()=>{
    }
    index(geo,Array.from({length:6},(_,m)=>[...owners.values()].flatMap(o=>o[m])));
    geo.computeVertexNormals();
+   for(const [i,n] of smooth)geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);
    for(const [name,bins] of owners){
     const g=new T.BufferGeometry();
     for(const [key,a] of Object.entries(geo.attributes))g.setAttribute(key,a);
@@ -77,9 +104,17 @@ globalThis.EstateReview=(()=>{
 
  const apron=.925,belt=.947,rail=1.402;
  function flank(b,s,side){
-  const {part,box,beam,sheet}=b,suffix=side<0?'L':'R',normal=[side,0,0];
+  const {part,box,beam,sheet,add}=b,suffix=side<0?'L':'R',normal=[side,0,0];
   const W=s.W/2,arch=s.wr+.098;
-  const wall=y=>side*(W-.034*((y-.66)/.39)**2);
+  // A slight draw around the arch fades into the same curved steel on
+  // both sides of the door cut. Compute its normal in metres, independently
+  // of the differing row intervals over the wheel and on the long flank.
+  const wall=(y,z)=>{
+   const dist=Math.hypot(y-s.wr,Math.abs(z)-s.wb)-arch;
+   const flare=Math.max(0,1-Math.abs(dist)/.109);
+   return W-.034*((y-.66)/.39)**2+.018*flare*flare;
+  };
+  const draw=(x,y,z)=>new V(side*.002,wall(y-.001,z)-wall(y+.001,z),wall(y,z-.001)-wall(y,z+.001));
   const waist=z=>belt-Math.max(0,z-apron)*.091;
   const foot=z=>Math.abs(z)>2.17?.266:s.gc+.065;
   // Keep the rear wheel opening under the rear door. The liner remains
@@ -90,6 +125,9 @@ globalThis.EstateReview=(()=>{
    part(name);
    const cuts=[lo,hi];
    for(const axle of [-s.wb,s.wb]){
+    for(const sign of sides)for(const d of [.016,.105]){
+     const z=axle+sign*(arch+d);if(z>lo&&z<hi)cuts.push(z);
+    }
     for(let j=0;j<=20;j++){
      const z=axle+arch*Math.cos(j*pi/20);
      if(z>lo&&z<hi)cuts.push(z);
@@ -98,15 +136,15 @@ globalThis.EstateReview=(()=>{
    cuts.sort((a,b)=>a-b);
    for(let i=1;i<cuts.length;i++){
     const z0=cuts[i-1],z1=cuts[i],inside=Math.abs(Math.abs((z0+z1)/2)-s.wb)<arch;
-    const edge=z=>inside?s.wr+Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-s.wb)**2)):foot(z);
+    const edge=z=>Math.abs(Math.abs(z)-s.wb)<=arch+1e-6?s.wr+Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-s.wb)**2)):foot(z);
     const row=(z,t)=>{
      const y=edge(z)+(waist(z)-edge(z))*t;
-     return [wall(y)+side*(inside&&t===0?.012:0),y,z];
+     return [side*wall(y,z),y,z];
     };
     const a=row(z0,0),c=row(z1,0),d=row(z0,1),e=row(z1,1);
-    for(const t of [0,.28,.82]){
-     const u=t===0?.28:t===.28?.82:1;
-     sheet(paint,white,[row(z0,t),row(z1,t),row(z0,u),row(z1,u)],normal);
+    for(const t of [0,.14,.45,.82]){
+     const u=t===0?.14:t===.14?.45:t===.45?.82:1;
+     sheet(paint,white,[row(z0,t),row(z1,t),row(z0,u),row(z1,u)],normal,draw);
     }
     const inset=p=>[side*.764,p[1],p[2]];
     sheet(trim,black,[a,c,inset(a),inset(c)],[0,-1,0]);
@@ -116,10 +154,13 @@ globalThis.EstateReview=(()=>{
      for(const [p,q,t] of [[a,d,-1],[c,e,1]])if(p[2]===lo||p[2]===hi)
       sheet(trim,black,[p,q,inset(p),inset(q)],[0,0,t]);
     }
-    if(inside)beam(charcoal,a,c,.027,.023);
+    if(inside){
+     const roll=([x,y,z],k)=>[x+side*.003,y+(y-s.wr)*k,z+(z-Math.sign(z)*s.wb)*k];
+     sheet(trim,charcoal,[roll(a,0),roll(c,0),roll(a,.047),roll(c,.047)],normal);
+    }
    }
    const mid=(lo+hi)/2;
-   beam(rubber,[side*.856,waist(lo)-.134,lo],[side*.856,waist(hi)-.134,hi],.012,.019);
+   beam(rubber,[side*.855,waist(lo)-.134,lo],[side*.855,waist(hi)-.134,hi],.019,.021);
    const left=Math.max(lo,-.862),right=Math.min(hi,.864);
    if(right>left)box(charcoal,side*.85,.446,(left+right)/2,.018,.029,right-left);
    if(name==='Frame')continue;
@@ -132,19 +173,25 @@ globalThis.EstateReview=(()=>{
    box(black,side*.852,.877,lo+.145,.039,.053,.154);
    box(charcoal,side*.875,.884,lo+.145,.014,.017,.136);
    if(front){
-    beam(black,[side*.818,.941,.791],[side*.903,1.003,.791],.046,.078);
-    box(rubber,side*.94,1.035,.805,.18,.115,.084);
-    box(chrome,side*.94,1.035,.760,.151,.088,.007);
+    beam(black,[side*.818,.941,.791],[side*.903,1.003,.791],.042,.058);
+    const turn=new T.Quaternion().setFromAxisAngle(up,side*.18);
+    add(mirror,trim,rubber,side*.934,1.032,.807,.107,.068,.058,turn);
+    add(mirror,trim,black,side*.926,1.032,.769,.098,.060,.025,turn);
+    add(mirror,trim,0x94a0a9,side*.921,1.032,.749,.087,.051,.009,turn);
    }
   }
   part('Frame');
+  // Rubber seals at the parting lines block light while allowing the
+  // door leaves to rotate clear of the fixed skins.
+  for(const [z,low] of [[-1.1945,.692],[-.2535,.261],[.8995,.261]])
+   box(black,side*.779,(low+.949)/2,z,.034,.949-low,.015);
   box(black,side*.79,.229,0,.101,.064,1.796);
   for(const axle of [-s.wb,s.wb]){
    // Steel wheelhouse behind the swept tyre. No floor spans the wheel.
    const edge=t=>[side*.453,s.wr+Math.sin(t)*arch,axle+Math.cos(t)*arch];
    for(let j=0;j<20;j++){
     const a=edge(j*pi/20),c=edge((j+1)*pi/20);
-    sheet(trim,black,[a,c,[side*.762,a[1],a[2]],[side*.762,c[1],c[2]]],[0,-1,0]);
+    sheet(trim,black,[a,c,[side*.772,a[1],a[2]],[side*.772,c[1],c[2]]],[0,-1,0]);
    }
    box(black,side*.451,.476,axle,.012,.523,.824);
   }
@@ -184,7 +231,8 @@ globalThis.EstateReview=(()=>{
   for(const z of [-2.17,-1.48,-.79,-.10]){
    for(let i=-6;i<6;i++){
     const x=i*.128,y=x+.128;
-    sheet(paint,white,[roof(x,z),roof(y,z),roof(x,z+.69),roof(y,z+.69)],[0,1,0]);
+    sheet(paint,white,[roof(x,z),roof(y,z),roof(x,z+.69),roof(y,z+.69)],[0,1,0],
+     (x,y,z)=>new V(.156/.767*(x/.767)**3,1,.064/1.39*((z+.794)/1.39)**3));
    }
   }
   for(const s of sides){
@@ -220,17 +268,21 @@ globalThis.EstateReview=(()=>{
   box(black,0,.276,.02,1.515,.038,1.693);
   box(black,0,.754,-1.585,1.52,.041,1.476);
   box(black,0,.525,.858,1.51,.465,.071);
-  box(black,0,.559,-1.181,1.48,.367,.048);
+  box(black,0,.559,-1.181,.88,.367,.048);
   // Pressed cowl and inner wings. Bonnet lifts from a transverse hinge.
   box(white,0,.921,.966,1.57,.051,.153,paint);
+  box(black,0,.918,1.046,1.435,.031,.043);
+  box(black,0,.803,2.327,1.447,.034,.036);
   for(const side of sides){
-   const wing=(z,t)=>[side*(.649+.162*t),.949-.091*(z-.925)-.002*t,z];
-   sheet(paint,white,[wing(1.04,0),wing(1.04,1),wing(2.341,0),wing(2.341,1)],[0,1,0]);
+   const wing=(z,t)=>[side*(.649+.164*t),.949-.091*(z-.925)-.002*t,z];
+   sheet(paint,white,[wing(1.028,0),wing(1.028,1),wing(2.341,0),wing(2.341,1)],[0,1,0]);
+   beam(black,[side*.649,.922,1.041],[side*.649,.803,2.335],.042,.025);
   }
   part('Bonnet');
   for(let i=-6;i<6;i++){
    const hood=(i,z)=>[i*.108,.965-.091*(z-.925)-.016*(i/6)**4,z];
-   sheet(paint,white,[hood(i,1.044),hood(i+1,1.044),hood(i,2.338),hood(i+1,2.338)],[0,1,0]);
+   sheet(paint,white,[hood(i,1.044),hood(i+1,1.044),hood(i,2.338),hood(i+1,2.338)],[0,1,0],
+    x=>new V(.064/.648*(x/.648)**3,1,.091));
   }
   part('Frame');
   for(const sign of sides){
@@ -273,36 +325,36 @@ globalThis.EstateReview=(()=>{
  function cabin(){
   if(furnished)return furnished.clone();
   const b=builder(),{add,box,beam}=b;
-  const pad=new T.SphereGeometry(1,12,8),position=pad.attributes.position;
-  for(let i=0;i<position.count;i++){
-   const soften=x=>Math.sign(x)*Math.abs(x)**.34;
-   position.setXYZ(i,soften(position.getX(i)),soften(position.getY(i)),soften(position.getZ(i)));
-  }
+  const pad=pillow(12,6,.51);
+  const headrest=ring(24,10,(a,t)=>{
+   const r=curve(Math.cos(t),.74),x=curve(Math.cos(a),.51),y=curve(Math.sin(a),.51);
+   return [(.109+.039*r)*x*(1-.042*y),(.078+(.037+.006*y)*r)*y,
+    .057*curve(Math.sin(t),.75)-.012*y-.009*x*x];
+  });
   const cushion=(col,x,y,z,w,h,d,angle=0)=>add(pad,trim,col,x,y,z,w/2,h/2,d/2,
    new T.Quaternion().setFromAxisAngle(new V(1,0,0),angle));
   for(const side of sides){
    const x=.394*side;
-   for(const [z,base] of [[.074,.412],[-.791,.484]]){
+   for(const [z,base] of [[.185,.430],[-.736,.430]]){
     const front=z>0;
     for(const t of sides){
      box(charcoal,x+t*.172,base-.061,z,.044,.118,.436);
-     cushion(0x897665,x+t*.204,base+.046,z,.096,.137,.469);
-     cushion(0x877261,x+t*.20,base+.32,z-.238,.101,.493,.133,-.16);
+     cushion(0x786656,x+t*.204,base+.046,z,.096,.137,.469);
+     cushion(0x76604d,x+t*.20,base+.32,z-.238,.101,.493,.133,-.16);
     }
     cushion(tan,x,base+.041,z,.413,.127,.453);
-    cushion(0xa68d76,x,base+.316,z-.236,.418,.504,.132,-.16);
+    cushion(0x897865,x,base+.316,z-.236,.418,.504,.132,-.16);
     for(let j=-3;j<=3;j++){
-     box(0x8f7863,x+j*.046,base+.105,z,.003,.002,.344);
-     box(0x8f7863,x+j*.046,base+.328,z-.171,.003,.423,.003,trim,-.16);
+     box(0x715d4e,x+j*.046,base+.104,z,.002,.002,.263);
+     box(0x715d4e,x+j*.046,base+.328,z-.173,.002,.283,.002,trim,-.16);
     }
     // Split padded head restraints. Keep the aperture open on both sides.
-    const u=z-.286,h=base+.687;
+    const u=z-.286,h=base+.696;
     for(const t of sides){
-     box(chrome,x+t*.085,h-.12,u,.015,.135,.015);
-     cushion(tan,x+t*.111,h,u,.078,.206,.111);
+     box(chrome,x+t*.085,h-.126,u,.013,.087,.013);
+     cushion(charcoal,x+t*.085,h-.146,u,.042,.016,.048);
     }
-    cushion(tan,x,h+.086,u,.294,.067,.117);
-    cushion(0x907b68,x,h-.066,u,.273,.042,.105);
+    add(headrest,trim,tan,x,h,u);
     if(front){
      box(black,x-side*.257,.468,z-.086,.038,.122,.054);
      box(0xaa422e,x-side*.257,.533,z-.086,.034,.017,.05);
@@ -313,10 +365,10 @@ globalThis.EstateReview=(()=>{
    box(0xb2a18b,side*.385,1.353,.524,.531,.029,.18,trim,.14);
    for(const z of [.108,-.872])box(tan,side*.675,1.361,z,.04,.026,.182);
   }
-  cushion(tan,0,.528,-.795,.372,.129,.44);
-  cushion(tan,0,.785,-1.033,.372,.489,.136,-.16);
+  cushion(tan,0,.472,-.737,.372,.129,.44);
+  cushion(tan,0,.744,-.976,.372,.489,.136,-.16);
   box(0x393735,0,.803,-1.697,1.465,.044,1.106);
-  box(0xb2a28f,0,1.408,-.803,1.453,.041,2.668);
+  box(0x978673,0,1.408,-.803,1.453,.041,2.668);
   box(0xd5cbad,0,1.378,-.201,.14,.023,.085);
   box(black,0,1.335,.507,.034,.11,.036);
   cushion(rubber,0,1.262,.487,.231,.079,.052);
@@ -371,5 +423,30 @@ globalThis.EstateReview=(()=>{
   return {...result,s,pr,zg0:-h+s.tr,zg1:-h+s.tr+s.rg,zg2:h-s.hood-s.ws,zg3:h-s.hood,zB:-.254,
    fittings,cabin,quarters:['GlassCargoL','GlassCargoR']};
  }
- return {build,cabin};
+ // Share the wheel batch and its existing model selector. Only the estate
+ // tyre gets the siping and subdued shoulder reflections in this study.
+ function tyreFinish(mesh,tiles){
+  mesh.geometry.setAttribute('wheelTile',tiles);
+  const material=mesh.material.clone(),tile=CARSPEC.volvo240.wheelTile;
+  // Rear-view proxy cylinders borrow this material without a tile atlas.
+  material.defaultAttributeValues={wheelTile:[-1]};
+  material.customProgramCacheKey=()=>'estate-tread-'+tile;
+  material.onBeforeCompile=shader=>{
+   shader.vertexShader=shader.vertexShader.replace('#include <common>',
+    '#include <common>\nattribute float wheelTile;varying vec4 estateTyre;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nestateTyre=vec4(position,wheelTile);');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
+    '#include <common>\nvarying vec4 estateTyre;')
+    .replace('#include <tonemapping_fragment>',`if(abs(estateTyre.w-${tile.toFixed(1)})<.25){
+      float x=abs(estateTyre.x);
+      float grooves=smoothstep(.001,.0035,abs(x-.039))*smoothstep(.001,.003,x);
+      float cuts=abs(fract(atan(estateTyre.z,estateTyre.y)*9.5493+x*7.)-.5);
+      float rib=mix(.55,1.,smoothstep(.035,.125,cuts));
+      gl_FragColor.rgb*=mix(.21,.51,grooves*rib);
+     }
+     #include <tonemapping_fragment>`);
+  };
+  mesh.material=material;
+ }
+ return {build,cabin,tyreFinish};
 })();

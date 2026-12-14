@@ -17,6 +17,7 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Books and grocery shelves](References/retail-shelves.png), [counters and drinks](References/retail-counters.png), [diner and café tables](References/retail-tables.png) | [Shop and dining assemblies](../../commonstreet/js/buildings/retail-fixtures.js) |
 | [Treadmill](References/gym-treadmill.png), [cycle](References/gym-bike.png) and [press](References/gym-bench.png) | [Seabright Court Fitness](../../commonstreet/js/places/fitness.js) |
 | [Water plant](References/waterworks.png) and [pump skid](References/waterworks-skid.png) | [Tidewater](../../commonstreet/js/places/waterworks.js) |
+| [Cups, extraction and croissant sections](References/mare-service.png) | [Maré service](../../commonstreet/js/buildings/mare-coffee.js) uses the fitted counter and cup spacing. |
 | [Keeper entrance, approach and ironwork](References/keeper-details.png) | [Lighthouse study](../../commonstreet/js/places/lighthouse.js) uses the measured building and stair dimensions. The generated exterior has a shorter tower. |
 | [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
 | [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |

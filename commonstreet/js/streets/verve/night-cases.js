@@ -19,11 +19,11 @@ globalThis.NightCases=(()=>{
   const rand=random(783);
   g.fillStyle='#fff';g.fillRect(0,0,512,512);
   // Quarter-sawn face veneer. Keep the figure continuous behind both grilles.
-  for(let i=0;i<710;i++){
+  for(let i=0;i<510;i++){
    const x=rand()*512;
-   g.strokeStyle=i%8?'#471b0c22':'#5c27062f';g.lineWidth=rand()*1.9+.25;
+   g.strokeStyle=i%8?'#471b0c14':'#5c27061f';g.lineWidth=rand()*1.9+.25;
    g.beginPath();
-   for(let j=0;j<17;j++)g.lineTo(x+Math.sin(.09*x+.23*j)*3+rand(),10*j);
+   for(let j=0;j<17;j++)g.lineTo(x+Math.sin(.09*x+.23*j)*4+Math.sin(.12*j+.3)*Math.cos(.024*x)*5+rand(),10*j);
    g.stroke();
   }
   for(const [f,[a,b,price]] of varieties.entries()){
@@ -42,6 +42,77 @@ globalThis.NightCases=(()=>{
   const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   map.name='Walnut, handwritten price cards and toppings';return map;
  }
+ // Trace the low-frequency reflection to NightFront's six panes and
+ // transom. Use the actual viewing direction and the bent normal. There is
+ // no second scene pass. Existing room light controls highlight brightness.
+ function reflection(shader){
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+    varying vec3 casePosition, caseRay;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+    casePosition=position;
+    caseRay=position-(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec3 casePosition, caseRay;`).replace('#include <tonemapping_fragment>',`
+    vec3 ray=normalize(caseRay);
+    vec3 bend=normalize(vec3(0.,max(casePosition.y-1.07,0.),max(casePosition.z+3.86,0.)) + vec3(0.,.00001,0.));
+    float side=abs(abs(casePosition.x-(casePosition.x<1.31 ? .17 : 2.45))-1.055);
+    if(side<.002) bend=vec3(1.,0.,0.);
+    vec3 reflected=reflect(ray,bend);
+    vec2 pane=casePosition.xy-casePosition.z*reflected.xy/max(.04,reflected.z);
+    float x=abs(pane.x);
+    float frame=min(abs(pane.y-2.824),min(abs(x-.732),min(abs(x-1.864),abs(x-2.996))));
+    float inside=smoothstep(.02,.22,reflected.z)*(1.-smoothstep(4.09,4.15,x))
+      *smoothstep(.49,.54,pane.y)*(1.-smoothstep(3.21,3.28,pane.y));
+    float paneLight=inside*(.14+.48*smoothstep(.018,.065,frame)+.38*smoothstep(2.81,2.93,pane.y));
+    float lipDistance=side<.002 ? .562-length(max(vec2(casePosition.y-1.07,casePosition.z+3.86),vec2(0.))) : side;
+    float glassLip=1.-smoothstep(.004,.016,lipDistance);
+    float grazing=1.-abs(dot(ray,bend));
+    float shine=.085*paneLight+.19*glassLip+.29*grazing*grazing*grazing;
+    gl_FragColor.rgb*=1.+vec3(.42,.60,.78)*paneLight+.60*glassLip;
+    gl_FragColor.a=min(.53,gl_FragColor.a+shine);
+    #include <tonemapping_fragment>`);
+ }
+ // Evaluate the glaze line along the dough's circumference, not the edges
+ // of its triangles. The instance orientation seeds lobes, narrow runs and
+ // crumb colour. A separate portion of the same draw shades the pan below.
+ function glaze(shader){
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+    attribute vec2 pastry;
+    varying vec4 crust;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+    crust=vec4(pastry.x,position.y,pastry.y,0.);
+    if(pastry.y< -1.5)crust.xy=position.xz;
+    #ifdef USE_INSTANCING
+      crust.w=instanceMatrix[0].x*4.7+instanceMatrix[0].z*3.8;
+    #endif`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec4 crust;`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+    float roll=0.;
+    if(crust.z< -1.5){
+      float r=length(crust.xy);
+      float shade=1.-.60*smoothstep(.010,.038,r)*(1.-smoothstep(.049,.073,r));
+      diffuseColor.rgb=vec3(.50289,.47353,.39676)*shade;
+      roughnessFactor=.35;
+      metalnessFactor=.48;
+    }else if(crust.z>=0.){
+      float a=crust.x, h=crust.y, seed=crust.w;
+      float sugar=step(3.5,crust.z);
+      float fold=sin(3.*a+seed);
+      float run=max(0.,cos(8.*a+1.08*fold+seed));
+      float depth=.003*fold+.002*sin(5.*a-seed)
+        +(.016+.006*cos(2.*a-seed))*run*run*run*run*(1.-sugar);
+      float line=h-.043+depth;
+      float coat=smoothstep(-.0006,.0006,line);
+      roll=smoothstep(-.0007,.0012,line)*(1.-smoothstep(.0012,.004,line))*(1.-sugar);
+      vec3 baked=mix(vec3(.26,.068,.012),vec3(.89,.42,.093),smoothstep(.001,.022,h));
+      baked*=.89+.07*fold+.06*cos(seed)+.10*sin(163.*h-1.7);
+      if(abs(crust.z-2.)<.1){
+        float threads=1.-clamp(diffuseColor.g/max(vColor.g,.0001),0.,1.);
+        diffuseColor.rgb+=vec3(.59,.29,.10)*threads;
+      }
+      diffuseColor.rgb=mix(baked,diffuseColor.rgb*(.90+.09*cos(seed)+.06*fold),coat);
+      roughnessFactor=mix(.57,mix(.19,.63,sugar),coat);
+    }`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      normal=normalize(normal-.54*roll*viewMatrix[1].xyz);`);
+ }
  function finishes(room,led){
   const map=atlas(),m={};
   function paint(key,name,roughness,metalness,props={}){
@@ -49,18 +120,16 @@ globalThis.NightCases=(()=>{
    base.name=name;
    // Local strip contribution only inside the chilled volume. No extra
    // scene lights or shadow pass. Keep the room's directional field intact.
-   if(key==='glass')base.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      float grazing = 1.0 - abs(dot(normal,normalize(vViewPosition)));
-      diffuseColor.a += .48 * pow(clamp(grazing,0.,1.),4.);`);
-   };
+   if(key==='glass')base.onBeforeCompile=reflection;
    if(key==='food'||key==='pan')base.onBeforeCompile=shader=>{
+    if(key==='food')glaze(shader);
     shader.uniforms.caseStrip=led;
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float caseStrip;')
      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       totalEmissiveRadiance += caseStrip * diffuseColor.rgb * vec3(.34,.22,.105)
        * (.24+.76*max(inverseTransformDirection(normal,viewMatrix).y,0.));`);
    };
+   if(key==='food'||key==='pan'||key==='glass')base.customProgramCacheKey=()=>'night-case-'+key;
    m[key]=room?roomLightMaterial(base,room):base;
   }
   paint('wood','Bookmatched walnut and cards',.51,0,{map});
@@ -123,7 +192,15 @@ globalThis.NightCases=(()=>{
    const y=levels[i],z=front[i],rear=-4.104,d=z-rear;
    sheet('pan',steel,0,y-.029,(z+rear)/2,2.07,.024,d+.024);
    if(near){
-    if(i)for(const s of [-1,1])trim(1.014*s,y-.052,(z+rear)/2,.036,.022,d+.027,bronze);
+    if(i)for(const s of [-1,1]){
+     const sx=s*1.019;
+     trim(sx,y-.054,(z+rear)/2,.043,.026,d+.027,bronze);
+     trim(sx,y-.124,rear+.004,.043,.114,.023,brass);
+     // Compression strut from the clamped rear foot into the rail.
+     const run=d*.59,rise=.097;
+     metal(brass,x+sx,y-.067-rise/2,rear+.009+run/2,.025,.018,Math.hypot(run,rise),[-Math.atan2(rise,run),0,0]);
+     trim(sx,y-.054,z+.011,.046,.028,.011,brass);
+    }
     trim(0,y-.026,z+.016,2.07,.019,.008);
    }
    const h=i===2?1.632:levels[i+1]-.041,lightZ=i===2?-3.877:front[i+1]-.045;
@@ -147,61 +224,55 @@ globalThis.NightCases=(()=>{
    b.add(plane,'wood',i%3?0x9b5725:0xd89447,x+.95*(rand()-.5),y+.0006,z+(d-.02)*(rand()-.5),r,r*.7,1,blank,[-tau/4,rand()*tau,0]);
   }
  }
- // Weld each circumference across the UV seam with radial normals. The
- // crust and icing meet along two scalloped edges with separate vertices.
- function ring(f,near){
-  const n=near?15:6,rand=random(1393+f),icing=varieties[f][3];
-  const pos=[],uv=[],normal=[],color=[],index=[];
-  function vertex(t,r,y,rise,c,u,v){
-   const a=Math.sin(t),b=Math.cos(t);
-   pos.push(a*r,y,b*r);
+ // A smooth, closed baked cross section. The two extra bands in the
+ // close profile round the heel and shoulder under the poured icing.
+ function ring(f,near,close=false){
+  const n=close?26:near?17:6,rand=random(1393+f),icing=varieties[f][3];
+  const pos=[],uv=[],normal=[],color=[],index=[],pastry=[];
+  const section=near?[
+   [.021,.004,-2.32],[.048,0,-1.57],[.069,.007,-.88],
+   ...(close?[[.075,.015,-.48]]:[]),[.077,.029,-.02],
+   ...(close?[[.076,.043,.28]]:[]),[.068,.057,.87],
+   [.046,.065,1.56],[.025,.057,2.26],[.015,.033,3.08],[.021,.004,3.963185]
+  ]:[[.077,0,0],[.054,.065,1.35],[.015,.02,2.65]];
+  const tint=new T.Color(icing).convertSRGBToLinear();
+  for(const [j,[radius,h,rise]] of section.entries())for(let i=0;i<=n;i++){
+   const t=tau*i/n,a=Math.sin(t),b=Math.cos(t),k=pos.length/3;
+   const wave=.0022*Math.sin(t*3+f)+.0012*Math.cos(t*5-f)+.001*Math.sin(2*t);
+   const r=radius+wave*.61;
+   pos.push(a*r,h+(h>.01?wave:0),b*r);
    normal.push(a*Math.cos(rise),Math.sin(rise),b*Math.cos(rise));
-   color.push(...new T.Color(c).convertSRGBToLinear().toArray());
-   uv.push(u,v);
+   pastry.push(t,f);
+   color.push(tint.r,tint.g,tint.b);
+   uv.push((102*f+4+94*j/(section.length-1))/512,(20+240*i/n)/512);
+   if(i&&j)index.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
   }
-  const sections=near?[
-   // Radius, height, normal slope, colour. Flat patch rests on the pan.
-   [[.024,.003,-2.4,0x713613],[.048,0,-1.57,0x813917],[.07,.007,-.8,0xc17426],
-    [.077,.025,-.2,0xf9bb68],[.076,.041,.24,0xd78532]],
-   [[.076,.041,.24,icing],[.066,.056,.85,icing],[.047,.065,1.55,icing],
-    [.024,.056,2.33,icing],[.015,.033,3,icing]],
-   [[.015,.033,3,0xb35e21],[.024,.003,3.88,0x713613]]
-  ]:[[[.077,0,0,0xdb8739],[.054,.065,1.35,icing],[.015,.02,2.65,icing]]];
-  const dips=Array.from({length:n},(_,i)=>i%3===1&&f!==4?.010+.005*rand():.004*rand());
-  for(const [s,band] of sections.entries()){
-   for(const [j,[r,y,rise,c]] of band.entries())for(let i=0;i<=n;i++){
-    const t=tau*i/n,wave=Math.sin(t*3+f)*.0018+Math.cos(t*5-f)*.001;
-    const dip=y===.041?dips[i%n]:0,k=pos.length/3;
-    vertex(t,r+wave*.6+(dip>.01?.001:0),y-dip+(y>.01?wave:0),rise,c,
-     s===1?(102*f+4+94*j/(band.length-1))/512:.97,s===1?(20+240*i/n)/512:.02);
-    if(i&&j)index.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
-   }
-  }
-  // Raised chocolate batons and berry shards embedded at the crown.
-  if(near&&(f===2||f===3))for(let i=0;i<n;i+=2){
-   const t=tau*i/n,wave=Math.sin(t*3+f)*.0018+Math.cos(t*5-f)*.001;
-   const c=f===2?0xba7248:0x8e293f,k=pos.length/3;
+  // Raised batons follow the actual crown vertices, including uneven rise.
+  if(near&&(f===2||f===3))for(let i=0;i<(close?19:8);i++){
+   const at=3*((section.length-4)*(n+1)+Math.floor(n*i/(close?19:8)));
+   const c=new T.Color(f===2?(i%3?0xc88854:0x7a381e):0x932837).convertSRGBToLinear(),k=pos.length/3;
    const a=tau*rand(),length=f===2?.005:.003,width=f===2?.0014:.0028;
    for(const [u,v,h] of [[-length,-width,-.002],[length,0,-.002],[-length,width,-.002],[0,0,.003]]){
     const dx=u*Math.cos(a)-v*Math.sin(a),dz=u*Math.sin(a)+v*Math.cos(a);
-    pos.push(Math.sin(t)*(.047+wave*.6)+dx,.065+wave+h,Math.cos(t)*(.047+wave*.6)+dz);
-    color.push(...new T.Color(c).convertSRGBToLinear().toArray());uv.push(.97,.02);
+    pos.push(pos[at]+dx,pos[at+1]+h,pos[at+2]+dz);
+    color.push(c.r,c.g,c.b);uv.push(.97,.02);pastry.push(0,-1);
     normal.push(...new T.Vector3(dx,.003,dz).normalize().toArray());
    }
    index.push(k,k+3,k+1,k+1,k+3,k+2,k+2,k+3,k);
   }
-  // Contact darkening travels with the ring. The centre remains open.
+  // The pan finish continues up to the contact patch. No detached dark
+  // foot. Its edge fades before the shortest radius of the octagon.
   if(near){
    const start=pos.length/3;
-   for(let j=0;j<2;j++)for(let i=0;i<10;i++){
-    const t=tau*i/10;vertex(t,j?.022:.074,.0004,1.57,0x592910,.97,.02);
-    if(j){
-     const a=start+i,b=start+(i+1)%10;index.push(a,b,b+10,a,b+10,a+10);
-    }
+   for(let i=0;i<8;i++){
+    const t=tau*i/8;pos.push(.08*Math.sin(t),.00032,.08*Math.cos(t));
+    color.push(1,1,1);normal.push(0,1,0);uv.push(.97,.02);pastry.push(0,-2);
+    if(i>1)index.push(start,start+i-1,start+i);
    }
   }
   const g=new T.BufferGeometry();g.setIndex(index);
-  for(const [key,a] of Object.entries({position:pos,normal,uv,color}))g.setAttribute(key,new T.Float32BufferAttribute(a,key==='uv'?2:3));
+  for(const [key,a] of Object.entries({position:pos,normal,uv,color,pastry}))
+   g.setAttribute(key,new T.Float32BufferAttribute(a,key==='uv'||key==='pastry'?2:3));
   return g;
  }
  function stockMeshes(node,items,m,near){
@@ -218,7 +289,7 @@ globalThis.NightCases=(()=>{
   for(const mesh of meshes)mesh.count=0;
   for(const q of state.items){
    const mesh=meshes[q.flavor];
-   matrix.makeRotationY(q.angle);matrix.scale(scale.set(q.size,q.height,q.size));
+   matrix.makeRotationY(q.angle);matrix.scale(scale.set(q.size,q.height,q.size*(.953+.047*Math.sin(q.angle*3))));
    matrix.setPosition(q.x,q.y,q.z);mesh.setMatrixAt(mesh.count++,matrix);
   }
   for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true;
@@ -252,11 +323,19 @@ globalThis.NightCases=(()=>{
    const node=b.finish(),meshes=stockMeshes(node,items,m,near);return {node,meshes};
   }
   const high=assemble(true),low=assemble(false);low.node.visible=false;
-  const state={items,trays,cases,led,m,near:high.node,far:low.node,high:high.meshes,low:low.meshes,moving:false,lag:0};
+  // Cache both profiles with the inventory. Crossing a threshold only swaps
+  // five shared geometry handles, with no new matrices or draw submissions.
+  const standard=high.meshes.map(mesh=>mesh.geometry),detail=varieties.map((_,i)=>ring(i,true,true));
+  const state={items,trays,cases,led,m,standard,detail,near:high.node,far:low.node,high:high.meshes,low:low.meshes,moving:false,lag:0};
   data.set(group,state);sync(state);return group;
  }
- function lod(group,near){
-  const s=data.get(group);if(s.near.visible===near)return;
+ function lod(group,near,range=Infinity){
+  const s=data.get(group),close=near&&range<(s.close?3.05:2.70);
+  if(!!s.close!==close){
+   s.close=close;
+   for(const [i,mesh] of s.high.entries())mesh.geometry=(close?s.detail:s.standard)[i];
+  }
+  if(s.near.visible===near)return;
   s.near.visible=near;s.far.visible=!near;sync(s);
  }
  function setPower(group,on){

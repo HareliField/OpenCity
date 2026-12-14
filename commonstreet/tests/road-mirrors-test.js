@@ -36,7 +36,7 @@ run(`
    const bodies=view.children.filter(o=>Array.isArray(o.material));
    const positions=bodies.map(b=>new V3().setFromMatrixPosition(b.matrixWorld));
    assert(!view.children.includes(chair)&&!view.children.includes(oversized));
-   exposures.push({target,view,eye:eye.clone(),positions,street:view.children.includes(pavement),wall:view.children.includes(wall)});
+   exposures.push({target,view,eye:eye.clone(),positions,viewport:target.viewport.toArray([]),scissor:target.scissorTest&&target.scissor.toArray([]),street:view.children.includes(pavement),wall:view.children.includes(wall)});
   }
  };
 `);
@@ -105,5 +105,45 @@ run(`
  RoadMirrors.update(.71,ahead,true);
  assert(!u.rearStreet.value&&next.coastal.mirrors.rearStreet.value);
  CoastalCoupe.dispose(ahead);assert(!next.coastal.mirrors.rearStreet.value);
+ // Three independent views share the same texel budget in the review.
+ globalThis.VerveSite={closed:false,roadMeshes:()=>[]};
+ globalThis.VervePaving={materials:()=>({})};
+ cars.length=0;
+ const observer=vehicle(0,0),passing=vehicle(0,-13);
+ const study=CoastalCoupe.mount(observer,scene);
+ observer.seatedDriver={};
+ const draw=t=>{exposures.length=0;RoadMirrors.update(t,observer,true);return exposures;};
+ const [left,right,centre]=draw(1);
+ assert.deepEqual(left.viewport,[0,0,120,160]);assert.deepEqual(right.viewport,[360,0,120,160]);
+ assert.deepEqual(centre.viewport,[120,0,240,160]);
+ for(const e of exposures)assert.deepEqual(e.scissor,e.viewport);
+ assert.equal(left.eye.position.x,-.985);assert.equal(right.eye.position.x,.985);
+ assert.equal(centre.eye.position.y,1.116);
+ const inView=(e,p)=>Math.abs(p.clone().project(e.eye).x)<1;
+ assert(inView(centre,passing.mesh.position)&&!inView(left,passing.mesh.position)&&!inView(right,passing.mesh.position));
+ for(const s of [-1,1]){
+  const side=s<0?left:right,other=s<0?right:left;
+  passing.mesh.position.set(s*3.6,0,-4.5);
+  assert(inView(side,passing.mesh.position)&&!inView(centre,passing.mesh.position)&&!inView(other,passing.mesh.position));
+  const a=passing.mesh.position.clone().project(side.eye).x;
+  passing.mesh.position.z=-2.8;
+  const b=passing.mesh.position.clone().project(side.eye).x;
+  assert((b-a)*s>.22,'a passing vehicle moves to the outside of the door glass');
+ }
+ for(const yaw of [-Math.PI/2,Math.PI/2]){
+  observer.mesh.rotation.y=yaw;observer.mesh.position.set(0,0,1.6);
+  passing.mesh.position.copy(observer.mesh.position).add(new V3(0,0,-9).applyQuaternion(observer.mesh.quaternion));
+  const views=draw(yaw<0?2:3);
+  assert.equal(views.length,3);assert(inView(views[2],passing.mesh.position));
+  for(const e of views)assert(e.positions.length<=1);
+ }
+ observer.components.joints.get('DoorFrontR').state.phase=1;
+ assert.equal(draw(4).length,2);
+ assert.deepEqual(study.coastal.mirrors.rearLive.value.toArray([]),[1,1,0]);
+ fail=true;assert.throws(()=>draw(5),/interrupted/);fail=false;
+ assert.equal(target,prior);assert(!left.target.scissorTest);
+ assert.deepEqual(left.target.viewport.toArray([]),[0,0,480,160]);
+ RoadMirrors.update(6,observer,false);assert(!study.coastal.mirrors.rearStreet.value);
+ CoastalCoupe.dispose(observer);
  console.log('Rear glass orientation, traffic, cadence, capture limits, door damage, repairs and cleanup passed.');
 `);

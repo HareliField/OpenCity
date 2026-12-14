@@ -266,18 +266,25 @@ function initWheels(max){
    .replace('#include <uv_vertex>','#include <uv_vertex>\nvUv=(vUv*.99+.005+vec2(mod(wheelTile,4.),3.-floor(wheelTile/4.)))/4.;');
  };
  wheelTire=new THREE.InstancedMesh(tyre,new THREE.MeshStandardMaterial({color:0x17181a,roughness:.89}),max);
+ globalThis.EstateReview?.tyreFinish(wheelTire,wheelTiles);
  wheelRim=new THREE.InstancedMesh(disk,rimMaterial,max);
  const [canvas,g]=cvs(64,64),fade=g.createRadialGradient(32,32,4,32,32,32);
  fade.addColorStop(0,'rgba(17,16,15,.63)');fade.addColorStop(.42,'rgba(23,22,19,.46)');fade.addColorStop(1,'rgba(25,23,22,0)');
  g.fillStyle=fade;g.fillRect(0,0,64,64);
  const patch=new THREE.PlaneGeometry(1,1);patch.rotateX(-Math.PI/2);
- contactShadows=new THREE.InstancedMesh(patch,new THREE.MeshBasicMaterial({map:ctex(canvas),transparent:true,depthWrite:false}),max);
+ const shadowCount=globalThis.VerveSite&&!VerveSite.closed?max+1:max;
+ contactShadows=new THREE.InstancedMesh(patch,new THREE.MeshBasicMaterial({map:ctex(canvas),transparent:true,depthWrite:false}),shadowCount);
  for(const mesh of [wheelTire,wheelRim,contactShadows]){
   mesh.frustumCulled=false;mesh.count=0;mesh.castShadow=mesh===wheelTire;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
  }
 }
-function wheelBegin(){wheelN=0;contactN=0;}
+function wheelBegin(){
+ wheelN=0;contactN=0;
+ if(globalThis.VerveSite&&!VerveSite.closed)for(const c of PH.cars){
+  if(c.hero?.coastal?.support)CoastalCoupe.contact(c);
+ }
+}
 function writeWheel(scale,s){
  _ws.set(s.tyreWidth?s.tyreWidth/.236:scale,scale,scale);_wm.compose(_wp,_wq,_ws);
  wheelTiles.setX(wheelN,s.wheelTile||0);wheelTire.setMatrixAt(wheelN,_wm);wheelRim.setMatrixAt(wheelN++,_wm);

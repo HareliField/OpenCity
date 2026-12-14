@@ -35,6 +35,14 @@ run(`
  assert.equal(G.geo.index.count,[...G.sections.values()].reduce((sum,g)=>sum+g.index.count,0));
  assert.equal(M.mats[2],G.fittings);
  assert.equal(WHEEL_TRIMS.find(r=>r[0]===type)[3],15);
+ spec.wheelTile=WHEEL_TRIMS.findIndex(r=>r[0]===type);
+ const wheel=new THREE.InstancedMesh(new THREE.CylinderGeometry(),new THREE.MeshStandardMaterial(),4);
+ const tiles=new THREE.InstancedBufferAttribute(new Float32Array(4),1);
+ EstateReview.tyreFinish(wheel,tiles);
+ const shader={...THREE.ShaderLib.standard,uniforms:{}};
+ wheel.material.onBeforeCompile(shader);
+ assert.equal(wheel.geometry.attributes.wheelTile,tiles);
+ assert(shader.fragmentShader.includes('estateTyre.w-'+spec.wheelTile.toFixed(1)));
  const p=G.geo.attributes.position;
  for(const a of Object.values(G.geo.attributes))assert(a.count===p.count&&a.array.every(Number.isFinite));
  assert(G.geo.index.array.every(i=>i<p.count));
@@ -83,6 +91,31 @@ run(`
  }
  for(const y of [.46,.61,.73]){
   const hit=ray([0,y,0],[0,-1,0]);assert(hit.point.y>.18,'continuous floor under seat');
+ }
+ // The rear crossmember previously occupied the upper third of both
+ // moving tyres. Sweep the whole tread width across the rear wheelhouse.
+ for(const side of [-1,1]){
+  for(const offset of [-.089,0,.089])for(let i=-6;i<=6;i++){
+   const x=side*(spec.W/2-.14+offset),a=i*Math.PI/14;
+   const hit=ray([x,spec.wr,-spec.wb],[x,spec.wr+Math.cos(a),-spec.wb+Math.sin(a)]);
+   assert(hit&&hit.distance>spec.wr+.06,'clear tread at '+[side,offset,i,hit?.distance]);
+  }
+  for(const z of [-1.1945,-.2535,.8995])for(const y of [.768,.865,.906]){
+   const hit=ray([side*2,y,z],[0,y,z]);
+   assert(hit&&hit.point.x*side>.75,'closed door rebate '+[side,y,z]);
+  }
+  for(const z of [1.074,1.46,2.20]){
+   const hit=ray([side*.6485,2,z],[side*.6485,0,z]);
+   assert(hit&&hit.point.y>.75,'bonnet seam at '+z);
+  }
+  const seats=v.cabin.children[0],raycast=new THREE.Raycaster();
+  for(const z of [-1.022,-.101]){
+   const seatHit=y=>{
+    raycast.set(new V3(side*.394,y,z+.09),new V3(0,0,-1));
+    return raycast.intersectObject(seats).some(h=>h.distance<.17);
+   };
+   assert(seatHit(1.209)&&!seatHit(1.126)&&seatHit(1.047),'padded open restraint at '+z);
+  }
  }
  for(const [z,key] of [[-3,'RearGlass'],[3,'Windshield']]){
   const hit=ray([.46,1.19,z],[.46,1.19,0]);assert.equal(hit.object.name,key);

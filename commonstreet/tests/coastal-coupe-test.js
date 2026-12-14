@@ -4,6 +4,7 @@ const THREE=require('../lib/three.min.js');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const context=vm.createContext({THREE,console,assert,window:{},performance,setTimeout});
 const run=source=>vm.runInContext(source,context);
+if(process.argv.includes('--review'))context.VerveSite={closed:false,sample:()=>null,grateOffset:()=>0};
 run(read('lib/cannon.js'));
 run(`
  const V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,CANNON=window.CANNON;
@@ -139,7 +140,7 @@ run('CoastalCoupe.prepare()').then(()=>run(`
    assert(uv.getY(first+4)>uv.getY(first+12));
   }
   wheelTiles=new THREE.InstancedBufferAttribute(new Float32Array(4),1);
-  [wheelTire,wheelRim,contactShadows]=[0,1,2].map(()=>new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),4));
+  [wheelTire,wheelRim,contactShadows]=[0,1,2].map(()=>new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),5));
   assert.equal(c.turnLamps.left.geometry,hero.coastal.mats.indicator);
   c.beam.visible=true;c.mats[4]=LENS.tailBrake;
   updateHeroLights(c);
@@ -150,7 +151,18 @@ run('CoastalCoupe.prepare()').then(()=>run(`
   physCarOn(c);
   assert.equal(c.body.sleepState,CANNON.Body.SLEEPING);
   wheelBegin();pushWheels(c,1/30);wheelEnd();
-  assert.equal(contactShadows.count,4,'sleeping car on level pavement gets four patches');
+  assert.equal(contactShadows.count,globalThis.VerveSite?5:4,'four patches plus the review body shadow');
+  if(globalThis.VerveSite){
+   const {support,mats}=hero.coastal;
+   assert(support);close(support.plane.value.y,1);
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   mats.rubber.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.tyreSupport,support.plane);
+   assert(shader.vertexShader.includes('dot(tyreSupport,modelMatrix'));
+   globalThis.WETCODE='';
+   mats.paint.onBeforeCompile(shader);
+   assert(shader.fragmentShader.includes('float swage=')&&shader.uniforms.uPanelSnow);
+  }
   assert.equal(wheelRim.count,0);
   const step=k=>rate==='stall'?(k%13===5?.196:1/60):1/rate;
   for(const [name,at] of [['Bonnet',new V3(0,0,2.68)],['DoorFrontR',new V3(1.44,0,-.53)]]){
@@ -207,6 +219,17 @@ run('CoastalCoupe.prepare()').then(()=>run(`
     physCarControl(c,0,k>65?1:0,true);physStep(step(k));physCarRead(c);syncCarMesh(c);
    }
    assert.equal(c.veh.numWheelsOnGround,4);
+   if(globalThis.VerveSite){
+    wheelBegin();wheelEnd();
+    const plane=hero.coastal.support.plane.value;
+    assert.equal(contactShadows.count,1);close(plane.y,1);close(plane.w,high?-.16:0,.002);
+    const hit=c.veh.wheelInfos[0].raycastResult;
+    hit.hitPointWorld.y+=.17;
+    wheelBegin();wheelEnd();
+    assert.equal(contactShadows.count,0,'no false contact across a kerb');
+    close(plane.w,1);
+    hit.hitPointWorld.y-=.17;
+   }
    for(let i=0;i<4;i++){
     const wheel=c.veh.wheelInfos[i];c.veh.updateWheelTransform(i);
     const t=wheel.worldTransform,pose=hero.wheels[i];
@@ -215,6 +238,19 @@ run('CoastalCoupe.prepare()').then(()=>run(`
     close(low,high?.16:0,.003);close(wheel.raycastResult.hitPointWorld.y,high?.16:0);
    }
    assert(c.veh.wheelInfos[0].steering>.7);
+  }
+  if(globalThis.VerveSite){
+   for(const speed of [-3,3]){
+    physCarSet(c,0,0,0,speed);
+    const distance=c.pos.z;
+    for(let k=0;k<30;k++){
+     physCarControl(c,0,0,false);physStep(step(k));physCarRead(c);syncCarMesh(c);
+    }
+    for(const w of c.veh.wheelInfos){
+     assert(w.raycastResult.body,'loaded tyre');
+     close(w.rotation*c.spec.wr,c.pos.z-distance,.035);
+    }
+   }
   }
   const door=v.joints.get('DoorFrontR').part.children[0],original=door.geometry;
   carDent(c,.934,.542,-.3,.124);
@@ -288,7 +324,8 @@ async function checkDriver(){
  const {cluster}=car.hero.coastal,speedHand=()=>cluster.node.geometry.attributes.position.getX(cluster.first+6);
  const stopped=speedHand();
  let error=0,flex=0,maxAngle=-Infinity,minGrip=Infinity,maxGrip=-Infinity;
- for(const steer of Array.from({length:35},(_,i)=>(i-17)*.04)){
+ let minThumb=Infinity,maxThumb=-Infinity;
+ for(const steer of Array.from({length:85},(_,i)=>(i-42)*.02)){
   car.mesh.position.set(93,.14,108);car.mesh.rotation.set(.04,1.19,.01,'YXZ');
   car.steerA=steer;car.speed=23;run('CoastalCoupe.driver(occupied)');
   assert.notEqual(speedHand(),stopped);assert(cluster.rpm>.1);
@@ -346,6 +383,7 @@ async function checkDriver(){
   });
   for(const hand of grip){
    error=Math.max(error,hand.palm);
+   minThumb=Math.min(minThumb,hand.pads[0]);maxThumb=Math.max(maxThumb,hand.pads[0]);
    minGrip=Math.min(minGrip,...hand.pads);
    maxGrip=Math.max(maxGrip,...hand.pads);
   }
@@ -360,11 +398,13 @@ async function checkDriver(){
   }
  }
  assert(minGrip>-.005&&maxGrip<.009,[minGrip,maxGrip].join('/'));
+ if(context.VerveSite)assert(minThumb>-.0015&&maxThumb<.0025,'thumb to rim '+[minThumb,maxThumb]);
  assert(error<.018,error);assert(flex<.26,flex);assert(maxAngle<-.165&&Number.isFinite(maxAngle),maxAngle);
  car.driver=null;run('CoastalCoupe.driver(occupied)');
  assert.equal(car.seatedDriver,null);assert.equal(seat.model.parent,null);
  run('releaseVehicleComponents(occupied);removeHeroCoupe(occupied);scene.remove(occupied.mesh);cars.pop()');
  console.log('Player clearances (mm)',{shoe:Math.round((low-.2225)*1000),roof:Math.round(headroom*1000),
+  thumbGaps:[minThumb,maxThumb].map(d=>Math.round(d*10000)/10),
   seatCompression:Math.round((.263-seatY)*1000),worstPalmError:Math.round(error*1000),
   fingerGaps:[minGrip,maxGrip].map(d=>Math.round(d*1000)),wristFlexDeg:Math.round(flex*180/Math.PI),centralSleeveDeg:Math.round(maxAngle*180/Math.PI)});
 }

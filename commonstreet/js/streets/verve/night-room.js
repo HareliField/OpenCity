@@ -230,7 +230,9 @@ globalThis.NightShift=(()=>{
   const eye=typeof camera!=='undefined'?camera.position:player.pos;
   const range=Math.hypot(eye.x-(here.x-3.7),eye.y-1.52,eye.z-here.z);
   const near=range<(live.near?13:11);
-  live.near=near;NightCases.lod(cases,near);NightKitchen.detail(kitchen,near);
+  const side=here.z-eye.z;
+  const counterRange=Math.hypot(eye.x-here.x+3.72,eye.y-1.42,Math.min(Math.abs(side-.17),Math.abs(side-2.45)));
+  live.near=near;NightCases.lod(cases,near,counterRange);NightKitchen.detail(kitchen,near);
   if(dt>0&&Number.isFinite(dt)){
    observeContact(player.pos,player.car,dt);
    NightCases.step(cases,dt);

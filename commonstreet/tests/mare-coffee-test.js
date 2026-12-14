@@ -19,7 +19,7 @@ run(`
  const exhibit=MareCoffee.layout.build();
  const CANNON=window.CANNON,V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,lin=c=>new THREE.Color(c).convertSRGBToLinear();
  const _v=new V3(),scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),player={pos:new V3(267,.174,364.3),cash:4,hp:88};
- const CELL=64,N=16,SW=4,W=1024,QUALITY={level:0},weather={lamps:0},weatherCeilings=[];
+ const CELL=64,N=16,SW=4,W=1024,QUALITY={level:0},weather={lamps:0,day:5},weatherCeilings=[];
  const mat=new THREE.MeshStandardMaterial(),MAT={fac:{brick_tan:mat},darkMetal:mat};
  const plainBox=noop,groundY=()=>.174,traceCove=()=>1,OUTDOOR_MODELS=[],BUILDING_FITTINGS={lamps:[]};
  const CITY_SERVICES={sectors:[{power:true},{power:true},{power:true},{power:true}]};
@@ -54,6 +54,7 @@ run(`
  const room=SHOP_ROOMS[0],root=room.mare,d=root.userData;
  const near=(a,b,tol=1e-5)=>Math.abs(a-b)<tol;
  assert.equal(!!d.pump.pour,review);
+ assert.equal(!!d.tray,review);assert.equal(!!d.pump.customer,review);
  assert.equal(SHOP_ROOMS.length,1);assert.equal(ACCESS.doors.length,1);
  assert.equal(PROPS.list.length,10);assert.equal(INTERIORS.fixtures.length,0);
  assert.equal(block.shopFloors[0].y,.174);assert.equal(weatherCeilings[0].h,3.67);
@@ -79,6 +80,43 @@ run(`
  }
  assert.equal(block.lightsGlazing[0].parts.filter(p=>p.role==='glass').length,17);
  const sample=exhibit.userData.pump;
+ const surfaces=(x,z,y)=>{
+  down.ray.origin.set(x,y,z);return down.intersectObject(exhibit,true);
+ };
+ function contact(x,z,y){
+  const hits=surfaces(x,z,y+.076).filter(h=>near(h.point.y,y,.0001));
+  assert(new Set(hits.map(h=>h.object)).size>=2,'both surfaces meet at '+[x,y,z]);
+ }
+ for(const x of [5.139,5.547]){
+  contact(x+.012,-4.014+.024,1.345);
+  const lip=surfaces(x+.0464,-4.014,1.46)[0];
+  const spout=surfaces(x+.009,-4.014,1.46)[0];
+  assert(near(lip.point.y,1.416,.0001)&&lip.object.material.roughness<.23);
+  assert(near(spout.point.y-lip.point.y,.036,.0004),'group clearance');
+ }
+ contact(-3.217,-1.32,.944); // butter roll and plate
+ contact(-2.903,-1.14,.948); // spoon and folded linen
+ contact(-2.766,-1.383,.946); // water and thick glass base
+ assert(near(surfaces(-2.954,-1.261,1.09)[0].point.y,.9854),'partly drunk');
+ const pickup=MareCoffee.layout.views.findIndex(([label])=>label==='Collection');
+ MareCoffee.layout.advance(exhibit,0,pickup);exhibit.updateMatrixWorld(true);
+ contact(4.56+.027,-3.51,1.203);
+ assert(sample.ready&&!sample.flow.children[0].visible&&sample.crema.children[0].visible);
+ const pickupProof=MareCoffee.layout.beginProof(exhibit);
+ pickupProof.show(6);assert(!sample.ready&&sample.flow.children[0].visible);
+ pickupProof.restore();assert(sample.ready&&sample.customer.children[0].position.length()>.5);
+ MareCoffee.layout.advance(exhibit,0,0);exhibit.updateMatrixWorld(true);
+ assert(!sample.ready&&!sample.crema.children[0].visible);
+ const stock=exhibit.userData.tray,goods=stock.mesh.geometry;
+ const occupied=[];
+ for(let item=0;item<stock.capacity;item++){
+  const extents=new THREE.Box3(),stride=goods.index.count/stock.capacity;
+  for(let j=0;j<stride;j++)extents.expandByPoint(new V3().fromBufferAttribute(
+   goods.attributes.position,goods.index.getX(stride*item+j)));
+  assert(near(extents.min.y,item<5?1.262:1.536),'roll rests on liner');
+  assert(occupied.every(previous=>!previous.intersectsBox(extents)),'distinct pastries');
+  occupied.push(extents);
+ }
  MareCoffee.layout.advance(exhibit,1.1,6);assert(sample.flow.children[0].visible);
  const proof=MareCoffee.layout.beginProof(exhibit);
  proof.show(0);assert(!sample.flow.children[0].visible);
@@ -233,15 +271,56 @@ run(`
   player.pos.copy(pay);CityView.collect(player.pos,0);assert(d.pump.crema.visible);
   assert.equal(worksAction(pay).label,'COLLECT COFFEE');
   assert(d.pump.crema.children[0].visible);
+  if(review){
+   const cup=d.pump.customer.children[0];
+   assert(cup.visible&&cup.position.length()>.5);
+   const box=new THREE.Box3().setFromObject(cup);
+   assert(near(box.min.y,1.203)&&near(box.max.y,1.274));
+   const foam=d.pump.crema.children[0].geometry.attributes.position;
+   assert(near(foam.getX(0)+d.pump.crema.position.x,4.56));
+   assert(near(foam.getZ(0)+d.pump.crema.position.z,-3.51));
+   assert(near(foam.getY(0)+d.pump.crema.position.y,box.max.y-.01));
+   player.pos.copy(street);CityView.collect(new V3(590,.174,590),0);
+   MareCoffee.update(120); // Two in-game hours, at 60 seconds per hour.
+   CityView.collect(pay,0);assert(d.pump.customer.visible&&cup.visible);
+  }
   tick(15);assert.equal(worksAction(pay).label,'COLLECT COFFEE');
   power(false);worksAction(pay).fn();
   assert.equal(player.cash,8);assert.equal(player.hp,93);assert(!d.pump.crema.children[0].visible);
   power(true);assert.equal(PALM_CORNER.receipts.length,receipts+1);
+  if(review){
+   const cup=d.pump.customer.children[0];
+   assert.equal(worksAction(pay).label,'CHANGING CUP');assert(!cup.visible);
+   worksAction(pay).fn();assert.equal(player.cash,8);assert.equal(player.hp,93);
+   assert.equal(PALM_CORNER.receipts.length,receipts+1);
+   power(false);tick(1);power(true);
+   assert(cup.visible&&cup.position.length()===0&&!d.pump.ready);
+   assert.equal(worksAction(pay).label,'BUY COFFEE · $4');
+  }
   player.cash=3;worksAction(pay).fn();assert.equal(messages.at(-1),'Insufficient cash');
   assert.equal(player.cash,3);assert.equal(player.hp,93);
  }
  player.cash=3;worksAction(bread).fn();
  assert.equal(player.cash,0);assert.equal(player.hp,97);assert.equal(d.pump.elapsed,null);
+ if(review){
+  const tray=d.tray,g=tray.mesh.geometry;
+  assert.equal(tray.count,8);assert.equal(tray.capacity,9);
+  const left=g.drawRange.count;
+  worksAction(bread).fn();assert.equal(g.drawRange.count,left);
+  player.cash=30;power(false);worksAction(bread).fn();
+  assert.equal(player.cash,30);assert.equal(tray.count,8);
+  power(true);
+  for(let k=7;k>=0;k--){
+   worksAction(bread).fn();assert.equal(tray.count,k);
+   assert.equal(g.drawRange.count,k*left/8);
+  }
+  assert.equal(worksAction(bread).label,'SOLD OUT');assert(!tray.mesh.visible);
+  worksAction(bread).fn();assert.equal(player.cash,6);
+  CityView.collect(new V3(600,.174,600),0);CityView.collect(bread,0);
+  assert(!tray.mesh.visible);power(false);weather.day++;power(false);
+  assert.equal(tray.count,0);power(true);assert.equal(tray.count,9);
+  assert.equal(g.drawRange.count,g.index.count);assert(tray.mesh.visible);
+ }
  const seat=PROPS.list[0],before=seat.node.position.clone();
  seat.body.wakeUp();seat.body.applyImpulse(new CV(-11,3,0),new CV());
  for(let i=0;i<240;i++){physStep(1/60);updProps(1/60,268,364.3);}

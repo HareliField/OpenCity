@@ -24,7 +24,7 @@ globalThis.MareCoffee=(()=>{
   [-6.85,-1.32],[-3.06,-1.32],[6.72,-1.32]];
  // Seamless areas of the same atlas furnish tabletops, oak, plaster,
  // pressed tiles, woven cane, canvas, paper and the fired-glaze labels.
- function atlas(){
+ function atlas(review){
   if(typeof document==='undefined')return null;
   const c=document.createElement('canvas');c.width=c.height=1024;
   const g=c.getContext?.('2d');if(!g)return null;
@@ -137,10 +137,33 @@ globalThis.MareCoffee=(()=>{
    const t=Math.max(0,1-(i*i+j*j)/841)**2;
    rect('rgba(255,255,255,'+t+')',992+i,803+j,1,1);
   }
+  if(review){
+   rect('#fff9e9',960,842,64,126);
+   text('#392b1e','Maré',992,857,'bold 15px Georgia',54);
+   for(const [i,t] of ['COFFEE  4','PASTRY  3','---------','TOTAL   7','PAID'].entries())
+    text('#392b1e',t,992,876+i*16,'10px Courier',55);
+   // Use the strip below the menu for layers of baked dough. Narrow,
+   // broken edges follow the roll via its UVs, including the underside.
+   rect('#ffe8bf',258,986,508,38);
+   for(let i=0;i<54;i++){
+    const x=262+i*9.3+rand()*4;
+    const edge=Array.from({length:14},(_,k)=>[x+2.7*Math.sin(.68*k+i)+rand()*2,986+k*3]);
+    line('#7b2f098c',1+rand()*2,...edge);
+    line('#fffcdb',1.7,...edge.map(([u,v])=>[u+2,v]));
+   }
+   for(let i=0;i<660;i++)rect(i%3?'#92370b55':'#fffeda99',260+rand()*502,987+rand()*36,rand()*4,1);
+   // The exposed end cuts across the laminations and shows air pockets.
+   rect('#fff0c9',258,986,41,38);
+   for(let i=0;i<45;i++){
+    const x=262+rand()*32,y=990+rand()*30,r=rand()*2.5+.8;
+    line('#b77838ab',r,[x-r,y],[x,y-1],[x+r,y+1]);
+   }
+  }
   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(room){
-  const map=atlas(),both={side:T.DoubleSide},rough={map,bumpMap:map,bumpScale:.00064};
+  const review=!room||globalThis.VerveSite?.revision==='street';
+  const map=atlas(review),both={side:T.DoubleSide},rough={map,bumpMap:map,bumpScale:.00064};
   function make(name,roughness,metalness=0,options={},shade=true){
    const m=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness,...options});m.name=name;
    return room&&shade?roomLightMaterial(m,room):m;
@@ -160,7 +183,9 @@ globalThis.MareCoffee=(()=>{
    crystal:make('Carafes and patisserie glass',.072,.15,{transparent:true,opacity:.112,depthWrite:false,...both}),
    water:make('Filtered water',.07,.08,{transparent:true,opacity:.195,depthWrite:false,...both})
   };
-  if(!room||globalThis.VerveSite?.revision==='street'){
+  if(review){
+   m.glaze=make('Maré ivory glaze',.205,0,both);
+   m.crystal.opacity=.064;m.water.opacity=.115;
    m.pour=make('Espresso extract',.115,.035);
    m.foam=make('Crema and meniscus',.22,.02);
   }
@@ -487,8 +512,7 @@ globalThis.MareCoffee=(()=>{
    [0,.791,-.231],[.089,.756,-.213],[.118,.632,-.182],[.108,.449,-.172]],.013,16,6);
  }
  function cup(a,x,y,z,full=true,side=1,n=12){
-  const lip=n===40?[[.049,.069],[.0484,.0705],[.0465,.071],[.0446,.0705],[.04382,.069]]:
-   [[.049,.071],[.044,.071]];
+  const lip=[[.049,.071],[.044,.071]];
   a.turn('enamel',cream,x,y,z,[[0,0],[.029,0],[.042,.021],...lip,[.04,.027],[0,.021]],n);
   tube(a,'enamel',cream,[[x+.045*side,y+.059,z],[x+.065*side,y+.058,z],[x+.069*side,y+.04,z],
    [x+.057*side,y+.024,z],[x+.04*side,y+.023,z]],.0055,7,5);
@@ -497,9 +521,95 @@ globalThis.MareCoffee=(()=>{
    a.turn('wood',0x622c0e,x,y+.0625,z,[[.038,0],[0,0]],n);
   }
  }
+ // The inner cone shares its radius and slope with extraction(). The foot
+ // has a recessed centre and an unglazed bearing ring on the slatted tray.
+ function demitasse(a,x,y,z,side,n,band=false){
+  const fine=n>=32;
+  const lip=fine?[[.049,.0685],[.0487,.0698],[.0476,.0708],[.0465,.071],
+   [.0453,.0708],[.0444,.07],[.0438,.0685]]:[[.049,.069],[.0465,.071],[.0438,.069]];
+  a.turn('glaze',cream,x,y,z,[[0,.004],[.024,.004],[.025,0],[.029,0],[.029,.005],
+   [.035,.009],[.042,.021],...lip,[.04,.027],[.036,.022],[0,.021]],n);
+  tube(a,'glaze',cream,[[x+.046*side,y+.057,z],[x+.062*side,y+.059,z],[x+.071*side,y+.051,z],
+   [x+.07*side,y+.036,z],[x+.058*side,y+.024,z],[x+.041*side,y+.022,z]],.0055,fine?17:9,fine?9:6);
+  if(fine){
+   a.turn('glaze',0xc7ad8b,x,y,z,[[.0291,.0001],[.0291,.002]],n);
+   if(band)a.turn('glaze',moss,x,y,z,[[.0481,.061],[.0485,.0635]],n);
+  }
+ }
+ function saucer(a,x,y,z,n){
+  shade(a,x,y,z,.245);
+  a.turn('glaze',cream,x,y,z,[[0,.002],[.044,.002],[.045,0],[.05,0],[.054,.005],
+   [.09,.014],[.091,.017],[.089,.019],[.052,.009],[0,.009]],n);
+  a.turn('glaze',moss,x,y,z,[[.083,.01755],[.081,.01701]],n);
+ }
  function spoon(a,x,y,z){
   a.add(new T.SphereGeometry(1,9,5),'metal',nickel,x,y+.004,z-.044,.014,.004,.021);
   a.metal(nickel,x,y+.004,z+.021,.008,.004,.106,[-.045,0,0]);
+ }
+ function teaspoon(a,x,y,z){
+  // Pressed bowl and flared handle touch at the heel and the round end.
+  const bowl=grid(16,4,(u,v)=>{
+   const t=2*pi*u;
+   return [.014*v*Math.sin(t),.006*v*v,.021*v*Math.cos(t)];
+  });
+  a.add(bowl,'metal',nickel,x,y,z-.043);
+  const stem=grid(8,8,(u,v)=>{
+   const w=.004+.004*v**3,t=u*2*pi;
+   return [w*Math.cos(t),(.0055+.003*Math.sin(pi*v))*(1-v)+.0009*(1+Math.sin(t)),
+    .099*v-.023-.005*v**6*Math.cos(t)**2];
+  });
+  a.add(stem,'metal',nickel,x,y,z);
+  shade(a,x,y,z-.043,.041,.068);shade(a,x,y,z+.069,.03,.038);
+ }
+ function cutGlass(a,x,z,h,fill){
+  const glass=h<.15,r=glass?.039:h*.178,lip=glass?.046:r*.747,n=24;
+  const shoulder=glass?[]:[[r,h*.49],[r*.59,h*.7],[r*.58,h*.86]];
+  const inside=shoulder.slice().reverse().map(([w,t])=>[w-.0024,t]);
+  shade(a,x,top,z,r*3.5);
+  a.turn('crystal',0xc5dbd5,x,top,z,[[0,.003],[r*.87,0],[r,.005],[r,.012],...shoulder,
+   [lip,h-.003],[lip,h-.001],[lip-.001,h],[lip-.0025,h-.001],...inside,[r-.003,.012],[0,.012]],n);
+  const w=r-.003+(glass?.007*(fill-.012)/(h-.012):0);
+  a.turn('water',0x9bc6c4,x,top,z,[[0,.012],[r-.003,.012],[w,fill+.002],
+   [w-.002,fill+.0004],[w-.006,fill],[0,fill]],n);
+ }
+ function breakfast(c,x,z,i){
+  const hero=i===5;
+  if(hero||i===0)blooms(c,x-.054,top,z-.252,hero?7:4);
+  if(hero||i===2||i===4){
+   const u=x+(hero?.106:i===2?.038:-.098),v=z+(hero?.059:-.028),level=hero?.042:.061;
+   saucer(c,u,top,v,hero?32:18);
+   shade(c,u,top+.009,v,.102);
+   demitasse(c,u,top+.009,v,i===4?-1:1,hero?32:16,hero);
+   const radius=.04+(level-.027)/11;
+   c.turn('pastry',0xb26e30,u,top+.009+level,v,[[radius,.001],[radius-.003,0],[0,0]],24);
+   c.turn('wood',0x612f14,u,top+.0094+level,v,[[radius-.004,0],[0,0]],20);
+   if(hero)c.turn('glaze',0xc39366,u,top+.009,v,[[.043,.061],[.0432,.063]],32);
+   else teaspoon(c,u+.123,top,v);
+  }
+  if(i===1||hero){
+   const u=x-(hero?.157:.055);
+   shade(c,u,top,z,.374);shade(c,u,top+.01,z,.224,.152);
+   c.turn('glaze',cream,u,top,z,[[0,.002],[.084,0],[.09,.003],[.142,.016],[.144,.021],[.14,.022],[.107,.01],[0,.01]],32);
+   butterRoll(c,u,top+.01,z-.013,hero?-1.02:.39,3+i,hero);
+  }
+  if(hero||i===3){
+   cutGlass(c,x+.111,z-.228,.29,.132);
+   cutGlass(c,x+.294,z-.063,.112,.074);
+  }
+  if(hero){
+   cutGlass(c,x+.229,z-.171,.213,.083);
+   cutGlass(c,x-.29,z-.143,.112,.052);
+   for(const y of [.0035,.0105])slab(c,'fabric',cream,x+.154,top+y,z+.231,.147,.007,.159,.011,linen);
+   for(const dx of [.108,.118])c.add(cube,'fabric',moss,x+dx,top+.0143,z+.231,.004,.0005,.15);
+   teaspoon(c,x+.157,top+.014,z+.223);
+   const slip=grid(1,6,(u,v,k,j)=>[(u-.5)*.065,[.003,0,0,.005,.001,0,.002][j],(v-.5)*.127]);
+   c.add(slip,'wood',white,x-.217,top,z+.208,1,1,1,[962,844,60,122],[0,.23,0]);
+  }
+  if(hero||i===3||i===6){
+   const u=x-.035,v=z+(hero?.26:.115);
+   c.box(cream,u,top+.002,v,.167,.004,.215,blank,[0,-.162,0]);
+   c.add(plane,'wood',white,u,top+.0042,v,.167,.215,1,menu,[-H,-.162,0]);
+  }
  }
  function carafe(a,x,y,z,h,short=false){
   const r=short?.039:h*.178;
@@ -512,11 +622,11 @@ globalThis.MareCoffee=(()=>{
   for(const [rw,t] of [[r*.947,.005],[profile.at(-2)[0],h],[w,fill]])
    a.turn('crystal',white,x,y+t,z,[[rw,-.002],[rw*.969,.002],[rw*.945,.001]],18);
  }
- function blooms(a,x,y,z){
+ function blooms(a,x,y,z,stems=7){
   shade(a,x,y,z,.173);
   a.turn('crystal',white,x,y,z,[[.032,0],[.049,.011],[.048,.091],[.022,.122],[.026,.144],[.021,.144]],14);
   a.turn('water',0xb5b991,x,y,z,[[.036,.006],[.046,.071],[0,.071]],14);
-  for(let j=0;j<7;j++){
+  for(let j=0;j<stems;j++){
    const t=j*2.4,u=x+.09*Math.cos(t),v=z+.09*Math.sin(t),h=y+.24+.047*Math.sin(5*t);
    a.line(0x657630,[x+.022*Math.sin(t),y+.016,z],[x,y+.13,z],.0019,'leaves');
    a.line(0x657630,[x,y+.129,z],[u,h,v],.0016,'leaves');
@@ -577,6 +687,7 @@ globalThis.MareCoffee=(()=>{
     seat.position.set(x+dx,F,z+dz);chairs.push(seat);
    }
    shade(b,x,F,z,1.278);shade(b,x,F+.0002,z,.629);
+   if(m.pour)return breakfast(c,x,z,i);
    if(i%2||i===0)blooms(c,x-.054,top,z-.252);
    if(i!==3){
     shade(c,x+.106,top,z+.059,.248);
@@ -626,7 +737,68 @@ globalThis.MareCoffee=(()=>{
   }
   solids.push([1.7,7.1,3.332,4.348,F,bar]);
  }
- function bakery(a,b,solids){
+ // A tapered sheet wrapped around the bend. Shift the seam across the
+ // crown and flatten the lower arc directly on the paper or the plate.
+ function butterRoll(b,x,y,z,yaw,seed,opened=false){
+  const colors=[],width=.095+.009*Math.sin(seed),bend=.052+.009*Math.cos(seed);
+  const g=grid(opened?63:26,opened?14:8,(u,v,i)=>{
+   const t=opened?Math.max(-.51,(i-2)*1.51/61-.51):2*u-1;
+   const q=2*pi*v,s=Math.sin(q),c=Math.cos(q);
+   const seam=3.48*t+.32*t*t+.17*s+.15*c*t+.07*Math.sin(t*7+seed);
+   const fold=(.5+.5*Math.cos(2*pi*seam))**.38;
+   const r=(.043+.003*Math.sin(seed+1))*(1-t*t)**.71*(.92+.08*fold+.025*Math.sin(3*q+17*t+seed));
+   const a=.78*t+.09*Math.sin(3*t),f=opened&&!i?0:r;
+   const toast=.47+.46*fold+.12*Math.sin(t*13+c*5+seed)-.2*Math.max(0,-s);
+   if(opened&&i<=1)colors.push(1.12,1.65,2.5);
+   else colors.push(toast,toast**1.39,toast**1.72);
+   return [width*t-f*c*Math.sin(a),Math.max(0,.72*r+f*s)+.004*t**6,
+    bend*t*t+.005*t+f*c*Math.cos(a)];
+  });
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  if(opened){
+   for(let j=0;j<=14;j++){
+    const t=2*pi*j/14;
+    g.attributes.uv.setXY(j*64,(278-303)/458,.5);
+    g.attributes.uv.setXY(j*64+1,(278-303+16*Math.cos(t))/458,.5+.48*Math.sin(t));
+   }
+  }
+  b.add(g,'pastry',[0xf9b962,0xef9c4c,0xfac578][seed%3],x,y,z,1,1,1,[303,988,458,33],[0,yaw,0]);
+  return g.index.count;
+ }
+ function pastryTray(b,stock,x,y,z,slot){
+  const paper=grid(8,6,(u,v,i,j)=>{
+   const corner=Math.abs(2*u-1)*Math.abs(2*v-1);
+   return [(u-.5)*.526,corner**7*(.008+.005*Math.cos(i+j+slot)),(v-.5)*.452];
+  });
+  b.add(paper,'fabric',0xf4e4c8,x,y,z,1,1,1,linen);
+  const rolls=slot===1||slot===3;
+  for(let k=0;k<6;k++){
+   if(slot===3&&k>3||slot===1&&k===4||!rolls&&(slot+k)%4===0)continue;
+   const seed=slot*7+k,dx=x+(k%2?1:-1)*.125+.016*Math.sin(seed*2);
+   const dz=z+.141*(Math.floor(k/2)-1)+.006*Math.cos(seed*5);
+   if(rolls){
+    stock.serving=butterRoll(stock,dx,y,dz-.019,.29*Math.sin(seed*1.92),seed);
+    continue;
+   }
+   const r=.063+.005*Math.sin(seed),berry=slot===0||slot===4?0x593636:0xc33a21;
+   shade(b,dx,y,dz,.176);
+   b.turn('pastry',k%2?0xc28447:0xe7ae62,dx,y,dz,[[r*.78,0],[r,.032],[r*.95,.037],[r*.85,.033]],14);
+   b.turn('pastry',slot===4?0x673523:0xffdda0,dx,y,dz,[[r*.91,.032],[r*.77,.043],[0,.046]],12);
+   for(let j=0;j<2+(seed%2);j++){
+    const a=seed+j*2.36;
+    b.turn('pastry',berry,dx+.023*Math.cos(a),y+.042,dz+.023*Math.sin(a),[[.016,0],[.017,.011],[.012,.019],[0,.023]],7);
+   }
+  }
+  if(slot===3){
+   // Spring tongs rest on both flattened tips and the bent return.
+   for(const s of sides){
+    b.metal(nickel,x-.099,y+.001,z+.147+s*.028,.065,.002,.026);
+    b.metal(nickel,x+.023,y+.002,z+.147+s*.02,.188,.004,.011,[0,s*.086,0]);
+   }
+   b.metal(nickel,x+.116,y+.002,z+.147,.012,.004,.031);
+  }
+ }
+ function bakery(a,b,solids,stock){
   const x=2.856,z=-3.84;
   a.metal(ink,x,bar+.025,z,1.823,.05,.765);
   const glass=grid(1,14,(u,v)=>[u-.5,.048+.551*Math.sin(v*H),-.31+.697*Math.cos(v*H)]);
@@ -645,6 +817,7 @@ globalThis.MareCoffee=(()=>{
   for(let level=0;level<2;level++)for(let j=-1;j<=1;j++){
    const dx=x+j*.576,h=bar+(level?.324:.05),dz=z+(level?-.055:0);
    b.add(cube,'enamel',cream,dx,h+.009,dz,.549,.018,.476);
+   if(stock){pastryTray(b,stock,dx,h+.018,dz,j+1+3*level);continue;}
    for(let k=0;k<6;k++){
     const u=dx+.246*((k%2)-.5),v=dz+.138*(Math.floor(k/2)-1.15);
     if(j===(level?-1:0))croissant(b,u,h+.018,v,.24*Math.sin(level+k*3.72));
@@ -730,7 +903,8 @@ globalThis.MareCoffee=(()=>{
  // Bounds cover the whole stroke, including the detached final beads.
  const prime=.61,release=2.92,depressurize=.42;
  const pumpPressure=t=>Math.min(1,t/prime,Math.max(0,(release+depressurize-t)/depressurize));
- function extraction(root,m,x,z,needles){
+ const pickup={x:4.56,y:bar+.009,z:-3.51};
+ function extraction(root,m,x,z,needles,customer){
   function pair(name,finish,columns,rows,lo,hi,r){
    const b=batch(root,m,name,3);
    const lathe=grid(columns,rows,(u,v)=>[r*Math.sin(2*pi*u),lo+(hi-lo)*v,r*Math.cos(2*pi*u)]);
@@ -744,6 +918,14 @@ globalThis.MareCoffee=(()=>{
   const seam=new T.Vector3(),endNormal=new T.Vector3();
   const flow=pair('Twin pour','pour',12,16,-.086,.002,.006);
   const crema=pair('Crema level','foam',28,12,-.004,.002,.045);
+  // The left cup is the paid order. Exchange it and its own meniscus
+  // together at the till. Keep both stations in the culling bounds.
+  const swap=new T.Vector3(pickup.x-(x-.204),pickup.y-(bar+.151),pickup.z-z);
+  const bounds=crema.children[0].geometry;
+  bounds.boundingBox.union(bounds.boundingBox.clone().translate(swap));
+  bounds.boundingBox.getBoundingSphere(bounds.boundingSphere);
+  const cupMesh=customer.children[0];
+  customer.userData.travel=swap;
   function surface(node,columns,rows,sample){
    const g=node.children[0].geometry,{position,color}=g.attributes;
    let k=0;
@@ -771,6 +953,8 @@ globalThis.MareCoffee=(()=>{
   function pour(t,powered,ready){
    if(t===lastTime&&powered===lastPower&&lastReady===ready)return;
    lastTime=t;lastPower=powered;lastReady=ready;
+   if(ready)cupMesh.position.copy(swap);
+   else cupMesh.position.set(0,0,0);
    const level=ready?1:clamp(dose(t-.1)/total)*(t<hit?.9995:1);
    // Inner porcelain wall rises from radius .040 to .044 over .044 m.
    // Invert the volume of this truncated cone, with 10 mm headroom.
@@ -787,7 +971,8 @@ globalThis.MareCoffee=(()=>{
     const r=u*(radius+.00045),swirl=a*3+u*13+s*.8;
     const wave=.00045*(strength+splash)*Math.sin(26*u-32*t+.15*Math.sin(swirl))*Math.sin(pi*u);
     const y=.0011*u**15-dent*Math.exp(-65*u*u)+wave;
-    p.setXYZ(k,.204*s+r*Math.sin(a),y,r*Math.cos(a));
+    const served=ready&&s<0;
+    p.setXYZ(k,.204*s+r*Math.sin(a)+(served?swap.x:0),y+(served?swap.y:0),r*Math.cos(a)+(served?swap.z:0));
     const vein=Math.sin(swirl+Math.sin(a*5+u*24)+3*level)*Math.sin(a*4+u*31);
     const toast=.71+.28*vein*u-.4*u**12-.47*strength*Math.exp(-15*u*u);
     col.setXYZ(k,.78*toast,.34*toast**2,.079*toast**2);
@@ -812,10 +997,12 @@ globalThis.MareCoffee=(()=>{
     col.setXYZ(k,.31*stain,.071*stain,.018*stain);
    });
   }
-  return {needles,flow,crema,pour,elapsed:null,ready:false};
+  return {needles,flow,crema,pour,customer,elapsed:null,ready:false,reset:0};
  }
  function machine(root,m,b,solids){
   const x=5.343,z=-3.86;
+  const customer=m.pour&&batch(root,m,'House coffee · teal band',3);
+  if(customer)saucer(b,pickup.x,bar,pickup.z,28);
   for(const s of sides)for(const t of sides)
    b.turn('metal',ink,x+s*.443,bar,z+t*.22,[[.033,0],[.033,.044]],10);
   slab(b,'metal',nickel,x,bar+.089,z,1.044,.094,.596,.049);
@@ -829,13 +1016,24 @@ globalThis.MareCoffee=(()=>{
    b.turn('metal',brass,u,bar,z-.154,[[.046,.299],[.079,.316],[.078,.349],[.059,.36],[.056,.372]],facets);
    b.turn('metal',nickel,u,bar,z-.154,[[.012,.259],[.017,.28],[.061,.293],[.061,.301],[.049,.312]],facets);
    if(m.pour){
+    // Rolled chrome group rim, seal and a recessed outlet. The lower
+    // lip stays at the leading edge used by the extraction study.
+    b.turn('metal',nickel,u,bar,z-.154,[[.077,.316],[.080,.318],[.080,.322],[.078,.324]],32);
+    b.turn('metal',ink,u,bar,z-.154,[[.060,.304],[.061,.307]],32);
     b.turn('metal',nickel,u,bar,z-.154,[[.008,.258],[.012,.259]],24);
     b.turn('metal',ink,u,bar,z-.154,[[0,.260],[.004,.26],[.004,.259],[.008,.258]],24);
    }
    b.line(nickel,[u,bar+.304,z-.15],[u+.014*s,bar+.301,z-.259],.009);
    b.line(ink,[u+.014*s,bar+.301,z-.259],[u+.046*s,bar+.279,z-.382],.016);
-   cup(b,u,bar+.151,z-.154,false,s,m.pour?40:12);
+   if(customer)demitasse(s<0?customer:b,u,bar+.151,z-.154,s,48,s<0);
+   else cup(b,u,bar+.151,z-.154,false,s);
    const steam=x+.424*s;
+   if(m.pour){
+    b.turn('metal',nickel,steam,bar,z-.154,[[.011,.346],[.019,.351],[.02,.362],[.025,.369]],16);
+    const axis=new T.Vector3(-s*.042,.084,.066).normalize();
+    const tilt=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis);
+    b.turn('metal',nickel,steam+s*.066,bar+.159,z-.23,[[.003,-.006],[.01,-.005],[.012,.009],[.009,.015]],14,tilt);
+   }
    tube(b,'metal',nickel,[[steam,bar+.372,z-.154],[steam,bar+.309,z-.13],
     [steam+s*.024,bar+.243,z-.164],[steam+s*.066,bar+.159,z-.23]],.009);
    b.line(ink,[steam,bar+.439,z-.296],[steam,bar+.439,z-.365],.033);
@@ -845,7 +1043,10 @@ globalThis.MareCoffee=(()=>{
    b.line(brass,[x-.438,bar+.541,z+s*.233],[x+.438,bar+.541,z+s*.233],.008);
    for(const t of sides)b.line(brass,[x+t*.438,bar+.5,z+s*.233],[x+t*.438,bar+.541,z+s*.233],.007);
   }
-  for(let j=-2;j<=2;j++)cup(b,x+j*.161,bar+.505,z+.064,false);
+  for(let j=-2;j<=2;j++){
+   if(customer)demitasse(b,x+j*.161,bar+.505,z+.064,1,14);
+   else cup(b,x+j*.161,bar+.505,z+.064,false);
+  }
   for(let j=0;j<6;j++)b.metal(nickel,x,bar+.182+j*.028,z+.303,.697,.01,.004);
   b.add(plane,'lettering',white,x,bar+.438,z+.301,.566,.086,1,sign);
   // Grinder with a transparent hopper over a visible fill of beans.
@@ -864,7 +1065,7 @@ globalThis.MareCoffee=(()=>{
    n.metal(ink,0,.014,0,.0027,.033,.002);
    const node=n.finish();node.position.set(x+s*.204,bar+.424,z-.321);return node;
   });
-  if(m.pour)return extraction(root,m,x,z-.154,needles);
+  if(customer)return extraction(root,m,x,z-.154,needles,customer.finish());
   const pump=batch(root,m,'Twin pour',3);
   for(const s of sides)pump.line(0x632c14,[s*.204,0,0],[s*.204,-.064,0],.0045,'enamel');
   const flow=pump.finish();flow.position.set(x,bar+.261,z-.154);
@@ -874,7 +1075,15 @@ globalThis.MareCoffee=(()=>{
   return {needles,flow,crema,elapsed:null,ready:false};
  }
  function counter(root,m,b,c,solids){
-  cabinet(b,c,solids);bakery(b,c,solids);backBar(b,c,solids);register(c,solids);
+  const stock=m.pour&&batch(root,m,'Butter croissants',3);
+  cabinet(b,c,solids);bakery(b,c,solids,stock);backBar(b,c,solids);register(c,solids);
+  if(stock){
+   const mesh=stock.finish().children[0],g=mesh.geometry;
+   const serving=stock.serving,capacity=g.index.count/serving;
+   root.userData.tray={mesh,capacity,count:capacity,day:null,set(count){
+    this.count=count;g.setDrawRange(0,serving*count);mesh.visible=count>0;
+   }};
+  }
   return machine(root,m,c,solids);
  }
  function streetContext(a){
@@ -915,15 +1124,25 @@ globalThis.MareCoffee=(()=>{
   const {needles,flow,crema,elapsed}=d.pump,t=elapsed??0;
   const pressure=d.powered?pumpPressure(t):0;
   for(const node of needles)node.rotation.z=d.powered?-.86+pressure*2.12:-2.16;
-  if(d.pump.pour)return d.pump.pour(t,d.powered,d.pump.ready);
+  if(d.pump.pour){
+   d.pump.customer.children[0].visible=!d.pump.reset;
+   return d.pump.pour(t,d.powered,d.pump.ready);
+  }
   const level=d.pump.ready?1:T.MathUtils.clamp((t-.481)/2.45,0,1);
   crema.children[0].visible=level>0;crema.position.y=bar+.18+.031*level;
   flow.children[0].visible=pressure>.733&&level<1;
   flow.scale.y=1.27-.469*level;
  }
  function update(dt){
-  if(!active||!active.powered||!Number.isFinite(dt))return;
+  if(!active||!Number.isFinite(dt))return;
   const pump=active.pump;
+  // Collection and setting a clean cup on the rack need no power.
+  if(pump.reset){
+   pump.reset=Math.max(0,pump.reset-Math.max(0,dt));
+   if(!pump.reset){pumpState(active);active=null;}
+   return;
+  }
+  if(!active.powered)return;
   pump.elapsed+=Math.max(0,dt);
   if(pump.elapsed>=3.46){pump.elapsed=null;pump.ready=true;}
   pumpState(active);
@@ -931,6 +1150,9 @@ globalThis.MareCoffee=(()=>{
  }
  function setPower(root,powered,dusk=0){
   const d=root.userData;
+  if(d.tray&&d.tray.day!==null&&d.tray.day!==weather.day&&powered){
+   d.tray.set(d.tray.capacity);d.tray.day=weather.day;
+  }
   d.powered=!!powered;d.current.value=Number(d.powered);
   d.display.emissiveIntensity=powered?1.37:0;
   d.bulb.emissiveIntensity=powered?1.83:0;
@@ -1004,11 +1226,13 @@ globalThis.MareCoffee=(()=>{
    globalThis.CityView?.screen(node,node.userData.screenBounds,2);
   }
   const coffee=lpt(M,center+4.128,2.94),pastry=lpt(M,center+2.115,2.94);
-  const status=()=>d.pump.ready?'COLLECT COFFEE':d.pump.elapsed===null?'BUY COFFEE · $4':
+  const status=()=>d.pump.ready?'COLLECT COFFEE':d.pump.reset?'CHANGING CUP':d.pump.elapsed===null?'BUY COFFEE · $4':
    !d.powered?'AWAITING POWER':'POURING COFFEE';
   worksPanel(coffee.x,F,coffee.z,status,()=>{
+   if(d.pump.reset)return;
    if(d.pump.ready){
     d.pump.ready=false;
+    if(d.pump.customer){d.pump.reset=.9;active=d;}
     player.hp=Math.min(100,player.hp+5);
     pumpState(d);toast('House coffee',1400);return;
    }
@@ -1016,8 +1240,21 @@ globalThis.MareCoffee=(()=>{
    if(!payAtCounter(coffee.x,coffee.z,'COFFEE','House coffee',4,0))return;
    d.pump.elapsed=0;active=d;pumpState(d);
   },1.43);
-  cornerCounterSale(pastry.x,F,pastry.z,'CROISSANT','Croissant',3,4);
-  for(const node of root.children)globalThis.CityView?.screen(node,new T.Box3().setFromObject(node),node.userData.range);
+  if(d.tray){
+   const tray=d.tray;tray.day=weather.day;
+   worksPanel(pastry.x,F,pastry.z,()=>tray.count?'BUY CROISSANT · $3':'SOLD OUT',()=>{
+    if(!tray.count)return toast('Fresh batch tomorrow',1300);
+    if(payAtCounter(pastry.x,pastry.z,'CROISSANT','Croissant',3,4))tray.set(tray.count-1);
+   },1.43);
+  }else cornerCounterSale(pastry.x,F,pastry.z,'CROISSANT','Croissant',3,4);
+  for(const node of root.children){
+   const box=new T.Box3().setFromObject(node);
+   if(node.userData.travel){
+    const offset=node.userData.travel.clone().applyQuaternion(root.quaternion);
+    box.union(box.clone().translate(offset));
+   }
+   globalThis.CityView?.screen(node,box,node.userData.range);
+  }
   return root;
  }
  const layout={
@@ -1033,21 +1270,24 @@ globalThis.MareCoffee=(()=>{
    ['Bar',[-1.032,1.625,-1.041],[4.32,1.61,-4.135],51],
    ['Sign',[.035,2.514,6.019],[.023,2.867,.032],48],
    ['Doorway',[.43,1.691,-.595],[.55,1.431,-5.3],67],
-   ['Extraction',[5.212,1.618,-4.343],[5.139,1.411,-4.014],24]
+   ['Extraction',[5.212,1.618,-4.343],[5.139,1.411,-4.014],24],
+   ['Collection',[4.426,1.481,-3.163],[pickup.x,1.249,pickup.z],27],
+   ['Pastry shelf',[2.177,1.742,-3.126],[2.356,1.554,-3.81],34]
   ],proof:[0,1,2,3],
   // Workshop demonstrates a cycle without dispatching a transaction.
   advance(root,dt,index){
-   const d=root.userData,old=d.pump.elapsed;
+   const d=root.userData,old=d.pump.elapsed,served=d.pump.ready;
+   d.pump.ready=index===11;
    // Let the finished cup rest until the inspector leaves the station.
    if((index===6||index===10)&&d.powered)d.pump.elapsed=Math.min(3.46,(old??0)+dt);
    else d.pump.elapsed=null;
-   if(old===d.pump.elapsed)return false;
+   if(old===d.pump.elapsed&&served===d.pump.ready)return false;
    pumpState(d);return true;
   },
   beginProof(root){
-   const d=root.userData,old=d.pump.elapsed;
-   function show(t){d.pump.elapsed=t;pumpState(d);}
-   return {show:i=>show((i===6||i===10)&&d.powered?1.5:null),restore:()=>show(old)};
+   const d=root.userData,old=d.pump.elapsed,served=d.pump.ready;
+   function show(t,ready){d.pump.elapsed=t;d.pump.ready=ready;pumpState(d);}
+   return {show:i=>show((i===6||i===10)&&d.powered?1.5:null,i===11),restore:()=>show(old,served)};
   }
  };
  return {layout,doors,place,setDoor,setPower,update};

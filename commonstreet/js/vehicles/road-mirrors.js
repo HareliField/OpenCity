@@ -5,11 +5,17 @@
 globalThis.RoadMirrors=(()=>{
  const T=THREE;
  let active=null;
+ // CS40. In the Verve review only, split the existing capture into three
+ // scissored exposures. The centre view occupies the middle half. Door
+ // glass faces outwards so a vehicle moves from one view to the next.
+ const trial=()=>!!globalThis.VerveSite&&!VerveSite.closed;
 
  // The three patches keep the same door and fascia batches, including after
  // a dent. Their UV islands start at U=2,4,6. U=8 marks the two dial pointers.
  function finish(material){
   const uniforms={rearStreet:{value:null},rearLive:{value:new T.Vector3()}};
+  const separate=trial();
+  if(separate)material.customProgramCacheKey=()=>'coupe-three-reflections';
   material.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,uniforms);
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vSilver;')
@@ -30,10 +36,11 @@ globalThis.RoadMirrors=(()=>{
       if(enabled>.5){
        vec2 p=vSilver-vec2(4.5+2.*side,.5);
        float edge=dot(p,p);
-       // Smaller convex door glass covers more road vertically. Both
-       // overlap the centre view so a passing vehicle crosses continuously.
+       ${separate?`
+       vec2 span=vec2(.5-.25*abs(side),1.);
+       vec2 at=vec2(.5+.375*side,.5)+span*clamp(p*(.89+.16*abs(side)*edge),vec2(-.48),vec2(.48));`:`
        vec2 span=mix(vec2(.64,.49),vec2(.45,.78),abs(side));
-       vec2 at=vec2(.5+.244*side,.521)+p*span*(1.+.19*abs(side)*edge);
+       vec2 at=vec2(.5+.244*side,.521)+p*span*(1.+.19*abs(side)*edge);`}
        vec3 image=texture2D(rearStreet,at).rgb;
        vec3 tint=mix(vec3(.74,.71,.63),vec3(.78,.84,.87),abs(side));
        gl_FragColor.rgb=image*tint*(1.-.52*edge)+gl_FragColor.rgb*.045;
@@ -76,7 +83,7 @@ globalThis.RoadMirrors=(()=>{
   const capacity=[4,6,8][level];
   const tyres=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,10).rotateZ(Math.PI/2),wheelTire.material,4*capacity);
   tyres.frustumCulled=false;
-  return {view,rear,target,uniforms,level,streets,fronts,lights,capacity,tyres,walls,finishes,
+  return {view,rear,target,uniforms,level,streets,fronts,lights,capacity,tyres,walls,finishes,separate:trial(),
    last:-Infinity,traffic:[],bodies:[],frustum:new T.Frustum(),matrix:new T.Matrix4(),sphere:new T.Sphere(),blockBox:new T.Box3()};
  }
  function release(uniforms){
@@ -115,9 +122,9 @@ globalThis.RoadMirrors=(()=>{
   if(tyres.count){tyres.instanceMatrix.needsUpdate=true;s.view.children.push(tyres);}
   traffic.length=0;
  }
- function streets(s){
+ function streets(s,share){
   const {view,frustum,level}=s;
-  let remaining=[55000,78000,108000][level],draws=[30,42,56][level];
+  let remaining=[55000,78000,108000][level]*share,draws=Math.floor([30,42,56][level]*share);
   function submit(node){
    if(!draws||!node.visible||node.frustumCulled&&!frustum.intersectsObject(node))return;
    const geo=node.geometry;
@@ -140,10 +147,16 @@ globalThis.RoadMirrors=(()=>{
   }
   for(const front of s.fronts)submit(front);
  }
- function capture(s,car){
+ function capture(s,car,side=0){
   const {view,rear,matrix,frustum,target}=s,mesh=car.mesh;
-  rear.position.set(0,1.105,-.42).applyQuaternion(mesh.quaternion).add(mesh.position);
-  rear.quaternion.copy(mesh.quaternion);rear.rotateX(-.026);rear.updateMatrixWorld();
+  if(s.separate){
+   if(side)rear.position.set(side*.985,.915,.463);
+   else rear.position.set(.045,1.116,.023);
+   rear.fov=side?30:17;rear.aspect=side?1.71:3.15;rear.updateProjectionMatrix();
+  }else rear.position.set(0,1.105,-.42);
+  rear.position.applyQuaternion(mesh.quaternion).add(mesh.position);
+  rear.quaternion.copy(mesh.quaternion);rear.rotateY(-side*.53);
+  rear.rotateX(side?-.071:-.026);rear.updateMatrixWorld();
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(rear.projectionMatrix,rear.matrixWorldInverse));
   view.environment=scene.environment;view.fog=scene.fog;
   // Borrow the game light set (and its shader variants) and the weather sky.
@@ -152,10 +165,19 @@ globalThis.RoadMirrors=(()=>{
   const prev=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate,wet=REFL.uniforms.reflOn;
   const planar=wet.value;
   try{
-   streets(s);vehicles(s,car);
+   streets(s,s.separate?(side?.25:.5):1);vehicles(s,car);
    wet.value=0;renderer.shadowMap.needsUpdate=false;
+   if(s.separate){
+    const w=target.width/4;
+    target.viewport.set(side<0?0:side>0?3*w:w,0,side?w:2*w,target.height);
+    target.scissor.copy(target.viewport);target.scissorTest=true;
+   }
    renderer.setRenderTarget(target);renderer.render(view,rear);
   }finally{
+   if(s.separate){
+    target.viewport.set(0,0,target.width,target.height);
+    target.scissor.copy(target.viewport);target.scissorTest=false;
+   }
    renderer.setRenderTarget(prev);renderer.shadowMap.needsUpdate=shadow;wet.value=planar;
    view.children.length=0;
   }
@@ -168,6 +190,7 @@ globalThis.RoadMirrors=(()=>{
   const dt=t-s.last;
   if(dt<=0||dt>=1/[12,16,20][s.level]||car.mesh.position.distanceToSquared(s.rear.position)>16||
      Math.abs(car.mesh.quaternion.dot(s.rear.quaternion))<.997){
+   if(s.separate)for(const side of [-1,1])if(attached(car,side))capture(s,car,side);
    capture(s,car);s.last=t;
    uniforms.rearStreet.value=s.target.texture;
   }
