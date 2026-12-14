@@ -59,7 +59,7 @@ globalThis.VerveRunoff=(()=>{
   return d.sumpL<d.bodyL?d.floor+d.sumpL/(1000*d.area):
    d.site.sump.top+(d.sumpL-d.bodyL)/(1000*d.openM2);
  }
- function create({visual=false,cover}={}){
+ function create({visual=false,cover,tracks=false}={}){
   const drains=plan.drains.map(basin),cells=[],edges=[],ends=[];
   const maxLps=capacity(main);
   let paused=false,elapsed=0,carry=0,blockage=0,wetness=0,map;
@@ -181,6 +181,7 @@ globalThis.VerveRunoff=(()=>{
    }
   }
   const view=visual?buildView(cells,drains):null;
+  const tread=tracks&&view?VerveTreadFilm.create(cells,locate,view.group,()=>clay):null;
   // Average the rates after applying the quadratic rainfall curve.
   // Constant weather stays bit-identical at every display frame rate.
   let pending=0,rainRate=0,dryRate=0,soilRate=0;
@@ -228,6 +229,7 @@ globalThis.VerveRunoff=(()=>{
    const rain=.08*clamp(w.rain||0)**2;
    const dry=(1-clamp(w.rain||0))*(.001+.024*clamp(w.direct||0)+.00025*Math.max(0,w.gust||0));
    const soil=clay?clay.water.dryRate(w):0;
+   const wall=dt;
    let advanced=false;
    while(dt>0){
     const span=step-carry,part=dt>=span-1e-10?span:dt;
@@ -241,6 +243,7 @@ globalThis.VerveRunoff=(()=>{
     weatherStep();
     if(active){route();drain();advanced=true;}
    }
+   tread?.tick(wall,clamp(w.rain||0),elapsed);
    if(!advanced)return;
    active=!!rain||cells.some(c=>c.litres>0)||drains.some(d=>d.sumpL>d.trapL+1e-8||d.outflowLps||d.inflowLps);
    if(view)view.update(elapsed);
@@ -262,7 +265,7 @@ globalThis.VerveRunoff=(()=>{
    }
    const sumpL=drains.reduce((sum,d)=>sum+d.sumpL,0);
    const soil=clay?{...clay.water.report(),rainL:bedRainL,runonL}:null;
-   return {paused,elapsed,rainL,surfaceL,sumpL,peakDepthM,evaporatedL,overflowL,outfallL,soil,
+   return {paused,elapsed,tread:tread?.report(),rainL,surfaceL,sumpL,peakDepthM,evaporatedL,overflowL,outfallL,soil,
     balanceL:rainL-surfaceL-sumpL-evaporatedL-overflowL-outfallL-(soil?.absorbedL||0),alongL,crossL,
     outlet:main.from,blockage,maxLps,drains:drains.map(d=>({
      id:d.id,openM2:d.openM2,blockage:d.blockage,sumpL:d.sumpL,levelM:level(d),capacityL:d.capacityL,
@@ -270,7 +273,7 @@ globalThis.VerveRunoff=(()=>{
      inflowLps:d.inflowLps,outflowLps:d.outflowLps
     }))};
   }
-  return {tick,sample,setBlockage,report,attachClay,setPaused(value){paused=!!value;},group:view?.group};
+  return {tick,sample,setBlockage,report,attachClay,tread,setPaused(value){paused=!!value;},group:view?.group};
  }
  // Two draws for both basins and the entire block. The paving shader still
  // owns damp aggregate, snow and thin films. Only standing water rises.

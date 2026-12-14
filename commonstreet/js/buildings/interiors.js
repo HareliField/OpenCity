@@ -387,9 +387,10 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
   if(room.verve)VerveStudio.setPower(room.verve,room.uniforms.shopPower.value,weather.lamps);
   if(room.bookseller)Bookseller.setPower(room.bookseller,room.uniforms.shopPower.value,weather.lamps);
  }
+ globalThis.FittedHomes?.refresh(x,levelY,z);
  const near=[];
  for(const lamp of [...INTERIORS.emitters,...BUILDING_FITTINGS.lamps]){
-  if(lamp.display)continue;
+  if(lamp.display||lamp.disabled)continue;
   if(lamp.floorY!==undefined&&Math.abs(lamp.floorY-levelY)>1.5)continue;
   const distance=(lamp.x-x)**2+(lamp.z-z)**2;
   if(distance<31**2&&cityPowerAt(lamp.x,lamp.z)&&(!lamp.municipal||CITY_WORKS.grid))near.push({lamp,distance});

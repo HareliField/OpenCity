@@ -26,7 +26,7 @@ globalThis.VerveSite=(()=>{
   if(closed)barriers=VerveBarriers.install();
   if(!closed&&globalThis.VerveRunoff){
    contact=VerveContact.install(VervePaving.materials(),iron);
-   runoff=VerveRunoff.create({visual:true});
+   runoff=VerveRunoff.create({visual:true,tracks:qp.get('tracks')==='1'});
    scene.add(runoff.group);
    if(trial)ground=VerveGround.create(runoff);
   }
@@ -285,5 +285,6 @@ globalThis.VerveSite=(()=>{
    if(ground)for(const tile of ground.road.tiles)surfaces.push(tile.mesh);
    return surfaces;
   },
+  get tread(){return runoff?.tread;},
   sample(x,z){return runoff?.sample(x,z);}};
 })();

@@ -33,8 +33,8 @@ function gardenRoofHeight(x,z,referenceY,base){
 function furnishCottage(B,R,p){
  const {cx:x,cz:z,eave}=R,{s,variant,front,door}=p,m=gardenMaterials(),floor=.262;
  const g=CottageFittings.assemble(p);
- for(const [geometry,mat] of [[g.shell,m.finish],[g.fittings,m.finish],[g.glass,m.glass],[g.pantiles,m.tile]])
-  addGeo(mat,geometry.translate(x,0,z),mat!==m.glass);
+ for(const [geometry,mat] of [[g.shell,m.finish],[g.fittings,m.finish],[g.glass,p.address?CottageFittings.finishes().glass:m.glass],[g.pantiles,m.tile]])
+  addGeo(mat,geometry.translate(x,0,z),geometry!==g.glass);
  const offset=r=>({...r,x0:r.x0+x,x1:r.x1+x,z0:r.z0+z,z1:r.z1+z});
  for(const c of p.colliders)B.bld.push(offset(c));
  for(const step of p.steps)STREET.steps.push(offset(step));
@@ -44,6 +44,7 @@ function furnishCottage(B,R,p){
  const gate=lpt(M,door.x,-.52);
  R.entry={x:gate.x,z:gate.z};
  CottageFittings.connectKitchen(p,x,z);
+ if(p.study)FittedHomes.cottage(B,p,x,z);
  installCistern(B,x-s*2.71,floor,R.z0+1.04,0);
  for(const [id,dx] of p.furniture)StreetFurniture.furnish(RoomFurniture,id,x+dx,floor,z-1.68,-s*Math.PI/2,{variant:variant%3});
  worksFurniture(B,'bookcase',x+s*2.5,floor,R.z1-.42,1.15,1.51,.4);
@@ -66,6 +67,7 @@ function buildGardenCottages(B){
   const p=CottageFittings.plan(variant,col<0?'E':'W'),cz=lerp(R.z0+6.26,R.z1-6.26,row/2);
   const house=worksRect(cx-p.w,cx+p.w,cz-p.d,cz+p.d);
   Object.assign(house,{eave:p.eave,rise:p.rise,run:p.w+.23,depth:p.d*2+.42,cx,cz});
+  if(globalThis.FittedHomes&&B.i===11&&B.j===2&&col<0){p.address=row+1;p.study=row===1;}
   gardenRoof(B,house);furnishCottage(B,house,p);
   // Planted strips along the outer wall leave the inward-facing gates and steps clear.
   const stripX=col<0?house.x0-.85:house.x1+.85;
@@ -80,6 +82,7 @@ function buildGardenCottages(B){
   }
   const entry=house.entry;
   topQuad(STREET.materials.wornSlab,Math.min(entry.x,centre),Math.max(entry.x,centre),.17,entry.z-.48,entry.z+.48,1.88,null,false);
+  if(p.address)fitGardenPath(house,p,centre);
   garden.push(house);GARDENS.houses.push(house);
  }
  // Trees overhang the ends of the rows. Trunk positions leave doors, perimeter gates and carriageways clear.
@@ -101,5 +104,91 @@ function buildGardenCottages(B){
   const points=[];for(let j=0;j<=12;j++){const t=j/12,p=start.clone().lerp(end,t);p.y-=.57*Math.sin(t*Math.PI);points.push(p);}
   const span=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),12,.012,5,false);
   addGeo(m.wire,span,false);
+ }
+}
+
+// The west court is outside the park-only verge mask. Sample the same
+// exposed-soil field at actual contacts and keep a small plot-local history.
+// Marks are cosmetic. They do not change the city traction or avatar rig.
+function fitGardenPath(house,p,centre){
+ const at=house.entry.z,wall=house.x1;
+ const plot={at,wall,centre,house,address:p.address};
+ (GARDENS.paths??=[]).push(plot);
+ for(const x of [house.x0-.108,wall+.108])CoastalGround.drain(x,house.z1-.22);
+ weatherCeilings.push({x0:wall,x1:wall+.982,z0:at-.88,z1:at+.88,h:2.664});
+ const clumps=CoastalGround.clumps();
+ let seed=p.address*347;
+ const sample=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ for(const s of [-1,1]){
+  // Grass thins around the walked shortcut at the end of the paving.
+  for(let x=wall+1.04;x<centre-.66;x+=.103){
+   if(x>centre-1.96&&sample()<.67)continue;
+   clumps.tuft(x,.159,at+s*(.542+.112*sample()),.041+.053*sample(),sample,.54,6);
+  }
+  for(let z=house.z0+.48;z<house.z1-.49;z+=.169){
+   if(Math.abs(z-at)<.91)continue;
+   clumps.tuft(wall+.75+.18*sample(),.159,z,.043+.05*sample(),sample,.56,4);
+  }
+ }
+ const mesh=new THREE.Mesh(clumps.build(),GARDENS.blades??=CoastalGround.bladeMaterial());
+ mesh.receiveShadow=true;mesh.name='Verge '+p.address;scene.add(mesh);plot.turf=mesh;
+}
+function gardenImprints(plot){
+ // One batch for up to sixteen broken heel and forefoot impressions.
+ const g=new THREE.BufferGeometry(),positions=[],indices=[];
+ for(const [offset,w,d] of [[-.077,.036,.037],[.047,.048,.063]]){
+  const k=positions.length/3;positions.push(0,0,offset);
+  for(let i=0;i<9;i++){
+   const a=i*Math.PI*2/9;
+   positions.push(Math.cos(a)*w,0,offset+Math.sin(a)*d);
+   indices.push(k,k+1+(i+1)%9,k+1+i);
+  }
+ }
+ g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);
+ const mat=new THREE.MeshBasicMaterial({color:0x422917,transparent:true,opacity:.56,depthWrite:false});
+ const prints=new THREE.InstancedMesh(g,mat,16);
+ prints.frustumCulled=false;prints.count=0;prints.name='Threshold '+plot.address;
+ scene.add(prints);plot.marks=[];plot.prints=prints;plot.pose=new THREE.Matrix4();
+}
+function updateCottageGround(dt){
+ if(!GARDENS.paths||!player?.pos)return;
+ const p=player.pos;
+ for(const plot of GARDENS.paths){
+  const {at,wall,centre,house}=plot;
+  const distance=Math.hypot(p.x-wall,p.z-at);
+  plot.turf.visible=distance<22;
+  if(plot.prints){
+   for(const m of plot.marks)m.life-=dt*(m.covered?1:1+weather.rain);
+   if(distance>22)plot.prints.visible=false;
+   else{
+    const {prints,pose,marks}=plot;prints.count=0;
+    for(const mark of marks)if(mark.life>0){
+     const s=mark.size*Math.min(1,mark.life*.09);
+     pose.makeRotationY(mark.yaw);pose.elements[0]*=s;pose.elements[2]*=s;
+     pose.elements[8]*=s;pose.elements[10]*=s;pose.setPosition(mark.x,mark.y,mark.z);
+     prints.setMatrixAt(prints.count++,pose);
+    }
+    prints.visible=prints.count>0;prints.instanceMatrix.needsUpdate=true;
+   }
+  }
+  if(player.car||player.down>0||p.y>.31||p.x>centre||p.x<wall-2.3||Math.abs(p.z-at)>2.2){
+   plot.foot=null;continue;
+  }
+  const foot=plot.foot,step=foot?Math.hypot(p.x-foot.x,p.z-foot.z):Infinity;
+  if(step>1.55){plot.foot={x:p.x,z:p.z,load:[0,0],side:0};continue;}
+  foot.load[0]*=Math.exp(-dt/36);foot.load[1]*=Math.exp(-dt/36);
+  if(step<.51+Math.min(.34,Math.abs(player.pace||0)*.054))continue;
+  foot.x=p.x;foot.z=p.z;foot.side=1-foot.side;
+  const yaw=player.yaw,dx=foot.side?.098:-.098,x=p.x+dx*Math.cos(yaw),z=p.z-dx*Math.sin(yaw);
+  const offset=Math.abs(z-at),u=x-wall,covered=u<.99&&offset<.88;
+  if(u>1.04&&x<centre-.61&&offset>.52){
+   foot.load[foot.side]=Math.max(foot.load[foot.side],CoastalGround.surface({x,z,y:.161},false).mud);
+  }else if(offset<.42&&u> -2.25&&u<centre-wall&&foot.load[foot.side]>.12){
+   if(!plot.prints)gardenImprints(plot);
+   const y=u<0?.262:u<.695?(.16<u&&u<.595?.260:.254):u<.975?.205:.17;
+   if(plot.marks.length===16)plot.marks.shift();
+   plot.marks.push({x,y:y+.0018,z,yaw,size:Math.sqrt(foot.load[foot.side]),life:42,covered});
+   foot.load[foot.side]*=.57;
+  }
  }
 }

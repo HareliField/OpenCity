@@ -146,7 +146,7 @@ function forDoorsNear(x,z,fn,height=null){
 function doorInteraction(pos,radius,kinds=null){
  let candidate=null,dist=radius;const floor=groundY(pos.x,pos.z,pos.y??null);
  forDoorsNear(pos.x,pos.z,d=>{
-  if(kinds&&d.kind!==kinds)return;
+  if(d.appliance||kinds&&d.kind!==kinds)return;
   if(Math.abs(floor-d.base)>.7)return;
   const r=Math.hypot(d.ox-pos.x,d.oz-pos.z);
   if(r<dist){dist=r;candidate=d;}

@@ -47,7 +47,7 @@ function planUpperRooms(block){
      furnishing('seat',edge-sign*1.33,v1-1.32,yaw+Math.PI,[.46,.87,.51],.48);
      if(v1-v0>8.4)furnishing('bookcase',edge-sign*.28,v0+1.73,yaw,[1.30,1.83,.40],1.83);
     }else{
-     furnishing('apartment-bed',centreU,v1-1.50,c.alongX?Math.PI/2:0,[1.38,.844,1.98],.53);
+     if(!globalThis.FittedHomes?.cove(l,room))furnishing('apartment-bed',centreU,v1-1.50,c.alongX?Math.PI/2:0,[1.38,.844,1.98],.53);
      const g=furnishing('apartment-galley',edge-sign*.36,v0+1.30,yaw,[1.60,1.285,.62],.94);
      const cs=Math.cos(yaw),sn=Math.sin(yaw);
      g.tap={x:g.x-.379*cs+.075*sn,y:l.y0,z:g.z+.379*sn+.075*cs,
@@ -87,6 +87,7 @@ function suiteParts(l,add){
   }
   if(room.bath)addBathroomParts(c,l,room,add);
  }
+ for(const solid of l.fittedSolids||[])add(solid);
  for(const f of l.fittings){
   if(f.assembly)continue;
   if(f.leaf)addRefrigeratorParts(l,f,add);
@@ -322,6 +323,7 @@ function streamBuildingFittings(pos){
  }
 }
 function suiteFixtureAction(pos){
+ const home=globalThis.FittedHomes?.interaction(pos);if(home)return home;
  const b=blockOf(pos.x,pos.z);
  if(!b?.structures)return null;
  let nearest=null,distance=1.08;

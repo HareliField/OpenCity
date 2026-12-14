@@ -375,6 +375,7 @@ globalThis.VervePaving=(()=>{
    m.customProgramCacheKey=()=>key+'-verve-'+name;
    m.onBeforeCompile=shader=>{
     weather(shader);
+    if(road||name==='gutter')globalThis.VerveSite?.tread?.shade(shader);
     shader.uniforms.verveStone={value:stone};
     shader.uniforms.verveNoise={value:noise};
     if(road)shader.uniforms.verveBreaks={value:breaks};

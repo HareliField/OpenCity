@@ -6,7 +6,11 @@ globalThis.Handling=(()=>{
  const names={'receiving-carton':'CARTON',Cup:'CUP',Receipt:'RECEIPT'};
  const sides=['Left','Right'],world=b=>b.getWorldPosition(new V());
  let grip=null;
+ // A fitted loose item can supply its own prompt. The same physical
+ // body still passes mass, sight line, clearance and live-state checks.
+ function caption(row){return row.node?.userData?.carryLabel||names[row.t];}
  function portable(row){
+  if(row.node?.userData?.carryLabel)return true;
   return row.t==='receiving-carton'||row.fragment&&row.body?.assembly?.parts[0].node.userData.litter&&
    (row.t==='Cup'||row.t==='Receipt');
  }
@@ -64,7 +68,7 @@ globalThis.Handling=(()=>{
   grip={p,row,b,carton,h,bones,saved,actor:p.c,phase:'reach',time:0,start:b.position.clone(),
    rotation:b.quaternion.clone(),last:p.pos.clone(),blocked:0};
   row.held=true;row.moved=true;
-  if(typeof PoliceDepartment!=='undefined')PoliceDepartment.touch(p,row,b.position,carton?'Shipping carton':names[row.t]);
+  if(typeof PoliceDepartment!=='undefined')PoliceDepartment.touch(p,row,b.position,carton?'Shipping carton':caption(row));
   signal('pickup');
  }
  function signal(action){
@@ -124,7 +128,7 @@ globalThis.Handling=(()=>{
    const d=(c*z+s*x)**2+8*(c*x-s*z)**2+.12*(p.pos.y+1-a.y)**2;
    if(d<dist){best=row;dist=d;}
   }
-  return best?{label:'PICK UP '+names[best.t],hot:true,carry:true,fn:()=>pickup(p,best)}:null;
+  return best?{label:'PICK UP '+caption(best),hot:true,carry:true,fn:()=>pickup(p,best)}:null;
  }
  const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
  function limit(v,max){

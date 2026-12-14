@@ -336,6 +336,7 @@ class StreetVehicle extends CANNON.RaycastVehicle{
    const contact=wheel.raycastResult.hitPointWorld;
    const exposed=contact.y>=weatherCover.heightAt(contact.x,contact.z)-.25;
    const film=globalThis.VerveSite&&wheel.raycastResult.body&&VerveSite.sample(contact.x,contact.z);
+   if(film)globalThis.VerveSite.tread?.touch(wheel,contact,dt);
    const water=Math.max(exposed?weather.wetness:0,film?.wetness||0),snow=exposed?weather.snowCover:0;
    const traction=surface===PH.mat.sand?.58-.16*snow:surface===PH.mat.concrete?
     .92-.15*water-.45*snow:.88-.20*water-.49*snow;

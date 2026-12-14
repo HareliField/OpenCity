@@ -289,14 +289,19 @@ function furnishCornerFlats(B,r,y,floor){
   const south=k<2,face=south?unit.z0:unit.z1,door=unit.x0+3.11;
   cornerFlatWall(B,unit.x0,unit.x1,face,y,door);
   const bedX=unit.x1-2.50,bedZ=south?unit.z1-2.0:unit.z0+2.02;
-  worksSolid(worksRect(bedX-.74,bedX+.74,bedZ-.989,bedZ+.989),y,y+.40,MAT.wood);
-  plainBox(m.linen,bedX-.746,bedX+.746,y+.40,y+.58,bedZ-.995,bedZ+.995);
-  plainBox(m.blanket[(floor+k)%3],bedX-.753,bedX+.753,y+.579,y+.609,bedZ-.997,bedZ+.39);
-  for(const s of [-1,1])plainBox(m.linen,bedX+s*.345-.28,bedX+s*.345+.28,y+.58,y+.70,bedZ+.60,bedZ+.902);
+  const fitted=globalThis.FittedHomes?.vinyl(B,unit,y,floor,k);
+  if(!fitted){
+   worksSolid(worksRect(bedX-.74,bedX+.74,bedZ-.989,bedZ+.989),y,y+.40,MAT.wood);
+   plainBox(m.linen,bedX-.746,bedX+.746,y+.40,y+.58,bedZ-.995,bedZ+.995);
+   plainBox(m.blanket[(floor+k)%3],bedX-.753,bedX+.753,y+.579,y+.609,bedZ-.997,bedZ+.39);
+   for(const s of [-1,1])plainBox(m.linen,bedX+s*.345-.28,bedX+s*.345+.28,y+.58,y+.70,bedZ+.60,bedZ+.902);
+  }
   const sinkX=unit.x1-1.43,sinkZ=south?face+1.62:face-1.61;
   worksFurniture(B,'counter',sinkX,y,sinkZ,2.16,.95,.68);buildBasin(sinkX-.34,y,sinkZ);
-  worksFurniture(B,'reading-table',unit.x0+4.89,y,bedZ,1.26,.76,.81);
-  worksFurniture(B,'seat',unit.x0+4.89,y,bedZ+.95,.49,.89,.53);
+  if(!fitted){
+   worksFurniture(B,'reading-table',unit.x0+4.89,y,bedZ,1.26,.76,.81);
+   worksFurniture(B,'seat',unit.x0+4.89,y,bedZ+.95,.49,.89,.53);
+  }
   worksFurniture(B,'bookcase',unit.x0+1.2,y,south?unit.z1-.56:unit.z0+.53,1.46,1.72,.41,south?Math.PI:0);
   // A separate bathroom opens off the unit vestibule. The return wall keeps the WC clear of the kitchen and entry.
   const bathX=unit.x1-3.58,bathZ=south?face+4.72:face-4.72,doorZ=bathZ+(south?.84:-.84);

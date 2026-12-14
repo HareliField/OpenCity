@@ -181,6 +181,10 @@ globalThis.CottageFittings=(()=>{
   const bedroom=side==='S'&&x*p.s<0;
   const living=side!=='N'&&side!=='S'&&(side===p.front||x*p.s>0);
   if(bedroom||living)curtain(f,o,side);
+  if(p.address){
+   f.box(x,y-.006,.105,w+.171,.012,.202,0x93856c,steel,turn(.051,0,0));
+   f.box(x,y-.022,.202,w+.171,.016,.016,0x93856c,steel);
+  }
   collision(p,b,x,y,-.03,w,h,.16,true);
   g.add(quad,x,c,-.036,0xffffff,lime,null,[w-.105,h-.105,1]);
   for(const a of both){
@@ -248,7 +252,28 @@ globalThis.CottageFittings=(()=>{
    for(const end of both)b.box(a*run/2,e+rise/2-.089,end*(d+.196),Math.hypot(run,rise),.144,.055,0x947158,oak,slope);
    b.box(a*(run-.042),e-.123,0,.092,.17,depth,0xcdbfa6);
    const x=a*(run+.045);
-   b.rod([x,e-.083,-depth/2],[x,e-.083,depth/2],.071,iron);
+   if(p.address){
+    // 1:400 fall from the blind stop to the rainhead. Open channel,
+    // fastened to the fascia, with downpipe socket and heel over a grate.
+    const rim=e-.061;
+    const channel=new T.CylinderGeometry(.071,.071,depth,12,1,true,-H,pi);
+    channel.rotateX(H);channel.rotateX(.0025);
+    b.add(channel,x,rim,0,iron,steel);
+    const inside=channel.clone().scale(.94,.94,1);
+    for(let j=0;j<inside.index.count;j+=3){
+     const i=inside.index.getX(j);inside.index.setX(j,inside.index.getX(j+1));inside.index.setX(j+1,i);
+    }
+    inside.computeVertexNormals();b.add(inside,x,rim,0,0x656968,steel);
+    for(const s of both)b.box(x,rim-.024-s*.0025*depth/2,s*(depth/2-.005),.144,.092,.012,iron,steel);
+    for(let z=-d+.42;z<d;z+=1.09){
+     f.box(x-a*.061,rim-.079-.0025*z,z,.204,.014,.026,iron,steel);
+     f.box(x+a*.072,rim-.043-.0025*z,z,.015,.087,.026,iron,steel);
+    }
+    const foot=a*(w+.108),end=d-.22;
+    b.rod([x,e-.173,end],[x,e-.107,end],.055,iron,steel,12,.068);
+    f.box(foot,.17,end,.192,.015,.232,iron,steel);
+    for(let j=-3;j<=3;j++)f.box(foot,.18,end+j*.031,.189,.006,.012,0x686560,steel);
+   }else b.rod([x,e-.083,-depth/2],[x,e-.083,depth/2],.071,iron);
    b.rod([a*(w+.108),.166,d-.22],[a*(w+.108),e-.30,d-.22],.046,iron);
    b.rod([a*(w+.108),e-.30,d-.22],[x,e-.09,d-.22],.047,iron);
    for(const y of [.39,1.42,e-.37])f.box(a*(w+.091),y,d-.22,.146,.042,.12,0x565957,steel);
@@ -287,13 +312,37 @@ globalThis.CottageFittings=(()=>{
  }
  function frontage(p,b,f,studio){
   const {s,d,variant:v,eave}=p;
+  if(p.address){
+   // Repaired parcel slot, ceramic number tiles and a bronze doorbell.
+   const x=-.545,paint=[0x415b53,0x894632,0x4a596d][p.address-1];
+   b.box(x,1.356,.059,.209,.258,.068,paint,glaze);
+   for(const y of [1.266,1.446])f.rod([x-.064,y,.094],[x-.064,y,.098],.005,brass);
+   for(let i=0;i<p.address;i++){
+    const u=x+(i-(p.address-1)*.5)*.049;
+    f.rod([u,1.38,.093],[u,1.38,.102],.018,cream,glaze,12);
+   }
+   f.rod([x,1.201,.027],[x,1.201,.08],.025,brass,steel,14);
+   if(p.address===1){
+    b.box(-.445,.946,.086,.371,.199,.121,paint,steel);
+    b.box(-.445,1.011,.149,.307,.029,.012,dark);
+    b.box(-.445,1.05,.09,.389,.023,.165,brass,steel,turn(.095,0,0));
+   }
+  }
   for(const [l,r] of [[-d+.29,-2.17],[-.59,d-.49]]){
    f.box((l+r)/2,.169,.38,r-l,.016,.63,soil,grit);
-   const count=Math.round((r-l)/.57);
+   const count=Math.round((r-l)/(p.address?[.79,.54,.68][p.address-1]:.57));
    for(let i=0;i<count;i++){
     const u=l+(r-l)*(i+.5)/count;
     const pot=i===(l< -1?count-1:0);
-    planting(f,u,.177,pot?.515:.32+.085*Math.sin(i+v),pot?.515:.384+.137*Math.sin(4*i+v),v,pot);
+    const size=pot?.515:.384+.137*Math.sin(4*i+v);
+    if(p.address&&!pot){
+     const n=p.address===2?2:1;
+     for(let j=0;j<n;j++){
+      const a=u+j*.154+.059*Math.sin(13*i),z=.41+.11*Math.sin(2.4*i+j);
+      planting(f,a,.168,z,size*(.53+.49*Math.sin(i+.4)**2),v+j,false);
+      f.add(frond,a,.179,z+.115,0xa88749,lime,turn(0,i*2.41,0),[.105,.008,.031]);
+     }
+    }else planting(f,u,.177,pot?.515:.32+.085*Math.sin(i+v),size,v,pot);
     if(pot)collision(p,b,u,.17,.515,.32,.35,.32);
    }
   }
@@ -386,12 +435,70 @@ globalThis.CottageFittings=(()=>{
   b.frame=f.frame=g.frame=new T.Matrix4();
   roof(p,b,f,t);
  }
+ // West middle cottage, north wall looking in. The 444 mm pantry leaf and
+ // 648 mm lower fridge door both hinge west. Keep their shelves recessed
+ // behind closed seals and a full approach lane to the south.
+ function pantry(p,b,lo,z,t){
+  const x=.021;
+  const panel=(x,y,d,w,h,depth,c,k)=>{
+   b.box(x,y,z+d,w,h,depth,c,k);collision(p,b,x,y-h/2,z+d,w,h,depth);
+  };
+  panel((lo+x-.223)/2,floor+.53,0,x-.223-lo,.766,.57,0x4e5047);
+  panel(x,floor+.53,-.257,.446,.766,.056,0x82705e,oak);
+  panel(x,floor+.908,0,.446,.044,.56,cream);
+  for(const h of [.177,.486])panel(x,floor+h,0,.446,.029,.56,wood,oak);
+  for(const a of both)panel(x+a*.212,floor+.535,0,.02,.744,.559,wood,oak);
+  for(let i=0;i<3;i++){
+   const u=x-.125+i*.122;
+   b.rod([u,floor+.5005,z+.09],[u,floor+.698,z+.09],.049,i===1?cream:paints[2],glaze,14);
+   b.rod([u,floor+.698,z+.09],[u,floor+.713,z+.09],.051,wood,oak,14);
+  }
+  // Water and waste descend to the service void at the back.
+  b.rod([p.sink,t-.134,z],[p.sink,t-.347,z],.025,chrome);
+  b.rod([p.sink,t-.347,z],[p.sink,t-.347,z-.49],.025,chrome);
+  for(const a of both)b.rod([p.sink+a*.028,t-.05,z-.224],[p.sink+a*.028,floor,z-.224],.009,brass);
+  const fx=-2.82;
+  panel(fx,floor+1.52,-.097,.657,.556,.63,0xaa987f,glaze);
+  for(const a of both)panel(fx+a*.31,floor+.621,-.098,.037,1.242,.628,cream,glaze);
+  panel(fx,floor+.621,-.391,.583,1.242,.042,cream,glaze);
+  for(const h of [.041,.296,.759,1.217])panel(fx,floor+h,-.076,.584,.036,.56,cream,glaze);
+  panel(fx,floor+1.519,.251,.648,.529,.069,0xd3c4ab,glaze);
+  b.box(fx+.171,floor+1.346,z+.319,.174,.027,.072,chrome,steel);
+  for(let j=0;j<4;j++){
+   const u=fx-.206+j*.126;
+   b.rod([u,floor+.314,z-.062],[u,floor+.452,z-.062],.056,j%2?0xa87e44:0x8c9758,glaze,12);
+   b.rod([u,floor+.452,z-.062],[u,floor+.468,z-.062],.058,chrome,steel,12);
+  }
+ }
+ function kettle(p,b,k,z,t){
+  const colour=0x244875,base=t+.015;
+  b.add(new T.LatheGeometry([[.001,0],[.082,0],[.09,.011],[.095,.063],[.091,.092],
+   [.075,.123],[.062,.13],[.058,.13]].map(a=>new T.Vector2(...a)),24),k,base,z,colour,glaze);
+  for(const y of [.014,.128])b.add(new T.TorusGeometry(y<.1?.09:.063,.003,5,24),k,base+y,z,chrome,steel,turn(H,0,0));
+  b.rod([k,base+.129,z],[k,base+.148,z],.065,chrome,steel,24,.042);
+  b.rod([k,base+.148,z],[k,base+.167,z],.016,dark,0,12,.023);
+  for(const a of both){
+   b.rod([k+a*.08,base+.099,z],[k+a*.10,base+.099,z],.017,chrome);
+   b.rod([k+a*.098,base+.099,z],[k+a*.098,base+.151,z],.009,iron);
+  }
+  b.add(new T.TorusGeometry(.098,.011,8,20,pi),k,base+.151,z,dark);
+  // Spout angled toward the window, aft of the handle.
+  const lip=[k-.133,base+.165,z-.044];
+  b.rod([k-.061,base+.047,z-.044],lip,.033,chrome,steel,14,.019,true);
+  b.rod([k-.131,base+.162,z-.044],lip,.015,dark,0,14);
+  b.box(k,base+.068,z+.094,.026,.082,.006,iron,steel);
+  b.box(k,base+.058,z+.098,.016,.057,.003,0x749699,glaze);
+  for(let i=0;i<4;i++)b.box(k+.005,base+.041+.018*i,z+.101,.009,.002,.002,cream);
+ }
  function kitchen(p,f){
   const {s,d,w,sink:x,hob,serviceZ:z,variant:v}=p,t=floor+.95,c=cabinets[v];
   const lo=s*1.11-1.355,hi=lo+2.71,fridge=s*2.82;
   f.box(s*1.11,floor+.081,z,2.66,.162,.49,0x565847);
-  f.box(s*1.11,floor+.53,z,2.705,.766,.57,0x4e5047);
-  collision(p,f,s*1.11,floor,z,2.71,.95,.61);
+  if(p.study)pantry(p,f,lo,z,t);
+  else{
+   f.box(s*1.11,floor+.53,z,2.705,.766,.57,0x4e5047);
+   collision(p,f,s*1.11,floor,z,2.71,.95,.61);
+  }
   // Worktop in four sections, with a genuine recess under the tap.
   for(const [l,r] of [[lo,x-.292],[x+.292,hi]])f.box((l+r)/2,t-.024,z,r-l,.048,.61,cream,grit);
   for(const a of both){
@@ -405,9 +512,9 @@ globalThis.CottageFittings=(()=>{
   f.add(new T.TorusGeometry(.112,.016,6,14,pi),x,t+.223,z-.112,chrome,steel,turn(0,H,0));
   f.rod([x,t+.223,z],[x,t+.166,z],.017,chrome);
   f.rod([x,t+.063,z-.224],[x+.093,t+.063,z-.224],.012,chrome);
-  f.rod([x+.093,t+.063,z-.224],[x+.093,t+.156,z-.224],.007,chrome);
+  if(!p.study)f.rod([x+.093,t+.063,z-.224],[x+.093,t+.156,z-.224],.007,chrome);
   const front=z+.299;
-  for(let j=0;j<4;j++){
+  for(let j=p.study?1:0;j<4;j++){
    const cx=s*(-.021+j*.451);
    f.box(cx,t-.415,front,.444,.729,.025,c);
    f.box(cx,t-.415,front+.016,.338,.613,.011,0x75816f);
@@ -431,15 +538,18 @@ globalThis.CottageFittings=(()=>{
   for(const a of both)for(const b of both)f.add(new T.RingGeometry(.093,.097,16),hob+a*.125,t+.015,z+b*.111,0x8c9092,steel,turn(-H,0,0));
   // Enamel kettle stays on the front ring. Active heat is a separate mesh.
   const k=hob-.125;
-  f.rod([k,t+.015,z+.111],[k,t+.153,z+.111],.083,paints[v],glaze,14,.057);
-  f.rod([k,t+.153,z+.111],[k,t+.169,z+.111],.055,chrome,steel,12,.04);
-  f.add(new T.TorusGeometry(.081,.012,6,12,pi),k,t+.124,z+.111,dark);
-  f.rod([k-.052,t+.057,z+.111],[k-.128,t+.164,z+.111],.031,chrome,steel,8,.019);
-  f.box(fridge,floor+.899,z-.097,.657,1.798,.63,0xaa987f,glaze);
-  collision(p,f,fridge,floor,z-.065,.671,1.8,.701);
-  for(const [cy,h] of [[.63,1.224],[1.519,.529]]){
-   f.box(fridge,floor+cy,z+.251,.648,h,.069,0xd3c4ab,glaze);
-   f.box(fridge-s*.171,floor+(cy<1?1.142:1.346),z+.319,.174,.027,.072,chrome,steel);
+  if(p.study)kettle(p,f,k,z+.111,t);
+  else{
+   f.rod([k,t+.015,z+.111],[k,t+.153,z+.111],.083,paints[v],glaze,14,.057);
+   f.rod([k,t+.153,z+.111],[k,t+.169,z+.111],.055,chrome,steel,12,.04);
+   f.add(new T.TorusGeometry(.081,.012,6,12,pi),k,t+.124,z+.111,dark);
+   f.rod([k-.052,t+.057,z+.111],[k-.128,t+.164,z+.111],.031,chrome,steel,8,.019);
+   f.box(fridge,floor+.899,z-.097,.657,1.798,.63,0xaa987f,glaze);
+   collision(p,f,fridge,floor,z-.065,.671,1.8,.701);
+   for(const [cy,h] of [[.63,1.224],[1.519,.529]]){
+    f.box(fridge,floor+cy,z+.251,.648,h,.069,0xd3c4ab,glaze);
+    f.box(fridge-s*.171,floor+(cy<1?1.142:1.346),z+.319,.174,.027,.072,chrome,steel);
+   }
   }
   f.box(fridge,floor+1.211,z+.288,.646,.012,.005,iron);
   f.box(fridge+s*.112,floor+1.668,z+.288,.148,.028,.009,0x847762,steel);
@@ -574,6 +684,28 @@ globalThis.CottageFittings=(()=>{
   }
   f.box(-s*1.68,2.45,-d+1.32,.168,.081,1.154,0xb19975,oak);
   f.box(s*1.69,2.46,.795,1.245,.087,.04,0xaa8d6a,oak);
+  if(p.study){
+   // Key shelf on the washroom pier, below the harbour picture.
+   const az=-d+2.487;
+   f.box(1.568,1.11,az,.132,.025,.544,wood,oak);
+   collision(p,b,1.568,1.0975,az,.132,.025,.544);
+   for(const a of both){
+    f.box(1.611,1.057,az+a*.193,.046,.083,.038,wood,oak);
+    f.rod([1.61,1.025,az+a*.193],[1.528,1.098,az+a*.193],.008,brass);
+   }
+   f.box(1.564,1.125,az-.119,.109,.005,.176,cream,linen);
+   for(let j=0;j<5;j++)f.box(1.596-.016*j,1.128,az-.12,.002,.001,.081+.018*Math.sin(j),iron);
+   f.add(new T.TorusGeometry(.021,.002,5,14),1.577,1.126,az+.061,brass,steel,turn(H,0,0));
+   for(const a of both)f.box(1.577+.013*a,1.125,az+.114,.009,.005,.071,brass,steel,turn(0,.133*a,0));
+   // Fabric samples on the partition beside the opening.
+   f.box(-2.908,1.816,.995,1.031,.698,.048,wood,oak);
+   for(let i=0;i<5;i++){
+    const dx=-3.299+.192*i;
+    f.box(dx,1.846,1.023,.162,.327,.008,[0x6c8385,0xe9d2a7,0xb97556,0xfcdfcc,0x617064][i],i%2?linen:striped);
+    f.rod([dx,1.978,1.026],[dx,1.978,1.039],.008,brass);
+   }
+   f.box(-2.082,.264,3.432,1.91,.004,1.916,0xf0dcc7,carpet);
+  }
   f.box(s*.086,1.93,.821,.935,.654,.051,0x936844,oak);
   f.box(s*.086,1.93,.79,.85,.568,.015,cream);
   f.add(quad,s*.086,1.93,.779,0xffffff,print,turn(0,pi,0),[.747,.457,1]);
@@ -652,6 +784,95 @@ globalThis.CottageFittings=(()=>{
   }
   return root;
  }
+ // The moving model and Cannon shape use the same leaf origin and
+ // clearance checks as an entry door. Only the handle prompt differs.
+ function appliance(x,z,cold){
+  const width=cold?.648:.436,height=cold?1.18:.729,thickness=cold?.061:.023;
+  const base=floor+(cold?.018:.1705),handle=cold?.169:.145;
+  const d=registerDoor(new T.Matrix4().makeTranslation(x,0,z),0,0,base,width,height,'appliance');
+  d.opensOut=true;d.appliance=true;d.thickness=thickness;
+  const b=new Batch();
+  if(cold){
+   b.box(0,height/2,.004,width,height,thickness-.008,0xd3c4ab,glaze);
+   for(const a of both){
+    b.box(a*.308,height/2,-.026,.018,height-.012,.009,0x6d6754);
+    b.box(0,height/2+a*.576,-.026,width-.05,.017,.009,0x6d6754);
+    b.box(handle+a*.074,1.089,.047,.017,.026,.039,chrome,steel);
+   }
+   b.box(handle,1.089,.074,.174,.027,.022,chrome,steel);
+  }else{
+   b.box(0,height/2,0,width,height,thickness,cabinets[2]);
+   b.box(0,height/2,.017,.338,.613,.011,0x75816f);
+   b.rod([handle,.631,.022],[handle,.631,.064],.017,brass);
+  }
+  for(const y of [.114,height-.114]){
+   b.rod([-width/2,y-.032,0],[-width/2,y+.032,0],.008,brass);
+   b.box(-width/2+.024,y,-thickness/2,.045,.048,.005,brass,steel);
+  }
+  d.model=new T.Mesh(b.geometry(),finishes().finish);
+  d.model.name=cold?'Icebox door':'Pantry door';
+  d.model.receiveShadow=d.model.castShadow=true;scene.add(d.model);syncDoorMesh(d);
+  return {d,handle,y:base+(cold?1.089:.631),name:cold?'FRIDGE':'CUPBOARD'};
+ }
+ const studies=[];
+ function handleAction(pos){
+  for(const study of studies)for(const {d,handle,y,name} of study.doors){
+   if(Math.abs(pos.y-floor)>.12||Math.hypot(pos.x-d.x,pos.z-d.z)>1.62)continue;
+   const q=doorwayPose(d,d.phase),c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+   // The outer pull faces the side wall at full travel. On the
+   // return stroke take the accessible inside of the latch stile.
+   const inside=d.phase>.3&&(pos.x-q.x)*s+(pos.z-q.z)*c<0;
+   const at=inside?d.w/2-.032:handle,face=inside?-d.thickness/2-.025:.086;
+   const x=q.x+at*c+face*s,z=q.z-at*s+face*c;
+   if(Math.hypot(x-pos.x,z-pos.z,y-pos.y-1.05)>.81||rayWorld(pos.x,pos.z,x,z,pos.y+1.05,y,.009)<.98)continue;
+   return {hot:true,label:(d.target?'CLOSE ':'OPEN ')+name,fn:()=>{d.target=1-d.target;}};
+  }
+  return null;
+ }
+ function studyKitchen(cx,z,tap,hob){
+  const fx=cx-2.82,k=hob.x-.125;
+  const doors=[appliance(fx,z+.255,true),appliance(cx+.021,z+.299,false)];
+  const bottle=new Batch();
+  bottle.rod([0,0,0],[0,.152,0],.036,0x3f7264,glaze,16);
+  bottle.rod([0,.152,0],[0,.18,0],.036,0x3f7264,glaze,16,.016);
+  bottle.rod([0,.18,0],[0,.214,0],.016,0x3f7264,glaze,16);
+  bottle.rod([0,.214,0],[0,.23,0],.018,brass,steel,12);
+  bottle.rod([0,.056,0],[0,.108,0],.037,cream,linen,16);
+  const stock=new T.Mesh(bottle.geometry(),finishes().finish);
+  stock.name='Sealed milk bottle';stock.userData.carryLabel='BOTTLE';stock.castShadow=stock.receiveShadow=true;
+  stock.position.set(fx+.061,floor+.777,z+.134);scene.add(stock);
+  registerLooseFixture(stock,'sealed-bottle',...stock.position.toArray(),0,[.074,.23,.074],.53);
+  const lever=new T.Mesh(new T.CylinderGeometry(.007,.008,.093,10).translate(0,.0465,0),
+   new T.MeshStandardMaterial({color:chrome,metalness:.73,roughness:.27}));
+  lever.position.set(tap.x+.093,floor+1.013,tap.z-.224);scene.add(lever);
+  const mist=new T.Group();
+  mist.position.set(k-.133,floor+1.13,z+.067);
+  const cloud=new T.SphereGeometry(1,8,5);
+  for(let i=0;i<5;i++){
+   const mat=new T.MeshBasicMaterial({color:0xfff7e6,transparent:true,depthWrite:false,opacity:0});
+   mist.add(new T.Mesh(cloud,mat));
+  }
+  mist.visible=false;scene.add(mist);
+  const study={tap,hob,doors,stock,lever,mist,temperature:20,clock:0};
+  studies.push(study);
+ }
+ function updateKitchen(s,dt){
+  const {hob,tap,mist,lever}=s;
+  lever.rotation.x=tap.time>dt?.56:0;
+  const flow=pressureAtFixture(tap);
+  tap.stream.scale.x=tap.stream.scale.z=Math.sqrt(Math.max(0,flow));
+  // A pre-filled small kettle. Estimated accelerated heating and cooling.
+  // No automatic restart after an outage. Residual heat outlasts the ring.
+  s.temperature=hob.seconds>0?Math.min(100,s.temperature+dt*3.9):20+(s.temperature-20)*Math.exp(-dt*.066);
+  s.clock+=dt;
+  mist.visible=s.temperature>84;
+  if(!mist.visible)return;
+  for(const [i,p] of mist.children.entries()){
+   const t=(s.clock*1.53+i/5)%1,r=.013+.028*t;
+   p.position.set(-.064*t+.013*Math.sin(6*t+s.clock*4),.013+.252*t,.023*Math.sin(6*t+i));
+   p.scale.set(r,1.6*r,r);p.material.opacity=.11*(s.temperature-84)/16*Math.sin(pi*t);
+  }
+ }
  const hobs=new Set();
  let ring,element,water;
  function connectKitchen(p,cx,cz){
@@ -660,23 +881,27 @@ globalThis.CottageFittings=(()=>{
   const stream=new T.Mesh(water,CITY_WORKS.m.channel);
   stream.position.set(x,y+.977,z);stream.visible=false;scene.add(stream);
   const tap={x,y,z,time:0,stream};CITY_WORKS.fixtures.push(tap);
-  worksPanel(x,y,z+.68,()=>'RUN BASIN TAP',()=>{
+  worksPanel(x,y,z+.68,()=>p.study&&tap.time>0?'TURN TAP OFF':'RUN BASIN TAP',()=>{
+   if(p.study&&tap.time>0){tap.time=0;return;}
    if(pressureAtFixture(tap)<.12)return toast('No water pressure',1200);
-   tap.time=3.5;toast('Basin tap open',1100);
-  },.59);
+   tap.time=p.study?16:3.5;toast('Basin tap open',1100);
+  },p.study?.356:.59);
   ring??=new T.RingGeometry(.082,.096,24).rotateX(-H);
   element??=new T.MeshBasicMaterial({color:0xff5124});
   const heat=new T.Mesh(ring,element);heat.position.set(hot-.125,y+.966,z+.111);heat.visible=false;scene.add(heat);
   const hob={x:hot,z,heat,seconds:0};
+  if(p.study)studyKitchen(cx,z,tap,hob);
   worksPanel(hot,y,z+.68,()=>hob.seconds?'TURN HOB OFF':'HEAT KETTLE',()=>{
    if(!cityPowerAt(hot,z))return toast('Hob has no power',1100);
    if(hob.seconds){stop(hob);return;}
    hob.seconds=30;heat.visible=true;hobs.add(hob);
-  },.59);
+  },p.study?.356:.59);
  }
  function stop(hob){hob.seconds=0;hob.heat.visible=false;hobs.delete(hob);}
  function updateHobs(dt){
   for(const hob of hobs)if(!cityPowerAt(hob.x,hob.z)||(hob.seconds-=dt)<=0)stop(hob);
+  for(const s of studies)updateKitchen(s,dt);
+  if(studies.length&&typeof updateCottageGround==='function')updateCottageGround(dt);
  }
- return {plan,assemble,finishes,exhibit,connectKitchen,updateHobs};
+ return {plan,assemble,finishes,exhibit,connectKitchen,updateHobs,handleAction,studies,joinery:{Batch,duvet,cloth,turn,oak,steel,glaze,linen,striped,carpet,print}};
 })();
