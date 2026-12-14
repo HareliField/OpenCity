@@ -62,3 +62,17 @@ Run the loopback review server described above. Use one link at a time. These ar
 - On the ordinary loopback game server, add `vinyl=review` at Coastal Vinyl or `beacon=review` at the lighthouse for separate studies. Check both sides of each record table and the route to Ivy, the counter and both entrances. At the lighthouse compare the physical rocker and lamp downstairs with the lens, mount and bulb upstairs through a full power cycle.
 
 For matched camera commands use `donuts-front`, `bakery-sign`, `bakery-counter`, `bakery-trays`, `bakery-reverse`, `bakery-mixer` and `wagon-near`, `wagon-curb`, `wagon-side`, `wagon-row`, `wagon-far`, `wagon-horizon`. Eye distance alone does not prove which vehicle detail level was active. Check the renderer and current physical owner. The [full street checklist](street-acceptance.md) remains open.
+
+## Additional local trials
+
+Check only the intended place. Use the same view with the query omitted for a comparison. Start with **Play**, confirm **Sound off**, and use **High**. The [replacement procedure](renewal.md#replacement-procedure) still applies.
+
+| Query | Scope and check |
+| --- | --- |
+| `swell=review` | On the loopback coast, compare calm and storm from the sand and above the water. The short optical waves, foam and damp shoreline leave the shared contact surface unchanged. |
+| `beacon=review` | At Lighthouse Cove inspect the apron in rain, door sweep, metal stair supports, switch and optical assembly. The apron uses a local estimate of absorption and runoff. Check the outer gallery and the inside of the final steps separately. The [keeper study](../../Blender%20Sources/Coastal%20Renewal/References/keeper-details.png) is a material reference. The existing 96 treads and the landing elevations govern. |
+| `district=verve&activity=busy&coat=trial` | When Lionel Wu is present, compare lateral weight transfer, contact, elbows and sleeve reactions. This adjusts the original outfit and recorded body motion. It cannot establish the fit of a newly simulated jacket. |
+| `district=verve&laundry=trial` | Visit Ida on shift at the Wash House. Check the carrying speed and both hands, start a wash and watch water, drum and load through an interruption. Confirm supply recovery and return after leaving. The existing jacket still needs a separate fit at the underarm and waist. |
+| `district=verve&staff=trial` | Inspect the four rear bookcases of Paper & Pine from both directions. The current test reserves variants 100–103 for this passage shop. Other shops keep their original shelves. The optional bookseller and map desk depend on separate resident assets. |
+
+Keep the camera inside a shop and turn towards the street to check visibility. The bakery review suppresses neighboring draws only when the complete view points into a closed room. Its front opening, mirrors and ordinary city stay independent. Measure the route on the target machine. A short camera pass inside one shop cannot establish whole-city performance.

@@ -316,7 +316,87 @@ globalThis.RetailFixtures=(()=>{
   }
  }
 
- function bookcase(root,l,v){
+ // Passage branch. Each row runs left to right. Keep the same placement for
+ // all three viewing distances so that a missing volume stays missing.
+ // U upright, G partial run, L leaning, F front cover, numbers returns.
+ const rows=[
+  ['LU3UG','U4GUU','UGFUL','FUFFG','LUUUG','GULUU'],
+  ['UGLU4','2UUUL','LFUUU','UFGUF','UULUG','UGUUL'],
+  ['3UGUL','LU2UG','UUGUF','GUFUL','UUFUL','LUGUU'],
+  ['U3GUL','GULUU','FLUUG','LUFUF','UGUU2','GULUU']
+ ];
+ // Locations, journeys, coast, and work. Use the printed titles on the
+ // existing sheet, including the same cover art as the bindings.
+ const catalogue=[[2,6,7,9,10,3],[1,2,7,8,9,11],[0,3,5,6,9,10],[4,5,8,11,1,2]];
+ function stockShelf(a,bay,i,y,trim){
+  const rand=random(7081+bay*37+i*991),books=catalogue[bay];
+  const pick=k=>books[(k+2*i+bay)%books.length];
+  const bindings=[0x34483c,0x7f4131,0xdabc83,0x534033,0x1d3745,0x82634a,
+   0x964625,0x433332,0x765142,0xc3a783,0x6c733f,0x486068];
+  const high=!a.lod;
+  function volume(u,w,h,d,z,id,lean=0,exposed=sides){
+   // Pivot at the lower loaded edge. The rear and front corners share the
+   // shelf plane. A tilted copy must meet a neighbour or the upright stop.
+   a.frame=pose([u,y+.5*w*Math.abs(Math.sin(lean)),z],[0,0,-lean]);
+   const pages=high?h-.001:h;
+   a.slab([0,pages/2,-d/2],[w,pages,d],0xd8c5a2,stone);
+   a.panel([0,h/2,.0003],w,h,spine(id));
+   if(high){
+    for(const side of exposed)a.panel([side*(w/2+.0001),h/2,-d/2],d,h-.001,cover(id),[0,side*H,0]);
+    a.slab([0,h-.0005,-d/2],[w,.001,d],bindings[id]);
+   }else if(a.lod===1&&exposed.includes(-1))a.panel([-w/2-.0001,h/2,-d/2],d,h,cover(id),[0,-H,0]);
+   a.frame.identity();
+  }
+  for(let j=0;j<5;j++){
+   const x=(j-2)*.232,kind=rows[bay][i][j],base=3*j+Math.floor(rand()*6);
+   if(kind==='F'){
+    // Rest the rear edge on the shelf. A stop at the front and an oak
+    // upright at the back support the two loaded faces of the cover.
+    const tilt=.25,depth=.032,h=.257,w=.194,z=.141,id=books[(j+i*2+bay)%books.length];
+    a.frame=pose([x,y+depth*Math.sin(tilt),z],[-tilt,0,0]);
+    a.slab([0,h/2,-depth/2],[w,h,depth],0xe3cdac,stone);
+    a.panel([0,h/2,.0002],w,h,cover(id));
+    a.panel([0,h/2,-depth-.0001],w,h,cover(id),[0,PI,0]);
+    if(high)a.panel([-w/2-.0001,h/2,-depth/2],depth,h,spine(id),[0,-H,0]);
+    a.frame.identity();
+    a.slab([x,y+.009,z+.008],[.202,.018,.016],trim,wood,.002);
+    const back=z-depth*Math.cos(tilt)-.154*Math.tan(tilt)-.0001/Math.cos(tilt);
+    a.slab([x,y+.077,back-.016],[.077,.154,.032],trim,wood);
+   }else if(kind==='L'){
+    // One thick volume stops two or three leaning copies. Their projected
+    // width includes the slope, with cloth art only on exposed sides.
+    const count=(bay+i)%3?3:2,sign=(bay+2*i+j)%3===0?-1:1;
+    const w=.044,h=.227+.012*rand(),lean=.14+.072*rand(),stop=.059;
+    volume(x+sign*(stop+.027),.054,.269,.216,.132,pick(base),0,[sign]);
+    for(let k=0;k<count;k++){
+     const offset=stop-.5*w*Math.cos(lean)-h*Math.sin(lean)-k*w/Math.cos(lean);
+     volume(x+sign*offset,w,h,.193,.126-.003*k,pick(base+1+k),sign*lean,k===count-1?[-sign]:[]);
+    }
+   }else if(kind==='G'||kind==='U'){
+    const n=kind==='G'?2:4;
+    const width=Array.from({length:n},()=>.043+.013*rand());
+    const span=width.reduce((a,b)=>a+b,0)+.00025*(n-1);
+    let edge=x+(kind==='G'?(i%2?-.108:.108-span):-span/2);
+    for(let k=0;k<n;k++){
+     const w=width[k],h=.199+.084*rand(),d=.175+.056*rand();
+     volume(edge+w/2,w,h,d,.103+.048*rand(),pick(base+k));
+     edge+=w+.00025;
+    }
+   }else{
+    let top=y;
+    for(let k=0;k<Number(kind);k++){
+     const id=pick(base+k),h=.04+.015*rand(),w=.215-.009*k,d=.236-.014*k;
+     const u=x+.009*(rand()-.5),z=.02+.018*(rand()-.5);
+     a.slab([u,top+h/2,z],[w,h,d],0xe4d4af,stone);
+     a.panel([u,top+h/2,z+d/2+.0002],h,w,spine(id),[0,0,H]);
+     top+=h;
+     if(k===Number(kind)-1)a.panel([u,top+.0002,z],w,d,cover(id),[-H,0,0]);
+    }
+   }
+  }
+ }
+
+ function bookcase(root,l,v,bay){
   const stain=[0x605853,0x544f50,0x71685a][v],trim=[0x8a7d70,0x776e64,0x94836a][v];
   const frame=new Part(root,'Oak carcase and cornice',47,750,
    box([0,1.18,-.179],[1.29,2.05,.031]),box([0,2.283,0],[1.39,.214,.43]),
@@ -346,6 +426,7 @@ globalThis.RetailFixtures=(()=>{
     box([0,y-.015,.012],[1.194,.03,.351]),box([0,y+.14,.033],[1.16,.28,.27]));
    a.slab([0,y-.015,.012],[1.194,.03,.351],trim,wood,.003);
    if(l<2)a.slab([0,y-.014,.189],[.104,.024,.005],brass,metal,.002);
+   if(bay!==undefined){stockShelf(a,bay,i,y,trim);a.finish();continue;}
    for(let j=0;j<5;j++){
     const x=(j-2)*.232;
     if(featured&&(j===0||j===4||v===2&&j===2)){
@@ -956,12 +1037,15 @@ globalThis.RetailFixtures=(()=>{
  function build(id,{lod=0,variant=0,powered=true}={}){
   if(!Object.prototype.hasOwnProperty.call(models,id))throw new RangeError('Unknown retail fixture '+id);
   if(![0,1,2].includes(lod)||!Number.isInteger(variant))throw new RangeError('Invalid detail level or variant');
-  const v=(variant%3+3)%3,key=id+'/'+lod+'/'+v;
+  const bay=id==='bookcase'&&variant>=100&&variant<104&&typeof qp!=='undefined'&&qp.get('staff')==='trial'?
+   variant-100:undefined;
+  const v=bay===undefined?(variant%3+3)%3:bay%3,key=id+'/'+lod+'/'+(bay===undefined?v:variant);
   if(!cache.has(key)){
    materials();
    const root=new T.Group();
    root.name=items[id].title;root.userData={id,lod,variant:v};
-   models[id](root,lod,v);
+   if(bay!==undefined)root.userData.passageBay=bay;
+   models[id](root,lod,v,bay);
    cache.set(key,root);
   }
   const model=cache.get(key).clone();

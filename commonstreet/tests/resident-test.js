@@ -30,7 +30,7 @@ function rigWithUntexturedMaterials() {
  return binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength);
 }
 
-async function exercise() {
+async function exercise(review) {
  const canvasContext = {createRadialGradient(){ return {addColorStop(){}}; },fillRect(){}};
  const context = vm.createContext({
   THREE, TextDecoder, URL, Blob, console, assert, performance, window:{},
@@ -54,6 +54,10 @@ async function exercise() {
   globalThis.commonstreetAgentEvent=(event,data)=>{if(event==='dialogue')dialogue.push(data);};
  `);
  run(text('js/residents/resident-secondary.js'));
+ if(review){
+  Object.assign(context,{URLSearchParams,location:{search:'?district=verve&laundry=trial'}});
+  run(text('js/places/wash-trial.js'));
+ }
  run(text('js/places/wash-house.js'));
  context.asset = await run("new Promise((resolve,reject)=>new THREE.GLTFLoader().parse(binary,'',resolve,reject))");
  run(`
@@ -63,6 +67,7 @@ async function exercise() {
   WashHouse.tick(1/30);
  `);
  await new Promise(resolve => setImmediate(resolve));
+ if(review)return review(run);
  run(`
   assert.equal(WashHouse.error,null);
   assert.equal(WashHouse.record()[0].personId,'AH-R0001');
@@ -260,4 +265,5 @@ async function exercise() {
  console.log('Ida’s gait, basket exchange, dialogue, colliders and recovery passed in the shipped runtime libraries.');
 }
 
-exercise().catch(error => { console.error(error);process.exitCode=1; });
+if(require.main===module)exercise().catch(error => { console.error(error);process.exitCode=1; });
+module.exports=exercise;

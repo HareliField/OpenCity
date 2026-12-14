@@ -150,7 +150,7 @@ float swell(vec2 p,float t){
 function beachMaterial(){
  const m=pbr('pier-sand',1,{rough:.96,ns:.79,env:.41});
  return CoastalGround.beachMaterial(m,shoreGLSL,`vec2 deckDistance=max(max(vec2(${(W+40).toFixed(2)},${(W*.42-4).toFixed(2)})-shoreP,shoreP-vec2(${(W+150).toFixed(2)},${(W*.42+4).toFixed(2)})),0.);
-    diffuseColor.rgb*=1.-.29*exp(-dot(deckDistance,deckDistance)*.58);`);
+    diffuseColor.rgb*=1.-.29*exp(-dot(deckDistance,deckDistance)*.58);${globalThis.CoastalSwellReview?.sand??''}`);
 }
 function pierPileMaterial(){
  const mat=pbr('concrete',1.25,{color:0xc5b69c,rough:.85,ns:.49,env:.38});
@@ -170,6 +170,7 @@ function buildCoastalWater(){
  buildSandTiles(STREET.materials.coastSand);
  northBeachSpit();
  const foam=TLD.load('tex/cove-foam.webp');foam.wrapS=foam.wrapT=THREE.RepeatWrapping;foam.anisotropy=4;
+ const review=globalThis.CoastalSwellReview;
  const m=new THREE.MeshStandardMaterial({color:lin(0x34535e),roughness:.17,metalness:0,envMapIntensity:.78,transparent:true});
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,REFL.uniforms,climateUniforms,{uTime:WATERT,foamMap:{value:foam}});
@@ -204,13 +205,14 @@ function buildCoastalWater(){
      edgeFoam=foamEdge(p,d,uTime,lace)*detail*(1.-dock);
      bubbles=max(bubbles,edgeFoam);
     }
+    ${review?.foam??''}
     float shallows=(1.-smoothstep(3.,34.,d))*(1.-dock);
     float sandBed=.72+.28*fbm2(p*vec2(.22,.12));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.083,.148,.128)*sandBed,shallows);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.049,.082,.096),dock*.85);
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.33,.34,.30),vec3(.75,.81,.8),lace),bubbles*.88);
     roughnessFactor=mix(.235,.61,bubbles);`)
-   .replace('#include <normal_fragment_maps>',`
+   .replace('#include <normal_fragment_maps>',(review?.slopes??`
     float amp=mix(smoothstep(.6,5.5,d),.30,dock);
     vec2 drift=-uDrift*.06;
     float wind=vnoise(p*vec2(1.65,.87)+drift)+detail*.28*vnoise(p*vec2(5.3,2.4)-drift*.8);
@@ -218,7 +220,7 @@ function buildCoastalWater(){
     float wz=vnoise((p+vec2(0.,.10))*vec2(1.65,.87)+drift)+detail*.28*vnoise((p+vec2(0.,.10))*vec2(5.3,2.4)-drift*.8);
     float sx=(swell(p+vec2(.15,0.),uTime)-swell(p,uTime)+(.16+.12*seaState())*(breaker(p+vec2(.15,0.),d+.15,uTime)-breaking))/.15;
     float sz=(swell(p+vec2(0.,.15),uTime)-swell(p,uTime))/.15;
-    vec3 seaNormal=normalize(vec3(-sx*amp+(wind-wx)*seaState()*.91,1.,-sz*amp+(wind-wz)*seaState()*.74));
+    vec3 seaNormal=normalize(vec3(-sx*amp+(wind-wx)*seaState()*.91,1.,-sz*amp+(wind-wz)*seaState()*.74));`)+`
     if(detail>.01&&d<12.){
      seaNormal.xz+=rippleSlope(p,uTime)*detail*(1.-dock*.7)*(1.-smoothstep(6.,12.,d));
      seaNormal=normalize(seaNormal);
@@ -242,7 +244,7 @@ function buildCoastalWater(){
    #include <tonemapping_fragment>`)
    .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor, fogFactor*mix(.76,1.,uMist)'));
  };
- m.customProgramCacheKey=()=>'cove-moving-swash';
+ m.customProgramCacheKey=()=>review?'cove-crossing-swell':'cove-moving-swash';
  const xs=[];for(let d=0;d<42;d+=QUALITY.level===0?1.75:.95)xs.push(W+61.4+d);
  for(let d=45;d<3000;d=d*1.24+1.8)xs.push(W+61.4+d);
  xs.push(W+3064);

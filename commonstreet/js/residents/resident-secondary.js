@@ -57,7 +57,75 @@ globalThis.ResidentSecondary = (() => {
   }
  }
 
- function bind(model, bones) {
+ // Lionel's factory coat is three separate skinned pieces. The hem
+ // translates as one piece in the source morphs. Add independent lift
+ // over each advancing thigh on a private copy of the fitted shell.
+ // This is a runtime approximation, with no sewn-sheet contact solver.
+ function canvasCoat(model, walk) {
+  let coat;
+  model.traverse(o=>{if(o.morphTargetDictionary?.['Hem drag'] !== undefined)coat=o;});
+  if(!coat?.geometry.morphTargetsRelative) return;
+  const geometry = coat.geometry = coat.geometry.clone();
+  const p = geometry.attributes.position, {smoothstep,clamp} = THREE.MathUtils;
+  const weights = coat.morphTargetInfluences;
+  const panels = walk.sides.map(side => {
+   // Ease the sleeve over the end of the exposed wrist. Move along
+   // the fitted forearm rather than scaling the hand or the UV island.
+   const sleeve=model.getObjectByName(side.sign>0?'Sleeve_l':'Sleeve_r');
+   const cuff=sleeve.geometry=sleeve.geometry.clone(), pos=cuff.attributes.position;
+   const end=cuff.boundingBox.min.y;
+   for(let i=0;i<pos.count;i++) {
+    const fall=1-smoothstep(pos.getY(i),end,end+.12);
+    pos.setXYZ(i,pos.getX(i)+side.sign*.004*fall,pos.getY(i)-.019*fall,pos.getZ(i)+.009*fall);
+   }
+   cuff.computeBoundingBox();
+   const shape = new THREE.BufferAttribute(new Float32Array(p.count*3),3);
+   for(let i=0;i<p.count;i++) {
+    const x=p.getX(i)*side.sign, y=p.getY(i), z=p.getZ(i);
+    const across=smoothstep(x,-.06,.08), loose=1-smoothstep(y,.79,1.02);
+    const lift=across*loose*smoothstep(z,-.03,.12);
+    shape.setXYZ(i,side.sign*lift*.003,lift*.008,lift*.022);
+   }
+   const index=geometry.morphAttributes.position.push(shape)-1;
+   weights[index]=0;
+   return {side,index,cuff};
+  });
+  const wind = new THREE.Vector3(), keys=coat.morphTargetDictionary;
+  let cross=0,draft=0;
+  return {dispose(){
+   geometry.dispose();
+   for(const {cuff} of panels)cuff.dispose();
+  }, update(dt,sleeves) {
+   if(!walk.active || walk.reset) {
+    for(const {index,side} of panels) { weights[index]=0; side.fold=0; }
+    cross=draft=0;
+    return;
+   }
+   wind.set(weather.windX,0,weather.windZ);
+   const response=1-Math.exp(-dt*10);
+   cross+=(clamp(wind.dot(walk.left)*.14,-1,1)-cross)*response;
+   draft+=(clamp(wind.dot(walk.front)*.14,-1,1)-draft)*response;
+   // This export has +Z drag displacement. Forward travel should
+   // leave the free edge behind, even in a steady walk.
+   weights[keys['Hem drag']]=draft-1.55*weights[keys['Hem drag']];
+   weights[keys['Hem side']]=cross+1.65*weights[keys['Hem side']];
+   for(const {side,index} of panels) {
+    const lift=smoothstep(side.advance,.025,.20);
+    // The leg raises the leading panel faster than canvas falls back.
+    weights[index]+=(lift-weights[index])*(1-Math.exp(-dt*(lift>weights[index]?32:12)));
+    for(const t of sleeves[side.sign>0?'l':'r']) {
+     // The existing elbow fold peaks at 2.9 mm. Form the crease earlier
+     // in the walking range, with a little delay as the elbow opens.
+     const fold=smoothstep(t.weights[t.index],.025,.78);
+     side.fold=(side.fold||0)+(fold-(side.fold||0))*(1-Math.exp(-dt*21));
+     t.weights[t.index]=side.fold*1.3;
+    }
+   }
+  }};
+ }
+
+ function bind(model, bones, walk) {
+  const coat=walk && canvasCoat(model,walk);
   const groups = {Groom:[], Hood:[], Hem:[]};
   const sleeves = {l:[], r:[]};
   model.traverse(mesh => {
@@ -83,7 +151,7 @@ globalThis.ResidentSecondary = (() => {
   follow('Hood','spine_03',new THREE.Vector3(0,.18,-.11),17,.017);
   follow('Hem','pelvis',new THREE.Vector3(0,-.075,.09),20,.012);
   const elbow = new THREE.Vector3(), upper = new THREE.Vector3(), lower = new THREE.Vector3();
-  return {update(dt) {
+  return {dispose:coat?.dispose,update(dt) {
    for(const {targets,spring} of followers) {
     const lag = spring.step(dt);
     for(const t of targets) {
@@ -102,6 +170,7 @@ globalThis.ResidentSecondary = (() => {
     const crease = THREE.MathUtils.smoothstep(angle,.25,1.8);
     for(const t of sleeves[side]) t.weights[t.index] = crease;
    }
+   coat?.update(dt,sleeves);
   }};
  }
  return {bind};

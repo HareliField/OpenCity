@@ -1,0 +1,79 @@
+// Exercise the actual game material injection without starting a renderer.
+const assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path'),fs=require('node:fs');
+const THREE=require('../lib/three.min.js');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const trial='js/environment/swell-review.js',coast='js/environment/coast.js';
+const page=read('index.html');
+assert(page.includes(trial)&&page.indexOf(trial)<page.indexOf(coast));
+function local(hostname,search){
+ const ctx=vm.createContext({location:{hostname,search},URLSearchParams});
+ vm.runInContext(read(trial),ctx);
+ return ctx.CoastalSwellReview;
+}
+for(const host of ['localhost','127.0.0.1','[::1]']){
+ assert(local(host,'?swell=review'));
+ assert(!local(host,'?swell=1'));
+}
+for(const host of ['localhost.example.org','192.168.0.2','127.0.0.1.invalid',''])
+ assert(!local(host,'?swell=review'));
+
+function coastScene(level,search){
+ const ctx=vm.createContext({location:{hostname:'localhost',search},URLSearchParams,THREE,level});
+ const run=s=>vm.runInContext(s,ctx);
+ run(`
+ const W=1024,HALF=8,CELL=64,COVE={z:838.8},QUALITY={level},clamp=THREE.MathUtils.clamp;
+ const scene=new THREE.Scene(),WATERT={value:0},climateUniforms={};
+ const STREET={materials:{}},REFL={uniforms:{},hide:[],waterBounds:[]},COVER_SHADER='';
+ const TLD={load:()=>new THREE.Texture()},lin=x=>new THREE.Color(x),pbr=()=>new THREE.MeshStandardMaterial();
+ function northBeachSpit(){}
+ `);
+ const core=read('js/core.js');
+ run(core.slice(core.indexOf('const WETCODE='),core.indexOf('function makeWet(')));
+ for(const file of ['js/places/harbor.js','js/environment/microclimate.js',trial,coast])run(read(file));
+ // Omit scenery batches. Still construct the actual relief and water grid.
+ run('sampleBeachRelief();buildSandTiles=()=>{};');
+ const water=run('buildCoastalWater()');
+ assert(run('scene.children.length===1&&REFL.hide[0]===scene.children[0]'));
+ function shader(m){
+  const sh={...THREE.ShaderLib.standard,uniforms:{}};
+  m.onBeforeCompile(sh);
+  assert(!sh.fragmentShader.includes('undefined'));
+  return sh;
+ }
+ return {geometry:water.geometry,water:shader(water.material),sand:shader(run('beachMaterial()')),
+  sea:ctx.CoastalSea,ground:ctx.CoastalGround};
+}
+for(const level of [0,2]){
+ const base=coastScene(level,''),test=coastScene(level,'?swell=review');
+ for(const name of ['water','sand']){
+  assert.equal(test[name].vertexShader,base[name].vertexShader);
+  assert.deepEqual(Object.keys(test[name].uniforms),Object.keys(base[name].uniforms));
+  assert(!base[name].fragmentShader.includes('fwidth('));
+  assert(test[name].fragmentShader.includes('fwidth('));
+ }
+ assert.deepEqual(test.geometry.index.array,base.geometry.index.array);
+ assert.deepEqual(test.geometry.attributes.position.array,base.geometry.attributes.position.array);
+ for(const fragment of ['rippleSlope(p,uTime)','foamEdge(p,d,uTime,lace)','texture2DProj(tRefl,uv)'])
+  assert(test.water.fragmentShader.includes(fragment));
+ assert(test.sand.fragmentShader.includes('pressureAt(printPoint)'));
+ let checked=0;
+ // The contact sampler belongs to the floating-body extension when present.
+ if(test.sea){
+  assert(test.water.fragmentShader.includes('hullDistance(bodyBasis*delta)'));
+  for(const hz of [24,30,60])for(const gust of [0,2,18,34]){
+   let time=0;
+   for(let i=0;i<3*hz;i++){
+    time+=i===hz?.37:1/hz;
+    const w={gust,windX:gust*Math.cos(time),windZ:gust*Math.sin(time)};
+    for(const z of [325,838.8,879.992,960]){
+     const x=1085.4+Math.sin(time*2.6)*4+3;
+     const actual=test.sea.sample(x,z,time,w);
+     assert.deepEqual({...actual},{...base.sea.sample(x,z,time,w)});
+     assert(Object.values(actual).every(Number.isFinite)&&actual.depth>=0);
+     checked++;
+    }
+   }
+  }
+ }
+ console.log('Swell review',level,{triangles:test.geometry.index.count/3,identicalContactSamples:checked});
+}

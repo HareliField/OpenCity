@@ -82,6 +82,13 @@ async function checkBeacon(){
  Object.assign(cx,{self:{URL},Blob,ArrayBuffer,TextDecoder,qp:new URLSearchParams(),location:{hostname:'127.0.0.1'}});
  run(read('lib/GLTFLoader.js'));
  run(read('js/buildings/shop-geometry.js'));
+ const core=read('js/core.js'),world=read('js/world.js'),phys=read('js/vehicles/phys.js');
+ run(core.slice(core.indexOf('const WETCODE='),core.indexOf('function makeWet(')));
+ run(world.slice(world.indexOf('const lpt='),world.indexOf('const PASTEL=')));
+ run(phys.slice(phys.indexOf('const contactAxes='),phys.indexOf('function sweepRigidContacts(')));
+ run(phys.slice(phys.indexOf('function physRemove('),phys.indexOf('function physImpulseRadial(')));
+ run(game.slice(game.indexOf('function pushOut('),game.indexOf('function indexStatic(')));
+ run(read('js/buildings/access.js').split('function buildAccessibleShell(')[0]);
  const bytes=fs.readFileSync(path.join(__dirname,'../models/scenery/cove-lighthouse.glb'));
  const load=THREE.TextureLoader.prototype.load;
  THREE.TextureLoader.prototype.load=function(src,done){done(new THREE.Texture());};
@@ -91,8 +98,10 @@ async function checkBeacon(){
   cx.source=gltf.scene;
  }finally{THREE.TextureLoader.prototype.load=load;}
  run(`
- const scene=new THREE.Scene(),STREET={materials:{},steps:[]},STREET_TERRAIN=new Map();
- const lin=h=>new THREE.Color(h).convertSRGBToLinear(),cellKey=()=>0,topQuad=()=>{},toast=()=>{},registerDoor=()=>{};
+ const scene=new THREE.Scene(),STREET={materials:{wornSlab:new THREE.MeshStandardMaterial()},steps:[]},STREET_TERRAIN=new Map();
+ const lin=h=>new THREE.Color(h).convertSRGBToLinear(),topQuad=()=>{},toast=()=>{};
+ const player={pos:new V3(),car:null},peds=[];
+ const groundY=(px,pz,y)=>coveFloorAt(px,pz,y,.02);
  let panel;
  const worksPanel=(x,y,z,label,use,radius)=>{panel={x,y,z,label,use,radius};};
  const originalLoad=THREE.GLTFLoader.prototype.load;
@@ -105,6 +114,8 @@ async function checkBeacon(){
  assert.equal(COVE.optic.children.length,3);
  assert.equal(COVE.solids.length,layout.solids.length);
  assert(COVE.display.getObjectByName('Frame').children.some(o=>o.material.name==='Beacon filament'));
+ assert(!COVE.keeper&&!COVE.door.model);
+ ACCESS.doors.length=STREET.steps.length=0;ACCESS.grid.clear();ACCESS.byFloor.clear();
  const ordinaryPanel=panel;
  scene.clear();
  qp.set('beacon','review');location.hostname='example.org';
@@ -195,6 +206,117 @@ async function checkBeacon(){
   assert.equal(collideCove(walk(1.08),.36,layout.gallery),null);
   assert(collideCove(walk(.745),.36,layout.gallery));
  }
+ const {keeper,door}=COVE;
+ const closeto=(a,b,eps=.00001)=>assert(Math.abs(a-b)<eps,a+' vs '+b);
+ const drawn=new THREE.Box3().setFromObject(keeper.walk),path=STREET.steps[0];
+ for(const axis of ['x','z']){
+  closeto(drawn.min[axis],path[axis+'0']);closeto(drawn.max[axis],path[axis+'1']);
+ }
+ closeto(drawn.max.y,path.y);
+ for(const direction of [1,-1])for(const side of [1,-1]){
+  let prev=path.y;
+  for(let i=0;i<=100;i++){
+   const u=(direction===1?i:100-i)*.01,px=x-5.87+2.94*u,pz=z+side*(.67-.58*u);
+   const ground=coveFloorAt(px,pz,prev,px<=path.x1?path.y:.02);
+   closeto(ground,px<=path.x1?.15:.17);
+   assert.equal(collideCove(new V3(px,ground,pz),.36,ground),null);
+   prev=ground;
+  }
+ }
+ const rain={rain:1,wetness:1,snowCover:0};
+ const catchment=keeper.flow;
+ let reference;
+ for(const hz of [24,30,60]){
+  Object.assign(catchment,{surface:0,edge:0,absorbed:0,received:0});
+  for(let i=0;i<8*hz;i++)keeper.advance(1/hz,rain);
+  keeper.advance(.37,rain);
+  assert(catchment.surface>catchment.edge&&catchment.edge>0&&catchment.absorbed>0);
+  closeto(catchment.received,catchment.surface+catchment.edge+catchment.absorbed);
+  if(reference)for(const k of Object.keys(reference))closeto(catchment[k],reference[k]);
+  reference={...catchment};
+  keeper.advance(70,{...rain,rain:0,wetness:0});
+  closeto(catchment.received,catchment.absorbed);
+ }
+ const axes=new V3(),lever=door.model.getObjectByName('Latch spindle');
+ const {x:hingeX,z:hingeZ}=door;
+ for(let i=0;i<=108;i++){
+  door.phase=i/108;syncDoorMesh(door);door.model.updateMatrixWorld(true);
+  closeto(lever.rotation.z,.32*Math.sin(Math.PI*Math.min(1,door.phase*5)));
+  axes.set(-door.w/2,0,0).applyMatrix4(door.model.matrixWorld);
+  closeto(axes.x,hingeX);closeto(axes.z,hingeZ);
+  const bounds=new THREE.Box3().setFromObject(lever);
+  for(const g of lever.children){
+   const attr=g.geometry.attributes.position;
+   for(let j=0;j<attr.count;j++){
+    axes.fromBufferAttribute(attr,j).applyMatrix4(lever.matrix);
+    assert(Math.abs(axes.x)<door.w/2&&Math.abs(axes.z)<door.thickness/2&&axes.y>0&&axes.y<door.h);
+   }
+  }
+  assert(bounds.min.x>x-3.25||bounds.min.z>z-.83&&bounds.max.z<z+.83);
+ }
+ const visitor={pos:new V3()},noise=()=>{},PoliceDepartment={touch(){}};
+ player.pos.set(x-4.48,.17,z);syncDoorRegion(x,z);
+ for(const hz of [24,30,60]){
+  door.phase=door.target=0;syncDoorMesh(door);
+  const enter=doorInteraction(player.pos,1.83);
+  assert.equal(enter.label,'OPEN DOOR');enter.fn();
+  visitor.pos.set(hingeX+.68,.17,z+.05);peds.push(visitor);
+  for(let i=0;i<hz;i++)animateDoorBodies(i===3?.13:1/hz);
+  assert(door.phase<.65&&!doorOverlap(door,door.phase,visitor.pos,.30));
+  assert(!door.body.velocity.lengthSquared()&&!door.body.angularVelocity.lengthSquared());
+  visitor.pos.x+=.14;visitor.pos.z+=.61;
+  for(let i=0;i<hz;i++){visitor.pos.z+=1.6/hz;animateDoorBodies(1/hz);}
+  peds.length=0;updateDoorMeshes();assert.equal(door.phase,1);
+  syncDoorRegion(22,22);assert(!door.body);syncDoorRegion(x,z);
+  assert.equal(door.phase,1);assert(door.body);
+  closeto(door.body.position.x,door.model.position.x);closeto(door.body.position.z,door.model.position.z);
+  player.pos.set(hingeX+.72,.17,z);
+  doorInteraction(player.pos,1.83).fn();
+  for(let i=0;i<hz;i++)animateDoorBodies(1/hz);
+  assert.equal(door.target,1,'close backs off from player');
+  player.pos.set(x-4.48,.17,z);
+  for(let i=0;i<hz;i++)animateDoorBodies(1/hz);
+  doorInteraction(player.pos,1.83).fn();
+  for(let i=0;i<hz;i++)animateDoorBodies(1/hz);
+  assert.equal(door.phase,0);
+ }
+ // The existing lantern guard and gallery soffit narrow the final turn.
+ for(const [i,r] of [[90.1,.83],[84.1,1.12]]){
+  const a=Math.PI+i*Math.PI/12,h=layout.door.floor+Math.ceil(i)*tread;
+  const p=new V3(x+r*Math.cos(a),h,z-r*Math.sin(a));
+  assert(collideCove(p,.36,h),'guard contact at '+i);
+ }
+ let footfalls=0;
+ for(const r of [.918,1.002,1.084])for(const reverse of [false,true]){
+  let current=reverse?layout.gallery:layout.door.floor;
+  for(let j=0;j<layout.steps*6;j++){
+   const i=reverse?layout.steps-(j+.5)/6:(j+.5)/6,a=Math.PI+i*Math.PI/12;
+   const p=new V3(x+r*Math.cos(a),0,z-r*Math.sin(a));
+   current=coveFloorAt(p.x,p.z,current,.02);
+   closeto(current,layout.door.floor+Math.ceil(i)*tread);
+   assert.equal(collideCove(p,.36,current),null,'stair side '+r+' at '+i);
+   p.y=current+.013;
+   assert.equal(traceCove(p,new V3(0,1.82,0),0,true),1,'headroom at '+i);
+   footfalls++;
+  }
+ }
+ let extra=0,draws=0;
+ for(const g of [keeper.walk,door.model,scene.getObjectByName('Keeper door stops'),COVE.display.getObjectByName('Newel brackets')]){
+  g.traverse(o=>{if(o.isMesh){extra+=o.geometry.index.count/3;draws++;}});
+ }
+ assert(extra<19000&&draws<=7);
+ const checkSurface=m=>{
+  const sh={...THREE.ShaderLib.standard,uniforms:{}};
+  m.onBeforeCompile(sh);assert(!sh.fragmentShader.includes('undefined'));
+  return sh;
+ };
+ for(const g of COVE.display.getObjectByName('Frame').children){
+  if(g.material.customProgramCacheKey().startsWith('keeper-surface-')){
+   const sh=checkSurface(g.material);assert(sh.uniforms.keeperWater.value.isVector4);
+  }
+ }
+ checkSurface(keeper.walk.material);checkSurface(door.model.getObjectByName('Salt-worn red boards').material);
+ console.log('Keeper trial',{footfalls,draws,triangles:extra});
  console.log('Foyer and optic circuit passed on the shipped model. Rotating triangles',triangles,'swept radius',radius.toFixed(4));
  `);
 }

@@ -136,7 +136,10 @@ function buildInterior(room){
    const size=RetailFixtures.items[retail].size;
    const width=retail==='coffee-counter'?Math.min(dims[0],size[0]):dims[0];
    const physicalSize=[width,size[1],Math.min(size[2],dims[2])];
-   return StreetFurniture.furnish(RetailFixtures,retail,p.x,.174,p.z,angle,{dimensions:physicalSize});
+   // Keep the four passage shelves distinct in the local retailer trial.
+   const variant=passageWindow&&retail==='bookcase'&&typeof qp!=='undefined'&&qp.get('staff')==='trial'?
+    100+Math.round((x-u0-.91)/1.59):undefined;
+   return StreetFurniture.furnish(RetailFixtures,retail,p.x,.174,p.z,angle,{dimensions:physicalSize,variant});
   }
   const node=new THREE.Group();
   node.position.set(p.x,.172,p.z);

@@ -181,7 +181,8 @@ globalThis.ResidentRig = (() => {
     });
     c.root.add(root);
     root.name = c.resident.name + ' | ' + c.resident.residentId;
-    const secondary = globalThis.ResidentSecondary?.bind(root, target);
+    const walker = !uniform && globalThis.PavementPose?.rainWalk?.(c, root, target);
+    const secondary = globalThis.ResidentSecondary?.bind(root, target, walker);
     function update(dt) {
       c.root.updateWorldMatrix(true, true);
       for (const link of joints) {
@@ -198,6 +199,7 @@ globalThis.ResidentRig = (() => {
       root.position.add(src.sub(current));
       root.updateWorldMatrix(false, true);
       captured?.();
+      walker?.update?.(dt);
       secondary?.update(dt);
       gestureTime += dt;
       const interval = c.resident.performance?.blinkInterval || 4;
@@ -216,6 +218,7 @@ globalThis.ResidentRig = (() => {
       bones: target,
       update,
       dispose() {
+        secondary?.dispose?.();
         for (const part of original) {
           part.mesh.visible = part.visible;
           part.mesh.geometry = part.geometry;

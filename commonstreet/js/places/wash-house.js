@@ -13,6 +13,7 @@ globalThis.WashHouse = (() => {
  let site,actor,loading=false,retryAt=0,loadingError=null;
  function isShop(room){return room.row===RETAIL.laundry&&room.block.i===3&&room.block.j===5;}
  function shelfStock(room){
+  globalThis.WashTrial?.furnish?.(room);
   const brands=[
    {name:'SURF',type:'LAUNDRY LIQUID',color:'#235969',paper:'#f4e5c7',ink:'#195468'},
    {name:'SOFT',type:'FABRIC RINSE',color:'#dfc9a6',paper:'#3d645e',ink:'#fff4d8'},
@@ -372,9 +373,10 @@ globalThis.WashHouse = (() => {
   current.clampWhenFinished=!loop;
   if(previous&&previous!==current){
    previous.paused=false;
-   previous.crossFadeTo(current,.18,false);
+   previous.crossFadeTo(current,globalThis.WashTrial&&name==='SetDown'?.33:.18,false);
   }
-  a.action=current;a.mode=name;a.remaining=seconds??a.clips[name].duration;
+  const rate=globalThis.WashTrial?.transfer(current,name)??1;
+  a.action=current;a.mode=name;a.remaining=seconds??a.clips[name].duration/rate;
   globalThis.commonstreetAgentEvent?.('residentActivity',{personId:id,activity:name});
  }
  function syncContacts(){

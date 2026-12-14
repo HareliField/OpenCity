@@ -25,6 +25,7 @@ function placeCityMachine(id,x,y,z,yaw,dims){
 }
 
 function unbindCityMachine(m){
+ m.laundry?.unbind();
  const index=CITY_MACHINES.moving.indexOf(m);
  if(index>=0)CITY_MACHINES.moving.splice(index,1);
  m.parts=null;m.origins=null;
@@ -36,7 +37,10 @@ function bindCityMachine(m,node){
  m.parts=names[m.id].map(name=>node.getObjectByName(name));
  if(m.parts.some(p=>!p))return;
  m.origins=m.parts.map(p=>p.position.x);
- if(m.id==='laundry-machine')m.parts[0].rotation.z=m.phase;
+ if(m.id==='laundry-machine'){
+  m.parts[0].rotation.z=m.phase;
+  m.laundry?.bind(m.parts[0]);
+ }
  if(m.id==='grocery-cooler'){
   m.parts[0].position.x+=m.left*.743;
   m.parts[1].position.x-=m.right*.743;
@@ -68,7 +72,10 @@ function advanceLaundry(m,dt){
  }
 }
 function updateCityMachines(dt,pos){
- for(const m of CITY_MACHINES.washers)advanceLaundry(m,dt);
+ for(const m of CITY_MACHINES.washers){
+  advanceLaundry(m,dt);
+  m.laundry?.advance(dt);
+ }
  for(const m of CITY_MACHINES.moving){
   if(Math.abs(m.x-pos.x)>82||Math.abs(m.z-pos.z)>82)continue;
   const [a,b]=m.parts;
@@ -81,6 +88,7 @@ function updateCityMachines(dt,pos){
    a.position.x=m.origins[0]+m.left*.743;b.position.x=m.origins[1]-m.right*.743;
   }else if(m.id==='laundry-machine'){
    a.rotation.z=m.phase;
+   m.laundry?.draw();
   }else{
    if(!cityPowerAt(m.x,m.z))continue;
    if(m.id==='municipal-pump'){

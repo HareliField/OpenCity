@@ -228,12 +228,227 @@ function fitCoveBeacon(display,optic){
  for(const old of optic.children.slice())if(old!==cage.node)optic.remove(old);
  return {rocker:rocker.node,pilot:m.pilot};
 }
+// Keeper house review. All dimensions follow the shipped west doorway and
+// the 24 sectors per turn. The ironwork fits below the original walking tops.
+function coveApproach(path){
+ const area=(path.x1-path.x0)*(path.z1-path.z0)+1.33*7.76+.4*3.1;
+ const flow={surface:0,edge:0,absorbed:0,received:0};
+ const water={value:new THREE.Vector4()},sill={value:new THREE.Vector4()};
+ // Two equal reservoirs in series (slab -> rim -> sand). Rainfall at full
+ // intensity is estimated at 50 mm/h, drainage time at 3 simulation seconds.
+ // Integrate the coupled equations exactly for a frame of constant rain.
+ function advance(dt,w){
+  if(!Number.isFinite(dt)||dt<0)return;
+  const rate=clamp(w.rain,0,1)*area/72,t=dt/3,e=Math.exp(-t),rest=rate*3;
+  const a=flow.surface,b=flow.edge;
+  flow.surface=rest+(a-rest)*e;
+  flow.edge=rest+(b-rest)*e+(a-rest)*t*e;
+  flow.received+=rate*dt;
+  flow.absorbed+=rate*dt+a+b-flow.surface-flow.edge;
+  water.value.set(flow.surface*24/area,flow.edge*24/area,w.wetness,w.snowCover);
+  const d=COVE.door,p=doorwayPose(d,d.phase);
+  sill.value.set(p.x-COVE.x,p.z-COVE.z,Math.cos(p.yaw),-Math.sin(p.yaw));
+ }
+ // Reuse normals and albedo on the existing path, apron, render and treads.
+ // Work in local metres to carry the same staining across UV seams.
+ function coat(source,zone){
+  const m=source.clone();
+  m.customProgramCacheKey=()=>'keeper-surface-'+zone;
+  m.onBeforeCompile=sh=>{
+   Object.assign(sh.uniforms,{keeperWater:water,keeperDoor:sill});
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 keeperP;')
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+     keeperP=(modelMatrix*vec4(transformed,1.)).xyz-vec3(${COVE.x.toFixed(2)},0.,${COVE.z.toFixed(2)});`);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec3 keeperP;uniform vec4 keeperWater,keeperDoor;
+    ${WETCODE}`)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    {
+     vec3 q=keeperP;
+     float grains=vnoise((q.xz+q.y*vec2(.47,1.31))*77.);
+     float patchy=vnoise(q.xz*4.87+q.y*3.6);
+     ${zone==='stair'?`
+     float radius=length(q.xz);
+     if(radius<1.49&&q.y<15.78){
+      float stripe=smoothstep(.52,.89,radius)*(1.-smoothstep(1.17,1.43,radius));
+      float polish=stripe*(.5+.5*patchy);
+      float pits=smoothstep(.78,.97,grains*.73+patchy*.27)*(1.-polish);
+      diffuseColor.rgb*=.74+.79*polish;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.097,.048),pits*.69);
+      roughnessFactor=mix(.72,.36,polish)+.1*pits;
+     }`:zone==='wall'?`
+     float course=q.x+q.z;
+     float streak=vnoise(vec2(course*8.7,q.y*.63));
+     float stain=1.-smoothstep(.16,.58,q.y-.3*patchy-.12*grains-.25*streak);
+     float salt=smoothstep(.47,.9,patchy*.4+grains*.39+streak*.25);
+     float damp=keeperWater.y*stain+keeperWater.z*.28*streak;
+     diffuseColor.rgb*=1.-.57*stain-.24*damp;
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.54,.39),salt*stain*.52);
+     roughnessFactor-=.21*damp;`:`
+     if(q.y<.18){
+      vec2 leaf=q.xz-keeperDoor.xy;
+      float along=dot(leaf,keeperDoor.zw);
+      float gap=length(leaf-keeperDoor.zw*clamp(along,-.83,.83));
+      diffuseColor.rgb*=1.-.56*exp(-gap*18.);
+      if(q.x< -3.449){
+       float edge=${zone==='path'?'1.48-abs(q.z)':'min(3.88-abs(q.z),q.x+4.78+(.4*step(abs(q.z),1.55)))'};
+       float rim=1.-smoothstep(.02,.34,edge+.19*(patchy-.5));
+       float sand=rim*smoothstep(.38,.91,.62*patchy+.38*grains);
+       float tread=1.-smoothstep(.23,1.12,abs(q.z+.22*(patchy-.5)));
+       float stream=smoothstep(.45,.8,vnoise(vec2(q.x*5.7,q.z*.74)))*keeperWater.x;
+       float damp=clamp(.48*keeperWater.z+.47*rim*keeperWater.y+.28*stream,0.,1.);
+       diffuseColor.rgb*=1.-.22*rim-.18*tread*(1.-patchy)-.39*damp;
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.34,.21),sand*(1.-.69*damp));
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.83),keeperWater.w*(1.-.4*tread));
+       roughnessFactor=mix(roughnessFactor,.17,damp);
+      }
+     }`}
+    }`);
+  };
+  return m;
+ }
+ // The original path is a single plane floating above the sand at both
+ // shoulders. Give the same physics box visible returns, down to 5 mm.
+ const width=path.x1-path.x0,depth=path.z1-path.z0,h=path.y-.005;
+ const g=new THREE.BoxGeometry(width,h,depth),uv=g.attributes.uv;
+ for(let i=0;i<uv.count;i++){
+  const face=i>>3;
+  uv.setXY(i,uv.getX(i)*(face?width:depth)/1.8,uv.getY(i)*(face===1?depth:h)/1.8);
+ }
+ const walk=new THREE.Mesh(g,coat(STREET.materials.wornSlab,'path'));
+ walk.name='Keeper path and shoulders';walk.receiveShadow=true;
+ walk.position.set((path.x0+path.x1)/2,path.y-h/2,COVE.z);scene.add(walk);
+ function finish(display){
+  const zones={'Worn limestone slab':'apron','Keeper house lime render':'wall','Tarred iron at sea':'stair'};
+  display.getObjectByName('Frame').children.forEach(mesh=>{
+   const zone=zones[mesh.material.name];
+   if(zone)mesh.material=coat(mesh.material,zone);
+  });
+ }
+ return {flow,advance,finish,walk};
+}
+
+function fitKeeperDoor(d){
+ const {batch}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1,height:1});
+ const wood=new THREE.MeshStandardMaterial({name:'Salt-worn red boards',vertexColors:true,roughness:.74});
+ wood.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 boardP;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nboardP=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+   varying vec3 boardP;${WETCODE}`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 grainP=boardP.xy;
+    if(abs(boardP.z)>.0305)grainP=grainP.yx;
+    float weathering=fbm2(grainP*vec2(81.,5.4));
+    float fibre=vnoise(grainP*vec2(320.,14.)+weathering*1.8);
+    float salt=1.-smoothstep(.03,.43,boardP.y+.24*(weathering-.5));
+    float chip=smoothstep(.69,.94,.68*fibre+.32*weathering+.26*salt);
+    diffuseColor.rgb*=.67+.54*weathering+.19*fibre;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.224,.12),.78*chip);`);
+ };
+ const metal=new THREE.MeshStandardMaterial({name:'Keeper straps and lock',vertexColors:true,roughness:.42,metalness:.62});
+ const m={wood,metal},iron=0x393532,oxide=0x79503a,brass=0xc09852;
+ // Turn both levers on one spindle. Evaluate with the model's current
+ // transform, after the shared door solver has accepted or blocked travel.
+ const leaf=new class extends THREE.Group {
+  updateMatrixWorld(force){
+   lever.node.rotation.z=.32*Math.sin(Math.PI*Math.min(1,d.phase*5));
+   super.updateMatrixWorld(force);
+  }
+ }();
+ leaf.name='Keeper door';d.model=leaf;
+ const panel=batch(leaf,m,'Ledged door'),half=d.w/2,span=d.w-.014;
+ panel.box(0x34231f,0,d.h/2,0,span,d.h-.014,.038);
+ for(let i=0;i<10;i++){
+  panel.box([0x783e30,0x814432,0x69342b,0x78362a][i%4],span*((i+.5)/10-.5),d.h/2,0,span/10-.003,d.h-.016,.056);
+ }
+ const lever=batch(leaf,m,'Latch spindle'),handleX=half-.118;
+ lever.node.position.set(handleX,1.08,0);
+ for(const side of [-1,1]){
+  for(const y of [.241,1.08,d.h-.235]){
+   panel.box(0x713326,0,y,side*.034,span-.015,.128,.016);
+   if(y===1.08)continue;
+   panel.metal(iron,-half+.413,y,side*.047,.811,.067,.011);
+   for(let i=0;i<5;i++){
+    const x=-half+.067+i*.168;
+    panel.line(oxide,[x,y,side*.052],[x,y,side*.061],.014);
+   }
+  }
+  // Mortise escutcheon, keyhole and slotted fixing screws.
+  panel.metal(oxide,handleX,1.037,side*.046,.083,.253,.011);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const x=handleX+a*.029,y=1.037+b*.112;
+   panel.line(brass,[x,y,side*.05],[x,y,side*.054],.005);
+   panel.metal(iron,x,y,side*.054,.007,.0016,.001);
+  }
+  panel.line(iron,[handleX,.993,.05*side],[handleX,.993,.053*side],.009);
+  panel.metal(iron,handleX,.979,side*.052,.008,.021,.002);
+  panel.line(brass,[handleX,1.08,side*.051],[handleX,1.08,side*.059],.029);
+  lever.line(brass,[0,0,side*.054],[0,0,side*.078],.016);
+  lever.line(brass,[0,0,side*.073],[-.154,0,side*.073],.012);
+  lever.line(oxide,[-.15,0,side*.073],[-.159,0,side*.073],.014);
+ }
+ // The pivot lies just inside the reveal so the full 97.2 degree swing
+ // clears the masonry. The entire swept lock fits inside the door body.
+ d.thickness=.176;
+ const frame=batch(scene,m,'Keeper door stops');
+ frame.node.position.set(d.x,d.base,d.z);frame.node.rotation.y=d.yaw;
+ for(const side of [0,d.w]){
+  frame.metal(iron,side,d.h/2,.189,.019,d.h,.20);
+  frame.metal(0x191c19,side+(side?-.018:.018),d.h/2,.049,.023,d.h,.014);
+ }
+ for(const y of [.241,d.h-.235]){
+  for(let j=-2;j<=2;j++){
+   const target=j%2===0?frame:panel,x=target===frame?0:-half;
+   target.line(j%2===0?iron:oxide,[x,y+j*.039-.018,0],[x,y+j*.039+.018,0],.019);
+  }
+  frame.metal(iron,0,y,.049,.013,.074,.096);
+ }
+ frame.metal(iron,half,d.h+.016,.134,d.w,.036,.313);
+ frame.metal(oxide,half,d.h-.001,.289,d.w,.04,.011);
+ lever.finish();panel.finish();frame.finish();
+ scene.add(leaf);syncDoorMesh(d);
+}
+
+function fitCoveStair(display,layout){
+ const {batch}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1,height:1});
+ const metal=new THREE.MeshStandardMaterial({name:'Cast tread ribs and rail sockets',vertexColors:true,roughness:.61,metalness:.54});
+ const b=batch(display,{metal},'Newel brackets'),iron=0x393732,edge=0x826c52,bolt=0x9d845c;
+ // Six flats and the exposed cap. Omit the cap buried against the casting.
+ const nut=new THREE.CylinderGeometry(1,1,1,6);
+ nut.setIndex(new THREE.BufferAttribute(nut.index.array.slice(0,54),1));
+ const da=2*Math.PI/layout.stepsPerTurn,rise=(layout.gallery-layout.door.floor)/layout.steps;
+ for(let i=0;i<layout.steps;i++){
+  const a=Math.PI+da*i,h=layout.door.floor+rise*(i+1),under=h-.09;
+  const at=(r,y,t=a+da*.5)=>[r*Math.cos(t),y,-r*Math.sin(t)];
+  // Cantilevered radial rib and tapered haunch seated on a newel collar.
+  b.line(iron,[0,under-.046,0],[0,under+.005,0],.207);
+  b.metal(iron,...at(.791,under-.015),1.218,.031,.041,[0,a+da*.5,0]);
+  b.line(edge,at(.197,under-.055),at(.828,under-.028),.015);
+  for(const r of [.51,1.34]){
+   b.add(nut,'metal',bolt,...at(r,under-.034),.016,.008,.016,undefined,[Math.PI,a,0]);
+   b.add(nut,'metal',edge,...at(r,h+.004,a+.048),.011,.010,.011,undefined,[0,a,0]);
+  }
+  if(i%3===0){
+   const foot=at(.37,h,a+.025),post=at(.37,h+.785,a+.025);
+   b.line(iron,foot,[foot[0],h+.058,foot[2]],.035);
+   b.line(edge,post,[post[0],h+.828,post[2]],.031);
+  }
+ }
+ b.finish();
+ display.updateMatrixWorld(true);
+ globalThis.CityView?.screen(b.node,new THREE.Box3().setFromObject(b.node),3);
+}
+
 function lighthouse(){
  const {x,z,layout}=COVE;
  const door=layout.door,M=new THREE.Matrix4().makeRotationY(-Math.PI/2);M.setPosition(x+door.x,0,z);
- COVE.door=registerDoor(M,0,0,door.floor,door.width,door.height,'wood');
+ const review=coveBeaconReview();
+ COVE.door=registerDoor(M,0,review?.285:0,door.floor,door.width,door.height,'wood');
  const path={x0:W+HALF+7.48,x1:x-5.18,z0:z-1.48,z1:z+1.48,y:.15};
- topQuad(STREET.materials.wornSlab,path.x0,path.x1,path.y,path.z0,path.z1,1.8,null,false);
+ COVE.keeper=review?coveApproach(path):null;
+ if(review)fitKeeperDoor(COVE.door);
+ else topQuad(STREET.materials.wornSlab,path.x0,path.x1,path.y,path.z0,path.z1,1.8,null,false);
  STREET.steps.push(path);
  const key=cellKey(x,z);
  if(!STREET_TERRAIN.has(key))STREET_TERRAIN.set(key,[]);
@@ -246,7 +461,8 @@ function lighthouse(){
  new THREE.GLTFLoader().load('models/scenery/cove-lighthouse.glb',gltf=>{
   COVE.display=gltf.scene;COVE.display.position.set(x,0,z);
   COVE.optic=COVE.display.getObjectByName('LampOptic');
-  COVE.fitting=coveBeaconReview()?fitCoveBeacon(COVE.display,COVE.optic):null;
+  if(COVE.keeper){COVE.keeper.finish(COVE.display);fitCoveStair(COVE.display,layout);}
+  COVE.fitting=review?fitCoveBeacon(COVE.display,COVE.optic):null;
   COVE.lit.length=0;
   COVE.display.traverse(mesh=>{
    if(!mesh.isMesh)return;
@@ -258,6 +474,7 @@ function lighthouse(){
  },undefined,e=>console.warn('Lighthouse detail',e));
 }
 function updateCoveBeacon(dt){
+ COVE.keeper?.advance(dt,weather);
  if(!COVE.optic)return;
  const on=COVE.running&&cityPowerAt(COVE.x,COVE.z);
  if(COVE.fitting){
