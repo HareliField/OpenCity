@@ -4,7 +4,7 @@ globalThis.VerveFittingView=(()=>{
  const views=verveInstanceViews();
  const T=THREE,view=new T.Frustum(),vp=new T.Matrix4(),matrix=new T.Matrix4(),box=new T.Box3();
  const records=new WeakMap(),active=[],hidden=[],groups=[],washers=new WeakMap();
- let world,camera,sun;
+ let world,camera,sun,room;
  // The optional in-place comparison path dirties the original buffer
  // twice. Only gameplay revisions count towards the shade snapshot.
  function revision(mesh){
@@ -47,7 +47,7 @@ globalThis.VerveFittingView=(()=>{
     m.getMatrixAt(i,matrix);matrix.premultiply(m.matrixWorld);
     b.copy(g.boundingBox).applyMatrix4(matrix).expandByScalar(.002);
    }
-   if(view.intersectsBox(b))s.selected[count++]=i;
+   if((!room||room.intersectsBox(b))&&view.intersectsBox(b))s.selected[count++]=i;
   }
   if(dirty&&views.enabled){
    s.source=a;s.array=a.array;s.version=a.version;s.live=m.count;
@@ -118,6 +118,7 @@ globalThis.VerveFittingView=(()=>{
   if(!globalThis.VerveSite||QUALITY.level!==2||scene.overrideMaterial)return;
   views.begin(c);
   world=scene;camera=c;sun=standardSun;
+  room=!sun&&globalThis.NightShift?.volume(c);
   view.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   if(typeof BUILDING_FITTINGS!=='undefined')for(const m of BUILDING_FITTINGS.batches)fit(m);
   if(globalThis.StreetFurniture)for(const b of StreetFurniture.batches.values())if(b.count)

@@ -72,6 +72,23 @@ run(`
   }
   return minimum;
  }
+ // Both edge rays must be inside, including asymmetric lenses.
+ const other=new THREE.Group(),tree=new THREE.Group(),hidden=[],CITY_FOREST={sectors:[{lods:[tree]}]};
+ scene.add(tree);
+ scene.add(other);SHOP_ROOMS.push({verve:other});
+ camera.position.set(242.68,1.68,356.3);camera.aspect=16/9;camera.fov=68;camera.near=.055;
+ camera.updateProjectionMatrix();
+ const face=(x,z)=>{camera.lookAt(x,1.56,z);camera.updateMatrixWorld(true);return NightShift.enclosed(camera);};
+ assert(!face(245,356));assert(!face(240,350));assert(face(239.09,355.98));
+ NightShift.cull(scene,camera,hidden);assert(!other.visible);assert(root.visible);
+ assert.deepEqual(hidden,[tree,other]);other.visible=tree.visible=true;
+ const room=NightShift.volume(camera);
+ assert(room.containsPoint(new V3(240,1,356)));
+ assert(!room.containsPoint(new V3(240,5,356)));
+ assert(!room.containsPoint(new V3(250,1,356)));
+ camera.setViewOffset(1920,1080,1860,0,1920,1080);assert(!face(242,355));
+ camera.clearViewOffset();camera.position.set(246,1.68,356.3);assert(!face(239,356));
+ SHOP_ROOMS.pop();scene.remove(other);
  const route=checkRoute([[0,0],[0,2.5],[-1.76,2.5],[-3.47,2.5],[-3.47,4.72],[3.54,4.72],
   [3.98,4.72],[3.98,2.57],[0,2.57],[0,0]],.36);
  const [till,switchAt]=panels;

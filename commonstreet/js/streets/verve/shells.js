@@ -194,6 +194,7 @@ globalThis.VerveShells=(()=>{
  function select(camera,shadowCamera){
   if(!globalThis.VerveSite||QUALITY.level!==2)return;
   views.begin(camera);
+  const room=!shadowCamera&&globalThis.NightShift?.volume(camera);
   eye.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   if(shadowCamera&&shadowCamera!==true)
    sunView.setFromProjectionMatrix(vp.multiplyMatrices(shadowCamera.projectionMatrix,shadowCamera.matrixWorldInverse));
@@ -215,7 +216,7 @@ globalThis.VerveShells=(()=>{
    }
    let count=0,n=0;
    for(const s of state.spans){
-    if(eye.intersectsBox(s.box)||mesh.castShadow&&shadowCamera&&sunView.intersectsBox(s.box)){
+    if((!room||room.intersectsBox(s.box))&&eye.intersectsBox(s.box)||mesh.castShadow&&shadowCamera&&sunView.intersectsBox(s.box)){
      state.selected[n++]=s;count+=s.end-s.start;
     }
    }

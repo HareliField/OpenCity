@@ -142,6 +142,7 @@ globalThis.VerveOcclusion=(()=>{
   if(!globalThis.VerveSite||QUALITY.level!==2||typeof SHOP_ROOMS==='undefined'||
    !c.isPerspectiveCamera||scene.overrideMaterial||Math.abs(c.projectionMatrix.elements[14])<.10)return;
   camera=c;sun=standardSun;
+  if(!standardSun)globalThis.NightShift?.cull(scene,c,hidden);
   world.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   for(const room of SHOP_ROOMS){
    root=room.verve||room.ferris||room.juniper||room.mare;

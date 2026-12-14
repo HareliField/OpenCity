@@ -268,5 +268,48 @@ globalThis.NightShift=(()=>{
   return {power:live.power,near:live.near,stock:NightCases.stock(live.cases),next:NightCases.next(live.cases),
    lastSale:live.lastSale,impacts:live.impacts,kitchen:{...live.kitchen.userData.state}};
  }
- return {build,place,step,report};
+ // The only opening is at the street. When the entire main-eye cone
+ // points into the shop, the three opaque walls, floor and ceiling
+ // separate this space from every other fitted business. Do not alter
+ // the shadow draw, a clipped reflection, a doorway view or the camera.
+ const vp=new T.Matrix4(),ray=new T.Vector3();
+ function enclosed(eye){
+  if(!live||!eye.isPerspectiveCamera||eye.near>.19||!live.root.visible||
+     !live.root.children[0].visible||Math.abs(eye.projectionMatrix.elements[2])>0||
+     Math.abs(eye.projectionMatrix.elements[6])>0)return false;
+  const p=eye.matrixWorld.elements;
+  if(p[12]<237.82||p[12]>243.70||p[13]<.49||p[13]>3.20||Math.abs(p[14]-here.z)>4.16)return false;
+  vp.copy(eye.projectionMatrix).invert();
+  for(let i=0;i<4;i++){
+   ray.set(i&1?1:-1,i&2?1:-1,.5).applyMatrix4(vp).transformDirection(eye.matrixWorld);
+   if(!(ray.x<-.008))return false;
+  }
+  return true;
+ }
+ // Intersection bounds include the wall thickness and air on both sides.
+ // Other passes see the complete street. The street-facing opening itself
+ // is never used to reject anything.
+ const roomVolume=new T.Box3(new T.Vector3(237.25,.08,351.70),new T.Vector3(244.16,3.70,361.20));
+ function volume(eye){return enclosed(eye)?roomVolume:null;}
+ function cull(scene,eye,hidden){
+  if(!enclosed(eye))return;
+  function hide(o){
+   if(o?.parent===scene&&o.visible){o.visible=false;hidden.push(o);}
+  }
+  // Avenue trees and planting stand outside the tiled envelope. Their
+  // separate shadow draw still shades the window and the floor.
+  if(typeof CITY_FOREST!=='undefined')for(const sector of CITY_FOREST.sectors)
+   for(const group of sector.lods)hide(group);
+  for(const room of SHOP_ROOMS){
+   if(room===live.room)continue;
+   // Only anchored fittings. A loose chair or broken pane could be
+   // transported into this space and must retain independent visibility.
+   hide(room.verve);hide(room.ferris);hide(room.juniper);hide(room.mare);hide(room.bookseller);
+  }
+  if(typeof ShopShifts!=='undefined')for(const row of ShopShifts.records){
+   // These are stationary leases, with arms and clothing inside 2.36 m.
+   if(Math.abs(row.z-here.z)>7||row.x>246.5||row.x<235)hide(row.live?.actor?.root);
+  }
+ }
+ return {build,place,step,report,cull,enclosed,volume};
 })();
