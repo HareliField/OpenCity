@@ -139,6 +139,7 @@ globalThis.PlayerStudio = (() => {
     const tailor = globalThis.PlayerTailor?.fit(lab);
     const flags = Object.fromEntries(layers.map(k=>[k,false]));
     const state = {motion:'idle', time:0, flags, edited:false};
+    const proportions=PlayerProportions.fit(lab);
     const girdle=ShoulderGirdle.create(root,body,joints,describe);
     const editor = JointEditor.create(root,skeleton,joints,girdle.bind);
     let measuredMotion,tissue;
@@ -154,12 +155,16 @@ globalThis.PlayerStudio = (() => {
       }
       const bind = bindPose(motion);
       tissue?.restore();
+      proportions.restore();
       editor.restore();
       girdle.restore();
       posture?.restore();
       shoulders?.restore();
       anatomy?.restore();
-      if (dress) Object.assign(flags,lab.dress(flags));
+      if (dress) {
+        Object.assign(flags,lab.dress(flags));
+        proportions.cover(flags);
+      }
       lab.pose(bind ? 'idle' : motion, bind ? 0 : time);
       state.edited = !!editor.extra.size || joints.some(editor.edited);
       anatomy?.update(dt,{motion:bind ? 'idle' : motion,time},{manual:bind});
@@ -193,6 +198,7 @@ globalThis.PlayerStudio = (() => {
       // Keep the source surface in A and T so pivot edits have a stable reference.
       if (!bind) shoulders?.update(dt,{motion,time});
       girdle.skin(editor.shifts);
+      proportions.apply();
       tissue??=AnatomyView.create(body);
       tissue.drive(flags);
       tailor?.update();
@@ -215,7 +221,7 @@ globalThis.PlayerStudio = (() => {
       editor.reset(joint);
       sample();
     }
-    function dispose() { tissue?.dispose();editor.restore(); girdle.dispose(); tailor?.dispose(); posture?.dispose(); shoulders?.dispose(); anatomy?.dispose(); lab.dispose(); }
+    function dispose() { tissue?.dispose();proportions.restore();editor.restore(); girdle.dispose(); tailor?.dispose(); posture?.dispose(); shoulders?.dispose(); anatomy?.dispose(); lab.dispose(); }
     sample(0,true);
     return {root, joints, state, editor, tissue, sample, dress, turn, reset, dispose};
   }
@@ -830,7 +836,10 @@ globalThis.PlayerStudio = (() => {
       }
     };
     select(joints.find(j=>j.bone.name===query.get('joint')) || joints.find(j=>j.bone.name==='Bip01_L_UpperArm'));
-    preset(['outfit','joints','bones','muscles'].includes(query.get('view')) ? query.get('view') : 'body');
+    if(query.get('view')==='shirt'){
+      preset('outfit');
+      dress({jacket:false});
+    }else preset(['outfit','joints','bones','muscles'].includes(query.get('view')) ? query.get('view') : 'body');
     if(!query.has('edit')&&editor.armFor(selected)===selected)editMode('arm');
     const pose=query.get('pose');
     seek(Object.hasOwn(clips,pose) ? pose : ['joints','bones','muscles'].includes(query.get('view'))?'a':'idle',Number(query.get('time')) || 0);

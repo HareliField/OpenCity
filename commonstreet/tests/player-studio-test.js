@@ -173,6 +173,74 @@ async function inspect(){
     assert(joints.every(j=>j.bone.matrixWorld.elements.every(Number.isFinite)));
     assert(p.array.every(Number.isFinite));
   }
+  // Measure the live surface in a plane perpendicular to each arm.
+  // A frontal silhouette during a stride changes with arm rotation.
+  rig.dress({jacket:false,shirt:false,pants:false,socks:false,shoes:false});
+  state.motion='a';rig.sample();
+  const spans=[];
+  for(const side of [1,-1]){
+    const i=side>0?36:55;
+    const start=point(joints[i].bone);
+    const direction=point(joints[i+1].bone).sub(start).normalize();
+    const across=new THREE.Vector3(-direction.y*side,direction.x*side,0).normalize();
+    const widths=[];
+    for(let k=0;k<body.geometry.attributes.position.count;k++){
+      const v=vertex(k).sub(start);
+      if(Math.abs(v.dot(direction)-.17)<.006&&v.addScaledVector(direction,-.17).length()<.099)
+        widths.push(v.dot(across));
+    }
+    widths.sort((a,b)=>a-b);
+    assert(widths.length>25);
+    spans.push(widths[Math.floor(widths.length*.98)]-widths[Math.floor(widths.length*.02)]);
+  }
+  assert(spans.every(w=>w>.087&&w<.10)&&Math.abs(spans[0]-spans[1])<.004,'upper arm balance');
+  state.motion='idle';state.time=0;rig.sample();
+  const shoulder=[];
+  for(let i=0;i<body.geometry.attributes.position.count;i++){
+    const v=vertex(i);
+    if(Math.abs(v.y-1.415)<.005)shoulder.push(v.x);
+  }
+  const span=Math.max(...shoulder)-Math.min(...shoulder);
+  assert(span>.46&&span<.485,'shoulder silhouette');
+  // The outer shirt follows the upper arm rather than inheriting the
+  // jacket lining's width. Cross-check the opening against each elbow.
+  rig.dress({jacket:false,shirt:true,pants:true,socks:true,shoes:true});
+  const tee=get('Crew');
+  function ring(mesh,start,count=40){
+    return Array.from({length:count},(_,k)=>mesh.boneTransform(start+k,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
+  }
+  function mean(points){return points.reduce((v,p)=>v.add(p),new THREE.Vector3()).divideScalar(points.length);}
+  state.motion='idle';state.time=0;rig.sample();
+  const waist=ring(tee,12*48,48).map(p=>p.x);
+  const width=Math.max(...waist)-Math.min(...waist);
+  assert(width>.325&&width<.343,'shirt waist');
+  const hem=mean(ring(tee,0,48));
+  assert(hem.y>.929&&hem.y<.96,'untucked shirt length');
+  const teeRest=tee.geometry.attributes.position.array.slice();
+  for(const m of ['walk','run','a']){
+    state.motion=m;
+    for(let i=0;i<16;i++){
+      state.time=(lab.clips[m]?.duration||0)*i/16;
+      if(m==='a')rig.editor.set(joints[36],'arm','lift',i*6);
+      rig.sample();
+      for(const [side,shoulder] of [[0,36],[1,55]]){
+        const sleeve=ring(tee,1326+side*360+320);
+        const center=mean(sleeve);
+        const length=center.distanceTo(point(joints[shoulder].bone));
+        assert(length>.185&&length<.202,'sleeve drift');
+        assert(sleeve.every(p=>p.distanceTo(center)>.048&&p.distanceTo(center)<.105),'sleeve fold');
+      }
+    }
+  }
+  rig.reset();state.motion='idle';state.time=0;
+  rig.dress({jacket:true});
+  for(const h of jacket.userData.hoops){
+    const cuff=ring(jacket,h.start+23*h.count),c=mean(cuff);
+    const radius=cuff.reduce((sum,p)=>sum+p.distanceTo(c),0)/cuff.length;
+    assert(radius>.036&&radius<.046,'jacket cuff width');
+  }
+  rig.dress({jacket:false});
+  assert.deepEqual(tee.geometry.attributes.position.array,teeRest,'layer toggle accumulated fit');
   rig.dispose();
   console.log('Studio checked 85 joint motions, garment resets, A/T alignment, shoulder comparison, portrait and full-body framing, and seven clips.');
 }
