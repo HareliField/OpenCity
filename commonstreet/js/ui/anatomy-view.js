@@ -12,7 +12,7 @@ globalThis.AnatomyView=(()=>{
    anchors.push({i,ref,point});return point;
   }
   const joint=i=>{const p=new V().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).multiplyScalar(1000);return pin(i,p.x,p.y,p.z);};
-  const paths=[],indices=[],channels=[];
+  const paths=[],indices=[],channels=[],rings=new Map();
   let tissue=0;
   function path(pts,widths,flat=1,steps=(pts.length-1)*4,radial=10,axis=[0,0,1]){
    const size=channels.length/3,curve=new THREE.CatmullRomCurve3(pts);
@@ -27,7 +27,15 @@ globalThis.AnatomyView=(()=>{
      if(k<steps)indices.push(i,j,i+radial,i+radial,j,j+radial);
     }
    }
-   paths.push({size,curve,radius,flat,steps,radial,rest,tissue,axis:new V(...axis),
+   if(!rings.has(radial)){
+    const circle=new Float32Array(2*radial);
+    for(let h=0;h<radial;h++){
+     circle[2*h]=Math.cos(h*2*Math.PI/radial);
+     circle[2*h+1]=Math.sin(h*2*Math.PI/radial);
+    }
+    rings.set(radial,circle);
+   }
+   paths.push({size,curve,radius,flat,steps,radial,rest,tissue,axis:new V(...axis),circle:rings.get(radial),
     points:Array.from({length:steps+1},()=>new V())});
   }
   function bone(a,b,r){
@@ -44,8 +52,8 @@ globalThis.AnatomyView=(()=>{
    tissue=0;
   }
   // Vault, zygomatic arcs, orbits and mandible.
-  oval(6,0,1730,-11,74,76,85);
-  oval(6,0,1674,-34,57,52,48);
+  oval(6,0,1718,-20,61,72,75);
+  oval(6,0,1674,-36,56,52,52);
   oval(6,0,1660,31,45,32,38);
   path([pin(6,0,1660,68),pin(6,0,1634,68)],[11,23,29],.38);
   path([pin(1,0,996,-38),pin(2,0,1100,-52),pin(3,0,1222,-69),pin(4,0,1390,-78),
@@ -162,6 +170,52 @@ globalThis.AnatomyView=(()=>{
   geometry.setAttribute('position',new THREE.BufferAttribute(data,3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('region',new THREE.Float32BufferAttribute(channels,3));
   geometry.setIndex(indices);
+  const fullIndex=geometry.index.array.slice();
+  const regions=geometry.attributes.region.array,invalid=new Uint8Array(channels.length/3);
+  // At deep bends two valid points can be on opposite sides of empty
+  // space. Reject unsupported spans instead of joining a limb to the ribs.
+  function bridge(a,b){
+   const x=data[a]-data[b],y=data[a+1]-data[b+1],z=data[a+2]-data[b+2];
+   const d=x*x+y*y+z*z;
+   if(d<.000225)return true;
+   if(d>.0036)return false;
+   return hull.inside(data[b]+x*.5,data[b+1]+y*.5,data[b+2]+z*.5,.004);
+  }
+  function connect(muscles,which){
+   const dst=geometry.index.array;
+   let n=0;
+   for(let k=0;k<fullIndex.length;k+=3){
+    const a=3*fullIndex[k],b=3*fullIndex[k+1],c=3*fullIndex[k+2];
+    if(regions[a]&&(!muscles||which&&regions[a]!==which))continue;
+    if(invalid[a/3]||invalid[b/3]||invalid[c/3])continue;
+    if(!bridge(a,b)||!bridge(b,c)||!bridge(a,c))continue;
+    if(!hull.inside((data[a]+data[b]+data[c])/3,(data[a+1]+data[b+1]+data[c+1])/3,
+      (data[a+2]+data[b+2]+data[c+2])/3,.002))continue;
+    dst[n++]=a/3;dst[n++]=b/3;dst[n++]=c/3;
+   }
+   geometry.setDrawRange(0,n);
+   geometry.index.needsUpdate=true;
+  }
+  const normals=new Float32Array(data.length);
+  geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3).setUsage(THREE.DynamicDrawUsage));
+  // Compute local tangents along and around each ring. This also keeps
+  // adjacent normals continuous where the outer layer meets skin.
+  function shade(start,steps,columns){
+   const stride=3*columns;
+   for(let k=0;k<=steps;k++){
+    const row=start*3+k*stride;
+    for(let h=0;h<columns;h++){
+     const i=row+h*3,l=h===0?i+stride-3:i-3,r=h===columns-1?row:i+3;
+     const next=k===steps?i:i+stride,prev=k===0?i:i-stride;
+     const a=data[r]-data[l],b=data[r+1]-data[l+1],c=data[r+2]-data[l+2];
+     const u=data[next]-data[prev],v=data[next+1]-data[prev+1],w=data[next+2]-data[prev+2];
+     const x=b*w-c*v,y=c*u-a*w,z=a*v-b*u;
+     const f=1/(sqrt(x*x+y*y+z*z)||1);
+     normals[i]=x*f;normals[i+1]=y*f;normals[i+2]=z*f;
+    }
+   }
+  }
+  const {sqrt,max,min}=Math;
   const material=new THREE.ShaderMaterial({
    uniforms:{flesh:{value:0},isolate:{value:0}},
    vertexShader:`attribute vec3 region; varying vec3 info; varying vec3 n;
@@ -186,6 +240,15 @@ globalThis.AnatomyView=(()=>{
      gl_FragColor=vec4(col,1.);
     }`
   });
+  // Stencil the actual posed scan, including finger gaps. Both passes
+  // use the same bone texture, camera and drawing buffer at every redraw.
+  const maskMaterial=new THREE.MeshBasicMaterial({skinning:true,side:THREE.DoubleSide,
+   colorWrite:false,depthWrite:false,depthTest:false,stencilWrite:true,
+   stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp});
+  const mask=new THREE.SkinnedMesh(body.geometry,maskMaterial);
+  mask.bind(sk,body.bindMatrix);mask.matrixAutoUpdate=false;
+  mask.renderOrder=-10;mask.frustumCulled=false;
+  material.stencilWrite=true;material.stencilRef=1;material.stencilFunc=THREE.EqualStencilFunc;
   const mesh=new THREE.Mesh(geometry,material);
   mesh.frustumCulled=false;
   const ghost=new THREE.ShaderMaterial({
@@ -210,11 +273,51 @@ globalThis.AnatomyView=(()=>{
     }`
   });
   const a=new V(),b=new V(),tangent=new V(),v=new V();
-  function update(muscles,which=0){
+  let hull,skin;
+  function pose(){
    const current=body.skeleton;
    for(let i=0;i<matrices.length;i++)matrices[i].multiplyMatrices(current.bones[i].matrixWorld,current.boneInverses[i]);
    for(const {point,i,ref} of anchors)point.copy(ref).applyMatrix4(matrices[i]);
-   for(const {curve,steps,radial,points,radius,rest,size,axis,flat,tissue} of paths){
+   for(const path of paths)if(path.tissue){
+    const pts=path.curve.points;
+    let length=0;
+    for(let i=1;i<pts.length;i++)length+=pts[i-1].distanceTo(pts[i]);
+    path.load=clamp((1-length/path.rest)*4,-.35,1);
+   }
+  }
+  function drive(flags){
+   if(!skin)skin=MuscleFit.surface(body,paths);
+   pose();skin.update(flags);
+  }
+  const centre=new V();
+  // One short gait cycle at most. A matching timeline sample alone
+  // isn't enough. Compare the complete skin transforms after edits.
+  const cycle=new Map();
+  const stamp=new Float64Array(matrices.length*16);
+  let signature;
+  function update(muscles,which=0,playback=null){
+   pose();
+   mask.matrix.copy(body.matrixWorld);mask.matrixWorldNeedsUpdate=true;mask.skeleton=body.skeleton;
+   material.uniforms.flesh.value=muscles?1:0;
+   material.uniforms.isolate.value=which;
+   let entry;
+   if(playback){
+    if(signature!==playback.signature){
+     cycle.clear();signature=playback.signature;
+    }
+    entry=cycle.get(playback.key);
+    for(let i=0;i<matrices.length;i++)matrices[i].toArray(stamp,i*16);
+    if(entry&&entry.muscles===muscles&&entry.which===which&&entry.stamp.every((v,i)=>v===stamp[i])){
+     data.set(entry.data);normals.set(entry.normals);geometry.index.array.set(entry.index);
+     geometry.setDrawRange(0,entry.index.length);
+     geometry.attributes.position.needsUpdate=geometry.attributes.normal.needsUpdate=geometry.index.needsUpdate=true;
+     return;
+    }
+   }
+   if(!hull)hull=MuscleFit.envelope(body);
+   hull.scan(matrices);
+   invalid.fill(0);
+   for(const {curve,steps,radial,points,radius,rest,size,axis,flat,tissue,circle} of paths){
     if(tissue&&(!muscles||which&&tissue!==which))continue;
     let length=0;
     for(let k=0;k<=steps;k++){
@@ -223,24 +326,62 @@ globalThis.AnatomyView=(()=>{
     }
     // Conserve approximate belly volume as the two attachments approach.
     const swell=tissue?clamp(Math.sqrt(rest/Math.max(.001,length)),.80,1.25):1;
+    for(let k=0;k<=steps;k++)hull.nearest(points[k],tissue ? .014+.40*radius[k] : .007);
+    if(tissue){
+     for(let k=1;k<steps;k++){
+      centre.lerpVectors(points[k-1],points[k+1],.5).lerp(points[k],.4);
+      if(hull.inside(centre.x,centre.y,centre.z,.010))points[k].copy(centre);
+     }
+    }
     for(let k=0;k<=steps;k++){
-     tangent.subVectors(points[Math.min(k+1,steps)],points[Math.max(0,k-1)]).normalize();
+     tangent.subVectors(points[min(k+1,steps)],points[max(0,k-1)]).normalize();
      if(k===0)a.crossVectors(axis,tangent);else a.projectOnPlane(tangent);
      if(a.lengthSq()<1e-6)a.set(1,0,0).projectOnPlane(tangent);
      a.normalize();b.crossVectors(tangent,a);
      for(let h=0;h<radial;h++){
-      const theta=h*Math.PI*2/radial,r=radius[k]*swell;
-      v.copy(points[k]).addScaledVector(a,r*Math.cos(theta)).addScaledVector(b,flat*r*Math.sin(theta));
-      v.toArray(data,3*(size+k*radial+h));
+      const r=radius[k]*swell;
+      v.copy(points[k]).addScaledVector(a,r*circle[h*2]).addScaledVector(b,flat*r*circle[h*2+1]);
+      const inset=tissue ? .011 : .004;
+      if(!hull.inside(v.x,v.y,v.z,inset)){
+       const pivot=points[k];
+       let lo=0,hi=1;
+       for(let step=0;step<6;step++){
+        const t=(lo+hi)/2;
+        centre.lerpVectors(pivot,v,t);
+        if(hull.inside(centre.x,centre.y,centre.z,inset))lo=t;
+        else hi=t;
+       }
+       v.lerp(pivot,1-lo*.94);
+       if(!hull.inside(v.x,v.y,v.z,.003))v.copy(pivot);
+      }
+      const slot=3*(size+k*radial+h);
+      v.toArray(data,slot);
+      if(!hull.inside(data[slot],data[slot+1],data[slot+2],.0025)){
+       centre.copy(points[k]);
+       if(!hull.nearest(centre,.008,true))invalid[slot/3]=1;
+       centre.toArray(data,slot);
+      }
      }
     }
+    shade(size,steps,radial);
    }
    geometry.attributes.position.needsUpdate=true;
-   geometry.computeVertexNormals();
-   material.uniforms.flesh.value=muscles?1:0;
-   material.uniforms.isolate.value=which;
+   geometry.attributes.normal.needsUpdate=true;
+   connect(muscles,which);
+   if(playback&&playback.key>=0&&playback.key<60){
+    const n=geometry.drawRange.count;
+    if(!entry){
+     entry={data:new Float32Array(data.length),normals:new Float32Array(normals.length),stamp:new Float64Array(stamp.length)};
+     cycle.set(playback.key,entry);
+    }
+    entry.data.set(data);entry.normals.set(normals);entry.stamp.set(stamp);
+    entry.index=geometry.index.array.slice(0,n);
+    entry.which=which;entry.muscles=muscles;
+   }
   }
-  return {mesh,ghost,update,dispose(){geometry.dispose();material.dispose();ghost.dispose();}};
+  return {mesh,mask,ghost,update,drive,restore(){skin?.restore();},
+   contains:(x,y,z)=>hull.inside(x,y,z,.002),
+   dispose(){cycle.clear();skin?.restore();geometry.dispose();material.dispose();maskMaterial.dispose();ghost.dispose();}};
  }
  return {create,groups};
 })();

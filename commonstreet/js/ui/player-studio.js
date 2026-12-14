@@ -141,10 +141,19 @@ globalThis.PlayerStudio = (() => {
     const state = {motion:'idle', time:0, flags, edited:false};
     const girdle=ShoulderGirdle.create(root,body,joints,describe);
     const editor = JointEditor.create(root,skeleton,joints,girdle.bind);
-    let measuredMotion;
-    function sample(dt=0, dress=false) {
-      const {motion,time} = state;
+    let measuredMotion,tissue;
+    function sample(dt=0, dress=false, playback=false) {
+      const {motion} = state;
+      let time=state.time;
+      state.playback=null;
+      if(playback&&(motion==='walk'||motion==='run')&&['bones','muscles'].includes(state.layer)){
+        const duration=lab.clips[motion].duration;
+        const count=Math.round(duration*60),key=Math.round(time*count/duration)%count;
+        time=key*duration/count;
+        state.playback={key,signature:motion+state.layer+JSON.stringify(editor.save())};
+      }
       const bind = bindPose(motion);
+      tissue?.restore();
       editor.restore();
       girdle.restore();
       posture?.restore();
@@ -184,6 +193,8 @@ globalThis.PlayerStudio = (() => {
       // Keep the source surface in A and T so pivot edits have a stable reference.
       if (!bind) shoulders?.update(dt,{motion,time});
       girdle.skin(editor.shifts);
+      tissue??=AnatomyView.create(body);
+      tissue.drive(flags);
       tailor?.update();
       if (dress || measuredMotion!==motion) {
         measure(body,joints);
@@ -204,9 +215,9 @@ globalThis.PlayerStudio = (() => {
       editor.reset(joint);
       sample();
     }
-    function dispose() { editor.restore(); girdle.dispose(); tailor?.dispose(); posture?.dispose(); shoulders?.dispose(); anatomy?.dispose(); lab.dispose(); }
+    function dispose() { tissue?.dispose();editor.restore(); girdle.dispose(); tailor?.dispose(); posture?.dispose(); shoulders?.dispose(); anatomy?.dispose(); lab.dispose(); }
     sample(0,true);
-    return {root, joints, state, editor, sample, dress, turn, reset, dispose};
+    return {root, joints, state, editor, tissue, sample, dress, turn, reset, dispose};
   }
 
   const $ = id => document.getElementById(id);
@@ -232,7 +243,7 @@ globalThis.PlayerStudio = (() => {
   }
   function viewport(rig, select, editDrag) {
     const canvas = $('model'), overlay = $('overlay'), ctx = overlay.getContext('2d');
-    const renderer = new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
+    const renderer = new THREE.WebGLRenderer({canvas,stencil:true,antialias:true,powerPreference:'low-power'});
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = .83;
@@ -332,14 +343,14 @@ globalThis.PlayerStudio = (() => {
       const span=positionCamera(camera,aspect,rig.state.motion,{center:heldView||center,chest,portrait,zoom,yaw,pitch});
       const layer=rig.state.layer;
       if(layer==='bones'||layer==='muscles'){
-        if(!atlas){atlas=AnatomyView.create(skin);scene.add(atlas.mesh);}
-        atlas.update(layer==='muscles',Number($('region').value));
+        if(!atlas){atlas=rig.tissue;scene.add(atlas.mask,atlas.mesh);}
+        atlas.update(layer==='muscles',Number($('region').value),rig.state.playback);
         const material=skin.material;
-        skin.material=atlas.ghost;scene.background=night;floor.visible=false;atlas.mesh.visible=true;
+        skin.material=atlas.ghost;scene.background=night;floor.visible=false;atlas.mask.visible=atlas.mesh.visible=true;
         renderer.shadowMap.enabled=false;
         try{renderer.render(scene,camera);}
         finally{
-          skin.material=material;scene.background=background;floor.visible=true;atlas.mesh.visible=false;
+          skin.material=material;scene.background=background;floor.visible=true;atlas.mask.visible=atlas.mesh.visible=false;
           renderer.shadowMap.enabled=true;
         }
       }else renderer.render(scene,camera);
@@ -487,7 +498,7 @@ globalThis.PlayerStudio = (() => {
     return {angle, focus, save, follow(joint){if(center&&!heldView)focus(joint);},
       reframe(){if (!center) focus(null,portrait);},
       redraw(){dirty=true;}, render(selected){if(dirty)draw(selected);},
-      dispose(){observer.disconnect(); atlas?.dispose();night.dispose();background.dispose(); renderer.dispose();}};
+      dispose(){observer.disconnect();night.dispose();background.dispose(); renderer.dispose();}};
   }
 
   async function start() {
@@ -832,21 +843,30 @@ globalThis.PlayerStudio = (() => {
     if (query.get('xray')==='1') {$('xray').checked=true; hint();}
     if (query.has('angle') && Number.isFinite(+query.get('angle'))) view.angle(degToRad(+query.get('angle')),.055);
     $('status').hidden=true;
-    let request;
+    let request,started=0,frames=0,worst=0;
     function frame(now) {
-      const dt=Math.min(.1,(now-previous)/1000);
+      const elapsed=(now-previous)/1000,dt=Math.min(.1,elapsed);
       previous=now;
       if (playing) {
         const duration=lab.clips[state.motion].duration;
         state.time+=dt*Number($('speed').value);
         if (state.time>=duration && state.motion.endsWith('_pose')) {playing=false; state.time=duration;}
         else state.time%=duration;
-        rig.sample(dt);
+        rig.sample(dt,false,true);
+        if(!started){started=now;frames=0;worst=0;}
+        else{
+          frames++;worst=Math.max(worst,elapsed);
+          if(now-started>=1000){
+            $('rate').textContent=(1000*frames/(now-started)).toFixed(1)+' fps · longest frame '+Math.round(worst*1000)+' ms';
+            started=now;frames=0;worst=0;
+          }
+        }
         $('time').value=state.time;
         $('clock').textContent=state.time.toFixed(2)+' / '+duration.toFixed(2)+' s';
         if (!playing) refresh();
         view.redraw();
       }
+      if(!playing)started=0;
       view.render(selected);
       request=requestAnimationFrame(frame);
     }
