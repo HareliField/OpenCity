@@ -284,6 +284,7 @@ function physStep(dt){
  while(PH.accumulator+1e-9>=PHYS_DT){
   if(typeof moveLiftBodies==='function')moveLiftBodies(PHYS_DT);
   if(typeof animateDoorBodies==='function')animateDoorBodies(PHYS_DT);
+  globalThis.QuayReview?.step(PHYS_DT,time-PH.accumulator+PHYS_DT);
   if(typeof updateFreightCranes==='function')updateFreightCranes(time-PH.accumulator+PHYS_DT,PHYS_DT);
   globalThis.Handling?.step(PHYS_DT);
   PH.w.step(PHYS_DT);

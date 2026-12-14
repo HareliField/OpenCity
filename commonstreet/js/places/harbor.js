@@ -96,6 +96,8 @@ function registerQuayRock(geometry){
 function buildHarbor(){
  const {approach,quay,docks,boats}=HARBOR;
  buildDockSeawall();
+ const trial=globalThis.QuayReview;
+ trial?.begin();
  for(const [i,d] of [approach,quay,...docks].entries()){
   STREET.steps.push(d);
   plainBox(i===0?MAT.stone:MAT.planks,d.x0,d.x1,.03,i===0?d.y:d.y-.009,d.z0,d.z1,{uvm:1.45,shadow:false});
@@ -105,7 +107,8 @@ function buildHarbor(){
 
  // Narrow timber edging reads as a toe rail and keeps the playable deck clear of the water.
  function edge(x0,x1,z0,z1){
-  plainBox(MAT.wood,x0,x1,quay.y,.46,z0,z1,{uvm:1.2});
+  if(trial)trial.edge(x0,x1,z0,z1);
+  else plainBox(MAT.wood,x0,x1,quay.y,.46,z0,z1,{uvm:1.2});
   STATIC.push({x0,x1,z0,z1,y0:quay.y,h:.46});
  }
  const ends=[quay.z0,...docks.flatMap(d=>[d.z0,d.z1]),quay.z1];
@@ -117,7 +120,8 @@ function buildHarbor(){
   edge(x0,x1,z0,z0+.12);
   edge(x0,x1,z1-.12,z1);
   edge(x1-.12,x1,z0,z1);
-  for(let x=x0+2;x<x1;x+=6.5)for(const z of [z0+.14,z1-.14]){
+  if(trial)trial.piles(dock);
+  else for(let x=x0+2;x<x1;x+=6.5)for(const z of [z0+.14,z1-.14]){
    cyl(MAT.wood,x,-1.05,z,.13,.16,1.74,8);
   }
   const stripe=i%2===0?MAT.whiteMetal:MAT.trim;
@@ -161,7 +165,8 @@ function buildHarbor(){
  signQuad(sign,sx-.082,2.03,sz,2.65,.65,-Math.PI/2,false);
 
  buildHarborBreakwater();
- for(const boat of boats)buildMooredBoat(boat,docks[boat.dock]);
+ if(trial)trial.finish();
+ else for(const boat of boats)buildMooredBoat(boat,docks[boat.dock]);
 }
 
 function buildHarborBreakwater(){

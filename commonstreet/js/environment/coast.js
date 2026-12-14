@@ -243,6 +243,7 @@ function buildCoastalWater(){
    }
    #include <tonemapping_fragment>`)
    .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor, fogFactor*mix(.76,1.,uMist)'));
+  globalThis.QuayReview?.waterContact(sh);
  };
  m.customProgramCacheKey=()=>review?'cove-crossing-swell':'cove-moving-swash';
  const xs=[];for(let d=0;d<42;d+=QUALITY.level===0?1.75:.95)xs.push(W+61.4+d);

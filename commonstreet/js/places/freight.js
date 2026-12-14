@@ -77,6 +77,7 @@ function freightMarkings(x,z,y,length,tint,pressed=false){
   const geo=new THREE.BufferGeometry();
   for(const [key,data,n] of [['position',pos,3],['normal',norm,3],['uv',uv,2],['color',colors,3]])
    geo.setAttribute(key,new THREE.Float32BufferAttribute(data,n));
+  if(FREIGHT.review&&inFreightPort(x,z))geo.userData.nearDetail=true;
   geo.setIndex(tri);addGeo(ink,geo,false);
  }
 }
@@ -212,6 +213,7 @@ function freightContainer(x,z,y,length,color,collision=false){
 
 function buildFreightTerminal(){
  const p=FREIGHT,{x0,x1,z0,z1,y}=p;
+ if(typeof freightReview==='function')p.review=freightReview();
  const seaWidth=2500+HARBOR.basin.x0,seaDepth=1750;
  const sea=new THREE.Mesh(new THREE.PlaneGeometry(seaWidth,seaDepth,108,59),MAT.water);
  sea.rotation.x=-Math.PI/2;
@@ -231,8 +233,8 @@ function buildFreightTerminal(){
  const navy=new THREE.MeshStandardMaterial({color:lin(0x2b4e5c),roughness:.62});
 
  STREET.steps.push({x0,x1,z0,z1,y});
- topQuad(apron,x0,x1,y,z0,z1,1,null,false);
- topQuad(hardstand,x0,x1,y+.006,z1-38,z1,1,null,false);
+ topQuad(apron,x0,x1,p.review?y-.002:y,z0,z1,1,null,false);
+ topQuad(hardstand,x0,x1,p.review?y:y+.006,z1-38,z1,1,null,false);
  for(const x of [x0,x1-.9]){
   plainBox(MAT.column,x,x+.9,-3,.89,z0,z1,{uvm:2.4,shadow:false});
   freightSolid(x,x+.9,z0,z1,1.14);
@@ -260,7 +262,7 @@ function buildFreightTerminal(){
  for(const [i,gate] of p.gates.entries())buildFreightGate(gate,i===1,steel,yellow);
 
  for(const [i,yard] of p.yards.entries()){
-  topQuad(hardstand,yard.x0,yard.x1,y+.006,yard.z0,yard.z1,1,null,false);
+  topQuad(hardstand,yard.x0,yard.x1,p.review?y:y+.006,yard.z0,yard.z1,1,null,false);
   for(let z=yard.z0+3,row=0;z<yard.z1-4;z+=9.8,row++){
    topQuad(whitePaint,yard.x0+1,yard.x1-1,y+.014,z-.95,z-.86,1);
    for(let x=yard.x0+4,n=0;x<yard.x1-13.6;x+=14.15,n++){
@@ -269,6 +271,7 @@ function buildFreightTerminal(){
     const levels=1+(seed%3);
     const shell={bld:[],cargoDecks:[]};
     buildCargoContainer(shell,x,z,y,FREIGHT_PALETTE[seed%FREIGHT_PALETTE.length],'E',true,12.16);
+    p.review?.stack(x,z,levels,seed);
     STATIC.push(...shell.bld);
     for(const floor of shell.cargoDecks)registerFreightDeck(floor);
     for(let level=1;level<levels;level++)
@@ -283,8 +286,11 @@ function buildFreightTerminal(){
  for(const x of [137,199,350,413,557,631])for(const z of [1083,1201]){
   cyl(MAT.darkMetal,x,y,z,.075,.28,14.3,9);
   plainBox(MAT.darkMetal,x-1.55,x+1.55,14.25,14.4,z-.09,z+.09);
-  plainBox(STREET.materials.bulb,x-1.52,x-1.15,14.08,14.29,z-.2,z+.2,{shadow:false});
-  plainBox(STREET.materials.bulb,x+1.15,x+1.52,14.08,14.29,z-.2,z+.2,{shadow:false});
+  if(p.review)p.review.lamp(x,z);
+  else{
+   plainBox(STREET.materials.bulb,x-1.52,x-1.15,14.08,14.29,z-.2,z+.2,{shadow:false});
+   plainBox(STREET.materials.bulb,x+1.15,x+1.52,14.08,14.29,z-.2,z+.2,{shadow:false});
+  }
   freightSolid(x-.23,x+.23,z-.23,z+.23,14.4);
  }
  for(const z of [z1-25,z1-6]){
@@ -294,6 +300,7 @@ function buildFreightTerminal(){
   buildFreightShip(ship,i);
   for(const x of ship.cranes)buildQuayCrane(x,ship,steel,yellow,p.cranes.length);
  }
+ p.review?.finish(whitePaint,lanePaint);
  updateFreightCranes(0,0);
 }
 
@@ -491,14 +498,15 @@ function buildFreightShip(ship,i){
  const aft=x-length*.337,w=beam*.34;
  for(let level=0;level<4;level++){
   const ay=deckY+level*2.62;
-  plainBox(MAT.whiteMetal,aft-7.85+level*.22,aft+7.7-level*.2,ay,ay+2.59,z-w,z+w,{uvm:2.8});
+  plainBox(MAT.whiteMetal,aft-7.85+level*.22,aft+7.7-level*.2,ay,ay+(FREIGHT.review?2.62:2.59),z-w,z+w,{uvm:2.8});
+  if(FREIGHT.review)continue;
   for(const s of [-1,1]){
    plainBox(MAT.glassDark,aft-6.7,aft+6.6,ay+1.44,ay+2.08,z+s*(w+.015)-.018,z+s*(w+.015)+.019);
   }
  }
  const bridge=deckY+10.48;
  plainBox(MAT.whiteMetal,aft-7.8,aft+8.3,bridge,bridge+2.8,z-w-1.07,z+w+1.07);
- plainBox(MAT.glassDark,aft+8.285,aft+8.34,bridge+1.27,bridge+2.51,z-w-.91,z+w+.91);
+ if(!FREIGHT.review)plainBox(MAT.glassDark,aft+8.285,aft+8.34,bridge+1.27,bridge+2.51,z-w-.91,z+w+.91);
  plainBox(MAT.trim,aft-7.95,aft+8.42,bridge+2.8,bridge+3.08,z-w-1.21,z+w+1.21);
  plainBox(hull,aft-7.6,aft-3.22,bridge+2.95,bridge+6.45,z-2.38,z+2.38,{uvm:2.4});
  plainBox(MAT.darkMetal,aft-7.77,aft-3.04,bridge+6.45,bridge+6.9,z-2.51,z+2.51);
@@ -506,7 +514,7 @@ function buildFreightShip(ship,i){
  plainBox(MAT.whiteMetal,aft+2.54,aft+2.9,bridge+8.53,bridge+8.71,z-2.1,z+2.1);
  const lifeboat=new THREE.SphereGeometry(1,13,8);
  lifeboat.scale(3.66,.95,1.13);
- lifeboat.translate(aft+1.7,deckY+5.75,z+w+.6);
+ lifeboat.translate(aft+1.7,deckY+5.75,z+w+(FREIGHT.review?1.36:.6));
  addGeo(new THREE.MeshStandardMaterial({color:lin(0xb86a2d),roughness:.61}),lifeboat,true);
  for(let u=x-length*.22,bay=0;u+12.2<x+length*.32;u+=12.76,bay++){
   for(let v=z-beam*.36,line=0;v+2.44<z+beam*.38;v+=2.61,line++){
@@ -517,6 +525,7 @@ function buildFreightShip(ship,i){
    }
   }
  }
+ if(FREIGHT.review)return FREIGHT.review.ship(ship,aft,w,deckY);
  for(const u of [x-length*.41,x+length*.39]){
   const a=new V3(u,deckY-.28,z-beam*.48),b=new V3(u+3,FREIGHT.y+.45,FREIGHT.z1-1.1);
   const sag=a.clone().lerp(b,.5);sag.y-=1.7;
@@ -535,14 +544,17 @@ function addFreightSurface(mat,verts,indices){
 
 function buildQuayCrane(x,ship,steel,yellow,index){
  const {z1,y}=FREIGHT,boom=37.7,tip=z1+39,back=z1-42,peak=52;
- const rails=[z1-25,z1-6];
+ const rails=[z1-25,z1-6],review=FREIGHT.review;
  for(const s of [-1,1]){
-  const outer=x+s*7.9,inner=x+s*5;
+  const outer=x+s*(review?8.35:7.9),inner=x+s*(review?7.95:5);
   for(const z of rails){
-   plainBox(MAT.darkMetal,outer-1.32,outer+1.32,y,y+.82,z-2.7,z+2.7,{uvm:1.6});
-   plainBox(steel,outer-.91,outer+.91,y+.61,y+1.95,z-2.28,z+2.28);
-   plainBox(yellow,outer-1.36,outer+1.36,y+.26,y+.55,z+2.7,z+2.79);
-   freightSolid(outer-1.27,outer+1.27,z-2.72,z+2.72,2.16);
+   if(review)review.bogie(outer,z);
+   else{
+    plainBox(MAT.darkMetal,outer-1.32,outer+1.32,y,y+.82,z-2.7,z+2.7,{uvm:1.6});
+    plainBox(steel,outer-.91,outer+.91,y+.61,y+1.95,z-2.28,z+2.28);
+    plainBox(yellow,outer-1.36,outer+1.36,y+.26,y+.55,z+2.7,z+2.79);
+    freightSolid(outer-1.27,outer+1.27,z-2.72,z+2.72,2.16);
+   }
    freightBeam(steel,[outer,y+1.59,z],[inner,boom,z],1.37,1.24);
   }
   freightBeam(steel,[outer,y+8.3,rails[0]],[outer,y+8.3,rails[1]],1.35);
@@ -560,10 +572,12 @@ function buildQuayCrane(x,ship,steel,yellow,index){
   freightBeam(MAT.darkMetal,[x+s*2.8,peak,rails[1]-1.9],[x+s*2.56,boom+3.48,back+3.2],.105);
  }
  for(const z of [...rails,tip-.45,back+.4]){
-  freightBeam(steel,[x-5.15,boom,z],[x+5.15,boom,z],1.07);
+  const half=review?8.16:5.15;
+  freightBeam(steel,[x-half,boom,z],[x+half,boom,z],1.07);
  }
  freightBeam(steel,[x-2.84,peak,rails[1]-1.9],[x+2.84,peak,rails[1]-1.9],.68);
  plainBox(steel,x-4.88,x+4.88,boom+.21,boom+4.16,back+2.4,back+14.3,{uvm:3.1});
+ if(review)return review.crane(x,ship,index,boom,back,tip);
  plainBox(MAT.glassDark,x+2.2,x+4.4,boom-3.06,boom-.53,rails[1]-.83,rails[1]+1.57);
  plainBox(steel,x+2.14,x+4.48,boom-.53,boom-.31,rails[1]-.89,rails[1]+1.64);
  const trolley=new THREE.Group(),load=new THREE.Group();
@@ -605,6 +619,7 @@ function buildQuayCrane(x,ship,steel,yellow,index){
 }
 
 function updateFreightCranes(time,dt){
+ if(FREIGHT.review)return FREIGHT.review.update(dt);
  for(const c of FREIGHT.cranes){
   const phase=(time/36+c.offset)%1;
   const back=phase>=.5,leg=(phase%.5)*2;

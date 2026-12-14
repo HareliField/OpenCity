@@ -21,6 +21,8 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Work mat and lamp](References/verve-tools.png) | [Verve Nail Studio](../../commonstreet/js/buildings/verve-studio.js) |
 | [Listening deck](References/listening-deck.png) and [passenger lift](References/vinyl-lift.png) | [Coastal Vinyl](../../commonstreet/js/places/shore-shops.js) and its [telescoping lift doors](../../commonstreet/js/places/vinyl-lift.js) |
 | [Nightstand and writing desk](References/cape-bedroom.png) and [cottage galley](References/cottage-galley.png) | [Furniture and lights](../../commonstreet/js/buildings/fitted-homes.js) and [cottage appliance study](../../commonstreet/js/buildings/cottage-fittings.js) |
+| [Working launch](References/quay-workboat.png), [sloop](References/quay-sloop.png) and [dock](References/harbor-dock.png) | [Hull studies](../../commonstreet/js/places/quay-craft.js) and [mooring and landing](../../commonstreet/js/places/quay-review.js) |
+| [Crane and container terminal](References/harbor-freight.png) | [Working freight study](../../commonstreet/js/places/freight-review.js) |
 | [Cups, extraction and croissant sections](References/mare-service.png) | [Maré service](../../commonstreet/js/buildings/mare-coffee.js) uses the fitted counter and cup spacing. |
 | [Keeper entrance, approach and ironwork](References/keeper-details.png) | [Lighthouse study](../../commonstreet/js/places/lighthouse.js) uses the measured building and stair dimensions. The generated exterior has a shorter tower. |
 | [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
