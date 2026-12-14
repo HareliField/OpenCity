@@ -1,0 +1,28 @@
+{
+  "file": "visitor.mp4",
+  "sha256": "4715ce3b0ea568db046e3281bef9ae91693b1d7ae3e073a33ca4e4307004ff73",
+  "fps": 24,
+  "frames": 96,
+  "entryFrame": 17,
+  "departureFrame": 50,
+  "yawRad": -0.6,
+  "phaseStart": 1.5,
+  "picks": [
+    42,
+    53,
+    58,
+    69,
+    73,
+    74,
+    75,
+    82,
+    92,
+    121
+  ],
+  "lids": {
+    "intervals": 336,
+    "triangles": 4126,
+    "unresolved": 0,
+    "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f"
+  }
+}

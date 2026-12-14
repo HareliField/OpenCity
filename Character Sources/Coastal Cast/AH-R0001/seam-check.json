@@ -1,0 +1,29 @@
+{
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "rimPairs": 88,
+  "withDuplicates": 100,
+  "anglesDegrees": {
+    "35": {
+      "medianP90Max": [
+        0.0,
+        8.537736462515939e-07,
+        1.2074182697257333e-06
+      ],
+      "peakIncludingDuplicates": 1.2074182697257333e-06
+    },
+    "65": {
+      "medianP90Max": [
+        0.0,
+        8.537736462515939e-07,
+        1.2074182697257333e-06
+      ],
+      "peakIncludingDuplicates": 1.2074182697257333e-06
+    }
+  },
+  "filmFrames": [
+    218,
+    232,
+    244,
+    400
+  ]
+}

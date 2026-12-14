@@ -1,0 +1,28 @@
+{
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "estimatedMassKG": {
+    "pelvis": 12.0,
+    "torso": 23.0,
+    "head": 5.0,
+    "arm": 3.0,
+    "thigh": 7.0,
+    "shin": 3.5,
+    "shoe": 1.5,
+    "load": 3.0
+  },
+  "bodyKG": 70.0,
+  "samples": 420,
+  "maxAnkleDriftMM": 0.025176569692893527,
+  "minSupportMarginMM": 89.33552509220695,
+  "COMExcursionMM": [
+    13.92,
+    41.208,
+    57.342
+  ],
+  "pelvisExcursionMM": [
+    21.0,
+    32.975,
+    18.0
+  ],
+  "passed": true
+}

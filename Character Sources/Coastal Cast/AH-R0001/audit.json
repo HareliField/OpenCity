@@ -1,0 +1,234 @@
+{
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "rate": 48,
+  "intervals": 336,
+  "joints": 56,
+  "parts": {
+    "Ida": 107648,
+    "Shirt": 2720,
+    "Forearms": 1560,
+    "Jeans": 5280,
+    "Shoes": 2280,
+    "Soles": 932,
+    "Socks": 1076,
+    "Laces": 1600,
+    "Eyelets": 1728,
+    "Trolley": 760,
+    "Chrome": 5008,
+    "Castors": 624,
+    "Pedals": 3800,
+    "WashBasket": 13484,
+    "Stays": 1232,
+    "Grips": 1016,
+    "Linen0": 1140,
+    "Linen1": 1140,
+    "Linen2": 1140,
+    "Windbreaker": 5394
+  },
+  "triangles": 159562,
+  "maxWeightSumError": 1.1920928955078125e-07,
+  "contacts": {
+    "Shirt/Ida": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shirt/Jeans": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/Shoes": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/Socks": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shoes/Socks": {
+      "intervals": 1,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Ida/Grips": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Ida/Stays": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Ida/WashBasket": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shirt/Stays": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shirt/Grips": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shirt/WashBasket": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/WashBasket": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shirt/Shirt": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/Jeans": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Forearms/Stays": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Forearms/Grips": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Forearms/WashBasket": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/Trolley": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Jeans/Chrome": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Shoes/Chrome": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Soles/Chrome": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Ida": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Shirt": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Forearms": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Jeans": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/WashBasket": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Stays": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Windbreaker/Grips": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0
+    },
+    "Joined crew and arms": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0.0
+    },
+    "Wrist seams and hands": {
+      "intervals": 336,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0.0
+    },
+    "Hands/Hands": {
+      "intervals": 159,
+      "endPairs": 0,
+      "unresolved": 0,
+      "maxCrossMM": 0.0
+    }
+  },
+  "examples": [],
+  "negativeControlPairs": 655,
+  "minFloorM": 0.0,
+  "gripMinVertexMM": [
+    0.0853,
+    0.0668
+  ],
+  "gripMaxVertexMM": [
+    0.1055,
+    0.0767
+  ],
+  "deckGapMM": [
+    0.0,
+    151.05588
+  ],
+  "passed": true
+}

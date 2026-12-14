@@ -1,0 +1,55 @@
+{
+  "previous": "9b3f6fb309b4ae695fa3d94888ce02056cd4c6ccd23e16d84706ad2beba36972",
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "before": {
+    "glb": "9b3f6fb309b4ae695fa3d94888ce02056cd4c6ccd23e16d84706ad2beba36972",
+    "rimPairs": 88,
+    "withDuplicates": 100,
+    "anglesDegrees": {
+      "35": {
+        "medianP90Max": [
+          30.811646397591055,
+          50.21891979441296,
+          57.474391656449626
+        ],
+        "peakIncludingDuplicates": 57.474391656449626
+      },
+      "65": {
+        "medianP90Max": [
+          30.518696190037772,
+          49.94831618548282,
+          57.56709033778505
+        ],
+        "peakIncludingDuplicates": 57.56709033778505
+      }
+    }
+  },
+  "after": {
+    "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+    "rimPairs": 88,
+    "withDuplicates": 100,
+    "anglesDegrees": {
+      "35": {
+        "medianP90Max": [
+          0.0,
+          8.537736462515939e-07,
+          1.2074182697257333e-06
+        ],
+        "peakIncludingDuplicates": 1.2074182697257333e-06
+      },
+      "65": {
+        "medianP90Max": [
+          0.0,
+          8.537736462515939e-07,
+          1.2074182697257333e-06
+        ],
+        "peakIncludingDuplicates": 1.2074182697257333e-06
+      }
+    }
+  },
+  "onlyChangedBufferViews": [
+    "Ida.NORMAL",
+    "Forearms.NORMAL"
+  ],
+  "passed": true
+}

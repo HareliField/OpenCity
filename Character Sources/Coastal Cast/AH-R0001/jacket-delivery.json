@@ -1,0 +1,68 @@
+{
+  "surface": {
+    "vertices": 2271,
+    "faces": 4352,
+    "edges": 6624,
+    "euler": -1,
+    "boundaries": {
+      "boundary1": 128,
+      "boundary2": 32,
+      "boundary3": 32
+    },
+    "lowerAreaBoundMM2": 32.11998382275292
+  },
+  "frames": 169,
+  "minDirectionalLengthBound": 0.869889301127504,
+  "maxStretchPercent": 5.684531683074345,
+  "marginMM": 1.0,
+  "unclearedBodyPairs": 0,
+  "unclearedSelfPairs": 0,
+  "passed": true,
+  "placketProjectedMinMedianMaxMM": {
+    "hem": [
+      36.53,
+      69.07,
+      183.81
+    ],
+    "waist": [
+      46.03,
+      57.75,
+      194.03
+    ],
+    "chest": [
+      1.7,
+      9.71,
+      233.93
+    ]
+  },
+  "axisThrough": 336,
+  "minCuffRadiusMM": 22.43176864013116,
+  "cuffAlongAxisMM": [
+    -82.124,
+    -61.734,
+    34.914
+  ],
+  "loopStepMM": 0.0,
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "cache": "66c55805bb34f650e3978fa1d3a30f8cc6cd52420550633f91007a88c2c56002",
+  "seamCopies": 133,
+  "degenerateUV": 0,
+  "trim": {
+    "triangles": 1042,
+    "intervals": 168,
+    "marginMM": 0.001,
+    "lining": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "shell": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "self": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "passed": true
+  }
+}

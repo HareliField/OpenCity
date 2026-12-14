@@ -1,0 +1,487 @@
+{
+  "scan": "3633e22aef30e9400c5cb5f380d0e50442ed14da086cb50d322a3f81031e6638",
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "sourceTriangles": 240000,
+  "usedTriangles": 107648,
+  "heightWithSolesM": 1.6859999895095825,
+  "sides": {
+    "L": {
+      "leg": {
+        "Hip": {
+          "pivotMM": [
+            98.0,
+            893.0,
+            -34.0
+          ],
+          "scanSectionMidpointMM": [
+            98.2,
+            893.0,
+            -26.1
+          ],
+          "distanceMM": 7.95
+        },
+        "Knee": {
+          "pivotMM": [
+            104.0,
+            521.0,
+            -36.0
+          ],
+          "scanSectionMidpointMM": [
+            101.3,
+            520.9,
+            -34.0
+          ],
+          "distanceMM": 3.38,
+          "excursionMM": [
+            21.19,
+            15.54,
+            94.86
+          ]
+        },
+        "Ankle": {
+          "pivotMM": [
+            119.0,
+            121.0,
+            -54.0
+          ],
+          "scanSectionMidpointMM": [
+            118.5,
+            121.0,
+            -56.1
+          ],
+          "distanceMM": 2.11,
+          "maxMatrixDrift": 1.6009888929767004e-07
+        },
+        "Toe": {
+          "pivotMM": [
+            142.0,
+            54.0,
+            83.0
+          ],
+          "scanSectionMidpointMM": [
+            130.2,
+            54.0,
+            84.4
+          ],
+          "distanceMM": 11.86
+        }
+      },
+      "arm": {
+        "socketMM": [
+          164.0,
+          1327.0,
+          -36.0
+        ],
+        "sourceElbowEstimateMM": [
+          271.24,
+          1086.59,
+          -39.55
+        ],
+        "sourceWristEstimateMM": [
+          378.0,
+          909.01,
+          -18.03
+        ],
+        "sourceLengthsMM": [
+          263.26,
+          208.32
+        ],
+        "rigLengthsMM": [
+          260.0,
+          217.0
+        ],
+        "scanSectionsMM": {
+          "acromion": [
+            155.513,
+            1382.074,
+            -40.212
+          ],
+          "socket": [
+            164.0,
+            1327.0,
+            -36.0
+          ],
+          "elbow": [
+            271.24,
+            1086.594,
+            -39.547
+          ],
+          "crease": [
+            281.92,
+            1086.851,
+            -4.322
+          ],
+          "olecranon": [
+            266.971,
+            1086.399,
+            -74.772
+          ],
+          "wrist": [
+            377.997,
+            909.008,
+            -18.034
+          ],
+          "wristFront": [
+            382.703,
+            906.278,
+            5.088
+          ],
+          "wristRear": [
+            379.865,
+            912.875,
+            -41.156
+          ]
+        },
+        "differenceMM": 5.420000000000016,
+        "straightMM": [
+          [
+            164.0,
+            1327.0,
+            -36.0
+          ],
+          [
+            288.583,
+            1099.118,
+            -23.801
+          ],
+          [
+            392.561,
+            908.924,
+            -13.62
+          ]
+        ],
+        "hangMM": [
+          [
+            164.0,
+            1327.0,
+            -36.0
+          ],
+          [
+            225.779,
+            1074.672,
+            -46.687
+          ],
+          [
+            246.83,
+            861.985,
+            -9.142
+          ]
+        ],
+        "longestReachMM": 474.365,
+        "maxReachFrame": 80,
+        "reserveMM": 2.635,
+        "maxWristTargetErrorMM": 0.00010629505216531842,
+        "maxBoneLengthDriftMM": 8.326672684688674e-13
+      },
+      "digits": {
+        "Thumb": {
+          "nearestSurfaceVertexMM": [
+            6.55,
+            8.14,
+            13.97
+          ],
+          "weightedVertices": [
+            1543,
+            1167,
+            680
+          ]
+        },
+        "Index": {
+          "nearestSurfaceVertexMM": [
+            3.67,
+            7.08,
+            5.79
+          ],
+          "weightedVertices": [
+            922,
+            529,
+            380
+          ]
+        },
+        "Middle": {
+          "nearestSurfaceVertexMM": [
+            8.01,
+            5.38,
+            5.84
+          ],
+          "weightedVertices": [
+            1374,
+            649,
+            453
+          ]
+        },
+        "Ring": {
+          "nearestSurfaceVertexMM": [
+            7.39,
+            6.82,
+            5.89
+          ],
+          "weightedVertices": [
+            1458,
+            677,
+            400
+          ]
+        },
+        "Little": {
+          "nearestSurfaceVertexMM": [
+            4.2,
+            1.99,
+            3.5
+          ],
+          "weightedVertices": [
+            844,
+            537,
+            262
+          ]
+        }
+      }
+    },
+    "R": {
+      "leg": {
+        "Hip": {
+          "pivotMM": [
+            -98.0,
+            893.0,
+            -34.0
+          ],
+          "scanSectionMidpointMM": [
+            -98.5,
+            893.0,
+            -26.4
+          ],
+          "distanceMM": 7.63
+        },
+        "Knee": {
+          "pivotMM": [
+            -104.0,
+            521.0,
+            -36.0
+          ],
+          "scanSectionMidpointMM": [
+            -101.8,
+            521.0,
+            -34.5
+          ],
+          "distanceMM": 2.71,
+          "excursionMM": [
+            21.53,
+            15.55,
+            95.65
+          ]
+        },
+        "Ankle": {
+          "pivotMM": [
+            -119.0,
+            121.0,
+            -54.0
+          ],
+          "scanSectionMidpointMM": [
+            -118.5,
+            120.9,
+            -55.1
+          ],
+          "distanceMM": 1.26,
+          "maxMatrixDrift": 1.6070830944356815e-07
+        },
+        "Toe": {
+          "pivotMM": [
+            -142.0,
+            54.0,
+            83.0
+          ],
+          "scanSectionMidpointMM": [
+            -130.8,
+            54.0,
+            84.7
+          ],
+          "distanceMM": 11.29
+        }
+      },
+      "arm": {
+        "socketMM": [
+          -164.0,
+          1327.0,
+          -36.0
+        ],
+        "sourceElbowEstimateMM": [
+          -272.9,
+          1086.94,
+          -39.35
+        ],
+        "sourceWristEstimateMM": [
+          -377.65,
+          911.72,
+          -17.95
+        ],
+        "sourceLengthsMM": [
+          263.62,
+          205.27
+        ],
+        "rigLengthsMM": [
+          260.0,
+          217.0
+        ],
+        "scanSectionsMM": {
+          "acromion": [
+            -154.929,
+            1383.578,
+            -40.436
+          ],
+          "socket": [
+            -164.0,
+            1327.0,
+            -36.0
+          ],
+          "elbow": [
+            -272.898,
+            1086.943,
+            -39.354
+          ],
+          "crease": [
+            -293.707,
+            1094.266,
+            -4.054
+          ],
+          "olecranon": [
+            -266.746,
+            1086.096,
+            -74.654
+          ],
+          "wrist": [
+            -377.655,
+            911.717,
+            -17.948
+          ],
+          "wristFront": [
+            -380.336,
+            912.03,
+            4.877
+          ],
+          "wristRear": [
+            -363.099,
+            908.727,
+            -40.773
+          ]
+        },
+        "differenceMM": 8.110000000000014,
+        "straightMM": [
+          [
+            -164.0,
+            1327.0,
+            -36.0
+          ],
+          [
+            -288.583,
+            1099.118,
+            -23.801
+          ],
+          [
+            -392.561,
+            908.924,
+            -13.62
+          ]
+        ],
+        "hangMM": [
+          [
+            -164.0,
+            1327.0,
+            -36.0
+          ],
+          [
+            -225.779,
+            1074.672,
+            -46.687
+          ],
+          [
+            -246.83,
+            861.985,
+            -9.142
+          ]
+        ],
+        "longestReachMM": 462.504,
+        "maxReachFrame": 138,
+        "reserveMM": 14.496,
+        "maxWristTargetErrorMM": 0.00011772227128630544,
+        "maxBoneLengthDriftMM": 8.881784197001252e-13
+      },
+      "digits": {
+        "Thumb": {
+          "nearestSurfaceVertexMM": [
+            6.47,
+            8.11,
+            13.72
+          ],
+          "weightedVertices": [
+            1544,
+            1175,
+            716
+          ]
+        },
+        "Index": {
+          "nearestSurfaceVertexMM": [
+            3.78,
+            7.15,
+            5.7
+          ],
+          "weightedVertices": [
+            893,
+            512,
+            389
+          ]
+        },
+        "Middle": {
+          "nearestSurfaceVertexMM": [
+            8.15,
+            5.42,
+            5.88
+          ],
+          "weightedVertices": [
+            1237,
+            626,
+            438
+          ]
+        },
+        "Ring": {
+          "nearestSurfaceVertexMM": [
+            6.41,
+            6.34,
+            5.84
+          ],
+          "weightedVertices": [
+            1413,
+            689,
+            416
+          ]
+        },
+        "Little": {
+          "nearestSurfaceVertexMM": [
+            4.15,
+            1.02,
+            3.11
+          ],
+          "weightedVertices": [
+            841,
+            556,
+            270
+          ]
+        }
+      }
+    }
+  },
+  "Ida": {
+    "maxEdgeMM": 17.186086654663086,
+    "over80MM": 0
+  },
+  "Shirt": {
+    "maxEdgeMM": 48.0086784362793,
+    "over80MM": 0
+  },
+  "Forearms": {
+    "maxEdgeMM": 73.62003326416016,
+    "over80MM": 0
+  },
+  "Windbreaker": {
+    "maxEdgeMM": 57.992733001708984,
+    "over80MM": 0
+  }
+}

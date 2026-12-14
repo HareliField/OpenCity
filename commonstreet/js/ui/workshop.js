@@ -29,6 +29,8 @@
   const source=globalThis[row.factory];
   if(source)add('Work routines',row.id,row.name,source);
  }
+ if(globalThis.IdaStudy&&['localhost','127.0.0.1','[::1]'].includes(location.hostname))
+  add('Work routines',IdaStudy.id,IdaStudy.station.name,IdaStudy);
  add('Character study','player','Coastal player');
  const item = options.get(query.get('item')) || options.values().next().value;
  $('model').value = item.id;
@@ -431,7 +433,7 @@
   const joints=new Set();
   model.traverse(o=>{if(o.isSkinnedMesh)for(const b of o.skeleton.bones)joints.add(b);});
   $('partLabel').textContent='Rig joints';$('parts').textContent=joints.size;
-  const station=ShopShifts.records.find(r=>r.id===item.id);
+  const station=item.source.station||ShopShifts.records.find(r=>r.id===item.id);
   $('shelfSwitch').hidden=!station.inspect;
   $('showShelf').onchange=()=>{
    if($('showShelf').checked&&!workplace){
@@ -450,6 +452,10 @@
    $('visitorYaw').value=station.visitorAngle;
    $('visitorYaw').oninput();
   }
+  if(station.fixedAir){
+   $('draft').hidden=true;
+   document.querySelector('label[for="draft"]').hidden=true;
+  }
   $('draft').oninput=()=>$('draftLabel').textContent=$('draft').value+' m/s';
   function pauseWorker(value){workerPaused=value;$('workerPause').textContent=value?'Play':'Pause';}
   $('workerPause').onclick=()=>pauseWorker(!workerPaused);
@@ -458,7 +464,8 @@
    workerRate=workerRate===1?.25:1;
    $('workerSlow').textContent=workerRate===1?'¼ speed':'Full speed';
   };
-  $('note').textContent='Check a silent work cycle. Bring a visitor near and watch the response.';
+  $('note').textContent=station.fixedAir?'Fitting study · Check the grip, the sleeves and the basket landing. The jacket uses a recorded indoor take.':
+   'Check a silent work cycle. Bring a visitor near and watch the response.';
   updateWorker(0);measure();
  } else if (room) {
   tour=RoomTour.load(item.id,scene,{ground,key,rim,fill},reset=>{

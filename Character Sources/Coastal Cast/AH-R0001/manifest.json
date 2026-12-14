@@ -1,0 +1,320 @@
+{
+  "resident": "Ida Mercer",
+  "id": "AH-R0001",
+  "business": "Wash House",
+  "status": "studio fitting",
+  "seconds": 7,
+  "hz": 24,
+  "stationary": true,
+  "trolleyTopM": [
+    0,
+    0.5,
+    0.389
+  ],
+  "files": {
+    "../../Character Build Test/Field Jacket/Lab/adapter.py": {
+      "sha256": "484674c0fb618a22fc9b33df7b246a9a5901c1cbeae8c7b2de990922e7c0c911",
+      "bytes": 8571
+    },
+    "../../Character Build Test/Field Jacket/Lab/profiles/garment.json": {
+      "sha256": "ea4fdd0d500064acba46ec6f675ab1662dd827aa3e1ca863a23f42178cce992c",
+      "bytes": 343
+    },
+    "../../Character Build Test/Field Jacket/solver/physics.cpp": {
+      "sha256": "d828b12c1b4e43f34a850ad61a49fb59624c3e931f0264030e136b40f134f0cc",
+      "bytes": 32025
+    },
+    "../../Character Build Test/Field Jacket/solver/project.cpp": {
+      "sha256": "80bca0552a7e429cc51684db7f91e014b95333152eae333ba5e944aa7589111a",
+      "bytes": 4261
+    },
+    "../../Character Build Test/Field Jacket/solver/rate.cpp": {
+      "sha256": "5e239cdf87583d9dd629b3c276e01e732879f40454cfe5eed7c64ecfc7093e81",
+      "bytes": 2086
+    },
+    "../../Character Build Test/Field Jacket/solver/rebake.py": {
+      "sha256": "d0bbfd6ad77113e0800e657aa082f3e678290b303263381fd0476194db1d18c3",
+      "bytes": 17931
+    },
+    "../../Character Build Test/Field Jacket/solver/topology.py": {
+      "sha256": "cd5f51be0c43ff00aa9c4ec9b826a11a14b7839c6fb4417508f4366f19e30a24",
+      "bytes": 4543
+    },
+    "../../Character Build Test/Field Jacket/solver/verify.cpp": {
+      "sha256": "f0285d037c668a6b63ff7f59dfd28eb561715ad580174e34537cc227ea24a90b",
+      "bytes": 5187
+    },
+    "Ida Mercer.blend": {
+      "sha256": "066efa542b4285f1e079c0c08519d95bb7f688609b0ae556368fd6069e5d4f8d",
+      "bytes": 22631280
+    },
+    "References/back.png": {
+      "sha256": "64db4ee783f1cd5ad3c7152229bd6477014b71c2842c20b8bb85b9666bacd3a3",
+      "bytes": 1862639
+    },
+    "References/back.txt": {
+      "sha256": "47a9f6135891297bcc2068d629db3b48f1fb40b9b0973518e38c01a9213270aa",
+      "bytes": 1260
+    },
+    "References/casting.jpg": {
+      "sha256": "6a6e16106d9ed2eac61111138aff2876c77108fd5bf17a10cfdb6da109e6719b",
+      "bytes": 329877
+    },
+    "References/front.png": {
+      "sha256": "e403dff357a964d4337cea3a4bf80a1a858aeb99c7b9e9bc36252d4881e77afe",
+      "bytes": 1885359
+    },
+    "References/front.txt": {
+      "sha256": "7fb53d0edcbb06d60bc6783bc93217b7a895c356cf4a98885feadfe6c0b4d3bc",
+      "bytes": 1657
+    },
+    "References/outfit.png": {
+      "sha256": "33297d4d856a522c620b643abb535e817a6766ebce767f95835cb3e3457208b3",
+      "bytes": 2210573
+    },
+    "References/outfit.txt": {
+      "sha256": "55ec93de8dd0fafa182a7bf0e182a0f2dd267c6a8c434c31f7bd6eb33b8ea5e1",
+      "bytes": 1878
+    },
+    "attention.json": {
+      "sha256": "09d0099f8e88da33e6901cf2de36e0b001459e095ec655fdba067e05b5927afe",
+      "bytes": 479
+    },
+    "attention.py": {
+      "sha256": "6fe93934dfb9893c42296d9e8fc00eefeef85c5a95e4c3cb9e49973ee6c6fb83",
+      "bytes": 4459
+    },
+    "audit.json": {
+      "sha256": "8db2be0000bb2b88a5f8b5cfddc63041dde980cac23c7c326b6207515afd171e",
+      "bytes": 4629
+    },
+    "audit.py": {
+      "sha256": "a41920fbe22d876a3db32b00b8669499fe8d1a5b231d605767156eef2b54f457",
+      "bytes": 8679
+    },
+    "blink.jpg": {
+      "sha256": "d9e6aec71b1298f51db7e77db880d3740f42522d85160ad76be2ca153188eae3",
+      "bytes": 284449
+    },
+    "build.py": {
+      "sha256": "85ebfc5a837c0070ad650ddf52cf1948034ba8549a01a38d642e5f9a0811b6a6",
+      "bytes": 2131
+    },
+    "contact.py": {
+      "sha256": "a3ec3d39017e28dc32be86e3298fe5907be2a8ad39fc223e0b117cb8fe4ed4dd",
+      "bytes": 2212
+    },
+    "face.jpg": {
+      "sha256": "75ead9eb581815072c2f9f7c918d5fae3545012754f3b598e041e804015ebbd1",
+      "bytes": 115013
+    },
+    "film-check.json": {
+      "sha256": "f95b33fb0440dd74b4521a8a35d55cf2a0e2b8dfa123750d6a2d6c1197ad6a4b",
+      "bytes": 435
+    },
+    "fit.jpg": {
+      "sha256": "ed0bdc4625de4b8499b1a2f724d181f67b9538a856ec33ccd65de09741396c13",
+      "bytes": 235721
+    },
+    "generation.json": {
+      "sha256": "beb08b55d2605b571c046d938f0d9e46608cb035aab740ee24a70606027ba3d4",
+      "bytes": 808
+    },
+    "hands.jpg": {
+      "sha256": "b8692c1b3794f26ccb16b14c9475c04f0e6f2402070976102d44cdf41346dc2b",
+      "bytes": 80371
+    },
+    "held.json": {
+      "sha256": "b8ef47adbc080cd798e2a4c735956c1bdf6dc38f7ba5ca507f881be8158d3207",
+      "bytes": 1389
+    },
+    "held.py": {
+      "sha256": "515015173e8dc58c21f4fa5f006a07fac667d000dbfa21fa0830bb52aa913644",
+      "bytes": 3150
+    },
+    "jacket-delivery.json": {
+      "sha256": "2d6b247b9d26628c23e02caea881e48533189c56ea33b66eb0804d4cad3b9eaf",
+      "bytes": 1319
+    },
+    "landmarks.json": {
+      "sha256": "2f94efceaebc021e7035431ffbef9fc66c6f11335ccf5573547bea9c877d1ef1",
+      "bytes": 9530
+    },
+    "landmarks.py": {
+      "sha256": "6cf6f315349035782e663645d3b1ae40f0fe091d80381261a587d5b4f4fef03b",
+      "bytes": 4364
+    },
+    "laundry.py": {
+      "sha256": "142a4d02eacdb6796d83ea5f326ae81acc2181710be7e85b4d1256a5a74d496c",
+      "bytes": 4924
+    },
+    "lining.py": {
+      "sha256": "df0597b8632d88b1944b0d2a19be8290b38b21ddffd1853fa973270a9e65afb0",
+      "bytes": 3059
+    },
+    "manifest.py": {
+      "sha256": "aa8e40cf864c57e3323f3484547089feb0e1690f7e3f331052ba63dc3b2f621a",
+      "bytes": 2942
+    },
+    "master-check.json": {
+      "sha256": "b88a3163ca595c25d351b02ec74688aac4e4c3eba693883ef55d19b912474a7d",
+      "bytes": 393
+    },
+    "master.py": {
+      "sha256": "425964f955fa28e2f029a88e14d41330b86e8a4b4431363b492f2cc46975c59d",
+      "bytes": 6805
+    },
+    "motion.jpg": {
+      "sha256": "3c3968f6fb4b2dfc44ca0f0acef55b1714376750306d4108dfbef774a6a10570",
+      "bytes": 1376264
+    },
+    "movement.py": {
+      "sha256": "1015eaba50a5f9a5f52f307833e7ddece31629900f2cdcf5c01ebaeb7fa229fd",
+      "bytes": 9012
+    },
+    "neutral.jpg": {
+      "sha256": "af7499a834caff2a25cd627f392a99219c9c09a1afa1887504e0b0f28cebef3e",
+      "bytes": 428706
+    },
+    "neutral.py": {
+      "sha256": "b5314ac1f026ef84dd13f12cf60b8bcc29acecf062583f73e4660adcec519d29",
+      "bytes": 5562
+    },
+    "portrait.py": {
+      "sha256": "63c3a11dcdd202a2db9001dd0092fdaba5efecc8329d2187013fd0af1245fc67",
+      "bytes": 7346
+    },
+    "review_film.py": {
+      "sha256": "5d88b6b918c966f34824f158187161284f118a0b572de9cb5a4f0808c3be982e",
+      "bytes": 3308
+    },
+    "seam-check.json": {
+      "sha256": "596aac81af7e42420a844924f3df3a659879648a8941f78efdd3e2dc24170a10",
+      "bytes": 572
+    },
+    "seam_check.py": {
+      "sha256": "af2e1c3cec2eb8f595408e7d9d99346d6dc90b120e237197d16c9e2836674e84",
+      "bytes": 2002
+    },
+    "shade-check.json": {
+      "sha256": "a7c7af0c2a08719a3d0b20dd5e6ec3d50727021361c012d881835b8bad3e8e58",
+      "bytes": 1400
+    },
+    "source.glb": {
+      "sha256": "3633e22aef30e9400c5cb5f380d0e50442ed14da086cb50d322a3f81031e6638",
+      "bytes": 15258748
+    },
+    "study/ida.glb": {
+      "sha256": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+      "bytes": 15912028
+    },
+    "study/jacket.bin": {
+      "sha256": "66c55805bb34f650e3978fa1d3a30f8cc6cd52420550633f91007a88c2c56002",
+      "bytes": 3071380
+    },
+    "study_ida.py": {
+      "sha256": "ed93830b8ee25c5dddbd94a01abd7a99c229d9e0988ca0d72d3984246c52d248",
+      "bytes": 4432
+    },
+    "support.json": {
+      "sha256": "f15bd5f1883c7085a64a7917e325ac897c456c291ad51ae24501f0e668ec6e32",
+      "bytes": 510
+    },
+    "support.py": {
+      "sha256": "6f8bd74f251cb9fa2e382b7e05230de6c560549424c4f78059b6090655113233",
+      "bytes": 2771
+    },
+    "visitor.mp4": {
+      "sha256": "4715ce3b0ea568db046e3281bef9ae91693b1d7ae3e073a33ca4e4307004ff73",
+      "bytes": 4927926
+    },
+    "wash-house.mp4": {
+      "sha256": "9c541d53a2af53deff725f3836eea60836f5227766c3786ad63576404b166932",
+      "bytes": 32454246
+    },
+    "windbreaker.py": {
+      "sha256": "a5fa1a7c9d24b45758064056fe74c56726256e88dc598ca9c13f0b204bd1c24c",
+      "bytes": 23472
+    },
+    "workwear.py": {
+      "sha256": "9aac7512cdd68d5048845502e667a2bf7cd17a84bd86ea875222a32c13464406",
+      "bytes": 4807
+    },
+    "wrist-light.jpg": {
+      "sha256": "109a0d71071ae0124d4f5171d8e946f03c5c89a5e762c75c0fb9b54124db74df",
+      "bytes": 212938
+    },
+    "wrists.py": {
+      "sha256": "0c28084640edfbf1be3c278d44e416935ae70b85e8f38a54ff128925cd44b360",
+      "bytes": 6772
+    },
+    "../AH-R0046/actor.py": {
+      "sha256": "8d44527603fcb54116adf8b11d11b19ba413e0580515e5c95c2e243503441709",
+      "bytes": 7794
+    },
+    "../AH-R0046/denim.py": {
+      "sha256": "137b284e56fd1fa5f9834478302b500e1a0ab85dc1eb32c12d39d3480ef32d9a",
+      "bytes": 12209
+    },
+    "../AH-R0046/swatches.py": {
+      "sha256": "39b1b2d35dec0685a4362b60a22d99e76a7eccfa22d46d2af9ca19c10ef3938b",
+      "bytes": 7609
+    },
+    "../AH-R0101/serial.hpp": {
+      "sha256": "506234441ba4d3a01b6d7f37ffd8f6d40fd69bc6807582e8d03fbb1e09d07026",
+      "bytes": 376
+    },
+    "../AH-R0384/cutting.py": {
+      "sha256": "e59542d2366d5c4e985ea74d2083d57fca7c09cef3208c317bcab830f24ac4c8",
+      "bytes": 8945
+    },
+    "../AH-R0384/fitting.py": {
+      "sha256": "e183ed30e9c7f9768e159293fc6d15fb495adc16ad8a8640d50a35ed40647ad5",
+      "bytes": 9030
+    },
+    "../AH-R0384/performance.py": {
+      "sha256": "075e021a5fbec8abb226f537b5c95a748a66430b4054c89aff958ff0b5eaf7df",
+      "bytes": 6445
+    },
+    "../tools/cast.py": {
+      "sha256": "d3f673b6954da63bce91ce8d164b52fd4b749009d69dc270ba1833ceb805b7cb",
+      "bytes": 2670
+    },
+    "../tools/fabric.py": {
+      "sha256": "91a7d50c9b39c1958e9c4f5151cf77a4241c5a10b4b0307fd3e733702ee33768",
+      "bytes": 2991
+    },
+    "../tools/studio.py": {
+      "sha256": "22646a77c3c2457a91c99b9004535cab5e65729d04d5af496e7b368e8317b889",
+      "bytes": 1803
+    },
+    "../../Coastal Player/collisions.py": {
+      "sha256": "ed04b2f46bf0035009c7fa4d140245338c1b94f0ba8d13d9a31e99e7a22e0d0d",
+      "bytes": 1675
+    },
+    "../../Coastal Player/package.py": {
+      "sha256": "258843275c3e77bfafe67c18a3f7846da213e75e8d0b4eebe6f717c804462ba5",
+      "bytes": 7076
+    },
+    "../../Coastal Player/pairs.cpp": {
+      "sha256": "6c42791f172ab24ab5f387dbb22443b998a1a7496275dc60fe306680308e3451",
+      "bytes": 3204
+    },
+    "../../Coastal Player/patterns.py": {
+      "sha256": "918fba42c2865575fd77af2c954866b7a800a1d75a61af21a5acc80f81e624af",
+      "bytes": 17715
+    },
+    "../../Coastal Player/review.cpp": {
+      "sha256": "ff306ef2c0b6375db4963bcbcb0d1f00e3191286af30fc56f9e032d49142e3fe",
+      "bytes": 3882
+    },
+    "../../Coastal Player/review.py": {
+      "sha256": "8d80d1d38c8f971ffc56d334cdf4ccd6afdafcb525d18e004a2a2d21410c628a",
+      "bytes": 8309
+    },
+    "../../Coastal Player/rig.py": {
+      "sha256": "bebaedf6b159d0b67bb0f4c2f02ff09ed32ce52cc6f218141cfcc9fb584ad438",
+      "bytes": 7520
+    }
+  }
+}

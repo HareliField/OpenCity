@@ -1,0 +1,29 @@
+{
+  "source": "Meshy multi-image-to-3d v1",
+  "task": "01a276a0-d293-737c-9d8f-dd9eaeef4863",
+  "settings": {
+    "ai_model": "meshy-7.5",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "2k",
+    "enable_pbr": true,
+    "should_remesh": true,
+    "topology": "triangle",
+    "target_polycount": 240000,
+    "image_enhancement": false,
+    "target_formats": [
+      "glb"
+    ]
+  },
+  "viewSHA256": [
+    "e403dff357a964d4337cea3a4bf80a1a858aeb99c7b9e9bc36252d4881e77afe",
+    "64db4ee783f1cd5ad3c7152229bd6477014b71c2842c20b8bb85b9666bacd3a3"
+  ],
+  "status": "SUCCEEDED",
+  "sha256": "3633e22aef30e9400c5cb5f380d0e50442ed14da086cb50d322a3f81031e6638",
+  "bytes": 15258748,
+  "triangles": 240000,
+  "images": 3,
+  "credits": 30
+}
