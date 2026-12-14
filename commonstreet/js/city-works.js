@@ -129,7 +129,7 @@ function installWorksPhysics(){
   for(const side of [-1,1])box(.07,2.5,3.10,side*1.49,1.25,0);
   for(const leaf of lift.cabDoors){
    leaf.shape=body.shapes.length;
-   box(leaf.width,2.38,.065,leaf.node.position.x,1.19,z-.14);
+   box(leaf.width,2.38,leaf.depth??.065,leaf.node.position.x,1.19,leaf.trackZ??(z-.14));
   }
   body.position.set((shaft.x0+shaft.x1)/2,lift.y-.08,(shaft.z0+shaft.z1)/2);
   PH.w.addBody(body);lift.body=body;
@@ -218,7 +218,7 @@ function worksWall(block,R,side,bottom,top,material,doors=[],windows=true){
 function worksPanel(x,y,z,label,use,radius=1.48){
  CITY_WORKS.panels.push({x,y,z,label,use,radius});
 }
-function buildLift(r=CITY_WORKS.shaft,levels=CITY_WORKS.levels,labels=['SERVICE GALLERY','MARKET','APARTMENTS','ROOF TERRACE']){
+function buildLift(r=CITY_WORKS.shaft,levels=CITY_WORKS.levels,labels=['SERVICE GALLERY','MARKET','APARTMENTS','ROOF TERRACE'],fitting=null){
  const w=CITY_WORKS,m=w.m;
  const municipal=r===w.shaft;
  const lift=municipal?w.lift:{y:levels[0],target:0,doors:1,cab:null,body:null};
@@ -229,14 +229,18 @@ function buildLift(r=CITY_WORKS.shaft,levels=CITY_WORKS.levels,labels=['SERVICE 
  worksSolid(worksRect(r.x0,r.x1,r.z0-.17,r.z0),bottom,top,m.service);
  for(const [level,y] of levels.entries()){
   const u0=r.x0+.48,u1=r.x1-.48;
-  for(const [a,b] of [[r.x0,u0],[u1,r.x1]])worksSolid(worksRect(a,b,r.z1-.09,r.z1+.09),y,y+2.44,m.panel);
-  worksSolid(worksRect(r.x0,r.x1,r.z1-.09,r.z1+.09),y+2.45,Math.min(y+3.9,levels[level+1]??top),m.service);
-  plainBox(m.ochre,u1+.15,u1+.32,y+.97,y+1.30,r.z1+.092,r.z1+.14);
+  if(fitting)fitting.landing(lift,level);
+  else{
+   for(const [a,b] of [[r.x0,u0],[u1,r.x1]])worksSolid(worksRect(a,b,r.z1-.09,r.z1+.09),y,y+2.44,m.panel);
+   worksSolid(worksRect(r.x0,r.x1,r.z1-.09,r.z1+.09),y+2.45,Math.min(y+3.9,levels[level+1]??top),m.service);
+   plainBox(m.ochre,u1+.15,u1+.32,y+.97,y+1.30,r.z1+.092,r.z1+.14);
+  }
   worksPanel(u1+.15,y,r.z1+.47,()=>lift.target===level&&Math.abs(lift.y-y)<.06?'LIFT AT THIS FLOOR':'CALL LIFT',()=>{
    if(!liftPowered(lift)){toast('Lift power is off · stairs are open',1700);return;}
    if(Math.abs(lift.y-lift.levels[lift.target])>.06)return toast('Lift in transit',1300);
    lift.target=level;
   },1.18);
+  if(fitting)continue;
   for(const sign of [-1,1]){
    const width=(u1-u0)/2,center=x+sign*width/2;
    const node=new THREE.Mesh(unitBox,MAT.metal);node.scale.set(width,2.41,.072);node.castShadow=true;scene.add(node);
@@ -244,6 +248,7 @@ function buildLift(r=CITY_WORKS.shaft,levels=CITY_WORKS.levels,labels=['SERVICE 
    STATIC.push(box);lift.gates.push({box,node,y,sign,x,width,level});
   }
  }
+ if(fitting)return fitting.cabin(lift);
  const cab=new THREE.Group();
  for(const [xoff,yoff,zoff,width,height,depth,mat] of [
   [0,-.08,0,r.x1-r.x0-.065,.16,r.z1-r.z0-.065,MAT.stone],
@@ -269,6 +274,7 @@ function buildLift(r=CITY_WORKS.shaft,levels=CITY_WORKS.levels,labels=['SERVICE 
 }
 
 function syncWorksGates(lift){
+ if(lift.syncPanels)return lift.syncPanels();
  for(const leaf of lift.cabDoors||[]){
   const x=leaf.sign*leaf.width*(.5+lift.doors);
   if(leaf.node.position.x===x)continue;
@@ -551,7 +557,7 @@ function worksAction(pos){
 }
 function liftDoorOccupied(lift,pos){
  const r=lift.shaft,y=lift.y;
- if(Math.abs(pos.z-r.z1)<.49&&pos.x>r.x0+.25&&pos.x<r.x1-.25&&Math.abs(pos.y-y)<.36)return true;
+ if(pos.z>r.z1-.49-(lift.doorInset??0)&&pos.z<r.z1+.49&&pos.x>r.x0+.25&&pos.x<r.x1-.25&&Math.abs(pos.y-y)<.36)return true;
  if(!lift.body?.world)return false;
  for(const contact of lift.body.world.contacts){
   const body=contact.bi===lift.body?contact.bj:contact.bj===lift.body?contact.bi:null;
@@ -648,6 +654,7 @@ function buildCityWalkup(B,spec){
  const a=worksRect(r.x0+1.25,r.x0+4.10,r.z0+4.35,r.z0+12.51);
  const b={...a,x0:r.x0+4.67,x1:r.x0+7.52};
  const shaft=worksRect(r.x0+10,r.x0+13.2,r.z0+5,r.z0+8.3);
+ const liftFitting=spec.kind==='records'?globalThis.VinylLift:null;
  w.walkups.push(r);
  const front=lotFace(r,'S').matrix,top=levels[levels.length-1];
  const colors=coastal?['#3c5b58','#efe6cf']:mill?['#324653','#dee1da']:['#503f36','#ece1c8'];
@@ -656,7 +663,7 @@ function buildCityWalkup(B,spec){
  const lit=shopFace&&shopLightingRoom(shopFace.matrix,-shopFace.width/2,shopFace.width/2,Math.min(16,shopFace.depth),levels[0],3.92);
  for(let i=0;i<levels.length;i++){
   const y=levels[i],roof=i===levels.length-1;
-  const holes=i===0?[]:[shaft,i%2===1?a:b,...(roof?[]:[i%2===1?b:a])];
+  const holes=i===0?(liftFitting?[shaft]:[]):[shaft,i%2===1?a:b,...(roof?[]:[i%2===1?b:a])];
   const finish=spec.front?cornerMaterials():null;
   worksSlab(r,y,roof?(finish?.roof||MAT.roof):i?m.floor:lit?roomLightMaterial(finish.storeFloor,lit):m.stone,holes);
   if(finish&&i){
@@ -734,7 +741,7 @@ function buildCityWalkup(B,spec){
    worksSolid(lrect(face.matrix,...south,0,.18),top,top+.30,m.stone);
   }else worksSolid(lrect(face.matrix,-span,span,0,.18),top,top+cap,m.stone);
  }
- buildLift(shaft,levels,levels.map((y,i)=>i===0?'STREET':i===levels.length-1?'ROOF':coastal?'SUITES '+i:'FLOOR '+(i+1)));
+ buildLift(shaft,levels,levels.map((y,i)=>i===0?'STREET':i===levels.length-1?'ROOF':coastal?'SUITES '+i:'FLOOR '+(i+1)),liftFitting);
  if(spec.front)finishPalmCorner(r,spec,top);
  else{
   const at=lpt(front,-9,-.13);worksPlacard(signs[1],at.x,3.25,at.z,8.1,.73);

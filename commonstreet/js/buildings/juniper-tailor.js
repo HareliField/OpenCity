@@ -247,7 +247,7 @@ globalThis.JuniperTailor=(()=>{
   const t=clamp(v)*(rows.length-1),i=Math.min(rows.length-2,Math.floor(t));
   return rows[i].map((x,k)=>lerp(x,rows[i+1][k],t-i));
  };
- function coat(a,x,y,z,yaw,color,uv,height,style,seed,display=false){
+ function coat(a,x,y,z,yaw,color,uv,height,style,seed,display=false,marked=false){
   const shirt=style==='shirt',spread=display?1.08:1,depth=display?1:.69,phase=seed*1.87;
   const rot=[0,yaw,0],c=Math.cos(yaw),s=Math.sin(yaw);
   const at=([u,v,w])=>[x+u*c+w*s,y+v,z-u*s+w*c];
@@ -271,6 +271,30 @@ globalThis.JuniperTailor=(()=>{
      ((d+fullness)*Math.cos(ang)+.015*Math.sin(v*pi))*depth];
    }
    panel(grid(cols,steps,bodice));
+   if(marked){
+    // Chalk and the order slip follow the actual first row of triangles.
+    const mark=(i,t,proud)=>{
+     const p=bodice(i/cols,0),q=bodice(i/cols,1/steps);
+     return [lerp(p[0],q[0],t),lerp(p[1],q[1],t),lerp(p[2],q[2],t)+proud];
+    };
+    for(let i=0;i<3;i++){
+     const p=mark(i,.54,.0018),q=mark(i+1,.54,.0018);
+     for(let j=0;j<3;j++){
+      const end=t=>at(p.map((v,k)=>lerp(v,q[k],t/3)));
+      a.line(cream,end(j),end(j+.75),.0011,'fabric');
+     }
+    }
+    const pin=mark(1,.54,.006),head=at([pin[0],pin[1],pin[2]+.009]);
+    a.line(silver,at(mark(1,.54,-.006)),head,.001);
+    a.add(new T.SphereGeometry(.0045,8,5),'metal',0xd15e39,...head);
+    if(side>0){
+     const slip=(dx,dy,dz,w,h,d,col)=>a.add(cube,'fabric',col,
+      ...at([pin[0]+dx,pin[1]+dy,pin[2]+dz]),w,h,d,blank,rot);
+     slip(0,-.051,.002,.067,.124,.0016,cream);
+     slip(0,-.015,.003,.067,.008,.0005,0xb55637);
+     for(let j=0;j<4;j++)slip(-.004,-.031-j*.014,.003,.037+.009*(j%2),.002,.0005,ink);
+    }
+   }
    const arm=grid(display?16:9,steps+2,(u,w,i,j)=>{
     const v=Math.min(1,j/steps),cap=Math.max(0,j-steps)/2;
     const [dx,r,d,dz]=profile(sleeve,v),t=u*pi*2;
@@ -308,7 +332,42 @@ globalThis.JuniperTailor=(()=>{
  }
  const wool=[0xc29b6a,0x5b514c,0x3e454e,0xece3d4,0x7e654e,0x25374d,0xb6895f,0x484644,
   0xdad0bc,0x65594d,0x764338,0xe7d3b3,0x727667,0x2d3542,0xac875d,0x4a413c];
- function rail(b,c,solids){
+ // Separate alteration orders, collection and folded lengths. Fixed
+ // hanging silhouettes, in metres. The hook stays square to the rail
+ // while the swivel in the beech yoke sets each garment's facing.
+ function alterations(c){
+  const cuts=[
+   [-4.49,1.49,.818],[-4.175,1.62,1.13],[-3.865,1.45,.759],[-3.55,1.54,.744,true],[-3.23,1.42,.891],
+   [-2.64,-.06,.812],[-2.003,.04,.755,true],[-1.459,1.68,.837],[-1.14,1.48,1.051],
+   [-.608,1.62,.788],[-.279,1.42,.816],[.067,1.52,.744,true],[.667,-.23,.864],
+   [1.26,1.48,.856],[1.602,1.67,.75,true],[1.96,1.39,.799,true],[2.311,1.56,1.131]
+  ];
+  cuts.forEach(([x,yaw,height,shirt],i)=>{
+   const z=-6.07,marked=i===12;
+   // Crown tangent to the 42 mm pole. The next segment bends back
+   // underneath the pole before descending into the neck socket.
+   const hook=[];
+   for(let k=-2;k<=9;k++){
+    const t=k*pi/12;
+    hook.push([x,2.24942+.025*Math.sin(t),z+.027*Math.cos(t)]);
+   }
+   hook.push([x,2.25,z-.028],[x,2.225,z-.016],[x,2.207,z],[x,2.131,z]);
+   tube(c,brass,hook,.004,27);
+   c.line(bronze,[x,2.104,z],[x,2.146,z],.009);
+   for(const s of sides){
+    const at=(d,y)=>[x+s*d*Math.cos(yaw),y,z-s*d*Math.sin(yaw)];
+    const shoulder=at(.097,2.098-.044*height);
+    c.line(oak,at(0,2.111),shoulder,.010,'wood');
+    c.line(oak,shoulder,at(.16,2.091-.10*height),.010,'wood');
+   }
+   const fabric=[check,cloth,twill,stripe][i%4];
+   coat(c,x,2.137-height,z,yaw,shirt?0xf3e4d3:marked?0x324660:wool[i%wool.length],
+    marked?twill:fabric,height,shirt?'shirt':'jacket',i,false,marked);
+  });
+  pile(c,.79,.892,-6.10,3,.516,.067,.403,6,-.04);
+  pile(c,1.61,.892,-6.14,2,.462,.057,.386,2,.09);
+ }
+ function rail(b,c,solids,review){
   for(const x of [-4.77,-.886,2.53]){
    b.line(brass,[x,2.309,-6.48],[x,2.309,-6.07],.019);
    b.line(bronze,[x,2.309,-6.48],[x,2.309,-6.416],.068);
@@ -316,18 +375,21 @@ globalThis.JuniperTailor=(()=>{
   }
   b.line(brass,[-4.86,2.25,-6.07],[2.62,2.25,-6.07],.021);
   for(const x of [-4.86,2.62])b.line(brass,[x-.032,2.25,-6.07],[x+.032,2.25,-6.07],.041);
-  // Tight side-on groups at the ends, with the featured cuts turned
-  // outward. Keep the oak hanger entirely inside the shoulders.
-  const centers=[-4.54,-4.312,-4.083,-3.851,-3.615,-3.38,-3.145,-2.507,-1.829,
-   -1.386,-1.113,-.619,-.368,-.123,.13,.718,1.364,1.598,1.835,2.076,2.309];
-  centers.forEach((x,i)=>{
-   const face=[7,8,15].includes(i),shirt=[3,8,11,14,17].includes(i);
-   const yaw=face?-.07:1.32+.103*Math.sin(i*.45),z=-6.07;
-   const height=shirt?.744:(i%4===1&&!face?1.06:.807+.018*Math.cos(i*2));
-   tube(c,brass,[[x,2.239,z+.026],[x,2.285,z+.008],[x,2.259,z-.04],[x,2.215,z],[x,2.106,z]],.005,7);
-   for(const s of sides)b.line(oak,[x,2.113,z],[x+s*.151*Math.cos(yaw),2.014,z-s*.151*Math.sin(yaw)],.01,'wood');
-   coat(c,x,2.137-height,z,yaw,shirt?0xf3e4d3:i===7?0x343e55:wool[i%wool.length],[check,cloth,twill,stripe][i%4],height,shirt?'shirt':'jacket',i);
-  });
+  if(review)alterations(c);
+  else{
+   // Tight side-on groups at the ends, with the featured cuts turned
+   // outward. Keep the oak hanger entirely inside the shoulders.
+   const centers=[-4.54,-4.312,-4.083,-3.851,-3.615,-3.38,-3.145,-2.507,-1.829,
+    -1.386,-1.113,-.619,-.368,-.123,.13,.718,1.364,1.598,1.835,2.076,2.309];
+   centers.forEach((x,i)=>{
+    const face=[7,8,15].includes(i),shirt=[3,8,11,14,17].includes(i);
+    const yaw=face?-.07:1.32+.103*Math.sin(i*.45),z=-6.07;
+    const height=shirt?.744:(i%4===1&&!face?1.06:.807+.018*Math.cos(i*2));
+    tube(c,brass,[[x,2.239,z+.026],[x,2.285,z+.008],[x,2.259,z-.04],[x,2.215,z],[x,2.106,z]],.005,7);
+    for(const s of sides)b.line(oak,[x,2.113,z],[x+s*.151*Math.cos(yaw),2.014,z-s*.151*Math.sin(yaw)],.01,'wood');
+    coat(c,x,2.137-height,z,yaw,shirt?0xf3e4d3:i===7?0x343e55:wool[i%wool.length],[check,cloth,twill,stripe][i%4],height,shirt?'shirt':'jacket',i);
+   });
+  }
   // A shallow bank of labelled alteration drawers below the hanging hems.
   for(let i=0;i<4;i++){
    const x=-3.785+i*1.79;
@@ -556,7 +618,110 @@ globalThis.JuniperTailor=(()=>{
   a.box(cream,-.151,.004,.21,.047,.008,.029,blank,[0,.3,0]);
  }
  const machineAt=[-4.57,.976,-3.55];
- function sewing(root,m,b,solids){
+ // All heights are from the oak top. The needle enters a real opening
+ // between the dogs, above the .045 cast deck. Working dimensions, spring
+ // lift and timings are estimates for this tabletop machine.
+ function stitchPlate(a,pivot){
+  const x=-.15,chrome=0xe8e4dc;
+  // Flush left bobbin slide with thumb recess. Mill the plate in strips
+  // to leave both 5 mm feed slots and the shorter needle hole open.
+  a.metal(0x9c9589,-.234,.0465,0,.058,.003,.119);
+  a.metal(black,-.234,.0481,.039,.023,.0002,.006);
+  a.metal(silver,-.234,.0484,.037,.022,.0007,.002);
+  for(const s of sides){
+   a.metal(silver,x+s*.032,.0465,0,.044,.003,.119);
+   for(const t of sides)a.metal(silver,x+s*.0075,.0465,t*.03775,.005,.003,.0435);
+   a.metal(silver,x,.0465,s*.03775,.010,.003,.0435);
+   a.metal(silver,x,.0465,s*.0095,.005,.003,.013);
+   const screw=s<0?-.213:x+.043;
+   a.line(0x958977,[screw,.048,.042],[screw,.0486,.042],.0052);
+   a.metal(black,screw,.0487,.042,.007,.0002,.0013,[0,.4*s,0]);
+  }
+  for(let i=0;i<5;i++)a.metal(0x73685c,x+.022+i*.006,.0481,0,.00055,.0002,.067-i*.005);
+  for(const s of sides)a.metal(0x423d3c,x-.02,.0465,s*.082,.062,.003,.045);
+  const dogs=pivot('Serrated feed dogs',x,.0475,.002);
+  const foot=pivot('Spring bar and split toe',x,.0498,0);
+  foot.line(chrome,[0,.004,-.018],[0,.129,-.018],.0048);
+  foot.line(bronze,[0,.017,-.018],[0,.032,-.018],.006);
+  foot.metal(chrome,0,.0045,-.016,.021,.009,.010);
+  for(const s of sides){
+   const u=s*.0075;
+   dogs.metal(0x777171,u,-.0014,0,.0038,.0016,.024);
+   for(let i=0;i<9;i++)dogs.metal(chrome,u,-.00067,.00263*(i-4),.0038,.00095,.0019,[.22,0,0]);
+   // Polished toe curls up to receive the leading edge of a hem.
+   const toe=grid(10,10,(a,t)=>{
+    const [z,h,w,r]=profile([[-.014,.006,.004,.005],[-.011,.003,.0035,.003],
+     [-.004,.00185,.003,.00185],[.009,.0017,.0029,.0017],[.015,.0025,.0031,.00175],
+     [.017,.0037,.0028,.00145],[.019,.0045,0,0]],t);
+    return [s*.0054+w*Math.cos(2*pi*a),h+r*Math.sin(2*pi*a),z];
+   });
+   foot.add(toe,'metal',chrome,0,0,0);
+  }
+  // Clamped, inextensible swatch. The raised feed grips it between the
+  // teeth and the sprung foot. No unsupported cloth is simulated here.
+  const sample=pivot('Test swatch',x,.0489,.024);
+  sample.add(cube,'fabric',0x896049,-.0205,0,0,.058,.0018,.158,twill);
+  sample.add(cube,'fabric',linen,-.046,.00095,0,.0009,.0001,.158);
+  for(let j=0;j<10;j++)sample.line(cream,[0,.00124,-.064+.004*j],[0,.00124,-.06045+.004*j],.00040,'fabric');
+  // One continuous thread, from the stationary wire eye to the moving
+  // needle eye, then to the last puncture. Draw each locked span once.
+  const guide=[-.172,.146,.043];
+  tube(a,chrome,[[-.151,.171,.027],[-.17,.166,.042],[-.176,.146,.043]],.0022,8);
+  a.add(new T.TorusGeometry(.004,.0011,6,12),'metal',chrome,...guide,1,1,1,blank,[H,0,0]);
+  a.line(cream,[-.16,.227,.064],guide,.00085,'fabric');
+  const thread=pivot('Needle thread',x,0,0);
+  const seam=pivot('Locked stitches',x,.0498,.024);
+  for(let j=0;j<12;j++){
+   const z=-.024+j*.004;
+   for(const s of sides)seam.line(cream,[0,.00048,z+.002],[0,.00008,z+.002+s*.002],.00041,'fabric');
+  }
+  const lines=[0,1].map(()=>{
+   const g=new T.CylinderGeometry(.00052,.00052,1,6);
+   thread.add(g,'fabric',cream,0,0,0);return g;
+  });
+  const footNode=foot.finish(),feedNode=dogs.finish(),seamNode=seam.finish(),cloth=sample.finish();
+  const locked=seamNode.children[0].geometry,threadMesh=thread.finish().children[0];
+  const g=threadMesh.geometry,positions=g.attributes.position,up=new T.Vector3(0,1,0),q=new T.Quaternion();
+  const delta=new T.Vector3(),p=new T.Vector3(),eye=new T.Vector3(),last=new T.Vector3();
+  const fixed=new T.Vector3(...guide);fixed.x-=x;
+  function strand(i,from,to){
+   delta.subVectors(to,from);
+   const length=delta.length();
+   q.setFromUnitVectors(up,delta.normalize());
+   const src=lines[i].attributes.position;
+   for(let j=0;j<src.count;j++){
+    p.fromBufferAttribute(src,j);p.y=(p.y+.5)*length;
+    p.applyQuaternion(q).add(from);
+    positions.setXYZ(j+i*src.count,p.x,p.y,p.z);
+   }
+  }
+  // Conservative bounds also cover the unpowered, partly raised pose.
+  g.boundingSphere=new T.Sphere(new T.Vector3(0,.098,0),.10);
+  function pose(motor,rev){
+   const turn=Math.floor(rev),phase=rev-turn,d=motor.direction;
+   const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+   // Return below the plate. Advance 4 mm only after the tip has cleared.
+   const pull=ease((phase-.685)/.24),reset=ease((phase-.06)/.28);
+   const raise=ease((phase-.63)/.055)-ease((phase-.925)/.055);
+   const y=machineAt[1],tip=.04525+.015375*(1+Math.cos(rev*2*pi));
+   const bite=.0475+.00135*raise,lift=Math.max(0,bite-.048);
+   feedNode.position.x=machineAt[0]+d*(.002*reset-.004*pull+.002*ease((phase-.98)/.02));
+   feedNode.position.y=y+bite;
+   footNode.position.y=y+.0498+lift;
+   motor.needle.position.y=y+tip;
+   cloth.position.x=seamNode.position.x=machineAt[0]+d*(.024-.004*(turn+pull));
+   cloth.position.y=y+.0489+lift;
+   seamNode.position.y=footNode.position.y;
+   locked.setDrawRange(0,locked.index.count*(motor.stitched?12:turn)/12);
+   eye.set(-.0015,tip+.0028,.0006);
+   last.set(0,.0501+lift,-d*.004*pull);
+   strand(0,fixed,eye);strand(1,eye,last);
+   positions.needsUpdate=true;g.computeVertexNormals();
+   if(turn===12)motor.stitched=true;
+  }
+  return {foot:footNode,dogs:feedNode,seam:seamNode,thread:threadMesh,sample:cloth,pose};
+ }
+ function sewing(root,m,b,solids,review){
   const [x,y,z]=machineAt;
   table(b,solids,x,y,z,.876,2.58);
   solids.push([x-.116,x+.116,-z-.276,-z+.271,y,y+.371]);
@@ -586,8 +751,10 @@ globalThis.JuniperTailor=(()=>{
    a.add(plane,i%3?'metal':'enamel',i%4?0xc29554:0x665344,u,.042-rnd()**4*.029,.11561,.001+rnd()**3*.011,.001+rnd()*.0021);
   }
   a.turn('metal',bronze,.144,.046,0,[[.082,0],[.082,.004],[.079,.006]],24);
-  a.metal(0xe4e3dc,-.149,.046,0,.138,.002,.132);
-  a.metal(black,-.15,.0475,0,.009,.001,.025);
+  if(!review){
+   a.metal(0xe4e3dc,-.149,.046,0,.138,.002,.132);
+   a.metal(black,-.15,.0475,0,.009,.001,.025);
+  }
   for(const s of sides){
    a.metal(brass,0,.031,.116*s,.487,.0019,.001);
    a.metal(brass,0,.046,.093*s,.487,.001,.0018);
@@ -595,14 +762,19 @@ globalThis.JuniperTailor=(()=>{
    for(const u of [-.213,.23])a.line(brass,[u,.046,.084*s],[u,.047,.084*s],.007);
   }
   a.line(bronze,[.138,.261,0],[.25,.261,0],.024);
-  a.line(silver,[-.114,.16,0],[-.114,.049,0],.006);
-  a.metal(silver,-.127,.052,0,.031,.005,.021);
-  for(const s of sides)a.metal(silver,-.151,.051,s*.008,.026,.003,.005);
-  // Feed is kinematic. A 4 mm advance per revolution moves a checked
-  // swatch under the foot, only during the clear part of the stroke.
-  const sample=pivot('Test swatch',-.151,.0484,.024);
-  sample.add(cube,'fabric',0x8d6b54,0,0,0,.093,.0018,.158,check);
-  for(const u of [-.034,.034])sample.add(cube,'fabric',linen,u,.001,0,.0015,.0002,.154);
+  let work;
+  if(review)work=stitchPlate(a,pivot);
+  else{
+   a.line(silver,[-.114,.16,0],[-.114,.049,0],.006);
+   a.metal(silver,-.127,.052,0,.031,.005,.021);
+   for(const s of sides)a.metal(silver,-.151,.051,s*.008,.026,.003,.005);
+   // Feed is kinematic. A 4 mm advance per revolution moves a checked
+   // swatch under the foot, only during the clear part of the stroke.
+   const sample=pivot('Test swatch',-.151,.0484,.024);
+   sample.add(cube,'fabric',0x8d6b54,0,0,0,.093,.0018,.158,check);
+   for(const u of [-.034,.034])sample.add(cube,'fabric',linen,u,.001,0,.0015,.0002,.154);
+   work={sample:sample.finish()};
+  }
   a.line(0xdfd9d1,[-.15,.161,0],[-.15,.175,0],.033);
   a.line(silver,[-.153,.197,.035],[-.153,.295,.047],.005);
   a.line(brass,[-.153,.254,.034],[-.153,.254,.052],.009);
@@ -615,8 +787,10 @@ globalThis.JuniperTailor=(()=>{
   a.add(new T.TorusGeometry(.019,.003,6,18),'metal',brass,-.153,.227,.06);
   a.line(cream,[.123,.397,.021],[-.151,.36,.002],.00103,'fabric');
   a.line(cream,[-.151,.36,.002],[-.16,.227,.064],.00104,'fabric');
-  a.line(cream,[-.16,.227,.064],[-.171,.15,.036],.00103,'fabric');
-  a.line(cream,[-.171,.15,.036],[-.15,.095,.006],.00092,'fabric');
+  if(!review){
+   a.line(cream,[-.16,.227,.064],[-.171,.15,.036],.00103,'fabric');
+   a.line(cream,[-.171,.15,.036],[-.15,.095,.006],.00092,'fabric');
+  }
   a.line(silver,[-.153,.227,.018],[-.153,.227,.06],.019);
   a.line(brass,[-.153,.227,.057],[-.153,.227,.073],.011);
   tube(a,black,[[.19,.098,0],[.271,.076,-.048],[.339,.014,-.119],[.34,.012,-.334],
@@ -625,7 +799,7 @@ globalThis.JuniperTailor=(()=>{
   a.line(black,[.317,.138,-.53],[.317,.138,-.475],.023,'enamel');
   a.line(bronze,[.317,.138,-.48],[.317,.138,-.465],.01);
   a.finish();
-  // A 32 mm stroke from the hand wheel. Dynamic batches are expressed
+  // A nominal 32 mm stroke from the hand wheel. Dynamic batches are expressed
   // relative to the shaft / needle guide, independent of streaming.
   const wheel=pivot('Hand wheel and eccentric',.247,.261,0);
   wheel.add(new T.TorusGeometry(.095,.012,10,32),'metal',silver,0,0,0,1,1,1,blank,[0,H,0]);
@@ -641,7 +815,20 @@ globalThis.JuniperTailor=(()=>{
   needle.line(silver,[0,.043,0],[0,.163,0],.007);
   needle.line(brass,[0,.044,0],[0,.061,0],.01);
   needle.line(silver,[0,.054,0],[.014,.054,.008],.003);
-  return {wheel:wheel.finish(),needle:needle.finish(),sample:sample.finish(),direction:1,time:0,running:false};
+  if(review){
+   needle.line(bronze,[.011,.054,.007],[.019,.054,.007],.0068);
+   for(let k=0;k<12;k++){
+    const t=k*pi/6,v=.054+.0068*Math.cos(t),w=.007+.0068*Math.sin(t);
+    needle.line(brass,[.012,v,w],[.018,v,w],.00075);
+   }
+   needle.line(silver,[.019,.054,.007],[.020,.054,.007],.0048);
+   needle.metal(black,.0201,.054,.007,.0002,.0012,.007,[.55,0,0]);
+   wheel.line(0x66534a,[.021,0,0],[.028,0,0],.019);
+   wheel.metal(black,.0281,0,0,.0002,.003,.029,[.77,0,0]);
+  }
+  const motor={wheel:wheel.finish(),needle:needle.finish(),...work,direction:1,time:0,running:false};
+  motor.pose?.(motor,0);
+  return motor;
  }
  // Quarter-circle rod, attached at both walls. A 4.80 m cut of velvet
  // gathers at the right return. Ring centres move along the rod while the
@@ -741,10 +928,13 @@ globalThis.JuniperTailor=(()=>{
    motor.time=Math.min(4,motor.time+dt);
    const phase=motor.time*2*pi*3;
    motor.wheel.rotation.set(phase,H,0,'YXZ');
-   motor.needle.position.y=machineAt[1]+.044+.016*(1+Math.cos(phase));
-   const rev=motor.time*3,t=clamp((rev%1-.66)/.29);
-   const feed=Math.floor(rev)+t*t*(3-2*t);
-   motor.sample.position.x=machineAt[0]+motor.direction*(.024-.004*feed);
+   if(motor.pose)motor.pose(motor,motor.time*3);
+   else{
+    motor.needle.position.y=machineAt[1]+.044+.016*(1+Math.cos(phase));
+    const rev=motor.time*3,t=clamp((rev%1-.66)/.29);
+    const feed=Math.floor(rev)+t*t*(3-2*t);
+    motor.sample.position.x=machineAt[0]+motor.direction*(.024-.004*feed);
+   }
    if(motor.time>=4){motor.running=false;motor.time=0;motor.direction*=-1;}
    changed=true;
   }
@@ -823,8 +1013,9 @@ globalThis.JuniperTailor=(()=>{
   const b=batch(root,m,'Displays, fittings and oak floorboards',2);
   const c=batch(root,m,'Garments, supplies and tools',3);
   frontage(a,b,solids,!!room);envelope(a,b,solids);display(b,c,solids);
-  rail(b,c,solids);cutting(b,c,solids);store(b,c,solids);
-  const motor=sewing(root,m,b,solids),curtain=fitting(root,m,b,solids);
+  const review=!room||globalThis.VerveSite?.revision==='street';
+  rail(b,c,solids,review);cutting(b,c,solids);store(b,c,solids);
+  const motor=sewing(root,m,b,solids,review),curtain=fitting(root,m,b,solids);
   const leaves=[entry(batch(root,m,doors[0].name,1))];
   const seat=chair(batch(root,m,'Bentwood chair',2));
   for(const part of [a,b,c])part.finish();

@@ -130,6 +130,11 @@ globalThis.ShoreShops=(()=>{
     rect('#f1dfbe',1536,i*68,512,68);
     label(dark,s,1792,i*68+35,'bold 41px monospace',470);
    });
+   if(vinyl&&study){
+    rect('#f38636',1537,546,509,29);
+    label(dark,'$14',1585,561,'bold 21px monospace',78);
+    label(dark,'LISTENING   ›   SALT & BRASS   ›   33⅓',1840,561,'bold 18px monospace',388);
+   }
    if(!vinyl)for(let i=0;i<5;i++){
     const u=1537+100*i;
     rect('#fcf6df',u,546,97,29);
@@ -198,7 +203,8 @@ globalThis.ShoreShops=(()=>{
    }
   });
   if(ao)ao.encoding=T.LinearEncoding;
-  const geo=new T.PlaneGeometry(W,D);geo.setAttribute('uv2',geo.attributes.uv);geo.rotateX(-H);
+  const geo=vinyl&&study&&globalThis.VinylLift?VinylLift.floorFinish(W,D):new T.PlaneGeometry(W,D);
+  geo.setAttribute('uv2',geo.attributes.uv);geo.rotateX(-H);
   const m=new T.MeshStandardMaterial({map,aoMap:ao,roughness:vinyl?.57:.46,bumpMap:map,bumpScale:.00067,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
   const mesh=new T.Mesh(geo,m);mesh.name=vinyl?'Tessellated stone':'Inlaid linoleum';
   mesh.position.set(W/2,.002,D/2);mesh.receiveShadow=true;root.add(mesh);
@@ -229,6 +235,12 @@ globalThis.ShoreShops=(()=>{
    }
    path.push(new T.Vector3(0,1.06,0),new T.Vector3(0,.896,0));
    geometries.lead=new T.TubeGeometry(new T.CatmullRomCurve3(path),94,.00285,6,false);
+   const run=[[.928,-.117],[.928,-.159],[.919,-.196],[.897,-.213],[.871,-.217]];
+   geometries.feed=new T.TubeGeometry(new T.CatmullRomCurve3(run.map(([y,z])=>new T.Vector3(0,y,z))),12,.0034,6,false);
+   // The spines run across each bay. Turn only the upper UV island,
+   // keeping stripes vertical on the side edges of the closed copies.
+   const stack=geometries.stack=geometries.box.clone(),{uv,normal}=stack.attributes;
+   for(let j=0;j<uv.count;j++)if(normal.getY(j)>.5)uv.setXY(j,uv.getY(j),uv.getX(j));
   }
   // Boxes rest on solid shelves. Omit the unseen underside, rear and front
   // under the printed wrapper. The other three faces carry its paper tint.
@@ -374,6 +386,69 @@ globalThis.ShoreShops=(()=>{
   }
   block(brass,0,1.635,-.157,3.868,.022,.053,paper);
  }
+ // Record dividers sit against the central fence. A variable mix of
+ // secondhand and recent pressings leans back into each supported stack.
+ function recordBay(a,u,s,j,i,n,rnd){
+  const {block,face,add}=a,ry=s>0?0:pi;
+  const depth=.125+rnd()*.162,lean=.089+rnd()*.183;
+  const split=depth*(.31+rnd()*.37),gap=rnd()<.28?.018+rnd()*.014:.003;
+  let edge=.017;
+  for(const d of [split,depth-split]){
+   const h=.306+rnd()*.009;
+   add('stack','print',white,u,.812+h/2,s*(edge+d/2),.316,h,d,lines,1);
+   edge+=d+gap;
+  }
+  // Seat the low rear corner, then rest the upper spine on the stock.
+  const sine=Math.sin(lean),cos=Math.cos(lean);
+  const x=u+.009*(rnd()-.5),y=.812+.1575*cos+.0025*sine;
+  const z=edge-gap+.1575*sine+.0025*cos;
+  block(j%3?cream:0x9f724c,x,y,s*z,.315,.315,.005,paper,1,-s*lean);
+  face(card(j),x,y+.0027*sine,s*(z+.0027*cos),.314,.314,1,-lean,ry);
+  if(!(i%3)){
+   const h=.359+rnd()*.009;
+   block(cream,u,.812+h/2,s*.012,.304,h,.005,paper,1);
+   face(tag((n+i+8)%8),u,.812+h-.023,s*.0148,.268,.034,1,0,ry);
+  }
+  if(j%4===1){
+   const offset=.085;
+   face(price(0),x+.095*s,y+offset*cos+.0031*sine,s*(z-offset*sine+.0031*cos),.07,.018,2,-lean,ry);
+  }
+ }
+ // Collapsed kraft LP mailers. Two broad faces, folded side gussets,
+ // closed foot and a shorter top lip leave the mouth open towards Ivy.
+ function mailers({block,face}){
+  let y=.95;
+  for(let i=0;i<8;i++){
+   const top=i===7,x=1.052+.006*Math.sin(i*4),z=top?-.123:-.045+.004*Math.cos(i);
+   const c=[0xcba775,0xd3af7e,0xbd986a][i%3],h=top?.012:.004;
+   block(c,x,y+.00045,z,.338,.0009,.342,mottle,1);
+   block(c,x,y+h-.00045,z+.007,.338,.0009,.328,mottle,1);
+   for(const s of sides)block(0xa27c51,x+s*.167,y+h/2,z+.007,.003,h-.0018,.328,mottle,2);
+   block(0x986c42,x,y+h/2,z+.17,.336,h-.0018,.002,mottle,2);
+   block(0xb38a57,x,y+h+.0002,z+.164,.336,.0004,.014,mottle,2);
+   if(top){
+    face(logo,x,y+h+.0002,z,.112,.046,1,-H);
+    block(cream,x,y+h+.0002,z-.146,.322,.0004,.006,paper,2);
+   }
+   y+=h+.0004;
+  }
+ }
+ function listeningRail({block,face,bar,pole}){
+  // Through-fixed to the west return of the lift. LP-sized proof prints
+  // and a direction strip face the stair aisle at the north entrance.
+  block(navy,0,1.549,0,1.872,.772,.028,mottle);
+  for(const s of sides){
+   bar(brass,0,1.55+s*.368,.018,1.871,.012,.008,1);
+   for(const d of sides)pole(steel,s*.899,1.55+d*.333,.016,.018,.006,1,H);
+  }
+  face(banner,0,1.792,.015,1.223,.164,0);
+  for(let k=-2;k<=2;k++){
+   block(cream,k*.334,1.508,.018,.315,.315,.006,paper,1);
+   face(card([0,3,2,14,22][k+2]),k*.334,1.508,.0214,.312,.312);
+  }
+  bar(brass,0,1.351,.019,1.722,.018,.012,1);
+  face([1640,549,402,23],0,1.264,.015,1.479,.088,1);
+ }
  function browsable(a,n,rnd,counts){
   const {block,bar,face}=a;
   for(const u of [-1.52,0,1.52])for(const s of sides){
@@ -383,12 +458,21 @@ globalThis.ShoreShops=(()=>{
   block(oak,0,.789,0,3.26,.046,.907);
   block(walnut,0,.908,0,3.24,.21,.017);
   for(const s of sides){
-   block(oak,0,.907,s*.449,3.263,.209,.026);
+   if(study){
+    block(oak,0,.89,s*.449,3.263,.175,.026);
+    block(0xbb8144,0,.981,s*.449,3.263,.007,.029,grain,1);
+    for(const q of sides)bar(brass,q*1.61,.841,s*.464,.049,.061,.006,1);
+   }else block(oak,0,.907,s*.449,3.263,.209,.026);
    block(oak,s*1.609,.913,0,.044,.248,.927);
    for(const q of sides)bar(brass,s*1.614,.99,q*.448,.05,.06,.039,1);
    for(let i=-4;i<=4;i++){
     const u=i*.351,j=(i*5+24+n*7+(s+1)*4)%24;
     if(i!==4)block(oak,u+.175,.92,s*.218,.012,.228,.407,grain,1);
+    if(study){
+     recordBay(a,u,s,j,i,n,rnd);
+     counts.sleeves++;
+     continue;
+    }
     const d=.18+rnd()*.128;
     // Bundle the closed copies as striped edges. The lead jacket and
     // divider remain individual pieces, including their backward lean.
@@ -511,7 +595,8 @@ globalThis.ShoreShops=(()=>{
    bar(brass,s*1.354,.944,.476,.232,.018,.054,1);
    face(logo,s*1.354,.554,.512,.271,.124);
   }
-  for(let j=0;j<6;j++)block(0xb99a6e,.934,.965+j*.029,-.066,.266,.028,.333,mottle,1);
+  if(study&&vinyl)mailers(a);
+  else for(let j=0;j<6;j++)block(0xb99a6e,.934,.965+j*.029,-.066,.266,.028,.333,mottle,1);
   if(vinyl){
    pole(brass,-1.051,.966,.044,.299,.032);
    pole(brass,-1.051,1.137,.044,.028,.339);
@@ -572,6 +657,89 @@ globalThis.ShoreShops=(()=>{
   const dx=spindle.x-pivot.x,dz=pivot.z-spindle.z,p=Math.hypot(dx,dz);
   return Math.atan2(dx,dz)-Math.acos((p*p+armLength**2-r*r)/(2*p*armLength));
  }
+ // The cabinet's local +Z faces north. The pickup and wheel live directly
+ // in room coordinates so their contact can be sampled by the desk clock.
+ function listeningDeck(root,a){
+  const {bar,pole,add}=a;
+  for(const side of sides)for(const end of sides){
+   pole(steel,side*.25,.988,end*.197+.112,.011,.002,2);
+   bar(ink,side*.25,.9892,end*.197+.112,.006,.0005,.001,2);
+  }
+  pole(ink,-.223,.991,.287,.023,.006);
+  add('round','lit',0xff7321,-.223,.996,.287,.014,.006,.014,paper,1);
+  for(let i=0;i<3;i++){
+   bar(ink,.169+i*.032,.991,.288,.029,.006,.03,1);
+   bar(steel,.169+i*.032,.995,.288,.023,.006,.023,1);
+  }
+  // Return cradle, raised pivot bearing and lift link.
+  for(const x of [-.032,-.046]){
+   pole(ink,x,.928,-.114,.012,.016,2,H);
+   add('feed','print',ink,x,0,0,1,1,1,paper,2);
+  }
+  pole(brass,-.039,.869,-.217,.042,.006);
+  pole(ink,-.039,.872,-.217,.028,.003,2);
+  pole(steel,.209,1.0165,.16,.011,.057);
+  bar(ink,.209,1.04735,.16,.027,.006,.011,1);
+  pole(steel,.209,.996,-.041,.067,.016);
+  pole(ink,.209,1.016,-.041,.038,.024);
+  pole(steel,.209,1.034,-.041,.028,.016);
+  pole(steel,.244,1.005,-.013,.014,.034);
+  bar(steel,.241,.995,-.023,.023,.011,.041,1);
+  const wheel=new T.Group(),arm=new T.Group(),cue=new T.Group();
+  root.add(wheel,arm,cue);
+  wheel.name='Direct drive • 33⅓';arm.name='Pickup and counterweight';cue.name='Cue lever';
+  wheel.position.set(listening.x+spindle.x,.988,listening.z+spindle.z);
+  arm.position.set(listening.x+pivot.x,pivot.y,listening.z+pivot.z);
+  cue.position.set(listening.x-.244,1.021,listening.z+.013);
+  const finish=(c,r,m=0)=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:r,metalness:m});
+  const alloy=finish(0xc5bfb1,.3,.65),shell=finish(0x292627,.36,.21),mat=finish(0x181619,.85);
+  function part(parent,name,g,m,x,y,z){
+   const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.name=name;parent.add(mesh);
+   mesh.receiveShadow=true;
+   return mesh;
+  }
+  const cylinder=(r,h,n=16)=>new T.CylinderGeometry(r,r,h,n);
+  const plate=(r,h,y,m,name)=>part(wheel,name,cylinder(r,h,64),m,0,y,0);
+  plate(.16,.019,.0095,alloy,'Machined rim');
+  plate(.157,.006,.022,mat,'Rubber mat');
+  // Resolve fine groove contrast only while it spans several fragments.
+  // Fade into broad bands as the projected radial footprint gets wider.
+  const vinyl=finish(0x242326,.255,.12);
+  vinyl.onBeforeCompile=sh=>{
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 disc;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\ndisc=position.xz;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 disc;')
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     float radiusLP=length(disc);
+     float footprintLP=fwidth(radiusLP);
+     float sheenLP=.026*sin(radiusLP*683.)*(1.-smoothstep(.001,.004,footprintLP));
+     float cutLP=.047*sin(radiusLP*7854.)*(1.-smoothstep(.00011,.00036,footprintLP));
+     roughnessFactor+=sheenLP+cutLP;
+     diffuseColor.rgb*=1.+2.*sheenLP+3.*cutLP;`);
+  };
+  plate(.1525,.002,.026,vinyl,'Salt & Brass');
+  plate(.05,.00032,.02716,finish(0xcd782d,.72),'Label');
+  const line=new T.RingGeometry(.0468,.048,48);
+  line.rotateX(-H);
+  part(wheel,'Printer’s rule',line,finish(cream,.75),0,.02734,0);
+  part(wheel,'Side A',new T.BoxGeometry(.014,.0001,.0035),shell,.031,.02739,0);
+  part(wheel,'Spindle',cylinder(.0036,.008),alloy,0,.0314,0);
+  const shaft=(parent,name,m,r,h,z)=>part(parent,name,cylinder(r,h),m,0,0,z).rotation.x=H;
+  shaft(cue,'Lifter',alloy,.0022,.028,-.014);
+  shaft(cue,'Finger pad',shell,.004,.014,-.034);
+  shaft(arm,'Satin arm',alloy,.0048,.237,-.0855);
+  shaft(arm,'Balance weight',shell,.019,.037,.042);
+  shaft(arm,'Trim ring',alloy,.0194,.004,.028);
+  shaft(arm,'Collar',alloy,.0095,.016,-.196);
+  part(arm,'Headshell',new T.BoxGeometry(.021,.009,.039),shell,0,-.002,-.221);
+  part(arm,'Finger lift',new T.BoxGeometry(.031,.002,.004),shell,-.024,-.002,-.226);
+  part(arm,'Cartridge',new T.BoxGeometry(.015,.014,.021),mat,0,-.0135,-armLength);
+  part(arm,'Stylus holder',new T.BoxGeometry(.011,.005,.014),finish(brass,.32,.34),0,-.023,-armLength);
+  const needle=part(arm,'Diamond',new T.CylinderGeometry(.0013,.00022,.0065,8),alloy,0,-.02875,-armLength);
+  const tip=new T.Object3D();tip.position.y=-.00325;needle.add(tip);tip.name='Stylus contact';
+  arm.rotation.set(.069,0,0,'YXZ');cue.rotation.x=.81;
+  root.userData.deck={wheel,arm,tip,cue,elapsed:0,speed:0,playing:false,beat:-1};
+ }
  function soundDesk(root,a){
   const {block,face,bar,pole,add}=a;
   block(walnut,0,.411,0,2.757,.822,.747);
@@ -629,7 +797,9 @@ globalThis.ShoreShops=(()=>{
   for(const s of sides)for(const j of sides)pole(ink,s*.217,.875,.112+j*.174,.056,.018,1);
   block(0x854628,0,.928,.112,.537,.088,.441);
   bar(steel,0,.977,.112,.528,.01,.427);
-  block(ink,0,.985,.112,.524,.006,.424,paper);
+  if(study)bar(0x48443f,0,.985,.112,.524,.006,.424);
+  else block(ink,0,.985,.112,.524,.006,.424,paper);
+  if(study)return listeningDeck(root,a);
   pole(steel,-.219,.998,.276,.052,.019,1);
   add('box','lit',0xff4935,-.221,.99,.227,.026,.003,.006,paper,1);
   bar(steel,.19,.992,.111,.009,.006,.079,1);
@@ -720,6 +890,7 @@ globalThis.ShoreShops=(()=>{
    for(const x of [22.3,27.44])for(const z of [15.47,19.06])place('records',x,z,3.28,1.18,.939,H,Math.floor(x+z));
    place('records',11.21,25.88,3.28,1.18,.939,0,6);
    if(study){
+    place('rail',9.84,6.1,1.872,1.935,.04,-H);
     place('pressings',8.65,22.65,2.64,1.1,.94);
     place('pressings',16.5,17.51,2.64,1.1,.94,H,1);
     place('pressings',32.28,4.96,2.64,1.1,.94,H,2);
@@ -834,6 +1005,7 @@ globalThis.ShoreShops=(()=>{
     case 'pressings':pressings(a,n,counts);break;
     case 'cool':case 'rack':grocery(a,n,rnd,counts,kind==='cool');break;
     case 'press':magazines(a);break;
+    case 'rail':listeningRail(a);break;
     case 'deck':soundDesk(root,a);break;
    }
   }
@@ -849,7 +1021,8 @@ globalThis.ShoreShops=(()=>{
   draw.finish();
   if(lit){
    const replacements=new Map();
-   for(const m of root.children){
+   const parts=study&&vinyl?root.children.flatMap(m=>m.isGroup?m.children:m):root.children;
+   for(const m of parts){
     if(!m.isMesh)continue;
     const old=m.material;
     if(!replacements.has(old))replacements.set(old,roomLightMaterial(old,lit));
@@ -873,9 +1046,18 @@ globalThis.ShoreShops=(()=>{
    if(deck.elapsed>=12)deck.playing=false;
   }
   const goal=deck.playing?pi*10/9:0,delta=deck.speed-goal;
-  const coast=Math.exp(-dt*(deck.playing?6:3.2));
-  deck.speed=goal+delta*coast;
-  deck.wheel.rotation.y=(deck.wheel.rotation.y-goal*dt-delta*(1-coast)/(deck.playing?6:3.2))%(2*pi);
+  if(deck.cue&&deck.playing){
+   // Integrate constant motor torque up to lock, including a restart
+   // during coast-down. Full speed precedes contact by 200 ms.
+   const gain=goal/.41,ramp=Math.min(dt,Math.max(0,-delta/gain));
+   const angle=deck.speed*ramp+.5*gain*ramp*ramp+goal*(dt-ramp);
+   deck.speed=Math.min(goal,deck.speed+gain*ramp);
+   deck.wheel.rotation.y=(deck.wheel.rotation.y-angle)%(2*pi);
+  }else{
+   const coast=Math.exp(-dt*(deck.playing?6:3.2));
+   deck.speed=goal+delta*coast;
+   deck.wheel.rotation.y=(deck.wheel.rotation.y-goal*dt-delta*(1-coast)/(deck.playing?6:3.2))%(2*pi);
+  }
   // The desk faces north, so the stylus at local -Z swings toward
   // the spindle with negative yaw. Lift before returning even after a cut.
   const approach=(a,b,step)=>a+Math.max(-step,Math.min(step,b-a));
@@ -889,6 +1071,7 @@ globalThis.ShoreShops=(()=>{
    arm.x=approach(arm.x,.069,dt*.39);
    arm.y=approach(arm.y,0,remaining*1.49);
   }
+  if(deck.cue)deck.cue.rotation.x=.81*arm.x/.069;
   const beat=Math.floor((deck.elapsed-.61)*4);
   if(deck.playing&&beat>=0&&beat!==deck.beat){
    deck.beat=beat;

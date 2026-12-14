@@ -27,7 +27,8 @@ THREE.TextureLoader.prototype.load = function(url,done) {
   return map;
 };
 const ctx = vm.createContext({
-  console, Blob, THREE, URL, TextDecoder, AbortController,
+  console, Blob, THREE, URL, URLSearchParams, TextDecoder, AbortController,
+  location:{hostname:'localhost',search:''},
   document:{baseURI},navigator:{userAgent:'node'},window:{},
   fetch:async url=>{
     const data=binary(url);
@@ -96,6 +97,11 @@ async function exercise(hz,destination,interrupt=false) {
   const sole = root.getObjectByName('Soles');
   const skeleton = body.skeleton;
   const poses = [];
+  if(destination && ctx.location.search){
+    const {position,normal}=root.getObjectByName('RoseTee').geometry.attributes;
+    fs.writeFileSync(destination+'-knit.bin',Buffer.concat([position,normal,body.geometry.attributes.normal].map(a=>
+      Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength))));
+  }
   const file = destination ? fs.openSync(destination+'.bin','w') : null;
   const actions = new Set();
   let floor=Infinity,raised=0,held=0,step=0;
@@ -123,6 +129,20 @@ async function exercise(hz,destination,interrupt=false) {
   const pads=[];
   let gap=0;
   const raw=body.geometry.attributes.position;
+  const review=ctx.location.search==='?vinyl=review';
+  const fingers=['R','L'].map(side=>root.getObjectByName('Little'+side+'2'));
+  const lastFinger=[0,0];
+  if(review){
+    const tee=root.getObjectByName('RoseTee').geometry.attributes.position;
+    let rear=0;
+    for(let i=0;i<tee.count;i++)if(tee.getZ(i)<-.09)rear=Math.max(rear,tee.getY(i));
+    assert(rear>1.451&&rear<1.453);
+    const n=body.geometry.attributes.normal;
+    for(let i=0;i<raw.count;i++){
+      if(raw.getY(i)>=1.465||raw.getZ(i)>-.085||Math.abs(raw.getX(i))>.012)continue;
+      assert(n.getZ(i)<-.9);
+    }
+  }
   for(const side of [-1,1]) for(const wall of [-1,1]){
     let best=Infinity,contact=-1;
     for(let j=0;j<raw.count;j++){
@@ -148,6 +168,13 @@ async function exercise(hz,destination,interrupt=false) {
     if (actor.activity==='offer') {
       assert(Math.abs(contact-.95)<1e-5);
       held++;
+    }
+    for(const [side,finger] of fingers.entries()){
+      const turn=Math.abs(finger.rotation.y);
+      if(!review||contact>.95001)assert(turn<1e-5,'released with unsupported sleeve');
+      if(review&&actor.activity==='offer')assert(turn>.14);
+      if(i)assert(Math.abs(turn-lastFinger[side])*hz<.7,'abrupt finger curl');
+      lastFinger[side]=turn;
     }
     if(i%5===0) assert(Math.abs(lowest(sole))<1e-5);
     const inverse=actor.record.matrixWorld.clone().invert();
@@ -176,6 +203,7 @@ async function exercise(hz,destination,interrupt=false) {
   if(interrupt) assert(actions.has('acknowledge'));
   else assert(held>hz);
   assert(step<.034);
+  if(review)assert(gap<.0012);
   actor.update(.72,{near:true,yaw:-.64,wind:4});
   assert(Number.isFinite(actor.phase));
   const before=releases;
@@ -190,8 +218,11 @@ async function exercise(hz,destination,interrupt=false) {
 (async()=>{
   await lifecycle();
   const dest=process.argv[2]==='--record' ? process.argv[3] : null;
-  for(const hz of [24,30,60]) await exercise(hz,hz===24?dest:null);
-  await exercise(24,dest?dest+'-interrupt':null,true);
+  for(const review of dest?[process.argv.includes('--vinyl')]:[false,true]){
+    ctx.location.search=review?'?vinyl=review':'';
+    for(const hz of [24,30,60]) await exercise(hz,hz===24?dest:null);
+    await exercise(24,dest?dest+'-interrupt':null,true);
+  }
   if (dest && process.argv[4]) {
     fs.writeFileSync(process.argv[4], JSON.stringify({id:ivy.id,samples},null,2)+'\n');
   }

@@ -26,7 +26,7 @@ region('world','const SIDEANG=','const PASTEL=');
 region('game','function pushOut(','function indexStatic(');
 region('game','function traceBox(','const los=');
 for(const f of ['buildings/access','buildings/interiors','buildings/shop-architecture','buildings/retail-fixtures',
- 'buildings/room-furniture','scenery/street-furniture','city-works','places/shore-shops','places/palm-corner'])run(read(f));
+ 'buildings/room-furniture','scenery/street-furniture','city-works','places/vinyl-lift','places/shore-shops','places/palm-corner'])run(read(f));
 run(`
  PALM_CORNER.materials={walls:[]};cornerPanel=noop;worksBeam=noop;
  function measure(root){
@@ -144,6 +144,14 @@ run(`
     }
    }
    if(leads){
+    const rail=plan.fixed.find(b=>b.kind==='rail');
+    assert(Math.abs(rail.x1-9.86)<1e-6&&rail.z0>4.82&&rail.z1<8.3);
+    const finish=root.getObjectByName('Tessellated stone');
+    const ray=new THREE.Raycaster(new V3(x+11.6,y+1,z+6.65),new V3(0,-1,0));
+    finish.updateWorldMatrix(true,false);
+    assert(!ray.intersectObject(finish).length,'floor finish fills lift aperture');
+    ray.ray.origin.z=z+8.54;
+    assert(ray.intersectObject(finish).length);
     // Check actual vertices, including the widest coil, against the swept
     // platter radius and the rear edge of the desk. Both ends are captured.
     const m=new THREE.Matrix4(),p=new V3(),attr=leads.geometry.attributes.position;
@@ -160,6 +168,33 @@ run(`
     // Each trestle touches the floor, and each top seats a divider at
     // the recorded collision height. Check the rendered instance transforms.
     const feet=root.getObjectByName('box/metal/1'),cards=root.getObjectByName('box/print/1');
+    let jackets=0,mailers=0;
+    const poses=new Set(),size=new V3(),low=[];
+    for(let j=0;j<cards.count;j++){
+     cards.getMatrixAt(j,m);size.setFromMatrixScale(m);p.setFromMatrixPosition(m);
+     if(Math.abs(size.x-.315)<1e-6&&Math.abs(size.z-.005)<1e-6){
+      const row=plan.fixed.find(b=>b.kind==='records'&&p.x>=b.x0&&p.x<=b.x1&&p.z>=b.z0&&p.z<=b.z1);
+      assert(row);
+      const lean=Math.acos(m.elements[5]/.315);
+      poses.add(lean.toFixed(2));
+      assert(Math.abs(p.y-(.1575*Math.cos(lean)+.0025*Math.sin(lean))-.812)<1e-6);
+      const depth=Math.abs((p.x-row.x)*Math.sin(row.yaw)+(p.z-row.z)*Math.cos(row.yaw));
+      assert(depth+.1575*Math.sin(lean)+.0025*Math.cos(lean)<.436);
+      jackets++;
+     }
+     if(Math.abs(size.x-.338)<1e-6&&Math.abs(size.y-.0009)<1e-6){
+      const u=plan.till.x-p.x,v=plan.till.z-p.z;
+      assert(u-.169>.85&&Math.abs(v)+size.z/2<.456);
+      low.push(p.y-size.y/2);
+      mailers++;
+     }
+    }
+    assert.equal(jackets,18*plan.fixed.filter(b=>b.kind==='records').length);
+    assert(poses.size>=16);
+    assert.equal(root.getObjectByName('stack/print/1').count,2*jackets);
+    assert.equal(mailers,16);
+    assert(Math.abs(Math.min(...low)-.95)<1e-6);
+    assert.equal(root.getObjectByName('feed/print/2').count,2);
     for(const row of tables)for(const parts of [feet,cards]){
      let matches=0;
      for(let i=0;i<parts.count;i++){
@@ -216,6 +251,23 @@ run(`
     power=true;move();assert(!deck.playing);
    }
    assert.equal(heard,0);master.gain.value=.55;worksAction(pos).fn();
+   if(review){
+    const shader={...THREE.ShaderLib.standard,uniforms:{}};
+    deck.wheel.getObjectByName('Salt & Brass').material.onBeforeCompile(shader);
+    assert(shader.fragmentShader.includes('fwidth(radiusLP)'));
+    assert(shader.vertexShader.includes('disc=position.xz;'));
+    move(pos,.609);assert(heard===0&&contact().lift>0&&deck.cue.rotation.x>0);
+    move(pos,.001);assert(heard===2&&Math.abs(contact().lift)<1e-6);
+    const label=deck.wheel.getObjectByName('Side A'),before=label.getWorldPosition(new V3());
+    for(let k=0;k<54;k++)move(pos,1/30);
+    assert(label.getWorldPosition(new V3()).distanceTo(before)<1e-6);
+    worksAction(pos).fn();move(pos,.025);
+    assert(!deck.playing&&contact().lift>0);
+    worksAction(pos).fn();assert.equal(last,'Pickup returning');
+    move(pos,1);worksAction(pos).fn();assert(deck.playing);
+    move(new V3(x+17,y,z+13));assert(!deck.playing);
+    move(pos,1);worksAction(pos).fn();assert(deck.playing);
+   }
    for(let i=0;i<13*30;i++){move(pos,1/30);contact();}
    assert(heard>30&&!deck.playing);
   }

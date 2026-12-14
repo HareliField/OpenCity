@@ -6,6 +6,7 @@ const document={createElement:()=>({getContext:()=>({
 })})};
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop});
+ctx.VerveSite={revision:process.argv.includes('--street')?'street':'baseline'};
 const run=s=>vm.runInContext(s,ctx);
 function region(id,start,end){
  const s=read('js/'+id+'.js');
@@ -148,6 +149,74 @@ run(`
  const action=JuniperTailor.interaction,advance=JuniperTailor.update;
  for(const p of [at(0,-1),at(-5.43,3.55),at(0,3),machine.clone().setY(4)])assert.equal(action(p),null);
  const {motor,curtain}=d;
+ assert.equal(!!motor.pose,VerveSite.revision==='street');
+ // The isolated exhibit and street candidate use the same actual meshes.
+ const candidate=exhibit.userData.motor;
+ assert(candidate.pose);
+ const steel=exhibit.getObjectByName('Juniper • enamel machine and sewing notions');
+ function height(u,v){
+  down.ray.origin.set(-4.57+v,.976+.056,-3.55-u);
+  return down.intersectObject(steel,true)[0].point.y-.976;
+ }
+ assert(near(height(-.15,0),.045),'needle hole through plate');
+ assert(near(height(-.15,.011),.048),'plate lip');
+ assert(near(height(-.1575,.011),.045)&&near(height(-.1425,.011),.045),'two open slots');
+ const {seam,dogs,foot,sample,thread}=candidate;
+ const locked=seam.children[0].geometry;
+ for(const hz of [240,24,30,60]){
+  const start=sample.position.x;
+  candidate.running=true;
+  let lift=0,feed=0;
+  for(let j=0;j<hz*4;j++){
+   const old=sample.position.x,before=dogs.position.x;
+   if(j===Math.floor(hz*.73)){
+    const fixed=[sample,foot,seam,dogs,candidate.needle].map(node=>node.position.clone());
+    JuniperTailor.setPower(exhibit,false);
+    JuniperTailor.layout.advance(exhibit,.3,3);
+    for(const [k,node] of [sample,foot,seam,dogs,candidate.needle].entries())assert(node.position.equals(fixed[k]));
+    JuniperTailor.setPower(exhibit,true);assert(!candidate.running);candidate.running=true;
+   }
+   JuniperTailor.layout.advance(exhibit,hz<240&&j===15?.191:1/hz,3);
+   const travel=sample.position.x-old;
+   lift=Math.max(lift,foot.position.y-.976-.0498);feed+=Math.abs(travel);
+   assert(near(foot.position.y,sample.position.y+.0009),'clamped');
+   assert(near(sample.position.x,seam.position.x)&&near(foot.position.y,seam.position.y));
+   assert(candidate.needle.position.y>.976+.045&&dogs.position.y<=.976+.048851);
+   if(hz===240&&Math.abs(travel)>1e-9){
+    assert(candidate.needle.position.y>foot.position.y);
+    assert(near(dogs.position.x-before,travel),'no slip');
+    assert(near(dogs.position.y,sample.position.y-.0009));
+   }
+   if(hz===240&&candidate.running)assert.equal(locked.drawRange.count,locked.index.count*Math.floor(candidate.time*3)/12);
+   assert(thread.geometry.attributes.position.array.every(Number.isFinite));
+   if(!candidate.running)break;
+  }
+  if(candidate.running)JuniperTailor.layout.advance(exhibit,.00001,3);
+  assert(!candidate.running&&near(feed,.048)&&near(Math.abs(sample.position.x-start),.048));
+  assert(near(lift,.00085)&&locked.drawRange.count===locked.index.count);
+ }
+ // Inspect the batched rail. Every hook reaches the 21 mm radius and
+ // the projected ranges of neighbouring garments leave a positive gap.
+ const wardrobe=exhibit.getObjectByName('Garments, supplies and tools');
+ const centres=[-4.49,-4.175,-3.865,-3.55,-3.23,-2.64,-2.003,-1.459,-1.14,-.608,-.279,.067,.667,1.26,1.602,1.96,2.311];
+ const rails=centres.map((x,i)=>({x,contact:Infinity,lo:Infinity,hi:-Infinity,r:[5,6,12].includes(i)?.31:.13}));
+ for(const mesh of wardrobe.children){
+  const points=mesh.geometry.attributes.position;
+  for(let k=0;k<points.count;k++){
+   const x=points.getX(k),y=points.getY(k),z=points.getZ(k);
+   if(y<1.13||y>2.31||x>2.55||z> -5.73)continue;
+   const row=rails.find(p=>Math.abs(x-p.x)<p.r);
+   assert(row,'independent space for each order '+x);
+   if(y>2.19)row.contact=Math.min(row.contact,Math.hypot(y-2.25,z+6.07));
+   if(mesh.material.name.includes('wool')){
+    row.lo=Math.min(row.lo,x);row.hi=Math.max(row.hi,x);
+   }
+  }
+ }
+ for(const [i,r] of rails.entries()){
+  assert(near(r.contact,.021,.0001),'hook contact '+i);
+  assert(r.hi>r.lo&&(!i||r.lo>rails[i-1].hi+.012),'projected spacing '+i);
+ }
  // The deployed and gathered curtains use the same piece of velvet.
  // Measure actual rendered edges in all ten rows of the sheet, including
  // the hem. This is sampled geometry, not a cloth-solver trajectory test.
@@ -204,6 +273,7 @@ run(`
  for(let i=0;i<48;i++)advance(1/30,at(3.37,5.52));
  assert.equal(curtain.closed,0,'velvet yields to walking through the sweep');
  power(true,1);
+ JuniperTailor.layout.advance(exhibit,0,1);
  JuniperTailor.layout.advance(exhibit,.05,3);assert(exhibit.userData.motor.running);
  JuniperTailor.layout.advance(exhibit,.25,4);assert(exhibit.userData.curtain.closed>0);
  JuniperTailor.layout.advance(exhibit,5,4);assert.equal(exhibit.userData.curtain.closed,0);

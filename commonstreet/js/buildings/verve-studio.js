@@ -314,11 +314,95 @@ globalThis.VerveStudio=(()=>{
   }
   if(sofa)a.add(pad,'fabric',0xf2d8b3,-.29,.584,-.042,.365,.386,.178,weave,[-.34,.25,.22]);
  }
- function desk(a,b,x,solids,index){
+ // Sweep the rolled edge of each sheet around a rounded rectangle.
+ // Project the weave in metres instead of bunching it at the corners.
+ function roundTray(w,d,r,rows,n=32){
+  rows=[[d*.5,0],...rows];
+  const surface=grid(n,rows.length-1,(u,v,i,j)=>{
+   const [inset,y]=rows[j],t=2*pi*u;
+   const x=Math.cos(t),z=-Math.sin(t);
+   const edge=t=>Math.abs(t)<1e-8?0:Math.sign(t)*Math.abs(t)**r;
+   return [(w*.5-inset)*edge(x),y,(d*.5-inset)*edge(z)];
+  });
+  const {position,uv}=surface.attributes;
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/w,.5+position.getZ(i)/d);
+  return surface;
+ }
+ function flex(b,x,z,top,offset){
+  const lamp=offset<0,xx=x+offset,zz=z-.272;
+  const inlet=lamp?.22:.103;
+  b.turn('metal',bronze,xx,top,zz,[[.017,0],[.017,.002],[.011,.003],[.005,.003]],12);
+  const curve=new T.CatmullRomCurve3([
+   new T.Vector3(xx,top+.002,zz),new T.Vector3(xx+.012,top+.011,zz+.021),
+   new T.Vector3(xx+.026,top+.007,zz+(lamp?.031:.068)),new T.Vector3(xx+.019,top+.010,z-inlet-(lamp?.012:.042)),
+   new T.Vector3(xx,top+.011,z-inlet)
+  ]);
+  b.add(new T.TubeGeometry(curve,10,.0035,6),'enamel',bronze,0,0,0);
+ }
+ // Suki's prepared table, as seen from the client chair. This is fixed
+ // equipment. Her ten live comparison samples stay at the side cabinet.
+ function prepared(b,x,z,top){
+  const silver=0xd5ccc2;
+  b.add(roundTray(.496,.378,.23,[[0,0],[0,.005],[.004,.006],[.189,.006]]),
+   'fabric',0xdf9e7e,x+.004,top,z+.079,1,1,1,weave);
+  // Flatten the base of the pad and darken the touched corners of the
+  // cover. The surface uses the existing weave and is independent of power.
+  const rest=roundTray(.41,.123,.35,[[.009,0],[.002,.004],[0,.015],[.003,.04],[.013,.055],[.026,.06],[.0615,.061]]);
+  const color=[],p=rest.attributes.position;
+  for(let k=0;k<p.count;k++){
+   const u=p.getX(k),h=p.getY(k);
+   const wear=Math.max(0,(Math.abs(u)-.145)*16)*Math.max(0,1-h/.042);
+   const tone=1-wear*(.46+.23*Math.cos(k*53.4));
+   color.push(tone,tone,tone);
+  }
+  rest.setAttribute('color',new T.Float32BufferAttribute(color,3));
+  b.add(rest,'fabric',0xc98a7a,x+.009,top+.006,z+.173,1,1,1,cloth);
+  // Wipeable rolled rim with a flat recessed floor. Leave a separate
+  // channel for each of the two pushers, the file and the closed nipper.
+  const tx=x-.419,tz=z+.099;
+  const tray=roundTray(.282,.26,.39,[[.008,0],[.002,.007],[0,.019],[.002,.021],
+   [.004,.020],[.006,.010],[.012,.003],[.13,.003]]);
+  b.add(tray,'metal',0xb4a596,tx,top,tz);
+  b.add(cube,'fabric',0xf6d7a7,tx,top+.005,tz+.079,.171,.004,.028,terry);
+  for(const s of sides){
+   const v=tz+.016+s*.016;
+   b.line(silver,[tx-.093,top+.007,v],[tx+.083,top+.007,v],.004);
+   b.line(0xb5a28e,[tx-.041,top+.007,v],[tx+.032,top+.007,v],.0041);
+   for(let k=-4;k<=4;k++){
+    const xx=tx+.008*k;
+    b.line(silver,[xx-.0006,top+.007,v],[xx+.0006,top+.007,v],.00425);
+   }
+   b.metal(silver,tx+.088,top+.008,v,.023,.003,.012,[0,0,.20]);
+   b.metal(silver,tx-.097,top+.007,v,.017,.003,.009);
+   const hinge=[tx-.056,top+.007,tz-.056];
+   const bow=new T.CatmullRomCurve3([new T.Vector3(tx-.08,top+.007,tz-.056+s*.002),
+    new T.Vector3(...hinge),new T.Vector3(tx+.033,top+.007,tz-.056+s*.034),
+    new T.Vector3(tx+.078,top+.007,tz-.056+s*.027)]);
+   b.add(new T.TubeGeometry(bow,10,.004,6),'metal',silver,0,0,0);
+  }
+  b.line(gold,[tx-.056,top+.003,tz-.056],[tx-.056,top+.012,tz-.056],.006);
+  for(const [i,col] of [0xcc674f,0x622936,0x218c88].entries()){
+   const cx=x+.042+(i-1)*.078,cz=z-.199;
+   b.add(roundTray(.052,.052,.4,[[.003,0],[0,.005],[0,.045],[.004,.048],[.026,.048]],16),
+    'enamel',col,cx,top,cz);
+   b.line(ink,[cx,top+.048,cz],[cx,top+.098,cz],.016);
+   b.metal(gold,cx,top+.005,cz+.026,.041,.002,.0006);
+  }
+ }
+ function desk(a,b,x,solids,index,review){
   const z=zDesk,top=.949;
   a.box(0xa89785,x,.84,z,1.222,.117,.592);
   a.box(cream,x,.849,z,1.209,.108,.624);
-  a.add(cube,'enamel',cream,x,.925,z,1.28,.048,.65,stone);
+  if(review){
+   a.add(roundTray(1.28,.65,.135,[[.004,0],[0,.005],[0,.043],[.005,.048],[.325,.048]],56),
+    'enamel',cream,x,.901,z,1,1,1,stone);
+   flex(b,x,z,top,-.514);flex(b,x,z,top,.425);
+   // Access panel on the customer side below the rounded lip.
+   a.box(0xcdb6a5,x,.841,z+.314,.688,.108,.005);
+   a.box(cream,x,.841,z+.318,.681,.101,.006);
+   b.metal(gold,x,.843,z+.331,.111,.009,.009);
+   for(const s of sides)b.metal(gold,x+s*.048,.843,z+.324,.008,.008,.012);
+  }else a.add(cube,'enamel',cream,x,.925,z,1.28,.048,.65,stone);
   for(const s of sides){
    const center=x+s*.48;
    a.box(0x8e7259,center,.224,z,.232,.10,.531);
@@ -346,27 +430,45 @@ globalThis.VerveStudio=(()=>{
   b.add(hood,'enamel',0xfff9f1,u,top,z);
   b.add(cube,'enamel',0x56485a,u,top+.114,z-.047,.046,.005,.021);
   for(const t of sides)b.line(gold,[u+t*.039,top+.109,z-.044],[u+t*.039,top+.118,z-.044],.008);
-  b.add(cube,'fabric',0xdab099,x-.016,top+.003,z+.035,.498,.006,.348,weave);
-  b.turn('enamel',0xd88f81,x-.147,top+.006,z+.094,[[0,0],[.048,0],[.06,.005],[.073,.018],[.079,.031],[.082,.06],[.081,.065],[.078,.067],[.076,.065],[.072,.035],[.062,.017],[.045,.007],[0,.007]],32);
-  // Terry roll, bound end and the exposed spiral of folded cloth.
-  const tx=x+.074,tz=z+.061;
-  const roll=grid(22,11,(u,v)=>{
-   const t=2*pi*v,r=.048+.002*Math.sin(u*30)+.001*Math.sin(7*t+u*71)+.003*Math.cos(u*9.75);
-   return [(u-.5)*.204,r*Math.cos(t),r*Math.sin(t)];
-  });
-  b.add(roll,'fabric',0xffead0,tx,top+.056,tz,1,1,1,terry);
-  b.add(pad,'fabric',0xfce5c6,tx,top+.017,tz-.035,.208,.021,.104,terry);
-  for(const s of sides){
-   const spiral=grid(54,4,(u,v)=>{
-    const r=.004+u*.038+.011*v,t=5.6*pi*u;
-    return [s*(.103+.003*Math.sin(pi*v)),r*Math.cos(t),r*Math.sin(t)];
+  const ready=review&&index===1;
+  if(ready)prepared(b,x,z,top);
+  if(!review||index!==2){
+   if(!ready)b.add(cube,'fabric',0xdab099,x-.016,top+.003,z+.035,.498,.006,.348,weave);
+   if(!ready)b.turn('enamel',0xd88f81,x-.147,top+.006,z+.094,[[0,0],[.048,0],[.06,.005],[.073,.018],[.079,.031],[.082,.06],[.081,.065],[.078,.067],[.076,.065],[.072,.035],[.062,.017],[.045,.007],[0,.007]],32);
+   // Terry roll, bound end and the exposed spiral of folded cloth.
+   const tx=ready?x-.266:x+.074,tz=ready?z-.190:z+.061;
+   const roll=grid(22,11,(u,v)=>{
+    const t=2*pi*v,r=.048+.002*Math.sin(u*30)+.001*Math.sin(7*t+u*71)+.003*Math.cos(u*9.75);
+    return [(u-.5)*.204,ready?Math.max(-.045,r*Math.cos(t)):r*Math.cos(t),r*Math.sin(t)];
    });
-   b.add(spiral,'fabric',0xf4dcbf,tx,top+.056,tz,1,1,1,terry);
+   b.add(roll,'fabric',0xffead0,tx,top+(ready?.045:.056),tz,1,1,1,terry);
+   if(!ready)b.add(pad,'fabric',0xfce5c6,tx,top+.017,tz-.035,.208,.021,.104,terry);
+   for(const s of sides){
+    const spiral=grid(54,4,(u,v)=>{
+     const r=.004+u*.038+.011*v,t=5.6*pi*u;
+     return [s*(.103+.003*Math.sin(pi*v)),ready?Math.max(-.045,r*Math.cos(t)):r*Math.cos(t),r*Math.sin(t)];
+    });
+    b.add(spiral,'fabric',0xf4dcbf,tx,top+(ready?.045:.056),tz,1,1,1,terry);
+   }
   }
   const ax=x-.514,az=z-.146;
   const A=[ax,top+.057,az],B=[ax-.028,top+.367,az],C=[ax+.258,top+.532,az+.081];
   b.turn('metal',gold,ax,top,az,[[0,0],[.084,0],[.084,.024],[.078,.03],[.022,.03],[.016,.069]],18);
   b.line(gold,A,B,.012);b.line(gold,B,C,.010);
+  if(review){
+   // The mains lead goes through the foot and along the back of both
+   // brass arms, with a little slack around the knuckle.
+   const wire=new T.CatmullRomCurve3([
+    new T.Vector3(ax,top+.028,az-.019),new T.Vector3(ax-.016,top+.187,az-.016),
+    new T.Vector3(ax-.028,top+.353,az-.029),new T.Vector3(ax-.012,top+.388,az-.028),
+    new T.Vector3(ax+.113,top+.453,az+.023),new T.Vector3(C[0],C[1],C[2]-.019)
+   ]);
+   b.add(new T.TubeGeometry(wire,21,.0029,6),'enamel',bronze,0,0,0);
+   for(const [xx,y,zz] of [B,C]){
+    b.line(bronze,[xx,y,zz+.024],[xx,y,zz+.026],.007);
+    b.metal(gold,xx,y,zz+.0261,.009,.0015,.0002,[0,0,.51]);
+   }
+  }
   for(const [xx,y,zz] of [B,C]){
    b.line(0x835832,[xx,y,zz-.021],[xx,y,zz+.021],.019);
    b.line(gold,[xx,y,zz-.024],[xx,y,zz+.024],.011);
@@ -375,6 +477,7 @@ globalThis.VerveStudio=(()=>{
   b.turn('metal',gold,...C,[[.092,-.125],[.09,-.092],[.079,-.061],[.056,-.036],[.026,-.032],[.022,.014],[0,.014]],18,r);
   b.turn('bulb',cream,...C,[[0,-.122],[.087,-.122]],18,r);
   solids.push([ax-.085,ax+.43,-az-.24,-az+.085,top,top+.554]);
+  if(review&&index!==0)return;
   // Brush cup, applicators, lotion pump, polish and sample pots.
   const bx=x-.35;
   b.turn('glass',white,bx,top,z+.04,[[.032,0],[.04,.107],[.034,.107],[.028,.008]],18);
@@ -594,7 +697,7 @@ globalThis.VerveStudio=(()=>{
   bench.node.rotation.y=.286;
   solids.push([-3.622,-1.982,.269,1.406,F,1.063]);
   desks.forEach((x,i)=>{
-   desk(fitted,close,x,solids,i);
+   desk(fitted,close,x,solids,i,!city||globalThis.VerveSite?.revision==='street');
    for(const s of sides){
     const a=batch(root,m,(s<0?'Technician':'Client')+' chair '+(i+1),2);
     a.node.userData.technician=s<0;

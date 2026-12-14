@@ -166,6 +166,89 @@ async function run(hz,interrupt=false){
   assert.equal(ctx.ResidentAssets.resourceCount(),0);
   stats.push(result);
 }
+// Suki stands beside the polish cabinet. Place the actual studio around
+// her origin and test the path from the aisle to her fan via the mirror.
+// This measures a clear optical path, not the renderer's refresh rate.
+async function station(){
+  const local=vm.createContext({THREE});
+  for(const id of ['shop-geometry','verve-studio'])
+    vm.runInContext(read('js/buildings/'+id+'.js').toString(),local);
+  const room=local.VerveStudio.layout.build();
+  room.rotation.y=Math.PI/2;
+  room.position.set(244-240.09,-.174,335.7-339.7);
+  room.updateMatrixWorld(true);
+  const mirror=room.getObjectByName('Silvered arch');
+  const plane=new THREE.Box3().setFromObject(mirror).max.x;
+  const lamp=room.userData.solids.find(([l,r,f,b,lo,hi])=>l< -3 && r> -3 && lo===.949&&hi>1.45);
+  const obstacle=new THREE.Box3(new THREE.Vector3(lamp[0],lamp[4],-lamp[3]),
+    new THREE.Vector3(lamp[1],lamp[5],-lamp[2])).applyMatrix4(room.matrixWorld);
+  const eye=new THREE.Vector3(1.3,1.53,-2.80),ray=new THREE.Raycaster();
+  let clearance=Infinity,lightGap=Infinity,rays=0;
+  const actor=api.acquire();
+  await actor.ready;
+  const parts=['Suki','Samples','Lacquer','Eyelet','Cardigan'].map(name=>actor.root.getObjectByName(name));
+  // Measure actual surface proximity, not just the hand bones. The first
+  // 96 lacquer vertices are turquoise. The grip is bound to the fan pivot.
+  const surfaces=parts.map(mesh=>Array.from({length:mesh.geometry.attributes.position.count},()=>new THREE.Vector3()));
+  const faces=parts.map(mesh=>mesh.geometry.index.array);
+  const grip=parts[1].skeleton.bones.indexOf(actor.fan);
+  const gripWeights=parts[1].geometry.attributes.skinIndex;
+  const tri=new THREE.Triangle(),nearest=new THREE.Vector3();
+  function distance(part,accept){
+    let minimum=.006;
+    const vertices=surfaces[part],index=faces[part];
+    const occupied=new THREE.Box3();
+    for(let i=0;i<vertices.length;i++)if(accept(i))occupied.expandByPoint(vertices[i]);
+    const points=surfaces[0].filter(v=>occupied.distanceToPoint(v)<minimum);
+    for(let j=0;j<index.length;j+=3){
+      if(!accept(index[j]))continue;
+      tri.set(vertices[index[j]],vertices[index[j+1]],vertices[index[j+2]]);
+      for(const sample of points){
+        tri.closestPointToPoint(sample,nearest);
+        minimum=Math.min(minimum,sample.distanceTo(nearest));
+      }
+    }
+    return minimum;
+  }
+  let handGap=0,touch=0;
+  for(let i=0;i<=216;i++){
+    const t=i/24;
+    const near=(t>=1.62&&t<2.08)||(t>=3.72&&t<4.22);
+    actor.update(i===0?0:i===74?.165:1/24,{near,yaw:t<3?-.92:.65});
+    actor.root.updateMatrixWorld(true);
+    if(i%4)continue;
+    const bounds=new THREE.Box3();
+    for(const [j,mesh] of parts.entries()){
+      const pos=mesh.geometry.attributes.position;
+      for(let k=0;k<pos.count;k++){
+        const p=surfaces[j][k];
+        if(mesh.isSkinnedMesh)mesh.boneTransform(k,p);
+        else p.fromBufferAttribute(pos,k);
+        bounds.expandByPoint(p.applyMatrix4(mesh.matrixWorld));
+      }
+    }
+    handGap=Math.max(handGap,distance(1,k=>gripWeights.getX(k)===grip));
+    if(distance(2,k=>k<96)<.002)touch++;
+    clearance=Math.min(clearance,.464-bounds.max.z);
+    lightGap=Math.min(lightGap,bounds.min.z-obstacle.max.z);
+    if(i%24)continue;
+    const tip=new THREE.Vector3(0,.126,0).applyMatrix4(actor.swatches[0].matrixWorld);
+    const virtual=tip.clone();virtual.x=2*plane-virtual.x;
+    ray.set(eye,virtual.sub(eye).normalize());ray.far=Infinity;
+    const hit=ray.intersectObject(room,true)[0];
+    assert(hit?.object===mirror,'aisle ray reaches silvering at '+t+' via '+hit?.object.name);
+    const exit=tip.clone().sub(hit.point);
+    ray.set(hit.point,exit.normalize());ray.near=.001;ray.far=tip.distanceTo(hit.point)-.001;
+    const obstruction=ray.intersectObject(room,true)[0];
+    assert(!obstruction,'mirror to sample at '+t+' through '+obstruction?.object.name);
+    rays++;
+  }
+  actor.release();
+  console.log('Suki • grip gap and turquoise proximity count',handGap,touch);
+  assert(handGap<.003&&touch>0);
+  assert(clearance>.10&&lightGap>.20);
+  console.log('Suki • cabinet / lamp clearance and reflected rays',clearance,lightGap,rays);
+}
 function feetOnFloor(pair){return pair.every(y=>Math.abs(y)<.00001);}
 (async()=>{
   assert.equal(transfers,0);
@@ -179,5 +262,6 @@ function feetOnFloor(pair){return pair.every(y=>Math.abs(y)<.00001);}
   stale=false;
   for(const hz of [24,30,60])await run(hz);
   await run(24,true);
+  await station();
   if(destination&&process.argv[4])fs.writeFileSync(process.argv[4],JSON.stringify({id:api.id,stats},null,2)+'\n');
 })().catch(error=>{console.error(error);process.exitCode=1;});

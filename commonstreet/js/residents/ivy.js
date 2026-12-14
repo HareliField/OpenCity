@@ -5,6 +5,57 @@ globalThis.IvyKnight = (() => {
   const home = 'assets/residents/coastal-cast/'+id+'/';
   let current;
 
+  // The cotton neckline is on the chest joint, inside the baked nylon.
+  // Turn the last two courses in towards the neck and taper the raised
+  // back over each shoulder. Keep the original fit below the binding.
+  function fitBinding(tee) {
+    const {position:p,uv}=tee.geometry.attributes;
+    for(let i=0;i<p.count;i++){
+      const course=Math.round(uv.getY(i)/.06);
+      if(p.getY(i)<1.39 || course<25 || course>26)continue;
+      const u=uv.getX(i)*2*Math.PI;
+      const turn=course===26?.006:.0017;
+      const rise=.007*Math.max(0,-Math.cos(u))**2-.004*Math.sin(u)**2;
+      p.setXYZ(i,p.getX(i)-turn*Math.sin(u),p.getY(i)+rise*(course===26?1:.46),
+        p.getZ(i)-turn*Math.cos(u));
+    }
+    tee.geometry.computeVertexNormals();
+  }
+
+  // Thumb and index keep the edge pinched. Transfer the load to the wood
+  // before uncurling the remaining fingers, then grip again before lift.
+  function presentation(object,ease) {
+    fitBinding(object('RoseTee'));
+    // The scan has opposing normals at a compressed UV seam around the
+    // nape. Blend to the local neck radius inside that patch only.
+    const {position:p,normal:n}=object('Ivy').geometry.attributes;
+    const radial=new THREE.Vector3(),normal=new THREE.Vector3();
+    for(let j=0;j<p.count;j++){
+      if(p.getY(j)>1.47||p.getZ(j)>-.03)continue;
+      radial.set(p.getX(j),0,p.getZ(j)+.045);
+      const weight=ease(1.47,1.465,p.getY(j))*ease(-.03,-.042,p.getZ(j))*ease(.055,.05,radial.length());
+      if(!weight)continue;
+      normal.fromBufferAttribute(n,j).lerp(radial.normalize(),weight).normalize();
+      n.setXYZ(j,normal.x,normal.y,normal.z);
+    }
+    const hands=['R','L'].map((s,i)=>({
+      sign:i?1:-1,thumb:object('Thumb'+s+'1'),ring:object('Ring'+s+'2'),
+      little:object('Little'+s+'2'),middle:object('Middle'+s+'2')
+    }));
+    return t=>{
+      for(const {sign,thumb,ring,little,middle} of hands){
+        const time=(t>4?t-6:t)+.041*sign;
+        const open=ease(-.92,-.56,time)*(1-ease(.08,.44,time));
+        const trail=ease(-.83,-.38,time)*(1-ease(.14,.49,time));
+        thumb.rotation.y=sign*(.042-.005*open);
+        middle.rotation.y=sign*.018*open;
+        ring.rotation.y=sign*.038*open;
+        little.rotation.y=sign*.157*trail;
+        little.rotation.z=sign*.064*trail;
+      }
+    };
+  }
+
   function show(lease,model,packet) {
     const object = name => model.getObjectByName(name);
     const coat = object('Windbreaker'),record = object('Record');
@@ -33,6 +84,8 @@ globalThis.IvyKnight = (() => {
     };
     lease.album = object('LandingLight');
     lease.record = record;
+    const present=typeof location!=='undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+      && new URLSearchParams(location.search).get('vinyl')==='review' ? presentation(object,ease) : null;
 
     function update(dt,{near=false,yaw=0,wind=0}={}) {
       dt = Number.isFinite(dt) ? Math.max(0,Math.min(.12,dt)) : 0;
@@ -49,7 +102,7 @@ globalThis.IvyKnight = (() => {
       eyes += (targetYaw-eyes)*(1-Math.exp(-28*dt));
       gaze += follow*(targetYaw-gaze);
       // Only pause after the bottom edge is supported by the wood.
-      const waiting = at/hz>5.15 || at/hz<.36;
+      const waiting = present ? at/hz>5.65 || at/hz<.08 : at/hz>5.15 || at/hz<.36;
       if (waiting && requested) {
         stopped = 1.75;
         requested = false;
@@ -71,6 +124,7 @@ globalThis.IvyKnight = (() => {
         const j = 3*(i+1);
         refs[i].rotation.set(sample(j),sample(j+1),sample(j+2));
       }
+      present?.(at/hz);
       const nod = ease(.21,.48,attention)*(1-ease(.48,.85,attention));
       head.rotation.y += (gaze-head.rotation.y)*interest + .026*Math.sin(2.43*elapsed)*(1-interest);
       head.rotation.x += (.024-head.rotation.x)*interest + .081*nod;

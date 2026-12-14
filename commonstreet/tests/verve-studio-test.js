@@ -8,6 +8,7 @@ const document={createElement:()=>({getContext:()=>({
 })})};
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop});
+ctx.VerveSite={revision:process.argv.includes('--street')?'street':'baseline'};
 const run=s=>vm.runInContext(s,ctx);
 function region(id,start,end){
  const s=read('js/'+id+'.js');
@@ -68,6 +69,28 @@ run(`
    down.ray.origin.set(240.09+x,1.344,339.7+z);
    assert(near(down.intersectObject(root,true)[0].point.y,1.04),'same surface in city');
   }
+ }
+ // Same heights on the isolated inspection bench and in the street.
+ // Measure the visible, batched items from above, away from lamp shades.
+ exhibit.updateMatrixWorld(true);
+ for(const view of [exhibit,root]){
+  const desk=view.getObjectByName('Cabinetry and stations');
+  const details=view.getObjectByName('Products, instruments and brass fittings');
+  const height=(x,z)=>{
+   down.ray.origin.set(x,1.25,-3.27+z).applyMatrix4(view.matrixWorld);
+   return down.intersectObjects([desk,details],true)[0].point.y-.949;
+  };
+  if(view===root&&VerveSite.revision!=='street'){
+   assert(near(height(3.1-.09,.166),.006));
+   continue;
+  }
+  assert(near(height(3.1-.09,.166),0),'cleared right desk');
+  assert(near(height(-2.6-.09,.166),.006),'left wash mat');
+  assert(near(height(1.06,.173),.067,.0002),'wrist rest on peach mat');
+  for(const dx of [-.036,.042,.12])assert(near(height(1.05+dx,-.199),.098),'sealed colour');
+  assert(near(height(1.05-.419,.178),.007),'file on tray');
+  for(const v of [.099,.131])assert(near(height(1.05-.419,v),.0111,.0003),'tool grip');
+  assert(height(1.05-.266,-.19)>.08,'towel on technician side');
  }
  // Allow the 1.3 mm joints. No boards should cover another or leave a
  // missing course at the turn of the herringbone.
