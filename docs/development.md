@@ -60,6 +60,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js` |
 | Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js`, `node tests/suki-test.js` |
 | [Isolated streets](engineering/workshop.md#test-a-street), powered shopfronts, and sliding panes | `node tests/district-test.js`, `node tests/verve-studio-test.js`, `node tests/ferris-market-test.js`, `node tests/glazing-test.js` |
+| [Shop interruption and recovery](../Character%20Sources/Coastal%20Cast/README.md#silent-reaction-study) | `node tests/shop-recovery-test.js` |
 | [Verve ground and live contact](engineering/verve-review.md) | `node tests/verve-site-test.js`, `node tests/verve-roadbed-test.js`, `node tests/verve-paving-test.js`, `node tests/verve-clay-finish-test.js`, `node tests/verve-dig-motion-test.js`, `node tests/verve-soil-contact-test.js`, `node tests/verve-recovery-test.js` |
 | [Fracture and wheel loads](engineering/verve-review.md) | `node tests/verve-fragments-test.js`, `node tests/verve-scar-finish-test.js`, `node tests/verve-tyre-contact-test.js` |
 | [Verve installation and drainage](engineering/verve-review.md) | `node tests/verve-lab-test.js`, `node tests/verve-ironwork-test.js`, `node tests/verve-barriers-test.js`, `node tests/verve-runoff-test.js`, `node tests/verve-contact-test.js` |

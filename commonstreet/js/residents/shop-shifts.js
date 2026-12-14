@@ -57,6 +57,7 @@ globalThis.ShopShifts=(()=>{
     if(result===null){retire(row,current);return;}
     actor.root.position.set(row.x,row.y,row.z);
     actor.root.rotation.y=row.yaw;
+    globalThis.ShopRecovery?.attach(actor);
     current.ready=true;
    }).catch(error=>fail(row,current,error));
   }catch(error){fail(row,current,error);}
@@ -107,6 +108,7 @@ globalThis.ShopShifts=(()=>{
    const face=Math.atan2(Math.sin(yaw),Math.cos(yaw));
    const near=Math.abs(dy)<1.2&&d2<3.55**2&&Math.abs(face)<2&&
     rayWorld(row.x,row.z,pos.x,pos.z,row.y+row.eyes,pos.y+1.48,.025,true,true)>=.995;
+   globalThis.ShopRecovery?.approach(live.actor,dt,near,d2,face);
    // Keep an uninterrupted close performance. Amortise distant breathing.
    live.pending=(live.pending||0)+dt;
    if(live.pending<.078&&d2>13**2)continue;
