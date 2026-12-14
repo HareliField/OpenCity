@@ -1,0 +1,123 @@
+:root {
+  --paper: #faf9f5;
+  --ink: #262b2c;
+  --line: #d5d5ce;
+  --quiet: #565e60;
+  --gold: #ffbf46;
+  font: 14px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  accent-color: #8d5703;
+}
+* {box-sizing: border-box}
+body,h1,h2,p {margin: 0}
+body {display: grid; grid-template-rows: auto 1fr; height: 100vh; height: 100dvh}
+header,.row,.camera,.group,label,.transport,.track,nav {display: flex; align-items: center; gap: 8px}
+header {padding: 12px 22px; border-bottom: 1px solid var(--line)}
+a {text-decoration: none; color: var(--quiet); font-weight: 540}
+a:hover {text-decoration: underline}
+h1 {border-left: 1px solid var(--line); margin-left: 10px; padding-left: 18px; font-size: 19px; font-weight: 620; letter-spacing: -.03em}
+header button {margin-left: auto}
+h2 {font-size: 12px; font-weight: 670; letter-spacing: .09em; text-transform: uppercase}
+button,select {background: var(--paper); color: inherit; font: inherit; font-weight: 550; border-radius: 7px; border: 1px solid var(--line); padding: 6px 12px; min-height: 36px}
+button,input,select,label {cursor: pointer; touch-action: manipulation}
+input {margin: 0; min-width: 0}
+input[type=checkbox] {height: 16px; width: 16px}
+button:hover:enabled,select:hover:enabled {border-color: var(--quiet)}
+:focus-visible {outline: 3px solid #19707a; outline-offset: 2px}
+button:disabled,select:disabled {cursor: default; opacity: .52}
+button[aria-pressed=true] {background: var(--ink); border-color: var(--ink); color: white}
+main {display: grid; grid-template-columns: 1fr clamp(312px,27vw,380px); grid-template-rows: auto 1fr; min-height: 0}
+nav,aside {grid-column: 2; border-left: 1px solid var(--line); min-width: 0}
+nav {padding: 18px 20px; gap: 4px; border-bottom: 1px solid var(--line)}
+nav button {flex: 1; border: 0; background: #edece7}
+nav button[aria-pressed=true] {background: var(--gold); color: var(--ink)}
+aside {overflow: auto; grid-row: 2}
+aside section {padding: 19px 21px; display: grid; gap: 12px}
+aside section + section {border-top: 1px solid var(--line)}
+#layers {display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px}
+[hidden] {display: none}
+.row {justify-content: space-between}
+.row select {min-width: 0; flex: 1}
+#bone,output {font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap}
+#bone {margin-top: -5px; color: var(--quiet)}
+#axes label {display: grid; grid-template-columns: 1fr auto; row-gap: 1px; padding-bottom: 11px; font-weight: 520}
+#axes label:last-child {padding-bottom: 0}
+#axes input {grid-column: 1/-1; width: 100%; height: 22px}
+#axes output {color: #6b4100}
+#reset,#resetJoint {flex: auto; font-size: 13px}
+p {font-size: 13px; color: var(--quiet)}
+#weights {font-variant-numeric: tabular-nums; color: var(--ink)}
+.credit {gap: 7px}
+#studio {grid-area: 1/1/3/2; display: grid; grid-template-rows: 1fr auto auto; min-height: 0; min-width: 0; background: #dfdfda}
+#stage {position: relative; min-height: 0}
+canvas {position: absolute; inset: 0; width: 100%; height: 100%}
+#model {cursor: grab; touch-action: none; outline-offset: -3px}
+#model:active {cursor: grabbing}
+#overlay {pointer-events: none}
+#status {position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: var(--paper); border-radius: 8px; padding: 10px 15px}
+.camera {justify-content: center; padding: 4px 10px 15px; gap: 14px}
+.group {gap: 1px}
+.group button {min-width: 37px; border-color: transparent; border-radius: 0}
+.group button:first-child {border-radius: 7px 0 0 7px}
+.group button:last-child {border-radius: 0 7px 7px 0}
+.transport {padding: 15px 20px; background: var(--paper); border-top: 1px solid var(--line); flex-wrap: wrap}
+.transport .group button {font-size: 19px; line-height: 1; background: #ebece7}
+#play {min-width: 70px; background: var(--ink); border-color: var(--ink); color: white}
+.track {flex: 1 1 235px; min-height: 26px}
+.track input {flex: 1}
+#clock {min-width: 86px; text-align: right}
+@media(max-width: 760px), (max-height: 490px) {
+  header {padding: 7px 12px}
+  h1 {font-size: 16px; margin-left: 2px; padding-left: 10px}
+  main {grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(300px, 61dvh) minmax(140px, 1fr)}
+  #studio {grid-area: 2/1}
+  nav,aside {grid-column: 1; border-left: 0}
+  nav {padding: 7px 12px}
+  aside {grid-row: 3; border-top: 1px solid var(--line)}
+  aside section {padding: 13px 16px; gap: 9px}
+  #inspector {grid-template-columns: 1fr auto}
+  #inspector > * {grid-column: 1/-1}
+  .camera {padding: 2px 6px 8px}
+  .transport {justify-content: center; padding: 8px 10px; gap: 5px}
+  button,select {padding: 5px 8px}
+  #play {min-width: 56px}
+  .group button {min-width: 34px}
+  .track {flex-basis: 100%; padding: 0 5px}
+}
+@media(max-width: 390px) {
+  :root {font-size: 13px}
+  button,select {padding: 5px}
+  .group button {min-width: 30px}
+  .camera {gap: 6px}
+  .camera button {padding-inline: 4px; min-width: 26px}
+  #play {min-width: 48px}
+  #speed {width: 48px}
+  #motion {width: 90px}
+}
+.linkage {min-height: 29px}
+.linkage label {font-weight: 600; white-space: nowrap}
+#partner {min-width: 0; min-height: 29px; padding: 3px 7px; border: 0; color: #644100; background: #f7ead0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px}
+#partner:hover {background: #ffe1a7}
+.edits button {flex: 1; font-size: 13px}
+.edits button[aria-pressed=false], .history .group button {background: #edece7}
+#modeInfo {min-height: 2.8em; display: flex; align-items: center}
+#axes input {touch-action: pan-y}
+.history {gap: 5px}
+.history button {padding: 4px 7px; font-size: 12px; min-height: 32px}
+#fitNote {white-space: normal; line-height: 1.5}
+#bone {margin-top: 2px}
+@media(max-width: 760px) {
+  #inspector {grid-template-columns: minmax(0,1fr)}
+  #modeInfo {min-height: 0}
+}
+#jointName {min-width:0;flex:1;font:inherit;color:inherit;background:var(--paper);padding:7px;border:1px solid var(--line);border-radius:7px}
+#addJoint {background:var(--gold);border-color:transparent}
+.insert select,.insert button,#removeJoint {font-size:13px;padding-inline:8px}
+.edits button {padding-inline:7px}
+#presets {padding: 13px 9px;gap:3px}
+#presets button {padding:6px 3px;font-size:13px;font-weight:600;letter-spacing:-.02em}
+#presets [data-view=muscles] {flex:1.25}
+#atlas {gap:6px;padding-block:12px}
+#atlas select {width:100%}
+@media(max-width:360px){#presets button{font-size:12px}}

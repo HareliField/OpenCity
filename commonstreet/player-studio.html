@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character rig · Commonstreet Workshop</title>
+<link rel="stylesheet" href="css/player-studio.css">
+</head>
+<body>
+<header>
+  <a href="workshop.html?item=player" title="Return to the Workshop fitting room">‹ Workshop</a>
+  <h1>Character rig</h1>
+  <button id="save" title="Save a high-resolution still" disabled>Save PNG</button>
+</header>
+<main>
+  <nav id="presets" aria-label="Inspection views">
+    <button data-view="body" aria-pressed="true">Body</button>
+    <button data-view="joints" aria-pressed="false">Joints</button>
+    <button data-view="bones" aria-pressed="false">Bones</button>
+    <button data-view="muscles" aria-pressed="false">Muscles</button>
+    <button data-view="outfit" aria-pressed="false">Outfit</button>
+  </nav>
+  <section id="studio" aria-label="Player preview">
+    <div id="stage">
+      <canvas id="model" tabindex="0" aria-label="Player. Drag or use arrows to orbit, plus and minus to zoom, Home to fit."></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="status" role="status">Loading the Coastal player…</div>
+    </div>
+    <div class="camera">
+      <div class="group" aria-label="Camera views" role="group">
+        <button data-angle="0">Front</button>
+        <button data-angle="90">Side</button>
+        <button data-angle="180">Back</button>
+      </div>
+      <div class="group">
+        <button id="out" aria-label="Zoom out">−</button>
+        <button id="fit" aria-pressed="true">Fit</button>
+        <button id="portrait" aria-pressed="false">Portrait</button>
+        <button id="in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div class="transport">
+      <select id="motion" aria-label="Pose or motion"></select>
+      <button id="play">Play</button>
+      <div class="group">
+        <button id="replay" title="Replay" aria-label="Replay">↺</button>
+        <button id="prev" title="Previous frame" aria-label="Previous frame">‹</button>
+        <button id="next" title="Next frame" aria-label="Next frame">›</button>
+      </div>
+      <select id="speed" aria-label="Playback speed">
+        <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option>
+      </select>
+      <div class="track">
+        <input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="Motion time">
+        <output id="clock" for="time"></output>
+      </div>
+    </div>
+  </section>
+  <aside aria-label="Rig controls">
+    <section id="atlas" hidden>
+      <h2 id="atlasTitle">Anatomy</h2>
+      <select id="region" aria-label="Muscle group"></select>
+      <p id="atlasInfo"></p>
+    </section>
+    <section id="wardrobe" hidden>
+      <h2>Layers</h2>
+      <div id="layers">
+        <label><input type="checkbox" name="shirt">Crew shirt</label>
+        <label><input type="checkbox" name="jacket">Field jacket</label>
+        <label><input type="checkbox" name="pants">Trousers</label>
+        <label><input type="checkbox" name="socks">Socks</label>
+        <label><input type="checkbox" name="shoes">Shoes</label>
+      </div>
+    </section>
+    <section id="inspector">
+      <div class="row">
+        <h2 id="count">Skeleton</h2>
+        <label><input id="xray" type="checkbox">X-ray</label>
+      </div>
+      <div class="row">
+        <select id="joint" aria-label="Selected joint"></select>
+        <button id="focus" aria-pressed="false">Focus</button>
+      </div>
+      <div class="row linkage">
+        <label title="Apply changes to both sides"><input id="mirror" type="checkbox" checked>Mirror edits</label>
+        <button id="partner" type="button"></button>
+      </div>
+      <div class="row insert">
+        <select id="linkEnd" aria-label="Joint segment"></select>
+        <button id="addJoint">Add joint</button>
+      </div>
+      <div class="row" id="customJoint" hidden>
+        <input id="jointName" aria-label="Joint name" maxlength="36" placeholder="Joint name">
+        <button id="removeJoint">Remove</button>
+      </div>
+      <div class="group edits" role="group" aria-label="Edit mode">
+        <button data-edit="arm" hidden>Arm</button>
+        <button data-edit="rotate" aria-pressed="true">Rotate</button>
+        <button data-edit="move" aria-pressed="false">Move</button>
+        <button data-edit="pivot" aria-pressed="false">Pivot</button>
+      </div>
+      <p id="modeInfo"></p>
+      <div id="axes"></div>
+      <div class="row">
+        <button id="resetJoint">Reset joint</button>
+        <button id="reset">Reset all joints</button>
+      </div>
+      <div class="row history">
+        <div class="group">
+          <button id="undo" title="Undo edit" disabled>Undo</button>
+          <button id="redo" title="Redo edit" disabled>Redo</button>
+        </div>
+        <button id="saveFit" disabled>Save fit</button>
+        <button id="loadFit">Load fit</button>
+        <input type="file" id="fitFile" accept=".json" hidden>
+      </div>
+      <output id="fitNote" role="status" hidden></output>
+      <div id="bone"></div>
+      <p id="guide" hidden></p>
+      <p id="weights"></p>
+      <p id="hint"></p>
+    </section>
+    <section id="video" hidden>
+      <h2>Silent video</h2>
+      <div class="row">
+        <button id="record">Record 6 s</button>
+        <button id="saveFilm" disabled>Save video</button>
+      </div>
+      <p id="filmState" role="status">Records the preview at its current size without X-ray.</p>
+    </section>
+    <section class="credit">
+      <h2>Coastal player</h2>
+      <p id="comparison" hidden>Original shoulders and running posture.</p>
+      <p>Meshy 7.5 body with integral boxer briefs. Adapted Microsoft Rocketbox rig.</p>
+      <p id="fabric"></p>
+    </section>
+  </aside>
+</main>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="lib/cannon.js"></script>
+<script>const V3=THREE.Vector3, CV=CANNON.Vec3, clamp=THREE.MathUtils.clamp;</script>
+<script src="js/residents/chars.js"></script>
+<script src="js/residents/player-wardrobe.js"></script>
+<script src="js/residents/player-anatomy.js"></script>
+<script src="js/residents/player-shoulders.js"></script>
+<script src="js/residents/player-posture.js"></script>
+<script src="js/residents/player-tailor.js"></script>
+<script src="js/ui/motion-capture.js"></script>
+<script src="js/ui/anatomy-view.js"></script>
+<script src="js/ui/shoulder-girdle.js"></script>
+<script src="js/ui/extra-joints.js"></script>
+<script src="js/ui/joint-editor.js"></script>
+<script src="js/ui/player-studio.js"></script>
+</body>
+</html>

@@ -568,13 +568,14 @@ function applyPerformance(actor, v, dt, strength) {
       const mesh=actor.model.getObjectByName(name);
       if (count!==mesh.geometry.attributes.position.count)throw new Error('Mismatched cloth '+name);
       const geometry=mesh.geometry=mesh.geometry.clone();
+      const {skinIndex,skinWeight,position}=geometry.attributes;
       // The cache already includes articulated surface motion. Keep the
       // skeleton binding for scene placement, applying the inverse root below.
       const weights=new Float32Array(4*count);
       for(let i=0;i<count;i++)weights[4*i]=1;
       geometry.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(4*count),4));
       geometry.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
-      return {name,mesh,base,count};
+      return {name,mesh,base,count,skinIndex,skinWeight,cut:position.clone()};
     });
     const skeleton=parts[0].mesh.skeleton;
     const fitting=state.get(actor.model);
@@ -897,6 +898,9 @@ function applyPerformance(actor, v, dt, strength) {
     }
     return {
       stride,releaseSoles,clips:meta.clips, duration:meta.duration, digest:meta.sha256,
+      // Keep the original per-corner binding for live action adjustments.
+      // The calibrated samples overwrite these surfaces on every new tick.
+      actionLayers:parts,
       refresh() {if(current)surface(current.a,current.b,current.mix,current.wrap,current.keys);},
       sample(name,time) {
         const duration=meta.duration[name];
@@ -1053,7 +1057,9 @@ function applyPerformance(actor, v, dt, strength) {
       state.delete(model);
     }
     pose('idle',0);
-    return {root, clips, pose, advance, resetDrive, transition, travel:actor.travel, digest, get closure(){return actor.closure;},
+    return {root, clips, pose, advance, resetDrive, transition, travel:actor.travel, digest,
+      actionLayers:actor.native?.actionLayers, get closure(){return actor.closure;},
+      blink(amount){actor.closure=amount;fitting.blink(amount);},
       step:dt=>actor.native?pose(actor.motion,actor.time+dt):step(actor,dt),
       dress: flags=>{dress(actor,flags);actor.native?.refresh();return {...fitting.flags};},dispose};
   }
