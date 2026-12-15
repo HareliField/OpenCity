@@ -19,18 +19,196 @@ globalThis.IvyKnight = (() => {
       p.setXYZ(i,p.getX(i)-turn*Math.sin(u),p.getY(i)+rise*(course===26?1:.46),
         p.getZ(i)-turn*Math.cos(u));
     }
-    tee.geometry.computeVertexNormals();
   }
 
-  // Thumb and index keep the edge pinched. Transfer the load to the wood
-  // before uncurling the remaining fingers, then grip again before lift.
+  // Fit in bind space, normal to each radius bone. The bent scan was
+  // pinched at the wrist. Ease its cross section into the palm, then turn
+  // the last courses of the knit back inside a gathered, double cuff.
+  function fitCuffs(object,ease) {
+    const tee=object('RoseTee'), {position,uv}=tee.geometry.attributes;
+    const shell=object('Windbreaker').geometry.attributes;
+    const body=object('Ivy').geometry;
+    const {position:skin,normal}=body.attributes;
+    const adjusted=new Set();
+    const dye=new THREE.BufferAttribute(new Float32Array(position.count*3).fill(1),3);
+    const radial=new THREE.Vector3(), n=new THREE.Vector3();
+    const edges=[];
+    for(const side of ['R','L']){
+      const hand=object('Hand'+side);
+      const wrist=hand.getWorldPosition(new THREE.Vector3());
+      const axis=hand.position.clone().normalize();
+      function section(attr,i) {
+        radial.fromBufferAttribute(attr,i).sub(wrist);
+        const along=radial.dot(axis);
+        radial.addScaledVector(axis,-along);
+        return along;
+      }
+      for(let i=0;i<skin.count;i++){
+        if(skin.getZ(i)<.25||skin.getZ(i)>.36||skin.getX(i)*wrist.x<=0)continue;
+        const along=section(skin,i);
+        const fit=ease(-.037,-.019,along)*ease(.041,.009,along);
+        if(!fit)continue;
+        const r=radial.length();
+        radial.normalize();
+        const width=.0215+.004*radial.y**2+.003*ease(.005,.026,along);
+        adjusted.add(i);
+        radial.multiplyScalar((width-r)*fit).add(n.fromBufferAttribute(skin,i));
+        skin.setXYZ(i,radial.x,radial.y,radial.z);
+      }
+      for(let i=0;i<position.count;i++){
+        if(position.getZ(i)<.18||position.getX(i)*wrist.x<=0)continue;
+        const row=Math.round(uv.getY(i)/.06)-16;
+        if(row<0||row>4)continue;
+        section(position,i);
+        radial.normalize();
+        const rib=Math.cos(uv.getX(i)*28*Math.PI);
+        const depth=[.056,.032,.014,.009,.012][row];
+        const width=[.035,.033,.030,.025,.0226][row]+.004*radial.y**2*ease(0,3,row)
+          +.0008*rib*ease(0,2,row)*(row===4?0:1);
+        radial.multiplyScalar(width).add(wrist).addScaledVector(axis,-depth);
+        position.setXYZ(i,radial.x,radial.y,radial.z);
+        const value=(row===4?.56:.94)+.13*rib;
+        dye.setXYZ(i,value,.16*value,.18*value);
+      }
+      // The final nylon course occupies row 1014 of the 1152 px atlas.
+      // Include its UV seam copy. The rest of the baked coat runs freely.
+      const rim=[];
+      for(let i=0;i<shell.position.count;i++){
+        if(shell.position.getZ(i)>.22&&shell.position.getX(i)*wrist.x>0&&
+          Math.round(shell.uv.getY(i)*1152)===1014)rim.push(i);
+      }
+      edges.push(()=>{
+        wrist.copy(hand.position);
+        axis.copy(wrist).normalize();
+        for(let bone=hand.parent;bone.isBone;bone=bone.parent){
+          wrist.applyQuaternion(bone.quaternion).add(bone.position);
+          axis.applyQuaternion(bone.quaternion);
+        }
+        for(const i of rim){
+          const along=section(shell.position,i);
+          const depth=Math.min(-.009,along);
+          const width=.034+.003*ease(-.012,-.03,depth);
+          radial.setLength(width+.13*(radial.length()-.044)).add(wrist).addScaledVector(axis,depth);
+          shell.position.setXYZ(i,radial.x,radial.y,radial.z);
+        }
+      });
+    }
+    // At grazing angles the old radial approximation pointed behind the
+    // palm and left a bright crescent. Average the actual bent triangles
+    // across duplicated UV corners, keeping all other scan normals.
+    const welded=new Map(),sums=new Map();
+    for(const i of adjusted){
+      const key=skin.getX(i)+','+skin.getY(i)+','+skin.getZ(i);
+      if(!welded.has(key))welded.set(key,new THREE.Vector3());
+      sums.set(i,welded.get(key));
+    }
+    const indices=body.index.array,base=new THREE.Vector3();
+    for(let k=0;k<indices.length;k+=3){
+      const a=indices[k],b=indices[k+1],c=indices[k+2];
+      if(!adjusted.has(a)&&!adjusted.has(b)&&!adjusted.has(c))continue;
+      base.fromBufferAttribute(skin,a);
+      n.fromBufferAttribute(skin,b).sub(base).cross(radial.fromBufferAttribute(skin,c).sub(base));
+      sums.get(a)?.add(n);
+      sums.get(b)?.add(n);
+      sums.get(c)?.add(n);
+    }
+    for(const [i,sum] of sums){
+      sum.normalize();
+      normal.setXYZ(i,sum.x,sum.y,sum.z);
+    }
+    tee.geometry.setAttribute('color',dye);
+    tee.material.vertexColors=true;
+    tee.geometry.computeVertexNormals();
+    return ()=>{for(const fit of edges)fit();};
+  }
+
+  // Put the palms in the record's frame, then intersect the two arm-length
+  // spheres. The original elbow supplies the bend direction, including the
+  // small asymmetry between the high grip and the low one.
+  function followRecord(object,side,ease) {
+    const arm=object('Arm'+side),elbow=object('Elbow'+side),hand=object('Hand'+side);
+    const record=object('Record'),shell=object('Windbreaker').geometry.attributes;
+    const mount=hand.getWorldPosition(new THREE.Vector3()).sub(record.position);
+    const upper=elbow.position.length(),lower=hand.position.length();
+    const shoulder=new THREE.Vector3(),oldElbow=new THREE.Vector3(),nextElbow=new THREE.Vector3();
+    const target=new THREE.Vector3(),line=new THREE.Vector3(),pole=new THREE.Vector3();
+    const parent=new THREE.Quaternion(),humerus=new THREE.Quaternion(),radius=new THREE.Quaternion();
+    const swing=new THREE.Quaternion(),bend=new THREE.Quaternion();
+    const from=new THREE.Vector3(),to=new THREE.Vector3(),point=new THREE.Vector3();
+    // The cut uses 21 rows from 524 to 1014 px. Match the correction
+    // across UV duplicates, feathering back to the unchanged armhole.
+    const sleeve=[];
+    for(let i=0;i<shell.position.count;i++){
+      const row=Math.round((shell.uv.getY(i)*1152-524)*21/490);
+      const x=shell.position.getX(i),y=shell.position.getY(i),z=shell.position.getZ(i);
+      if(row>21||x*mount.x<=0)continue;
+      const yoke=.7*ease(.088,.192,Math.abs(x))*ease(1.09,1.215,y)*
+        ease(1.376,1.33,y)*ease(-.025,.06,z);
+      const weight=Math.max(yoke,ease(1,7,row));
+      if(weight)sleeve.push({i,weight,fore:ease(8,15,row)});
+    }
+    return lift=>{
+      parent.identity();
+      shoulder.copy(arm.position);
+      for(let bone=arm.parent;bone.isBone;bone=bone.parent){
+        shoulder.applyQuaternion(bone.quaternion).add(bone.position);
+        parent.premultiply(bone.quaternion);
+      }
+      humerus.multiplyQuaternions(parent,arm.quaternion);
+      radius.multiplyQuaternions(humerus,elbow.quaternion);
+      oldElbow.copy(elbow.position).applyQuaternion(humerus).add(shoulder);
+      target.copy(mount).applyQuaternion(record.quaternion).add(record.position);
+      line.subVectors(target,shoulder);
+      const d=line.length(),along=(upper*upper-lower*lower+d*d)/(2*d);
+      line.normalize();
+      pole.subVectors(oldElbow,shoulder);
+      pole.x+=Math.sign(mount.x)*.012*lift;
+      pole.y+=.010*lift;
+      pole.addScaledVector(line,-pole.dot(line)).normalize();
+      nextElbow.copy(shoulder).addScaledVector(line,along)
+        .addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+      swing.setFromUnitVectors(from.subVectors(oldElbow,shoulder).normalize(),
+        to.subVectors(nextElbow,shoulder).normalize());
+      bend.setFromUnitVectors(from.copy(hand.position).applyQuaternion(radius).normalize(),
+        to.subVectors(target,nextElbow).normalize());
+      humerus.premultiply(swing);
+      radius.premultiply(bend);
+      arm.quaternion.multiplyQuaternions(parent.invert(),humerus);
+      elbow.quaternion.multiplyQuaternions(humerus.invert(),radius);
+      hand.quaternion.multiplyQuaternions(radius.invert(),record.quaternion);
+      for(const {i,weight,fore} of sleeve){
+        point.fromBufferAttribute(shell.position,i);
+        from.subVectors(point,oldElbow);
+        to.copy(from).applyQuaternion(bend);
+        from.applyQuaternion(swing).lerp(to,fore).add(nextElbow);
+        point.lerp(from,weight);
+        shell.position.setXYZ(i,point.x,point.y,point.z);
+      }
+    };
+  }
+
   function presentation(object,ease) {
+    const record=object('Record'),rest=record.position.clone();
+    const arms=['R','L'].map(side=>followRecord(object,side,ease));
+    let offered=0;
+
     fitBinding(object('RoseTee'));
+    const gather=fitCuffs(object,ease);
     // The scan has opposing normals at a compressed UV seam around the
     // nape. Blend to the local neck radius inside that patch only.
     const {position:p,normal:n}=object('Ivy').geometry.attributes;
-    const radial=new THREE.Vector3(),normal=new THREE.Vector3();
+    const radial=new THREE.Vector3(),normal=new THREE.Vector3(),forward=new THREE.Vector3(0,0,1);
     for(let j=0;j<p.count;j++){
+      // Soften the medial ridge and keep the registered irises still.
+      const x=Math.abs(p.getX(j)),y=p.getY(j);
+      if(y>1.58&&y<1.625&&x<.059&&p.getZ(j)>.04){
+        const brow=ease(1.58,1.593,y)*ease(1.625,1.602,y)*ease(.059,.048,x)*
+          ease(.04,.055,p.getZ(j));
+        const medial=ease(.043,.014,x);
+        p.setY(j,y+(.0037*medial-.0011)*brow);
+        normal.fromBufferAttribute(n,j).lerp(forward,.30*brow*medial).normalize();
+        n.setXYZ(j,normal.x,normal.y,normal.z);
+      }
       if(p.getY(j)>1.47||p.getZ(j)>-.03)continue;
       radial.set(p.getX(j),0,p.getZ(j)+.045);
       const weight=ease(1.47,1.465,p.getY(j))*ease(-.03,-.042,p.getZ(j))*ease(.055,.05,radial.length());
@@ -38,17 +216,40 @@ globalThis.IvyKnight = (() => {
       normal.fromBufferAttribute(n,j).lerp(radial.normalize(),weight).normalize();
       n.setXYZ(j,normal.x,normal.y,normal.z);
     }
+    // Transfer load to the wood before relaxing the grip.
     const hands=['R','L'].map((s,i)=>({
       sign:i?1:-1,thumb:object('Thumb'+s+'1'),ring:object('Ring'+s+'2'),
       little:object('Little'+s+'2'),middle:object('Middle'+s+'2')
     }));
-    return t=>{
+    return (t,dt,stopped,gaze)=>{
+      // Keep the track-list tilt modest and pivot the offered title on
+      // its bottom edge. Finish easing back before the next lift.
+      const lift=ease(0,.104,record.position.y-rest.y);
+      record.rotation.x*=.25;
+      record.rotation.y*=.54;
+      record.position.z+=.017*lift;
+      record.position.y-=.014*lift;
+      offered=THREE.MathUtils.clamp(offered+dt*(stopped>.48?1/.58:-1/.42),0,1);
+      if(offered>0){
+        const show=ease(0,1,offered),tip=.092*show;
+        record.rotation.set(-tip,.23*gaze*show,0,'YXZ');
+        record.rotation.reorder('XYZ');
+        record.position.z+=.014*show;
+        record.position.y=rest.y+.1575*(Math.cos(tip)-1)+.0025*Math.sin(tip);
+      }
+      for(const solve of arms)solve(lift);
+      gather();
       for(const {sign,thumb,ring,little,middle} of hands){
         const time=(t>4?t-6:t)+.041*sign;
         const open=ease(-.92,-.56,time)*(1-ease(.08,.44,time));
         const trail=ease(-.83,-.38,time)*(1-ease(.14,.49,time));
-        thumb.rotation.y=sign*(.042-.005*open);
+        // A small squeeze ahead of landing. The pads slide along the
+        // printed face while the opposing thumb maintains purchase.
+        const press=ease(3.68,4.79,t+.041*sign)*(1-ease(4.98,5.32,t+.041*sign));
+        thumb.rotation.y=sign*(.042-.005*open-.003*press);
+        middle.rotation.z=sign*.015*press;
         middle.rotation.y=sign*.018*open;
+        ring.rotation.z=-sign*.027*press;
         ring.rotation.y=sign*.038*open;
         little.rotation.y=sign*.157*trail;
         little.rotation.z=sign*.064*trail;
@@ -76,6 +277,7 @@ globalThis.IvyKnight = (() => {
       node.castShadow = node.receiveShadow = true;
       node.frustumCulled = false;
     });
+    const facing=new THREE.Vector3(),basis=new THREE.Quaternion();
     let at = 0, gaze = 0, interest = 0, elapsed = 0, attention = 10;
     let stopped = 0, visitor = false, requested = false, eyes = 0;
     let glance=Infinity, glanceLimit=0,lookDown=0;
@@ -103,7 +305,8 @@ globalThis.IvyKnight = (() => {
       const follow = 1-Math.exp(-5.3*dt);
       const limit=present ? .56 : .70;
       const targetYaw = Math.max(-limit,Math.min(limit,Number.isFinite(yaw) ? yaw : 0));
-      eyes += (targetYaw-eyes)*(1-Math.exp(-28*dt));
+      const eyeYaw=present&&Number.isFinite(yaw)?THREE.MathUtils.clamp(yaw,-.65,.65):targetYaw;
+      if(!present||near)eyes += (eyeYaw-eyes)*(1-Math.exp(-28*dt));
       // The guest leaving removes the look weight. Keep the last bearing
       // during that fade so the two filters do not double the return speed.
       if(!present||near)gaze += follow*(targetYaw-gaze);
@@ -134,7 +337,6 @@ globalThis.IvyKnight = (() => {
         const j = 3*(i+1);
         refs[i].rotation.set(sample(j),sample(j+1),sample(j+2));
       }
-      present?.(at/hz);
       const nod = present?0:ease(.21,.48,attention)*(1-ease(.48,.85,attention));
       head.rotation.y += (gaze-head.rotation.y)*interest + .026*Math.sin(2.43*elapsed)*(1-interest);
       head.rotation.x += (.024-head.rotation.x)*interest + .081*nod;
@@ -152,16 +354,35 @@ globalThis.IvyKnight = (() => {
       const blink = 1-ease(.014,.104,Math.min(shiftBlink,present?Infinity:Math.abs(attention-.09),
         Math.abs(elapsed%3.72-2.91)));
       glance+=dt;
-      const read = ease(.31,1.23,at/hz)*(1-ease(4.17,4.91,at/hz))*(1-interest);
+      // Stop tracking the print just before the chin reaches the guest.
+      const printWeight=present ? 1-ease(.03,.88,interest) : 1-interest;
+      const read = ease(.31,1.23,at/hz)*(1-ease(4.17,4.91,at/hz))*printWeight;
       const scan = .62*ease(1.74,1.89,at/hz)-.29-.55*ease(2.48,2.63,at/hz);
-      const saccade = ((eyes-gaze)*1.8 + .16*eyes)*(present?Math.max(focus,interest):1) +
-        read*scan - .14*lookDown;
-      face.morphTargetInfluences[0] = blink;
-      face.morphTargetInfluences[1] = interest*(.86+.14*nod);
-      face.morphTargetInfluences[2] = Math.max(read,.66*lookDown)*(1-blink);
+      let saccade=(eyes-gaze)*1.8+.16*eyes;
+      if(present){
+        // The neck and chest pitch forward while reading. Include them
+        // when aiming a glance over the sleeve, even halfway through lift.
+        head.rotation.x-=.083*read;
+        basis.identity();
+        for(let bone=head.parent;bone.isBone;bone=bone.parent)basis.premultiply(bone.quaternion);
+        // The shift supplies bearing alone. Approximate a standing guest's
+        // eye height at the middle of the counter approach.
+        facing.set(Math.sin(eyes),-.045,Math.cos(eyes)).applyQuaternion(basis.invert());
+        const pitch=Math.atan2(-facing.y,facing.z);
+        head.rotation.x+=(pitch-head.rotation.x)*(1-printWeight);
+        // A full lateral key moves the iris 3.6 mm over an estimated
+        // 12 mm radius. Use only the bearing the head has yet to cover.
+        facing.applyQuaternion(basis.copy(head.quaternion).invert());
+        saccade=Math.atan2(facing.x,facing.z)*(12/3.6)*Math.max(focus,interest);
+      }
+      saccade+=read*scan-.14*lookDown;
+      face.morphTargetInfluences[0] = blink+(present?.065*interest*(1-blink):0);
+      face.morphTargetInfluences[1] = interest*(present?.86+.14*ease(.16,.48,glance):.86+.14*nod);
+      face.morphTargetInfluences[2] = Math.max((present?.72:1)*read,.66*lookDown)*(1-blink);
       face.morphTargetInfluences[3] = Math.max(-1,Math.min(1,saccade))*(1-blink);
       const n = rest.length;
       for (let i=0;i<n;i++) coord.array[i]=rest[i]+mix(deltas[n*f+i],deltas[n*k+i])/units;
+      present?.(at/hz,dt,stopped,gaze);
       coord.needsUpdate = true;
       coat.geometry.computeVertexNormals();
       lease.activity = stopped>0 ? 'offer' : interest>.4 ? 'acknowledge' :

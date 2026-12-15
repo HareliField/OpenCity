@@ -1,9 +1,10 @@
 /* Ferris Market · Verve west-facing row (4,5). +Z is the street, world
  * heights in metres, x=0 at the original door. The photos disagree about
  * the window return. Keep one glazed wall and a clear right-hand delivery
- * route to the existing stock door. Units on display are fixed dressings.
+ * route to the existing stock door. MarketStock owns the local review only.
  */
 globalThis.FerrisMarket=(()=>{
+ const study=globalThis.MarketStock;
  const T=THREE,pi=Math.PI,H=pi/2,F=.174,sides=[-1,1],title='Ferris Market';
  const green=0x294738,lightGreen=0x446049,cream=0xffecd1,ink=0x242522,steel=0x9e9e93,
   brass=0xd2a15e,dark=0x503423,oak=0xb47841,white=0xffffff;
@@ -111,10 +112,11 @@ globalThis.FerrisMarket=(()=>{
    'CASH','CARD','VOID','PLU','PL','QTY','↑','↓','A','B','D','E','F','G','H','J','K','L','M','N'];
   keys.forEach((k,i)=>text('#252124',k,272+30*(i%20),965+35*Math.floor(i/20),'bold 21px Arial',24));
   rect('#2f3e30',874,946,76,76);text('#ecdca2','FM',912,985,'bold 29px Georgia',64);
+  study?.finish(g);
   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(room){
-  const map=atlas();
+  const map=atlas(),skin=study?.skin()||map;
   function surface(name,roughness,metalness=0,options={},shade=true){
    const m=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness,...options});m.name=name;
    return room&&shade?roomLightMaterial(m,room):m;
@@ -131,7 +133,7 @@ globalThis.FerrisMarket=(()=>{
    cold:surface('Refrigerator lights',.32,0,{emissive:0xe0f5ff,map,emissiveMap:map,...two},false),
    display:surface('Register display',.25,.12,{color:0x050505,emissive:0xc5ffa1,emissiveMap:map},false),
    glass:room?shopGlazing(false,null,true):surface('Clear float glass',.096,.38,{transparent:true,opacity:.16,depthWrite:false,...two}),
-   fruit:surface('Fresh produce',.49,0,{map,bumpMap:map,bumpScale:.00042,...two})
+   fruit:surface('Fresh produce',.49,0,{map:skin,bumpMap:skin,bumpScale:.00042,...two})
   };
   // Shelf lights are closer than the city's irradiance samples. Add their
   // short falloff to the same wood, glaze and food in both inspection modes.
@@ -369,6 +371,7 @@ globalThis.FerrisMarket=(()=>{
    a.box(oak,x+s*(w-.025)/2,y+.044+slope*.45,z,.025,.136+slope*.69,d,grain);
    a.box(oak,x,y+(z>0?.003:.032)+(s<0?slope:0),z+s*(d-.026)/2,w,.133,.026,grain);
   }
+  if(study)return study.bin(a,b,x,y,z,w,d,kind,nx,nz,slope);
   const r=Math.min((w-.094)/nx,(d-.085)/nz)*.48/(kind===2?1.22:1);
   a.box(0x754326,x,y+slope*.5-.019,z,w-.05,.038,d-.052,grain,[Math.atan2(slope,d-.052),0,0]);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -402,10 +405,11 @@ globalThis.FerrisMarket=(()=>{
   a.turn('metal',steel,x,bowl,z,[[0,0],[.112,.003],[.161,.023],[.225,.097],[.227,.108],[.212,.108],[.152,.034],[0,.013]],20);
   a.turn('metal',hanging?ink:brass,x,y,z,[[0,-.097],[.191,-.097],[.202,-.068],[.202,.103],[.192,.129],[.171,.132],[.17,.116]],22,[H,0,0]);
   a.add(new T.CircleGeometry(.171,26),'enamel',white,x,y,z+.119,1,1,1,dial);
-  a.metal(ink,x-.009*sz,y+.061,z+.122,.008,.164,.003,[0,0,.14]);
+  const angle=study&&!hanging?0:.14;
+  a.metal(ink,x-(angle?.009*sz:0),y+.061,z+.122,.008,.164,.003,[0,0,angle]);
   a.line(brass,[x,y,z+.12],[x,y,z+.136],.016);
  }
- function island(a,b,solids){
+ function island(a,b,solids,root,m){
   const rand=random(689),x=-2.52,z=-3.387;
   for(const s of sides)for(const t of sides){
    const u=x+s*1.136,v=z+t*.425;
@@ -421,8 +425,8 @@ globalThis.FerrisMarket=(()=>{
   for(const s of sides){
    for(let j=0;j<5;j++){
     const col=[0xb77947,0xad6e41,0xc58250,0xb77946,0xc08752][j];
-    a.box(col,x,base+.067+.132*j,z+s*.546,w,.126,.022,grain);
-    a.box(col,x+s*1.307,base+.067+.132*j,z,.026,.126,1.063,grain);
+    a.box(col,x,base+.067+.132*j,z+s*.546,w,.126,.022,study?.board(j)||grain);
+    a.box(col,x+s*1.307,base+.067+.132*j,z,.026,.126,1.063,study?.board(j+7)||grain);
    }
    for(const u of [-1.239,-.42,.42,1.239]){
     b.box(0xa96e42,x+u,.69,z+s*.573,.094,.667,.03,grain);
@@ -431,6 +435,19 @@ globalThis.FerrisMarket=(()=>{
    }
   }
   a.box(0x77502e,x,1.008,z,2.656,.034,1.19,grain);
+  if(study)study.island(a,b,solids,root,m,x,z,deck,ticket,scale);
+  else display(a,b,solids,x,z,deck,rand);
+  // Exterior citrus and greens. The two cherrywood window bins face in.
+  for(const [cx,top,kind,nx,nz] of [[-5.62,.91,0,7,5],[-4.531,.692,2,4,3]]){
+   crate(a,b,rand,cx,.566,top,1.012,.753,kind,nx,nz);
+   solids.push([cx-.506,cx+.506,-.943,-.189,.15,top+.204]);
+  }
+  for(const [cx,kind] of [[-4.93,3],[-3.442,1]]){
+   crate(a,b,rand,cx,-.719,.995,1.424,.817,kind,10,5,.115);
+   solids.push([cx-.712,cx+.712,.31,1.128,F,1.284]);
+  }
+ }
+ function display(a,b,solids,x,z,deck,rand){
   // The stepped slats physically support each row.
   for(let i=0;i<3;i++){
    const cx=x+(i-1)*.862,n=i===2?3:7,m=i===2?3:6;
@@ -456,15 +473,6 @@ globalThis.FerrisMarket=(()=>{
   b.box(0x825535,x-1.022,1.469,z-.578,.487,.088,.41,grain);
   scale(b,x-1.022,1.7725,z-.61,false);
   solids.push([x-1.33,x+1.33,-z-.6,-z+.6,F,1.442],[x-1.285,x-.762,-z+.381,-z+.849,1.419,2.118]);
-  // Exterior citrus and greens. The two cherrywood window bins face in.
-  for(const [cx,top,kind,nx,nz] of [[-5.62,.91,0,7,5],[-4.531,.692,2,4,3]]){
-   crate(a,b,rand,cx,.566,top,1.012,.753,kind,nx,nz);
-   solids.push([cx-.506,cx+.506,-.943,-.189,.15,top+.204]);
-  }
-  for(const [cx,kind] of [[-4.93,3],[-3.442,1]]){
-   crate(a,b,rand,cx,-.719,.995,1.424,.817,kind,10,5,.115);
-   solids.push([cx-.712,cx+.712,.31,1.128,F,1.284]);
-  }
  }
 
 
@@ -475,6 +483,7 @@ globalThis.FerrisMarket=(()=>{
  const neck=new T.LatheGeometry([[1,0],[.40,.23],[.39,.43],[0,.43]].map(p=>new T.Vector2(...p)),7);
  const lid=new T.CylinderGeometry(1,1,1,7);
  function products(b,rand,x,y,z,w,n,kind,counts,chilled=false){
+  if(study)return study.products(b,rand,x,y,z,w,n,kind,counts,chilled);
   const pitch=w/n;
   for(let i=0;i<n;i++){
    if(i===n-2&&rand()<.32)continue;
@@ -677,11 +686,24 @@ globalThis.FerrisMarket=(()=>{
   b.metal(ink,tx,1.371,z+.205,.354,.104,.012);
   b.add(plane,'wood',white,tx,1.372,z+.212,.165,.092,1,[577,817,182,118]);
 
-  b.metal(0x826a46,tx,1.319,z-.096,.417,.071,.204,[-.205,0,0]);
+  // The grocery drawer has its own fifty-key mechanism. Close the
+  // underside on the drawer and align cap centres with its inclined face.
+  const pitch=.205,C=Math.cos(pitch),S=Math.sin(pitch),base=1.274;
+  const lid=1.319+.0355/C;
+  if(study){
+   const wedge=cube.clone(),pos=wedge.attributes.position;
+   for(let i=0;i<pos.count;i++){
+    const v=pos.getZ(i)*.204;
+    pos.setXYZ(i,pos.getX(i)*.417,pos.getY(i)<0?0:lid-base+v*S/C,v);
+   }
+   wedge.computeVertexNormals();
+   b.add(wedge,'metal',0x826a46,tx,base,z-.096,1,1,1,blank);
+  }else b.metal(0x826a46,tx,1.319,z-.096,.417,.071,.204,[-.205,0,0]);
   const keys=[[20,21,17,2,1,0,37,36,35,34],[19,18,14,5,4,3,33,32,31,30],
    [23,25,15,8,7,6,29,28,39,38],[22,16,13,11,10,9,37,36,35,34],[26,27,12,25,24,23,33,32,31,30]];
   for(let j=0;j<5;j++)for(let i=0;i<10;i++){
-   const px=tx+(i-4.5)*.039,py=1.366+(j-2)*.0075,pz=z-.096+(j-2)*.036,key=keys[j][i];
+   const px=tx+(i-4.5)*.039,pz=z-.096+(j-2)*.036,key=keys[j][i];
+   const py=study?lid+((j-2)*.036*S+.009)/C:1.366+(j-2)*.0075;
    b.box(i<3?0xad8858:i>=6?0xc2b595:cream,px,py,pz,.034,.018,.030,blank,[-.205,0,0]);
    b.add(plane,'wood',white,px,py+.0094,pz-.002,.029,.026,1,[259+30*(key%20),951+35*Math.floor(key/20),26,27],[-H+.205,pi,0]);
   }
@@ -699,6 +721,10 @@ globalThis.FerrisMarket=(()=>{
  }
  function stock(a,b,solids){
   for(const x of [-5.64,-3.51,-1.38,.75,2.88]){
+   if(study&&x===2.88){
+    study.receiving(a,b,solids,x,carton);
+    continue;
+   }
    for(const s of sides)a.metal(0x667976,x+s*1.022,1.29,-8.409,.042,2.232,.559);
    for(let j=0;j<5;j++){
     const y=.323+j*.503;
@@ -729,7 +755,8 @@ globalThis.FerrisMarket=(()=>{
   list.push({node:board.node,id:'menu',dims:[.742,1.136,.491],mass:7.4});
   for(const [i,x] of [2.731,3.267].entries()){
    const a=batch(root,m,'Fresh delivery '+(i+1),2);
-   carton(a,0,0,0,0xc58f53);a.finish().position.set(x,F,-6.97);
+   carton(a,0,0,0,0xc58f53);study?.parcel(a,i);
+   a.finish().position.set(x,F,-6.97);
    list.push({node:a.node,id:'receiving-carton',dims:[.466,.315,.338],mass:4+i});
   }
   return list;
@@ -783,7 +810,7 @@ globalThis.FerrisMarket=(()=>{
   const b=batch(root,m,'Fixtures, parquet and fittings',2);
   const c=batch(root,m,'Produce, packaging and instruments',3);
   frontage(a,c,solids,!!room);shell(a,b,solids);pendant(b);
-  racks(b,c,solids,counts);island(b,c,solids);deli(b,c,solids);stock(b,c,solids);
+  racks(b,c,solids,counts);island(b,c,solids,root,m);deli(b,c,solids);stock(b,c,solids);
   sideDisplays(root,m,solids,counts);
   const units=coolers.map(x=>cooler(root,m,b,c,solids,x,counts));
   const leaves=doors.map(spec=>door(batch(root,m,spec.name,1),spec));
@@ -855,6 +882,7 @@ globalThis.FerrisMarket=(()=>{
    node.userData.screenBounds=new T.Box3().setFromObject(node);
    globalThis.CityView?.screen(node,node.userData.screenBounds,2);
   }
+  study?.place(root);
   for(const node of root.children)globalThis.CityView?.screen(node,new T.Box3().setFromObject(node),node.userData.range);
   return root;
  }
@@ -870,7 +898,8 @@ globalThis.FerrisMarket=(()=>{
    ['Coolers',[-3.846,1.624,-4.205],[-4.896,1.31,-6.07],61],
    ['Register',[3.515,1.59,-4.863],[4.056,1.303,-3.812],38],
    ['Stock',[6.209,1.627,-7.153],[1.74,1.287,-8.132],61],
-   ['Hardware',[-.407,1.511,1.011],[.518,1.318,-.009],42]
+   ['Hardware',[-.407,1.511,1.011],[.518,1.318,-.009],42],
+   ...(study?.views||[])
   ],proof:[0,1,2,3]
  };
  return {layout,doors,place,setDoor,setPower};

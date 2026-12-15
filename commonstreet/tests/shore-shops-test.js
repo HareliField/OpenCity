@@ -127,6 +127,48 @@ run(`
   const move=(p=pos,dt=.05)=>S.update(dt,p);
   move();
   const root=scene.getObjectByName(spec.shop),d=root.userData,stats=measure(root);
+  function supportedRegister(tier){
+   const casing=root.getObjectByName('keybed/print/0'),caps=root.getObjectByName('keycap/print/1');
+   if(!review){assert(!casing&&!caps);return;}
+   assert(casing.visible&&casing.count===3&&caps.count===8);
+   assert.equal(caps.visible,tier>0);
+   // Test actual corners in the installed till frame, including both
+   // opposed rotations and the shelf the clerk reaches over.
+   const frame=plan.fixed.find(row=>row.kind==='till');
+   const inverse=new THREE.Matrix4().makeRotationY(frame.yaw).setPosition(frame.x,0,frame.z).invert();
+   const mat=new THREE.Matrix4();
+   function vertices(mesh,i){
+    mesh.getMatrixAt(i,mat);mat.premultiply(inverse);
+    const pos=mesh.geometry.getAttribute('position'),points=[];
+    for(let k=0;k<pos.count;k++)points.push(new V3().fromBufferAttribute(pos,k).applyMatrix4(mat));
+    return points;
+   }
+   for(let j=0;j<casing.count;j++)for(const v of vertices(casing,j)){
+    assert(v.y>=1.024-1e-6&&Math.abs(v.x)<.201&&v.z>-.1185&&v.z<.1825);
+    assert(v.z<.0465&&v.y<1.135,'clear of the post foot and display');
+   }
+   // Derive the true load plane from the emitted graphics geometry.
+   const bed=vertices(casing,0),top=bed.filter(p=>p.y>1.025);
+   const normal=new V3(0,1,0),plane=new THREE.Plane();
+   const max=new V3(-Infinity,-Infinity,-Infinity),min=new V3(Infinity,Infinity,Infinity);
+   for(const v of top){max.max(v);min.min(v);}
+   const a=top.find(v=>v.x===min.x&&v.z===min.z);
+   const b=top.find(v=>v.x===max.x&&v.z===min.z);
+   const c=top.find(v=>v.x===min.x&&v.z===max.z);
+   plane.setFromCoplanarPoints(a,b,c);if(plane.normal.y<0)plane.negate();
+   assert(plane.normal.dot(normal)>.95&&plane.normal.z<-.2);
+   const boxes=[];
+   for(let i=0;i<caps.count;i++){
+    const points=vertices(caps,i),feet=points.filter(v=>Math.abs(plane.distanceToPoint(v))<.000005);
+    assert.equal(new Set(feet.map(v=>[v.x,v.y,v.z].join(','))).size,4,'four seating corners per key');
+    for(const v of points)assert(v.x>min.x&&v.x<max.x&&v.z>min.z&&v.z<max.z&&
+     plane.distanceToPoint(v)>-.000005&&v.y<1.135,'unsupported or intersecting key');
+    const box=new THREE.Box3().setFromPoints(points);
+    for(const other of boxes)assert(!box.intersectsBox(other),'two caps overlap');
+    boxes.push(box);
+   }
+  }
+  supportedRegister(2);
   if(vinyl){
    const leads=root.getObjectByName('lead/print/2');
    assert.equal(leads?.count??0,review?3:0);
@@ -214,9 +256,15 @@ run(`
   const previous=PALM_CORNER.receipts.length;
   player.cash=0;panel.fn();assert.equal(last,'Insufficient cash');
   player.cash=24;power=false;move();panel.fn();
-  assert(!d.powered&&d.lens.emissiveIntensity===0);
+  assert(!d.powered&&d.lens.emissiveIntensity===0);supportedRegister(2);
+  if(review){
+   assert(!d.readout.visible);
+   move(new V3(x-60,y,z+16));assert(!d.readout.visible);
+   move();assert(!d.readout.visible);
+  }
   assert.equal(last,'Register offline');assert.equal(PALM_CORNER.receipts.length,previous);
   power=true;move();panel.fn();assert.equal(player.cash,24-amount);
+  if(review)assert(d.readout.visible);
   assert.equal(PALM_CORNER.receipts.length,previous+1);assert.equal(player.hp,95);
   if(vinyl){
    const deck=d.deck;
@@ -271,8 +319,8 @@ run(`
    for(let i=0;i<13*30;i++){move(pos,1/30);contact();}
    assert(heard>30&&!deck.playing);
   }
-  move(new V3(x-28,y,z+16));const mid=measure(root);
-  move(new V3(x-60,y,z+16));const far=measure(root);
+  move(new V3(x-28,y,z+16));const mid=measure(root);supportedRegister(1);
+  move(new V3(x-60,y,z+16));const far=measure(root);supportedRegister(0);
   assert(stats.triangles>mid.triangles&&mid.triangles>far.triangles&&far.triangles>0);
   const before=STATIC.length;move(new V3(10,y,10));assert(!root.parent);
   move();assert.equal(before,STATIC.length);

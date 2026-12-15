@@ -82,7 +82,15 @@ function lowest(mesh) {
   }
   return bottom;
 }
-async function exercise(hz,destination,interrupt=false) {
+function checkGlance(head,face,yaw) {
+  const [blink,,down,eye]=face.morphTargetInfluences;
+  // Approximate the deformed iris ray from the measured key offsets.
+  const ray=new THREE.Vector3(eye*.0036,-down*.0063,.012).normalize();
+  ray.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+  assert(blink<.1&&Math.abs(Math.atan2(ray.x,ray.z)-yaw)<.055,'visitor bearing missed');
+  assert(Math.abs(ray.y)<.085,'still looking at the cover');
+}
+async function exercise(hz,destination,interrupt=false,stall=false) {
   const actor = ivy.acquire();
   const scene = new THREE.Group();
   const root=actor.root;
@@ -93,13 +101,16 @@ async function exercise(hz,destination,interrupt=false) {
   if(hz===24 && !interrupt) setup(root);
   const body = root.getObjectByName('Ivy');
   const coat = root.getObjectByName('Windbreaker');
+  const shirt = root.getObjectByName('RoseTee');
   const position = coat.geometry.attributes.position;
   const sole = root.getObjectByName('Soles');
   const skeleton = body.skeleton;
   const poses = [];
   if(destination && ctx.location.search){
-    const {position,normal}=root.getObjectByName('RoseTee').geometry.attributes;
+    const {position,normal,color}=shirt.geometry.attributes;
     fs.writeFileSync(destination+'-knit.bin',Buffer.concat([position,normal,body.geometry.attributes.normal].map(a=>
+      Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength))));
+    fs.writeFileSync(destination+'-fit.bin',Buffer.concat([body.geometry.attributes.position,color].map(a=>
       Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength))));
   }
   const file = destination ? fs.openSync(destination+'.bin','w') : null;
@@ -131,9 +142,35 @@ async function exercise(hz,destination,interrupt=false) {
   const raw=body.geometry.attributes.position;
   const review=ctx.location.search==='?vinyl=review';
   const fingers=['R','L'].map(side=>root.getObjectByName('Little'+side+'2'));
+  const cuffs=['R','L'].map((side,i)=>{
+    const hand=root.getObjectByName('Hand'+side),rim=[];
+    for(let j=0;j<position.count;j++){
+      if(position.getZ(j)>.22&&position.getX(j)*(i?1:-1)>0&&
+        Math.round(coat.geometry.attributes.uv.getY(j)*1152)===1014)rim.push(j);
+    }
+    assert.equal(rim.length,33);
+    if(review){
+      const knit=shirt.geometry.attributes;
+      const wrist=hand.getWorldPosition(new THREE.Vector3());
+      const axis=wrist.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).normalize();
+      let lip=0;
+      for(let j=0;j<knit.position.count;j++){
+        if(Math.abs(knit.uv.getY(j)-1.2)>.00001)continue;
+        shirt.boneTransform(j,frame);
+        if(frame.distanceTo(wrist)>.05)continue;
+        const depth=frame.sub(wrist).dot(axis);
+        const radius=frame.addScaledVector(axis,-depth).length();
+        assert(depth<-.010&&radius>.022&&radius<.027,'inner cuff left open');
+        lip++;
+      }
+      assert.equal(lip,32);
+    }
+    return {rim,hand,ring:root.getObjectByName('Ring'+side+'2')};
+  });
+  let minRadius=Infinity,maxRadius=0,peakRingTurnRad=0,maxWristBend=0;
   const lastFinger=[0,0];
   if(review){
-    const tee=root.getObjectByName('RoseTee').geometry.attributes.position;
+    const tee=shirt.geometry.attributes.position;
     let rear=0;
     for(let i=0;i<tee.count;i++)if(tee.getZ(i)<-.09)rear=Math.max(rear,tee.getY(i));
     assert(rear>1.451&&rear<1.453);
@@ -157,9 +194,12 @@ async function exercise(hz,destination,interrupt=false) {
   for(let i=0;i<=hz*9;i++){
     const t=i/hz;
     const near=interrupt ? t>=1.72 && t<4.2 : t>=4.91 && t<7.3;
-    actor.update(i ? 1/hz : 0,{near,yaw:interrupt?-.62:.54,wind:2.7});
+    const late=stall&&[1.22,3.74,4.66].some(at=>i===Math.round(at*hz));
+    const dt=late?.72:i?1/hz:0;
+    actor.update(dt,{near,yaw:interrupt?-.62:.54,wind:2.7});
     root.updateMatrixWorld(true);
     skeleton.update();
+    if(review&&interrupt&&t>=2.17&&t<2.29)checkGlance(root.getObjectByName('Head'),body,-.62);
     actions.add(actor.activity);
     assert(skeleton.boneMatrices.every(Number.isFinite));
     const contact=lowest(actor.album);
@@ -173,8 +213,21 @@ async function exercise(hz,destination,interrupt=false) {
       const turn=Math.abs(finger.rotation.y);
       if(!review||contact>.95001)assert(turn<1e-5,'released with unsupported sleeve');
       if(review&&actor.activity==='offer')assert(turn>.14);
-      if(i)assert(Math.abs(turn-lastFinger[side])*hz<.7,'abrupt finger curl');
+      if(i)assert(Math.abs(turn-lastFinger[side])<.7*Math.min(.12,dt),'abrupt finger curl');
       lastFinger[side]=turn;
+      if(review){
+        const {rim,hand,ring}=cuffs[side];
+        const wrist=hand.getWorldPosition(new THREE.Vector3());
+        const axis=wrist.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).normalize();
+        maxWristBend=Math.max(maxWristBend,axis.angleTo(hand.getWorldDirection(new THREE.Vector3())));
+        for(const id of rim){
+          frame.fromBufferAttribute(position,id).sub(wrist);
+          const r=frame.addScaledVector(axis,-frame.dot(axis)).length();
+          minRadius=Math.min(minRadius,r);
+          maxRadius=Math.max(maxRadius,r);
+        }
+        if(actor.phase>4.65&&contact>.95001)peakRingTurnRad=Math.max(peakRingTurnRad,Math.abs(ring.rotation.z));
+      }
     }
     if(i%5===0) assert(Math.abs(lowest(sole))<1e-5);
     const inverse=actor.record.matrixWorld.clone().invert();
@@ -197,13 +250,18 @@ async function exercise(hz,destination,interrupt=false) {
     fs.closeSync(file);
     fs.writeFileSync(destination+'.json',JSON.stringify(poses));
   }
-  console.log(hz,interrupt?'interrupt':'show','support range',floor,raised,'max component step',step);
+  console.log(hz,stall?'stall':interrupt?'interrupt':'show','support range',floor,raised,'max component step',step);
   assert(floor>.94999 && floor<.95001 && raised>1.03);
   assert(actions.has('read')&&actions.has('lift')&&actions.has('lower'));
   if(interrupt) assert(actions.has('acknowledge'));
   else assert(held>hz);
   assert(step<.034);
-  if(review)assert(gap<.0012);
+  if(review){
+    assert(gap<.0012);
+    assert(minRadius>.033&&maxRadius<.041,'elastic separated from the wrist');
+    assert(maxWristBend<.86,'wrist folded sharply against the reading angle');
+    assert(peakRingTurnRad>.025,'missing pressure change before landing');
+  }
   actor.update(.72,{near:true,yaw:-.64,wind:4});
   assert(Number.isFinite(actor.phase));
   const before=releases;
@@ -213,6 +271,8 @@ async function exercise(hz,destination,interrupt=false) {
   assert(releases>before);
   assert.equal(ctx.ResidentAssets.resourceCount(),0);
   samples.push({hz,interrupt,albumLowM:floor,albumHighM:raised,offerFrames:held,
+    ...(review?{stall,nylonRadiusMM:[minRadius*1000,maxRadius*1000],peakRingTurnRad,
+      maxWristBendDeg:maxWristBend*180/Math.PI}:{}),
     largestComponentStepM:step,maxSampledPadGapMM:gap*1000,activities:[...actions]});
 }
 async function visitorStudy(yaw,stay,hz){
@@ -230,6 +290,7 @@ async function visitorStudy(yaw,stay,hz){
     last=head.rotation.y;
     const [closed,,down,eye]=face.morphTargetInfluences;
     assert([closed,down,eye].every(Number.isFinite));
+    if(t>=.40&&t<.50)checkGlance(head,face,yaw);
     if(t<.24)onset.push({lead:Math.abs(eye),yaw:Math.abs(head.rotation.y)});
     if(near&&t<.75)maxTurn=Math.max(maxTurn,Math.sign(yaw)*head.rotation.y);
     if(t>.6&&t<1.04)blink=Math.max(blink,closed);
@@ -238,7 +299,16 @@ async function visitorStudy(yaw,stay,hz){
       returnEye=Math.max(returnEye,down);
       if(stay>=2)assert.equal(actor.activity,'offer');
     }
-    if(actor.activity==='offer')assert(Math.abs(lowest(album)-.95)<1e-5);
+    if(actor.activity==='offer'){
+      assert(Math.abs(lowest(album)-.95)<1e-5);
+      if(stay>=2&&t>.65&&t<1.14){
+        const title=actor.record.getWorldDirection(new THREE.Vector3());
+        assert(title.y>.075&&title.y<.11,'offer needs a supported tip');
+        if(yaw)assert(Math.sign(yaw)*title.x>.09,'title turned away from guest');
+      }
+    }
+    if(!near&&t>stay+.5&&actor.phase<.54)
+      assert(actor.record.getWorldDirection(new THREE.Vector3()).z>.9999,'offer did not settle after departure');
     minEye=Math.min(minEye,eye);maxEye=Math.max(maxEye,eye);
   }
   if(Math.abs(yaw)>.2){
@@ -256,6 +326,7 @@ async function visitorStudy(yaw,stay,hz){
   for(const review of dest?[process.argv.includes('--vinyl')]:[false,true]){
     ctx.location.search=review?'?vinyl=review':'';
     for(const hz of [24,30,60]) await exercise(hz,hz===24?dest:null);
+    if(review)for(const hz of [24,30,60])await exercise(hz,null,false,true);
     await exercise(24,dest?dest+'-interrupt':null,true);
   }
   if(!dest){

@@ -148,6 +148,13 @@ globalThis.ShoreShops=(()=>{
    }
    for(let i=0;i<2400;i++)rect(i%2?'#ffffff88':'#55341635',rnd()*506,576+rnd()*256,1+rnd()*7,.3+rnd()*1.6);
    for(let i=0;i<8400;i++)rect(i%3?'#45362131':'#7167622b',1536+rnd()*512,576+rnd()*256,1+rnd()*3,rnd()*2);
+   if(study){
+    // The veneer strokes cross the edge of their swatch. Reserve a
+    // neutral pad for unprinted steel and moulded resin after the grain.
+    rect('#faf9f6',523,577,92,96);
+    const speck=random(252);
+    for(let i=0;i<1700;i++)rect(i%3?'#655f5512':'#fffefa47',527+84*speck(),579+90*speck(),.85,.62);
+   }
    for(let y=682;y<831;y+=9)rect('#886648',520,y,101,1.5);
    rect('#261f18',633,578,388,128);
    for(let i=0;i<65;i++)rect('#b4c497',648+i*5.6,619,2,i%8?10:22);
@@ -217,6 +224,21 @@ globalThis.ShoreShops=(()=>{
    melon:new T.SphereGeometry(.5,8,5),shadow:new T.CircleGeometry(.5,8),shade:new T.CylinderGeometry(.17,.5,1,15),sphere:new T.SphereGeometry(.5,15,10),
    band:new T.TorusGeometry(.473,.037,6,20,pi),carrot:new T.CylinderGeometry(.5,.09,1,6),
    bottle:new T.LatheGeometry([[.50,0],[.50,.198],[.164,.243],[.164,.274],[0,.274]].map(a=>new T.Vector2(...a)),6)};
+  if(study){
+   // One level underside and a sloping bearing face. Alter shared box
+   // positions before instancing to keep the side elevations closed.
+   const body=geometries.keybed=geometries.box.clone();
+   const panel=body.attributes.position;
+   for(let i=0;i<panel.count;i++)if(panel.getY(i)>0)
+    panel.setY(i,.5+panel.getZ(i)*keys.depth*Math.tan(keys.pitch)/keys.rise);
+   body.computeVertexNormals();
+   const cap=geometries.keycap=new T.BoxGeometry(1,1,1,1,3,1),pos=cap.attributes.position;
+   for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i),scale=y>.4?.88:y>0?.98:1;
+    pos.setXYZ(i,pos.getX(i)*scale,y,pos.getZ(i)*scale);
+   }
+   cap.computeVertexNormals();
+  }
   // The pear tapers up from a full lower body.
   geometries.pear=geometries.melon.clone();
   const pp=geometries.pear.attributes.position;
@@ -283,6 +305,7 @@ globalThis.ShoreShops=(()=>{
     m.instanceMatrix.array.set(b.transforms);
     b.tints.forEach((c,i)=>m.setColorAt(i,color.setHex(c).convertSRGBToLinear()));
     m.name=name;m.userData.tier=b.tier;
+    if(study&&name==='plane/lit/0')root.userData.readout=m;
     m.castShadow=b.tier===0&&b.mat!=='lit'&&b.mat!=='glass'&&b.shape!=='plane';
     m.receiveShadow=true;root.add(m);
    }
@@ -571,6 +594,45 @@ globalThis.ShoreShops=(()=>{
    }
   }
  }
+ // Shared by Seabreeze and Coastal Vinyl. The tray rests entirely inside
+ // the 402 × 301 mm drawer casting. +Z goes up the ramp toward the display.
+ const keys={x:.081,z:-.043,base:1.024,depth:.133,rise:.036,pitch:.242};
+ function mountedRegister({bar,block,add,pole}){
+  const {x,z,base,depth,rise,pitch}=keys,C=Math.cos(pitch),S=Math.sin(pitch);
+  const bed=base+rise;
+  const casing=0x525254;
+  // A flat post foot and through bolts leave room for the guarded bank.
+  bar(steel,0,base+.005,.092,.102,.010,.091);
+  bar(0x232e2c,0,1.255,.119,.419,.184,.001);
+  // The raised retaining bead takes the knocks ahead of the display.
+  for(const side of sides){
+   bar(0x474748,side*.216,1.255,.12,.009,.202,.003,1);
+   bar(0x474748,0,1.255+side*.097,.12,.423,.008,.003,1);
+  }
+  bar(steel,0,1.0845,.092,.062,.101,.055);
+  for(const u of sides)for(const v of sides)
+   pole(ink,u*.041,base+.011,.092+v*.034,.008,.002,2);
+  add('keybed','print',casing,x,base+rise/2,z,.176,rise,depth,paper,0);
+  // Face, bezel and key bottoms share a local plane, including the rims.
+  function part(shape,color,u,t,w,h,d,offset,tier){
+   add(shape,'print',color,x+u,bed+S*t+C*offset,z+C*t-S*offset,w,h,d,paper,tier,-pitch);
+  }
+  for(const side of sides){
+   add('keybed','print',0x48474a,x+side*.092,base+rise/2,z,.008,rise,depth,paper,0);
+   part('box',0x504f50,side*.092,0,.008,.009,depth/C,.0045,1);
+   part('box',0x424446,0,side*.061,.176,.007,.013,.0035,1);
+   // Recessed retaining screws above the clerk-facing lip.
+   pole(steel,x+side*.075,base+.010,z-depth/2-.001,.006,.002,1,H);
+  }
+  for(let j=0;j<2;j++)for(let i=0;i<4;i++){
+   const tint=j===0&&i===3?0x829965:j===0&&i===2?0xf0e1bd:((j+i)%3?0x97938d:0x898582);
+   part('keycap',tint,(i-1.5)*.043,(j-.5)*.054,.039,.015,.049,.0075,1);
+  }
+  // Drawer divide and an inset grip do not extend past the worksurface.
+  bar(0x191a1b,0,.978,-.120,.37,.033,.003,1);
+  bar(0x686869,0,.988,-.124,.16,.007,.005,1);
+  for(const s of sides)bar(0x505357,s*.137,.963,-.122,.003,.021,.001,2);
+ }
  function checkout(a,vinyl){
   const {block,bar,face,add,pole}=a,c=vinyl?navy:green;
   block(c,0,.442,0,3.84,.884,.837);
@@ -584,10 +646,11 @@ globalThis.ShoreShops=(()=>{
   }
   face(banner,0,.531,.445,2.031,.402,0);
   block(ink,0,.987,.032,.402,.074,.301,paper);
-  bar(steel,0,1.14,.033,.062,.246,.103);
+  if(study)mountedRegister(a);
+  else bar(steel,0,1.14,.033,.062,.246,.103);
   block(ink,0,1.257,.086,.45,.244,.065,paper);
   add('plane','lit',white,0,1.255,.12,.419,.184,1,digits);
-  for(let k=0;k<8;k++)bar(ink,.021*k,1.046,-.139,k===0?.016:.02,.016,.13,2);
+  if(!study)for(let k=0;k<8;k++)bar(ink,.021*k,1.046,-.139,k===0?.016:.02,.016,.13,2);
   // Roll of kraft paper and slotted dispenser. Loose bags stay hooked.
   for(const s of sides){
    block(cream,s*1.354,.549,.479,.367,.511,.061,mottle);
@@ -1037,6 +1100,7 @@ globalThis.ShoreShops=(()=>{
   const d=root.userData;d.powered=!!powered;
   d.lens.emissiveIntensity=powered?2.23:0;
   d.lens.color.setScalar(powered?1:.12);
+  if(d.readout)d.readout.visible=!!powered;
   if(!powered&&d.deck)d.deck.playing=false;
  }
  function advance(deck,dt,audible=false){
@@ -1137,7 +1201,7 @@ globalThis.ShoreShops=(()=>{
    const tier=dist<(low?12:24)?2:dist<(low?37:58)?1:0;
    if(root.userData.tier!==tier){
     root.userData.tier=tier;
-    for(const m of root.children)m.visible=(m.userData.tier??0)<=tier;
+    for(const m of root.children)m.visible=(m.userData.tier??0)<=tier&&(m!==root.userData.readout||!!root.userData.powered);
    }
    const powered=cityPowerAt(site.x+site.plan.till.x,site.z+site.plan.till.z);
    if(root.userData.powered!==powered)setPower(root,powered);
@@ -1151,6 +1215,12 @@ globalThis.ShoreShops=(()=>{
  }
  function tour(vinyl){
   const plan=layout(vinyl);
+  const at=(x,y,z)=>[plan.till.x+(vinyl?-x:x),y,plan.till.z+(vinyl?-z:z)];
+  const register=study?[
+   ['Price',at(.36,1.18,.86),at(0,1.165,.041),36],
+   ['Mount',at(.59,1.102,-.13),at(.063,1.054,-.028),29],
+   ['Keys',at(.345,1.354,-.336),at(.075,1.063,-.04),28]
+  ]:[];
   return {title:vinyl?'Coastal Vinyl':'Seabreeze Market',size:[W,4.08,D],span:39,
    lamps:lamps.filter(([x,,z])=>x<9&&z>=15&&z<=27||x>33&&z===(vinyl?9:27)),
    build:()=>build(plan,true),
@@ -1162,7 +1232,7 @@ globalThis.ShoreShops=(()=>{
     vinyl?['Listen',[4.32,1.47,24.8],[4.807,1.113,25.97],56]:
      ['Checkout',[32.242,1.53,28.88],[34.82,1.02,26.21],56],
     ['Gallery',[14.7,1.58,21.87],[18.92,1.485,17.4],58],
-    ['Till',[32.43,1.62,vinyl?7.65:28.5],[34.57,1.15,vinyl?9.69:26.31],53]
+    ['Till',[32.43,1.62,vinyl?7.65:28.5],[34.57,1.15,vinyl?9.69:26.31],53],...register
    ],proof:[0,1,2,3]};
  }
  return {layouts:{seabreeze:tour(false),vinyl:tour(true)},layout,build,inspectRack,inspectTill,install,setPower,advance,update};

@@ -5,7 +5,10 @@ const document={createElement:()=>({getContext:()=>({
  fillRect:noop,clearRect:noop,beginPath:noop,lineTo:noop,stroke:noop,fillText:s=>labels.push(s)
 })})};
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop});
+async function check(review){
+const location={hostname:'localhost',search:review?'?produce=review':''};
+const ctx=vm.createContext({THREE,window:{},console,performance,assert,document,noop,review,
+ location,URLSearchParams,navigator:{userAgent:'node'},self:{URL},TextDecoder});
 const run=s=>vm.runInContext(s,ctx);
 function region(id,start,end){
  const s=read('js/'+id+'.js');
@@ -13,11 +16,20 @@ function region(id,start,end){
 }
 run(read('lib/cannon.js'));
 run(read('js/buildings/shop-geometry.js'));
+const moduleText=read('js/buildings/market-stock.js');
+if(review){
+ location.hostname='city.example';
+ run(moduleText);assert.equal(ctx.MarketStock,null);
+ location.hostname='127.0.0.1';
+}
+run(moduleText);
+assert.equal(!!ctx.MarketStock,review);
 run(read('js/buildings/ferris-market.js'));
 run(`
  const exhibit=FerrisMarket.layout.build();
  const CANNON=window.CANNON,V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,lin=c=>new THREE.Color(c).convertSRGBToLinear();
- const _v=new V3(),scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),player={pos:new V3(267,.174,337.5),cash:4,hp:88};
+ const scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),player={pos:new V3(267,.174,337.5),cash:4,hp:88};
+ const _streetMatrix=new THREE.Matrix4(),_streetScale=new V3(1,1,1),LOWSHADOW=false;
  const CELL=64,N=16,SW=4,W=1024,QUALITY={level:0},weather={lamps:0},weatherCeilings=[];
  const mat=new THREE.MeshStandardMaterial(),MAT={fac:{brick_tan:mat},darkMetal:mat};
  const plainBox=noop,groundY=()=>.174,traceCove=()=>1,OUTDOOR_MODELS=[],BUILDING_FITTINGS={lamps:[]};
@@ -39,6 +51,8 @@ region('city-works','function worksAction(','function liftDoorOccupied(');
 for(const id of ['vehicles/phys','city-view','buildings/access','buildings/interiors','buildings/shop-architecture',
  'buildings/building-construction','buildings/glazing','scenery/props','scenery/handling','scenery/city-fixtures',
  'places/palm-corner','streets/streets'])run(read('js/'+id+'.js'));
+if(review)run(read('js/residents/chars.js'));
+else run('const _v=new V3();');
 run(`
  physInit();
  const M=sideFrame(block,'W');
@@ -51,12 +65,30 @@ run(`
  const room=SHOP_ROOMS[0],root=room.ferris,d=root.userData;
  const near=(a,b,tol=1e-5)=>Math.abs(a-b)<tol;
  assert.equal(SHOP_ROOMS.length,1);assert.equal(ACCESS.doors.length,2);
- assert.equal(PROPS.list.length,3);assert.equal(INTERIORS.fixtures.length,0);
+ const oranges=PROPS.list.filter(p=>p.t==='navel-orange');
+ assert.equal(PROPS.list.length,3+oranges.length);assert.equal(INTERIORS.fixtures.length,0);
+ if(review)assert(oranges.length>65);
  assert.equal(block.shopFloors[0].y,.174);assert.equal(weatherCeilings[0].h,3.67);
  assert.equal(SHOP_ELEVATIONS.frontages.length,1);
  assert(near(root.position.x,268)&&near(root.position.z,337.5));
  assert(d.counts.products>360);
  assert.equal(d.units.length,2);
+ if(review){
+  // All keys on Ferris's own register bear on the same sloping housing.
+  // Inspect the baked mesh independently of the dimensions used to place it.
+  const feet=new Set(),plane=new THREE.Plane(new V3(0,Math.cos(.205),-Math.sin(.205)),
+   -(1.319*Math.cos(.205)+.0355+3.946*Math.sin(.205)));
+  exhibit.traverse(m=>{
+   if(!m.isMesh)return;
+   const pos=m.geometry.getAttribute('position'),v=new V3();
+   for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    if(Math.abs(v.x-4.05)>.20||Math.abs(v.z+3.946)>.092||v.y<1.31||v.y>1.4)continue;
+    if(Math.abs(plane.distanceToPoint(v))<.000003)feet.add([v.x,v.y,v.z].join('/'));
+   }
+  });
+  assert.equal(feet.size,200,'four bearing corners for each of the 50 caps');
+ }
  const down=new THREE.Raycaster(new V3(),new V3(0,-1,0));
  const boards=exhibit.getObjectByName('Waxed parquet floor');
  let joints=0;
@@ -98,6 +130,7 @@ run(`
  physBox(264,267.81,0,.15,330,346);
  updProps(.34,268,337.5);
  for(const o of PROPS.list){
+  if(o.t==='navel-orange')continue;
   const b=o.body;
   assert(near(b.position.y-o.P.off.y,o.t==='menu'?.15:.174));
   for(const solid of solids)assert(!contactInterval(contactShape(b,0),solid,new CV(),true),'loose item clear');
@@ -243,9 +276,10 @@ run(`
  function budget(x,level=0){
   CityView.collect(new V3(x,1.6,337.5),level);
   let triangles=0,draws=0,bytes=0;
-  for(const group of [root,...d.leaves,...d.loose.map(o=>o.node)])group.traverseVisible(m=>{
+  for(const group of [root,...d.leaves,...d.loose.map(o=>o.node),...(d.citrus||[])])group.traverseVisible(m=>{
    if(!m.isMesh)return;
-   const g=m.geometry;triangles+=g.index.count/3;draws++;bytes+=g.index.array.byteLength;
+   const g=m.geometry;triangles+=g.index.count/3*(m.count||1);draws++;bytes+=g.index.array.byteLength;
+   if(m.isInstancedMesh)bytes+=m.instanceMatrix.array.byteLength+m.instanceColor.array.byteLength;
    assert(g.index.array.every(i=>i<g.attributes.position.count));
    for(const a of Object.values(g.attributes)){
     assert(a.array.every(Number.isFinite)&&a.count===g.attributes.position.count);bytes+=a.array.byteLength;
@@ -262,9 +296,132 @@ run(`
   return {draws,triangles,bytes};
  }
  const nearCost=budget(267),mid=budget(186),far=budget(100);
+ console.log('Ferris Market'+(review?' review':''),nearCost,'mid',mid.triangles,'far',far.triangles,'build ms',buildTime.toFixed(1),'carton mm',[weak,strong].map(x=>(x*1000).toFixed(2)));
  assert(nearCost.draws<=40&&nearCost.triangles<80000&&nearCost.bytes<6*1024*1024);
  assert(nearCost.triangles>mid.triangles&&mid.triangles>far.triangles&&far.triangles>0);
  assert.equal(budget(589).draws,0);assert.deepEqual(budget(267,2),nearCost);
- console.log('Ferris Market',nearCost,'mid',mid.triangles,'far',far.triangles,'build ms',buildTime.toFixed(1),'carton mm',[weak,strong].map(x=>(x*1000).toFixed(2)));
 `);
 for(const s of ['Ferris','Market','Pears','Cabbage','Oranges','Fruit bag','Juice','Yogurt','$ 3.00'])assert(labels.includes(s));
+if(!review)return;
+for(const lib of ['GLTFLoader','SkeletonUtils'])run(read('lib/'+lib+'.js'));
+function asset(name){
+ const data=JSON.parse(read('models/'+name+'.json'));
+ if(data.materials)data.materials=data.materials.map(({name})=>({name}));
+ return new Promise((resolve,reject)=>new THREE.GLTFLoader().parse(JSON.stringify(data),'',resolve,reject));
+}
+ctx.anim=await asset('anim_x');ctx.avatar=await asset('Male_Adult_07');
+
+run(`
+ addAnimSource('x',anim,0,null);
+ addTemplate('Male_Adult_07',avatar,'player','x',{idle:'idle',walk:'walk',run:'run'});
+ player.c=makeChar('Male_Adult_07',{shadow:true});player.c.mixer.setTime(0);
+ player.pos.copy(route[0]);updProps(.35,268,337.5);
+ const [lower,upper]=d.citrus.map(mesh=>oranges.filter(o=>o.mesh===mesh));
+ assert.equal(lower.length,63);
+ for(const o of oranges){
+  const b=o.body,r=b.shapes[0].radius;
+  const onDeck=solids.filter(s=>Math.abs(b.position.y-r-s.center.y-s.shape.halfExtents.y)<.00001&&
+   Math.abs(s.center.x-b.position.x)<s.shape.halfExtents.x&&Math.abs(s.center.z-b.position.z)<s.shape.halfExtents.z);
+  const touching=oranges.filter(p=>p!==o&&Math.abs(p.body.position.distanceTo(b.position)-r-p.body.shapes[0].radius)<.00001);
+  if(o.mesh===d.citrus[0])assert.equal(onDeck.length,1);
+  else assert.equal(touching.filter(p=>p.body.position.y<b.position.y).length,4);
+  for(const p of oranges)if(p!==o)
+   assert(p.body.position.distanceTo(b.position)>r+p.body.shapes[0].radius-.00001);
+ }
+ function checkFruit(fps){
+  const fruit=lower[3],b=fruit.body,was=b.position.clone();
+  b.wakeUp();b.applyImpulse(new CV(-.115,0,.025),new CV());
+  for(let i=0;i<fps*3;i++){
+   const dt=i===3?.14:1/fps;
+   physStep(dt);updProps(dt,268,337.5);
+   const r=b.shapes[0].radius;
+   assert(b.position.x-r>268+3.387-.522-.003,'front fence');
+   assert(b.position.y-r>1.044,'no fall through deck');
+  }
+  assert(was.distanceTo(b.position)>.001);
+  const saved=b.position.clone();
+  updProps(.35,520,520);assert(!fruit.body);
+  updProps(.35,268,337.5);assert(fruit.body&&fruit.body.position.distanceTo(saved)<.0001);
+  const instance=new THREE.Matrix4();
+  fruit.mesh.getMatrixAt(fruit.idx,instance);
+  assert(new V3().setFromMatrixPosition(instance).distanceTo(saved)<.0001);
+  assert.equal(PROPS.list.length,oranges.length+3);
+ }
+ const cartons=PROPS.list.filter(p=>p.t==='receiving-carton');
+ const startBoxes=cartons.map(o=>({pos:new CV(o.x,o.y+o.P.off.y,o.z),q:q0.clone()}));
+ function resetBox(o,i){
+  const b=o.body;
+  b.position.copy(startBoxes[i].pos);b.quaternion.copy(startBoxes[i].q);
+  b.velocity.setZero();b.angularVelocity.setZero();b.aabbNeedsUpdate=true;b.wakeUp();
+ }
+ function checkShelf(fps){
+  cartons.forEach(resetBox);
+  function frame(dt=1/fps,speed=0){
+   Handling.unpose();physStep(dt);
+   player.c.yaw=player.yaw;player.c.root.position.copy(player.pos);updChar(player.c,speed,dt,true);
+   Handling.tick(dt,player,true);updProps(dt,player.pos.x,player.pos.z);
+  }
+  const wait=s=>{for(let k=0;k<Math.ceil(fps*s);k++)frame();};
+  function walk(to){
+   const from=player.pos.clone(),count=Math.ceil(fps*.52);
+   for(let j=1;j<=count;j++){
+    const prev=player.pos.clone();
+    player.pos.lerpVectors(from,to,j/count);
+    const step={startX:prev.x,startZ:prev.z,dx:player.pos.x-prev.x,dz:player.pos.z-prev.z,dt:1/fps,continuous:true};
+    assert(!sweepWalk(player.pos,.36,step,true));
+    assert(!collideProps(player.pos,.36,player.pos.y,step));
+    frame(1/fps,player.pos.distanceTo(prev)*fps);
+   }
+  }
+  for(const [i,o] of cartons.entries()){
+   const b=o.body,u=o.z-337.5,target=2.88+(i?.33:-.33);
+   player.pos.copy(at(u,7.635));player.yaw=-Math.PI/2;frame();
+   const pick=Handling.interaction(player);
+   assert.equal(pick?.label,'PICK UP CARTON');pick.fn();wait(.15);
+   Handling.drop();assert(!Handling.held&&o.body===b&&near(b.position.y,.3315,.004));
+   pick.fn();wait(1.29);
+   assert.equal(Handling.status()?.phase,'hold');
+   for(const side of ['Left','Right']){
+    const p=player.c.bones[side+'Knuckle'].getWorldPosition(new V3()).sub(b.position);
+    assert(near(Math.abs(p.z),.251,.008)&&Math.abs(p.x)<.007);
+   }
+   walk(at(target,7.4));wait(.34);
+   for(let j=1;j<=fps*2;j++){
+    player.yaw=-Math.PI/2+Math.PI*j/(fps*2);
+    frame(j===fps?.112:1/fps);assert.equal(Handling.held===o,true,'retained through turn');
+    for(const side of ['Left','Right']){
+     const elbow=player.c.bones[side+'ForeArm'].getWorldPosition(new V3());
+     assert(elbow.x<276.125&&elbow.x>274.68);
+    }
+   }
+   walk(at(target,7.69));wait(.32);
+   const lower=Handling.interaction(player);
+   assert.equal(lower.label,'SET DOWN');lower.fn();lower.fn();wait(1.93);
+   assert(!Handling.held&&o.body===b&&!o.held);
+   b.updateAABB();
+   assert(near(b.aabb.lowerBound.y,.286,.005),'carton on deck '+b.aabb.lowerBound.y);
+   assert(b.aabb.upperBound.x<276.656&&b.aabb.lowerBound.x>276.124);
+   assert(near(o.node.position.z,337.5+target,.04));
+   assert.equal(Handling.interaction(player)?.label,'PICK UP CARTON');
+  }
+  const saved=cartons.map(o=>o.node.position.clone());
+  updProps(.35,500,500);assert(cartons.every(o=>!o.body));
+  updProps(.35,268,337.5);assert(cartons.every((o,i)=>o.body&&o.node.position.distanceTo(saved[i])<.001));
+  const [packet,box]=cartons.map(o=>o.body);
+  const blocker=physBox(box.position.x-.12,box.position.x+.12,.64,.69,box.position.z-.12,box.position.z+.12);
+  Handling.interaction(player).fn();
+  assert(!Handling.held&&messages.at(-1)==='Clear space to lift');
+  physRemove(blocker);
+  Handling.interaction(player).fn();wait(.6);assert(Handling.held===cartons[1]);
+  Handling.drop();wait(2);
+  assert(!Handling.held&&cartons[0].node.position.distanceTo(saved[0])<.001&&packet===cartons[0].body);
+  assert.equal(PROPS.list.filter(o=>o.t==='receiving-carton').length,2);
+  player.pos.copy(route[0]);
+ }
+ for(const fps of [24,30,60]){
+  checkShelf(fps);checkFruit(fps);
+  console.log(fps+' Hz: receiving pair, interrupted grips, orange contacts and streaming');
+ }
+`);
+}
+check(false).then(()=>check(true)).catch(e=>{console.error(e);process.exitCode=1;});
