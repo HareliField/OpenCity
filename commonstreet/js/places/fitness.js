@@ -265,7 +265,7 @@ globalThis.Fitness=(()=>{
    const pedal=spider.moving('Toe cage '+s,[s*.198,s*throwR,0]);
    pedal.slab(zero,[.152,.021,.126],carbon,.004,grip);
    for(const z of [-.05,.05])pedal.slab([0,.012,z],[.152,.006,.013],alloy,0,steel);
-   if(lod<2){
+   if(lod<2&&!globalThis.ExerciseFit?.cage?.(pedal,s)){
     pedal.tube([[-.076,0,-.019],[-.078,.077,-.039],[0,.115,-.049],[.078,.077,-.039],[.076,0,-.019]],.007,ink);
     pedal.tube([[0,.115,-.049],[0,.057,-.127],[0,.002,-.057]],.005,ink);
    }

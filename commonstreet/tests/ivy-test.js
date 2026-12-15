@@ -138,7 +138,13 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     assert(ratio>.06 && ratio<.2);
   }
   const pads=[];
-  let gap=0;
+  // Named scan samples from the two pinches and the four retiring pads.
+  // The old nearest-point search can select a ring finger on a depth tie.
+  const anchors=[3557,2133,61726,62825]; // low thumb/index, high thumb/index
+  const resting=[1870,2236,63488,63209]; // low ring/little, high ring/little
+  const lifted=resting.map(()=>0);
+  let gap=0,slip=0,firstTouch=null,firstLoose=null,secondLoose=null;
+  let printLook=0,recovered=false;
   const raw=body.geometry.attributes.position;
   const review=ctx.location.search==='?vinyl=review';
   const fingers=['R','L'].map(side=>root.getObjectByName('Little'+side+'2'));
@@ -231,12 +237,36 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     }
     if(i%5===0) assert(Math.abs(lowest(sole))<1e-5);
     const inverse=actor.record.matrixWorld.clone().invert();
-    for(const index of pads) {
+    const supported=contact<=.950001;
+    if(review&&supported&&actor.phase>5&&firstTouch===null)firstTouch=t;
+    if(review&&firstTouch!==null&&supported){
+      const [closed,,down]=body.morphTargetInfluences;
+      if(closed<.2)printLook=Math.max(printLook,down);
+      if(printLook>.38&&actor.phase>.30&&actor.phase<.54&&down<.14&&closed<.2)
+        recovered=true;
+    }
+    // Check every original load-bearing sample in the air. Only thumb
+    // and index must stay on both faces when the counter takes the weight.
+    for(const index of review?(supported?anchors:anchors.concat(pads)):pads) {
       body.boneTransform(index,frame);
       frame.applyMatrix4(inverse);
       assert(Math.abs(frame.x)<.1575 && Math.abs(frame.y)<.1575);
       gap=Math.max(gap,Math.abs(frame.z)-.0025);
       assert(Math.abs(frame.z)>.0024 && Math.abs(frame.z)<.0043);
+      if(review&&anchors.includes(index))
+        assert.equal(frame.z<0,index===3557||index===61726,'pinch lost its opposing face');
+      if(review&&index===62825)slip=Math.max(slip,raw.getY(index)-1.1075-frame.y);
+    }
+    if(review)for(const [j,index] of resting.entries()){
+      body.boneTransform(index,frame);
+      const clearance=frame.applyMatrix4(inverse).z-.0025;
+      assert(clearance>0&&clearance<.009,'pad crossed or lost the sleeve');
+      if(!supported)assert(clearance<.0005,'finger free while carrying the record');
+      lifted[j]=Math.max(lifted[j],clearance);
+      if(actor.phase>5&&clearance>.001){
+        if(j===3&&firstLoose===null)firstLoose=t;
+        if(j===1&&secondLoose===null)secondLoose=t;
+      }
     }
     for(let j=0;j<last.length;j++) step=Math.max(step,Math.abs(last[j]-position.array[j]));
     last.set(position.array);
@@ -261,6 +291,10 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     assert(minRadius>.033&&maxRadius<.041,'elastic separated from the wrist');
     assert(maxWristBend<.86,'wrist folded sharply against the reading angle');
     assert(peakRingTurnRad>.025,'missing pressure change before landing');
+    assert(firstTouch!==null&&firstLoose>firstTouch&&secondLoose>firstLoose+.08,'load transfer out of order');
+    assert(recovered,'print check did not finish before the next lift');
+    assert(lifted[3]>.006&&lifted[2]>.003&&lifted[1]>.003&&lifted[0]>.002);
+    assert(slip>.010&&slip<.014,'high hand did not settle along the edge');
   }
   actor.update(.72,{near:true,yaw:-.64,wind:4});
   assert(Number.isFinite(actor.phase));
@@ -272,7 +306,8 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
   assert.equal(ctx.ResidentAssets.resourceCount(),0);
   samples.push({hz,interrupt,albumLowM:floor,albumHighM:raised,offerFrames:held,
     ...(review?{stall,nylonRadiusMM:[minRadius*1000,maxRadius*1000],peakRingTurnRad,
-      maxWristBendDeg:maxWristBend*180/Math.PI}:{}),
+      maxWristBendDeg:maxWristBend*180/Math.PI,highHandSlideMM:slip*1000,
+      padReleaseMM:lifted.map(v=>v*1000),firstTouch,firstLoose,secondLoose}:{}),
     largestComponentStepM:step,maxSampledPadGapMM:gap*1000,activities:[...actions]});
 }
 async function visitorStudy(yaw,stay,hz){

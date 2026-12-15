@@ -386,6 +386,41 @@ function followOffset(site,ride,handling){
  if(ride)return .42;
  return handling?.busy ? .45 : handling?.held ? .15 : 0;
 }
+// The receiving aisle can leave only a handspan behind the head. Pick a
+// clear sightline once. Keep its world bearing while the player turns,
+// folding it up over the shoulder before the player can face the camera.
+const aisleView={bearing:null,weight:0};
+function shopShoulder(at,focusY,eye,yaw,back,gy){
+ if(back>=1.15||player.down||
+    globalThis.CycleRide?.current||globalThis.Fitness?.currentSite)return 0;
+ const room=shopAt(at);
+ if(!(globalThis.MarketStock&&room?.ferris||globalThis.CoffeePickup&&room?.mare))return 0;
+ const previous=aisleView.bearing;
+ let best=1.3,goal=null;
+ for(const angle of previous===null?[yaw+1.51,yaw-1.51]:[previous]){
+  const x=at.x-Math.sin(angle)*2.3,z=at.z-Math.cos(angle)*2.3,y=gy+2.22+.7*lookPitch;
+  const f=cameraClearance(at.x,focusY,at.z,x,y,z);
+  if(f*2.3<=best)continue;
+  const p=new V3(lerp(at.x,x,f),lerp(focusY,y,f),lerp(at.z,z,f));
+  if(camInit&&cameraClearance(camPos.x,camPos.y,camPos.z,p.x,p.y,p.z)<1)continue;
+  goal=p;best=f*2.3;aisleView.bearing=angle;
+ }
+ if(!goal)return 0;
+ const u=clamp((1.15-back)/.52,0,1),amount=u*u*(3-2*u);
+ const fold=clamp(-Math.cos(yaw-aisleView.bearing)*1.35,0,1);
+ if(fold>0){
+  const high=eye.clone();high.y=gy+2.58+.35*lookPitch;
+  if(cameraClearance(at.x,focusY,at.z,high.x,high.y,high.z)===1)goal.lerp(high,fold);
+ }
+ // Two clear directions can straddle a narrow upright.
+ goal.lerp(eye,1-amount);
+ if(amount<1||fold>0){
+  if(cameraClearance(at.x,focusY,at.z,goal.x,goal.y,goal.z)<1)return 0;
+  if(camInit&&cameraClearance(camPos.x,camPos.y,camPos.z,goal.x,goal.y,goal.z)<1)return 0;
+ }
+ eye.copy(goal);
+ return amount;
+}
 // An unobstructed goal and an unobstructed last eye can be on opposite
 // sides of a corner. Test the interpolated boom, especially during a turn.
 function constrainEye(at,focusY,eye,goal){
@@ -449,9 +484,23 @@ function moveCamera(dt,agentInput=null){
  const f=cameraClearance(tgt.x,focusY,tgt.z,cx,height+gy,cz);
  const want=new V3(lerp(tgt.x,cx,f),lerp(focusY,height+gy,f),lerp(tgt.z,cz,f));
  const walking=cameraMode===0&&!car&&!caseCamera.enabled;
+ if(!camInit)aisleView.bearing=null;
+ const review=walking&&!(player.c.aim>0)&&(globalThis.MarketStock||globalThis.CoffeePickup);
+ const shoulder=review?shopShoulder(tgt,focusY,want,yawC,dist*f,gy):0;
+ if(!shoulder)aisleView.bearing=null;
  if(walking)clearShopCeiling(tgt,focusY,want);
- if(!camInit){camPos.copy(want);camInit=true;}
- camPos.lerp(want,1-Math.exp(-(f<.99?23:aerial?4.8:car?8:11)*dt));
+ if(!camInit){camPos.copy(want);aisleView.weight=shoulder;camInit=true;}
+ const assisted=review&&(shoulder||aisleView.weight>.001);
+ const ease=assisted?Math.min(1-Math.exp(-8*dt),6*dt/Math.max(.01,camPos.distanceTo(want))):
+  1-Math.exp(-(f<.99?23:aerial?4.8:car?8:11)*dt);
+ camPos.lerp(want,ease);
+ aisleView.weight=assisted?lerp(aisleView.weight,shoulder,ease):0;
+ if(assisted){
+  // A fast opposite orbit can cut straight through the head.
+  const radius=Math.hypot(camPos.x-tgt.x,camPos.z-tgt.z);
+  const above=gy+1.65+.92*Math.min(1,aisleView.weight*2)-.52*radius;
+  if(above>camPos.y&&cameraClearance(tgt.x,focusY,tgt.z,camPos.x,above,camPos.z)===1)camPos.y=above;
+ }
  if(cameraMode!==3&&!caseCamera.enabled)constrainEye(tgt,focusY,camPos,want);
  if(walking)clearShopCeiling(tgt,focusY,camPos);
  camera.position.copy(camPos);
@@ -463,7 +512,9 @@ function moveCamera(dt,agentInput=null){
  const ahead=aerial?29:low?5:3.0;
  camera.up.set(0,1,0);
  const aim=aerial?3:car?1.06:1.43-poseDrop*(1+ahead/dist);
- camera.lookAt(tgt.x+Math.sin(yawC)*ahead,aim+gy-lookPitch*1.3,tgt.z+Math.cos(yawC)*ahead);
+ const side=aisleView.weight,lead=ahead/(1+7*side),viewYaw=yawC-side*lookYaw;
+ const level=lerp(gy+aim-lookPitch*1.3,gy+1.03-.5*lookPitch,side);
+ camera.lookAt(tgt.x+Math.sin(viewYaw)*lead,level,tgt.z+Math.cos(viewYaw)*lead);
  if(cameraMode===3 && car.seatedDriver){
   const rotation=car.mesh.quaternion,head=car.seatedDriver.bones[BMAP.Head];
   car.mesh.worldToLocal(head.getWorldPosition(camera.position));

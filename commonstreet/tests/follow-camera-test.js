@@ -94,10 +94,11 @@ part('buildings/building-construction','const partBox=','function constructionFi
 part('buildings/building-construction','function forConstructionParts(','function constructionWindowAction(');
 part('buildings/interiors','function addRoomCollider(','function makeFixture(');
 run(read('buildings/shop-geometry'));run(read('buildings/mare-coffee'));
+part('buildings/shop-architecture','const SHOP_ROOMS=','function roomLightMaterial(');
 part('main','function moveCamera(','function step(');
 run(`
- const SW=4,weatherCeilings=[],INTERIORS={emitters:[]},Glazing={surface:m=>m};
- const shopLightingRoom=()=>({}),roomLightMaterial=m=>m,shopGlazing=()=>new THREE.MeshStandardMaterial(),
+ const SW=4,weatherCeilings=[],INTERIORS={emitters:[],lights:[]},Glazing={surface:m=>m};
+ const roomLightMaterial=m=>m,shopGlazing=()=>new THREE.MeshStandardMaterial(),
   collectBuildingProxy=noop,architecturalGlass=noop,registerLooseFixture=noop,worksPanel=noop,cornerCounterSale=noop;
  ACCESS.doors=[];ACCESS.byFloor=new Map();
  const block=Object.assign(blocks[cellKey(270,366)],{x0:264,x1:312,z0:328,z1:376});
@@ -160,3 +161,88 @@ run(`
  assert(Math.abs(tick(.6).y-(yFloor+2.02+.3*.47+.6*2.65))<1e-6,'driving');
 `);
 console.log('Maré follow view clears the ceiling through maximum pitch, motion, stalls and both approaches to a lower ceiling.');
+// Local review, real stockroom partitions, shelves and both doors.
+Object.assign(g,{URLSearchParams,location:{hostname:'localhost',search:'?produce=review'}});
+run(read('buildings/market-stock'));run(read('buildings/ferris-market'));
+run(`
+ const bindCityMachine=noop,placeCityMachine=noop,CV=V3;
+ globalThis.PROPS={list:[],active:new Set()};
+ const market=FerrisMarket.place(block,sideFrame(block,'W'),-21.5,-7.5,6.65);
+ delete player.car;
+ const pantry=new V3(275.635,yFloor,340.231);
+ player.pos.copy(pantry);player.spd=0;player.yaw=camYaw=-Math.PI/2;
+ camInit=false;
+`);
+run(`
+ const stock=MarketStock;
+ globalThis.MarketStock=null;
+ const pinned=tick(0).clone();
+ assert(pinned.distanceTo(new V3(275.8968,1.8314,340.231))<1e-6,'no automatic orbit outside review');
+ globalThis.MarketStock=stock;
+ function resetPantry(){
+  camInit=false;lookYaw=0;player.yaw=camYaw=-Math.PI/2;
+  player.pos.copy(pantry);
+ }
+ function visible(p){
+  camera.updateMatrixWorld();
+  const q=p.clone().project(camera);
+  assert(Math.abs(q.x)<.92&&Math.abs(q.y)<.92&&q.z>0&&q.z<1,'subject in frame');
+  const ray=p.clone().sub(camera.position);
+  const sight=new THREE.Raycaster(camera.position,ray.clone().normalize(),camera.near,ray.length());
+  assert.equal(sight.intersectObject(market,true).length,0,'fitted mesh clear to subject');
+ }
+ resetPantry();tick(0);
+ const carton=market.userData.loose[1],head=pantry.clone().add(new V3(0,1.65,0));
+ const box=carton.node.position.clone();box.y+=carton.dims[1]/2;
+ assert(camPos.distanceTo(head)>2);
+ visible(head);visible(box);
+ assert(player.c.root.visible);
+ const side=Math.sign(camPos.z-pantry.z);
+ globalThis.Handling={held:carton};
+ for(let i=0;i<90;i++){
+  player.yaw=-Math.PI/2+.06*Math.sin(i*.2);
+  tick(.25);
+  assert((camPos.z-pantry.z)*side>2,'jitter changed shoulders');
+ }
+ box.y=yFloor+1.15;visible(head);visible(box);
+ // Exercise both turn directions, including a sudden reverse orbit.
+ function frame(dt,pitch){
+  const prev=camPos.clone(),view=camera.getWorldDirection(new V3());
+  tick(pitch,dt);
+  const {x,z}=player.pos;
+  assert.equal(rayWorld(prev.x,prev.z,camPos.x,camPos.z,prev.y,camPos.y,.10),1,'eye crossed a partition');
+  assert.equal(rayWorld(x,z,camPos.x,camPos.z,focus-.68*poseDrop,camPos.y,.12),1,'blocked boom');
+  assert(camPos.distanceTo(new V3(x,focus,z))>.5,'passed through the head');
+  assert(camPos.distanceTo(prev)<dt*10,'camera jumped');
+  assert(view.angleTo(camera.getWorldDirection(new V3()))<dt*10,'camera flipped');
+ }
+ const door=ACCESS.doors.at(-1);
+ for(const [hz,stall] of rates)for(const dir of [-1,1]){
+  resetPantry();tick(.25);
+  for(let i=1;i<=2*hz;i++){
+   player.yaw=-Math.PI/2+dir*Math.PI*i/(2*hz);
+   player.pos.x=pantry.x-.271*Math.sin(Math.PI*i/(2*hz));
+   frame(stall&&i===hz?stall:1/hz,.25);
+  }
+  const pitch=dir===1?.25:-.35;
+  resetPantry();tick(pitch);
+  lookYaw=dir*1.53;
+  for(let i=0;i<2*hz;i++)frame(stall&&i===3?stall:1/hz,pitch);
+  assert.equal(lookYaw,dir*1.53);assert.equal(player.yaw,-Math.PI/2);
+  assert(Math.abs(camPos.z-pantry.z+3.78*Math.sin(lookYaw))<.002,'manual orbit restored');
+  door.phase=1;resetPantry();
+  player.yaw=camYaw=dir*Math.PI/2;player.pos.set(door.ox-dir*.86,yFloor,door.oz);tick(0);
+  for(let i=1;i<=2*hz;i++){
+   player.pos.x=door.ox+dir*.86*(i/hz-1);
+   frame(1/hz,0);
+  }
+  door.phase=0;
+ }
+ // With no clear side, keep the wall stop. Never push through a shelf.
+ for(const s of [-1,1])block.bld.push({x0:275,x1:276,z0:pantry.z+s*.9-.04,z1:pantry.z+s*.9+.04,y0:.174,h:3});
+ resetPantry();assert(tick(0).distanceTo(pinned)<1e-6);
+ block.bld.pop();resetPantry();assert(tick(0).z>pantry.z+2,'choose the only clear side');
+ block.bld.pop();
+ player.c.aim=.4;resetPantry();assert(tick(0).distanceTo(pinned)<1e-6,'ordinary aim');
+`);
+console.log('Ferris review clears the pantry shelf, both turn directions, manual orbits and delivery door.');

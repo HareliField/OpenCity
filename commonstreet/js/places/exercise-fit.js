@@ -8,11 +8,13 @@ globalThis.ExerciseFit=(()=>{
   b.quaternion.copy(rotation(b.parent).invert().multiply(q));
   b.updateWorldMatrix(false,true);
  };
- function prepare(c){
-  if(!['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return null;
+ function review(){
+  if(!['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))return false;
   const query=new URLSearchParams(location.search);
-  if(query.get('exercise')!=='review'||query.get('study')==='player'||
-    c.name!=='Male_Adult_07'||!c.model.getObjectByName('m013_hipoly_81_bones_opacity_1'))return null;
+  return query.get('exercise')==='review'&&query.get('study')!=='player';
+ }
+ function prepare(c){
+  if(!review()||c.name!=='Male_Adult_07'||!c.model.getObjectByName('m013_hipoly_81_bones_opacity_1'))return null;
   const rest=nodeMap(TPL[c.name].scene),bones=nodeMap(c.model);
   const joints=Object.values(bones).filter(b=>b.isBone&&rest[b.name]&&
    /^Bip01_(Pelvis|Spine[12]?|Neck|Head|[LR]_.*)$/.test(b.name));
@@ -26,9 +28,12 @@ globalThis.ExerciseFit=(()=>{
   const axis=bike?new V(-.174*d,-.776,.606).normalize():new V(1,0,0);
   const palm=bike?new V(0,-.606,-.776).normalize():new V(0,1,0);
   const q=frame(axis.clone().multiplyScalar(bike?d:1),palm,new V().crossVectors(axis,palm).multiplyScalar(bike?d:1));
+  // Roll the closed hand around the shaft. Keep the wrist directly
+  // beneath the contact while the elbow clears the stop at low travel.
+  if(!bike)q.setFromAxisAngle(axis,-.633);
   const dir=(x,y,z)=>new V(d*x,y,z).applyQuaternion(q);
   const wrist=center.clone().add(bike?dir(0,-.074,-.0465):dir(0,-.070,-.0506));
-  reach(B[side+'Arm'],B[side+'ForeArm'],hand,wrist,bike?new V(-d*.43,-1,.12):new V(d*.75,-.55,.74));
+  reach(B[side+'Arm'],B[side+'ForeArm'],hand,wrist,bike?new V(-d*.43,-1,.12):new V(d*.94,-.85,.63));
   const orient=frame(new V(0,d,0),new V(0,0,-1),new V(-d,0,0));
   const roll=new T.Euler(bike?-.04:.07,(bike?.117:.098)*d,(bike?.254:.232)*d,'YXZ');
   turn(hand,q.clone().multiply(new Q().setFromEuler(roll)).multiply(orient).multiply(rotation(rest[hand.name])));
@@ -64,25 +69,34 @@ globalThis.ExerciseFit=(()=>{
    b.quaternion.copy(rest[b.name].quaternion);
   }
   const phase=s.fit.pose*Math.PI*2;
-  root.rotation.set(bike?.494+.009*Math.sin(2*phase):-1.516,bike?Math.PI:0,0,'YXZ');
+  root.rotation.set(bike?.509+.016*Math.sin(2*phase):-1.516,bike?Math.PI:0,0,'YXZ');
   root.updateMatrixWorld(true);
-  const hip=bike?at(.003*Math.cos(phase),1.029+.002*Math.sin(2*phase),.314):at(0,.628,.20);
+  const hip=bike?at(.005*Math.cos(phase),1.029+.002*Math.sin(2*phase),.314):at(0,.628,.18);
   root.position.add(hip.sub(point(bones.Bip01_Pelvis)));
   root.updateMatrixWorld(true);
   if(bike)pointBone(bones.Bip01_Neck,B.Head,new V(0,1,-.12));
   else pointBone(bones.Bip01_Neck,B.Head,new V(0,.109,-1));
   for(const side of ['Left','Right']){
    const d=side==='Left'?1:-1;
-   if(!bike)pointBone(bones['Bip01_'+side[0]+'_Clavicle'],B[side+'Arm'],new V(d,-.046+.069*Math.cos(phase/2),-.03));
+   if(!bike)pointBone(bones['Bip01_'+side[0]+'_Clavicle'],B[side+'Arm'],new V(d,.012+.069*Math.cos(phase/2),-.11));
    const foot=B[side+'Foot'];
-   const ankle=bike?point(site.model.getObjectByName('Toe cage '+(-d))).add(new V(d*.022,.114,.140)):
-    at(d*.305,.103,.641);
+   // Rock about the ball of the foot. The high point
+   // moves between the two pedal ribs as the heel rises and settles.
+   const pitch=bike?d*.038*Math.sin(phase+.35):0;
+   const ankle=at(d*.305,.103,.641);
+   if(bike){
+    const rise=Math.max(-.054*pitch,.038*pitch-.001);
+    ankle.set(d*.006,.099,.140).applyAxisAngle(new V(1,0,0),pitch);
+    ankle.y+=.015+rise;
+    ankle.add(point(site.model.getObjectByName('Toe cage '+(-d))));
+   }
    reach(B[side+'Thigh'],B[side+'Calf'],foot,ankle,bike?new V(-d*.18,.45,-1):new V(d*.34,1,0));
    // The stock sole has lateral and longitudinal tilt in its aligned
    // rest pose. Cancel both in world space after solving the knee.
-   const shoe=new Q().setFromEuler(new T.Euler(-.048,bike?Math.PI-.10*d:.05*d,.129*d,'YXZ'));
+   const shoe=new Q().setFromEuler(new T.Euler(-.048,bike?Math.PI-.10*d:-.09*d,.129*d,'YXZ'));
+   if(bike)shoe.premultiply(new Q().setFromAxisAngle(new V(1,0,0),pitch));
    turn(foot,shoe.multiply(rotation(rest[foot.name])));
-   const center=bike?at(-d*.222,1.167,-.386):point(site.model.getObjectByName('Linear carriage')).add(new V(d*.304,0,0));
+   const center=bike?at(-d*.222,1.167,-.386):point(site.model.getObjectByName('Linear carriage')).add(new V(d*.38,0,0));
    grip(s,side,d,center,bike,reach);
   }
  }
@@ -106,6 +120,19 @@ globalThis.ExerciseFit=(()=>{
     bone.quaternion.copy(rest[bone.name].quaternion);
    }
    a.updateWorldMatrix(false,true);
+   // The walk clip's forward hand swing passes through the side rail.
+   // Keep the clip timing, with a narrower arc and the thumb turned in.
+   const arm=B[side+'Arm'],elbow=B[side+'ForeArm'],hand=B[side+'Hand'];
+   const wrist=point(hand),weight=1-ease(wrist.z-site.z,.238,.426);
+   if(weight>0){
+    for(const bone of [arm,elbow,hand])s.saved.push([bone,bone.quaternion.clone()]);
+    const palm=rotation(hand),bend=point(elbow).sub(point(arm));
+    wrist.x+=(site.x-d*.269-wrist.x)*weight;
+    wrist.y+=.019*weight;
+    reach(arm,elbow,hand,wrist,bend);
+    const turnIn=.43*d*weight*ease(wrist.z-site.z,.08,.224);
+    turn(hand,palm.premultiply(new Q().setFromAxisAngle(new V(0,1,0),turnIn)));
+   }
    const clock=(t+(d>0?cycle/2:0))%cycle;
    const contact=sec=>{
     const pitch=-.24*(1-ramp(sec/.093))+.73*ramp((sec-.307)/.131);
@@ -173,7 +200,7 @@ globalThis.ExerciseFit=(()=>{
   }
   updChar(c,speed,dt,true);
   const standing=mount<1&&approach(s);
-  if(!belt)s.actor.pos.z=site.z+(site.id==='spin-bike'?.314:.20);
+  if(!belt)s.actor.pos.z=site.z+(site.id==='spin-bike'?.314:.18);
   if(belt){c.root.rotation.set(0,Math.PI,0);walk(s,reach);}
   else fixed(s,reach);
   if(standing)transfer(s,standing,reach);
@@ -256,14 +283,19 @@ globalThis.ExerciseFit=(()=>{
     if(far){
      ankle=a.foot.clone().lerp(at(.43,.105,.16),u(0,.25)).lerp(b.foot,stride);
      const cross=u(.21,.39)*(1-u(.51,.69));
-     ankle.y+=(site.model.position.y+.819-ankle.y)*cross;
-     ankle.z+=(site.z+.014-ankle.z)*cross;
+     ankle.y+=(site.model.position.y+.851-ankle.y)*cross;
+     ankle.z+=(site.z+.084-ankle.z)*cross;
+     // Insert each shoe from the open rear of its cage. Reverse the
+     // same insertion path before lifting the foot.
+     ankle.z+=(b.foot.z+.126-ankle.z)*u(.49,.635)*(1-u(.676,.768));
     }else{
      ankle=a.foot.clone().lerp(at(.398,.103,.241),u(.06,.36)).lerp(b.foot,stride);
      ankle.y+=(b.foot.y+.046-ankle.y)*u(.683,.835)*(1-u(.867,.958))+.051*step(u(.06,.36));
      ankle.z+=.173*step(u(.62,1));
+     ankle.z+=(b.foot.z+.126-ankle.z)*u(.758,.86)*(1-u(.904,.994));
+     ankle.y+=(b.foot.y-ankle.y)*u(.83,.90);
     }
-    pole=new V(-d*(.18+(far?.74*step(stride):1.9*step(u(.383,.872)))),.45,-1);
+    pole=new V(-d*(.18+(far?1.42*step(u(.321,.705)):1.9*step(u(.383,.872)))),.45+(far?.89*step(u(.386,.673)):0),-1);
     shoe=a.ankle.clone().slerp(level,u(0,.21)).slerp(b.ankle,stride);
    }else{
     const lead=d<0,first=lead?u(.0,.40):u(.32,.77),next=lead?u(.59,1):u(.74,1);
@@ -284,11 +316,15 @@ globalThis.ExerciseFit=(()=>{
    turn(foot,shoe);
    if(!press&&!bike)continue;
    const attach=press?u(.65,.973):d>0?u(.29,.744):u(.07,.47);
-   const target=press?rotate(new V(d*.30,.06,.182)).add(hip):a.hand.clone();
+   const target=press?rotate(new V(d*.32,.078,.182)).add(hip):a.hand.clone();
    if(press)target.lerp(a.hand,1-u(0,.37));
    const wrist=target.lerp(b.hand,attach);
    if(press){
     wrist.z+=(b.hand.z-.061-wrist.z)*u(.534,.898)*(1-u(.91,.994));
+    // Swing clear of the jacket and upper thighs before reaching back.
+    wrist.x+=d*.088*step(u(.392,.76));
+    wrist.y+=.049*step(u(.39,.724));
+    wrist.y-=.039*u(.835,.894)*(1-u(.92,.993));
     wrist.y+=.203*step(u(.545,.853))-.111*step(u(.662,.967))-.006*step(u(.92,.99));
    }
    if(bike&&d>0){
@@ -297,11 +333,30 @@ globalThis.ExerciseFit=(()=>{
    }else if(bike){
     wrist.y+=.084*step(u(.251,.473));
    }
-   const guide=press?rotate(new V(d*.75,-.55,.74)):new V(-d*.43,-1,.12);
+   const guide=press?rotate(new V(d*.94,-.85,.63)):new V(-d*.43,-1,.12);
+   if(press)guide.z+=.43*step(u(.724,1));
    if(bike&&d>0)guide.lerp(new V(-.49,-.28,1),1-u(.625,.793));
    reach(B[side+'Arm'],B[side+'ForeArm'],hand,wrist,guide);
    turn(hand,a.wrist.clone().slerp(b.wrist,press?u(.49,.84):d>0?u(.36,.655):u(.14,.34)));
   }
  }
- return {prepare,ride,step,stop};
+ // The two bands are fixed to the pedal and travel with its level frame.
+ // A 30 mm instep strap and 22 mm toe retainer share the existing material.
+ function cage(pedal,side){
+  if(!review())return false;
+  const n=pedal.lod?8:14;
+  function band(knots,width,across){
+   const curve=new T.CatmullRomCurve3(knots.map(p=>new V(...p)));
+   const g=new T.TubeBufferGeometry(curve,n,.003,8);
+   const k=width/.006;
+   g.scale(across?k:1,1,across?1:k);
+   if(!across)g.applyMatrix4(new T.Matrix4().set(1,0,0,0, 0,1,.155,0, 0,0,1,0, 0,0,0,1));
+   pedal.add(g,[0,0,0],0x2e3539,2);
+  }
+  band([[-.072,0,0],[-.067,.045,0],[-.042,.068,0],[0,.077,0],[.042,.068,0],[.067,.045,0],[.072,0,0]],.030,false);
+  band([[0,.078,0],[0,.069,-.044],[0,.061,-.074],[0,.046,-.085],[0,.019,-.085],[0,.004,-.080],[0,0,-.056]],.022,true);
+  pedal.slab([side*.071,.039,0],[.009,.022,.035],0x8b9090,.002,1);
+  return true;
+ }
+ return {prepare,ride,step,stop,cage};
 })();

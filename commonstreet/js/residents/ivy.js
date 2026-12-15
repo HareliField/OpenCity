@@ -129,6 +129,8 @@ globalThis.IvyKnight = (() => {
     const arm=object('Arm'+side),elbow=object('Elbow'+side),hand=object('Hand'+side);
     const record=object('Record'),shell=object('Windbreaker').geometry.attributes;
     const mount=hand.getWorldPosition(new THREE.Vector3()).sub(record.position);
+    const pinch=new THREE.Vector3(.150,.054,0),roll=new THREE.Quaternion();
+    const albumNormal=new THREE.Vector3(0,0,1);
     const upper=elbow.position.length(),lower=hand.position.length();
     const shoulder=new THREE.Vector3(),oldElbow=new THREE.Vector3(),nextElbow=new THREE.Vector3();
     const target=new THREE.Vector3(),line=new THREE.Vector3(),pole=new THREE.Vector3();
@@ -147,7 +149,7 @@ globalThis.IvyKnight = (() => {
       const weight=Math.max(yoke,ease(1,7,row));
       if(weight)sleeve.push({i,weight,fore:ease(8,15,row)});
     }
-    return lift=>{
+    return (lift,relax)=>{
       parent.identity();
       shoulder.copy(arm.position);
       for(let bone=arm.parent;bone.isBone;bone=bone.parent){
@@ -157,7 +159,15 @@ globalThis.IvyKnight = (() => {
       humerus.multiplyQuaternions(parent,arm.quaternion);
       radius.multiplyQuaternions(humerus,elbow.quaternion);
       oldElbow.copy(elbow.position).applyQuaternion(humerus).add(shoulder);
-      target.copy(mount).applyQuaternion(record.quaternion).add(record.position);
+      target.copy(mount);
+      // The low hand steadies the spine. Let the higher wrist settle
+      // along the edge and turn around the thumb and index, in board space.
+      if(side==='L'){
+        roll.setFromAxisAngle(albumNormal,.108*relax);
+        target.sub(pinch).applyQuaternion(roll).add(pinch);
+        target.y-=.012*relax;
+      }
+      target.applyQuaternion(record.quaternion).add(record.position);
       line.subVectors(target,shoulder);
       const d=line.length(),along=(upper*upper-lower*lower+d*d)/(2*d);
       line.normalize();
@@ -176,6 +186,7 @@ globalThis.IvyKnight = (() => {
       arm.quaternion.multiplyQuaternions(parent.invert(),humerus);
       elbow.quaternion.multiplyQuaternions(humerus.invert(),radius);
       hand.quaternion.multiplyQuaternions(radius.invert(),record.quaternion);
+      if(side==='L')hand.quaternion.multiply(roll);
       for(const {i,weight,fore} of sleeve){
         point.fromBufferAttribute(shell.position,i);
         from.subVectors(point,oldElbow);
@@ -219,7 +230,7 @@ globalThis.IvyKnight = (() => {
     // Transfer load to the wood before relaxing the grip.
     const hands=['R','L'].map((s,i)=>({
       sign:i?1:-1,thumb:object('Thumb'+s+'1'),ring:object('Ring'+s+'2'),
-      little:object('Little'+s+'2'),middle:object('Middle'+s+'2')
+      outer:object('Little'+s+'1'),little:object('Little'+s+'2'),middle:object('Middle'+s+'2')
     }));
     return (t,dt,stopped,gaze)=>{
       // Keep the track-list tilt modest and pivot the offered title on
@@ -230,27 +241,39 @@ globalThis.IvyKnight = (() => {
       record.position.z+=.017*lift;
       record.position.y-=.014*lift;
       offered=THREE.MathUtils.clamp(offered+dt*(stopped>.48?1/.58:-1/.42),0,1);
-      if(offered>0){
-        const show=ease(0,1,offered),tip=.092*show;
+      const show=ease(0,1,offered);
+      if(show>0){
+        const tip=.092*show;
         record.rotation.set(-tip,.23*gaze*show,0,'YXZ');
         record.rotation.reorder('XYZ');
         record.position.z+=.014*show;
         record.position.y=rest.y+.1575*(Math.cos(tip)-1)+.0025*Math.sin(tip);
       }
-      for(const solve of arms)solve(lift);
+      // Zero is the take seam, inside the supported interval. The 24 Hz
+      // board lands at 5 + 2/24 s and first clears the wood after .50 s.
+      const time=t>4?t-6:t;
+      const settle=ease(-.82,-.35,time)*(1-ease(.015,.42,time));
+      // Follow the title as it tips toward the visitor. The high wrist
+      // rises a little while the lower fingers steady the moving edge.
+      for(const solve of arms)solve(lift,settle*(1-.38*show));
       gather();
-      for(const {sign,thumb,ring,little,middle} of hands){
-        const time=(t>4?t-6:t)+.041*sign;
-        const open=ease(-.92,-.56,time)*(1-ease(.08,.44,time));
-        const trail=ease(-.83,-.38,time)*(1-ease(.14,.49,time));
+      for(const {sign,thumb,ring,outer,little,middle} of hands){
+        // First the high little finger uncurls, then its neighbour. The
+        // low hand holds its purchase longer, and closes again first.
+        const high=sign>0;
+        const open=high ? settle : ease(-.66,-.32,time)*(1-ease(0,.30,time))*(1-.58*show);
+        const trail=high ? ease(-.89,-.52,time)*(1-ease(.11,.48,time)) :
+          ease(-.73,-.36,time)*(1-ease(.02,.39,time));
         // A small squeeze ahead of landing. The pads slide along the
         // printed face while the opposing thumb maintains purchase.
-        const press=ease(3.68,4.79,t+.041*sign)*(1-ease(4.98,5.32,t+.041*sign));
+        const press=ease(3.68,4.79,t+.041*sign)*(1-ease(5.10,5.40,t));
         thumb.rotation.y=sign*(.042-.005*open-.003*press);
         middle.rotation.z=sign*.015*press;
         middle.rotation.y=sign*.018*open;
-        ring.rotation.z=-sign*.027*press;
-        ring.rotation.y=sign*.038*open;
+        ring.rotation.z=-sign*.027*press+(high?.105:-.038)*open;
+        ring.rotation.y=(high?.185:-.064)*open;
+        outer.rotation.z=(high?.158:-.062)*trail;
+        outer.rotation.y=(high?.154:-.045)*trail;
         little.rotation.y=sign*.157*trail;
         little.rotation.z=sign*.064*trail;
       }
@@ -344,7 +367,10 @@ globalThis.IvyKnight = (() => {
       // The eyes leave the guest before the chin. Keep the sleeve at
       // rest while the clerk checks its face, independent of visitor yaw.
       const release=present&&near?ease(glanceLimit-.11,glanceLimit+.11,glance)*ease(.15,.59,stopped):0;
-      lookDown+=(release-lookDown)*-Math.expm1(-10*dt);
+      // Follow the print back through regrip, even after a short visit.
+      const restTime=at/hz>4?at/hz-6:at/hz;
+      const check=present?.78*ease(-.55,-.10,restTime)*(1-ease(.055,.30,restTime))*(1-focus)*(1-interest):0;
+      lookDown+=(Math.max(release,check)-lookDown)*-Math.expm1(-10*dt);
       const settle=present?Math.min(1,lookDown+.22*(1-interest)*ease(.18,.44,stopped)):0;
       if(present){
         head.rotation.x+=.167*settle+.008*Math.sin(1.93*elapsed)*(1-interest);

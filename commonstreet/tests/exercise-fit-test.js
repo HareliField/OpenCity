@@ -54,10 +54,35 @@ function tube(points,radius){
 }
 const horns=[-1,1].map(s=>tube([[s*.118,1.046,-.222],[s*.225,1.049,-.152],[s*.242,1.08,-.267],
  [s*.231,1.125,-.352],[s*.21,1.218,-.428]],.022));
-const strap=tube([[0,.115,-.049],[0,.057,-.127],[0,.002,-.057]],.005);
-const arch=tube([[-.076,0,-.019],[-.078,.077,-.039],[0,.115,-.049],[.078,.077,-.039],[.076,0,-.019]],.007);
+const rails=[-1,1].map(s=>tube([[s*.4,1.156,-.514],[s*.386,1.18,-.28],[s*.375,1.18,.071],[s*.367,1.151,.18]],.04));
+const adjuster=new V(0,.801,-.208);
+const stem=new T.Line3(new V(0,.839,-.296),new V(0,1.065,-.222));
+const nearest=new V();
+function obstructions(site,skin){
+ const o=site.model.position;
+ for(const [i,side] of ['L_','R_'].entries()){
+  if(site.id==='spin-bike'){
+   const knee=skin(o,side+'Thigh',side+'Calf');
+   check('adjuster clearance',min(knee,v=>v.distanceTo(adjuster)-.038),.025,2);
+   check('stem clearance',min(knee,v=>stem.closestPointToPoint(v,true,nearest).distanceTo(v)-.034),.015,2);
+  }else if(site.id==='treadmill'){
+   const digits=[0,1,2,3,4].flatMap(i=>['','1','2'].map(j=>side+'Finger'+i+j));
+   const arm=skin(o,side+'Forearm',side+'Hand',...digits);
+   check('handrail clearance',min(arm,rails[i]),.005,2);
+   check('hood clearance',min(skin(o,side+'Foot',side+'Toe0'),v=>v.z+.5565),.1,3);
+  }
+ }
+}
+function seatedReach(site,skin){
+ const o=site.model.position;
+ for(const side of ['L_','R_']){
+  const hip=skin(o,'Pelvis',side+'Thigh','Spine');
+  const reach=skin(o,side+'Hand',side+'Forearm',side+'Finger02',side+'Finger12',side+'Finger22');
+  check('seated reach clearance',min(reach,v=>min(hip,w=>v.distanceTo(w))),.035,.6);
+ }
+}
 const down=new V(0,-1,0);
-function measure(site,skin){
+function measure(site,skin,actor){
  const bike=site.id==='spin-bike',origin=site.model.position;
  const bar=site.model.getObjectByName('Linear carriage')?.position;
  if(bike){
@@ -82,9 +107,24 @@ function measure(site,skin){
    const sole=feet.map(v=>v.clone().sub(pedal));
    const patch=sole.filter(v=>Math.abs(v.x)<.076&&Math.abs(v.z)<.063);
    check('pedal',min(patch,v=>v.y-(Math.abs(Math.abs(v.z)-.05)<.0065?.015:.0105)),-.002,.002);
-   check('toe cage',min(sole,strap),-.002,.004);
-   check('strap clearance',min(sole,arch),0,.015);
+   // Cast from the shoe against the actual return and arch of the band.
+   const cage=site.model.getObjectByName('Toe cage '+d);
+   for(const nose of [true,false]){
+    const dir=nose?new V(0,0,-1):new V(0,1,0);
+    const patch=sole.filter(v=>v.y>.043&&(nose?Math.abs(v.x)<.011:Math.abs(v.z)<.015));
+    const clearance=min(patch,v=>{
+     const from=v.clone().add(pedal).add(origin).addScaledVector(dir,-.03);
+     const hit=new T.Raycaster(from,dir,0,.08).intersectObject(cage,true)[0];
+     return hit?hit.distance-.03:Infinity;
+    });
+    check(nose?'toe cage':'strap clearance',clearance,-.002,.007);
+   }
   }else{
+   const joint=k=>actor.bones[(i?'Right':'Left')+k].getWorldPosition(new V());
+   const wrist=joint('Hand'),forearm=wrist.clone().sub(joint('ForeArm'));
+   const flex=forearm.angleTo(joint('Knuckle').sub(wrist));
+   check('wrist degrees',flex*180/Math.PI,0,20);
+   check('forearm degrees',forearm.angleTo(new V(0,1,0))*180/Math.PI,0,38);
    const back=skin(origin,'Spine2').filter(v=>v.x*d>.06&&v.x*d<.14&&v.z<-.2&&v.z>-.4);
    check('shoulder',min(back,v=>v.y-.485),-.005,.005);
    const sleeve=skin(origin,prefix+'UpperArm',prefix+'Forearm');
@@ -110,7 +150,7 @@ async function test(){
  const original=ctx.location;
  for(const [hostname,search] of [['localhost',''],['localhost','?exercise=on'],['commonstreet.example','?exercise=review'],
   ['127.0.0.1','?exercise=review&study=player']]){
-  ctx.location={hostname,search};assert.equal(fit.prepare(c),null);
+  ctx.location={hostname,search};assert.equal(fit.prepare(c),null);assert.equal(fit.cage({},1),false);
  }
  ctx.location=original;
  assert.equal(fit.prepare({...c,name:'other'}),null);
@@ -150,16 +190,18 @@ async function test(){
     for(let i=0;i<now.length;i++)check(site.id+' speed',now[i].distanceTo(prev[i])/dt,0,6);
     prev=now;
     const t=site.elapsed,origin=site.model.position;
+    if(rate===60&&(t<=1||t===site.duration))obstructions(site,skin);
     if(!t){
      assert(F.interaction(p).label.includes(belt?'0.0 m':bike?'0 turns':'0 reps'));
      if(bike)assert(site.model.getObjectByName('Crankset').rotation.x===0);
+     if(!bike&&!belt&&!stalled&&frames/rate>=1.2&&frames/rate<=1.45)seatedReach(site,skin);
      continue;
     }
     if(t===site.duration)continue;
     if(!previousTime)assert(frames/rate>1);
     previousTime=t;
     site.model.updateMatrixWorld(true);
-    if(!belt){if(t<=2||frames%rate===0)measure(site,skin);continue;}
+    if(!belt){if(t<=2||frames%rate===0)measure(site,skin,c);continue;}
     const map=site.model.getObjectByName('Endless tread').material.map;
     const length=2*(.946+.748)+2*Math.PI*.055;
     assert(Math.abs(map.offset.y+((t*1.8/length)%1))<1e-7);
@@ -188,12 +230,12 @@ async function test(){
    let height=site.model.getObjectByName('Linear carriage')?.position.y;
    for(let i=0;F.active;i++){
     assert(i<100);tick(1/30,byAction?0:1);
-    if(F.active)assert.equal(site.elapsed,elapsed);
+    if(F.active){assert.equal(site.elapsed,elapsed);obstructions(site,skin);}
     if(height!==undefined){
      const bar=site.model.getObjectByName('Linear carriage');
      assert(bar.position.y>=height-1e-7&&bar.position.y-height<.025);
      height=bar.position.y;
-     if(height<1.17)measure(site,skin);
+     if(height<1.17)measure(site,skin,c);
     }
    }
    assert.equal(events.length,count+1);assert.equal(events.at(-1).seconds,elapsed);
@@ -210,8 +252,8 @@ async function test(){
  }
  console.log('Seabright stock exercise, 24/30/60 Hz, 127 ms stalls, entry, exit and early stops passed.');
  for(const [label,[a,b]] of Object.entries(metrics)){
-  const speed=label.includes('speed'),factor=speed?1:1000;
-  console.log(label,(a*factor).toFixed(2),(b*factor).toFixed(2),speed?'m/s':'mm');
+  const speed=label.includes('speed'),degrees=label.includes('degrees'),factor=speed||degrees?1:1000;
+  console.log(label,(a*factor).toFixed(2),(b*factor).toFixed(2),speed?'m/s':degrees?'°':'mm');
  }
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});
