@@ -88,3 +88,11 @@ For a development-only world check, use [the optional street fitting](http://127
 6. Add a focused Node test, record it in the [check matrix](../development.md#focused-game-checks), then verify one ordinary and one adverse use in the [muted game](../../AGENTS.md#launching-and-inspecting-the-game). Check the same site after travel. Use [timed samples](runtime.md#measure-active-frames) to assess the combined scene.
 
 On an 8 GB laptop, close other test tabs and pause large exports for the final city visit. Use a single selection and bounded tests. Watch free disk as well as RAM because swap can grow during a city boot. The complete cast check is sequential. Do not run concurrent copies.
+
+## Exercise contact
+
+Start at [Seabright Court](http://127.0.0.1:8765/index.html?district=court&activity=quiet&q=2&exercise=review&hour=10) on loopback. Press **Play** with **Sound off**. Use the default suit. The [exercise fitting](../../commonstreet/js/places/exercise-fit.js) targets that actor's skeleton and preserves its clothes. The optional player study retains its own movement path.
+
+Use **C** at the guided press, indoor bike or treadmill. Wait for contact before counting the set. Try a full set, move away during entry and stop during a working stroke. Watch for planted soles and stable head and back support on the press. Follow the hands, seat, straps and pedals for a full crank turn. Check belt travel at 1.8 m/s. Contact targets are measured against this suit. They do not describe every outfit or independent cloth motion.
+
+In the [room study](../../commonstreet/js/places/exercise-room.js), inspect the guided plates, travel stops and treadmill lead. At the west rail use **C** near (931.83, 339.78) to return or lay out the mat. Step into the travel area to test the obstruction response. For a close motion check, add `&agent=1&frames=1` and follow the [controller guide](../../commonstreet/README.md#agent-controller).

@@ -16,6 +16,7 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Bank](References/bank.png) | [Bank of the Coast](../../commonstreet/js/buildings/bank-hall.js) |
 | [Books and grocery shelves](References/retail-shelves.png), [counters and drinks](References/retail-counters.png), [diner and café tables](References/retail-tables.png) | [Shop and dining assemblies](../../commonstreet/js/buildings/retail-fixtures.js) |
 | [Treadmill](References/gym-treadmill.png), [cycle](References/gym-bike.png) and [press](References/gym-bench.png) | [Seabright Court Fitness](../../commonstreet/js/places/fitness.js) |
+| [Supported press](References/guided-press-contact.png), [spin contacts](References/spin-bike-contact.png) and [storage](References/gym-storage.png) | [Station-specific fit](../../commonstreet/js/places/exercise-fit.js) and [equipment](../../commonstreet/js/places/exercise-room.js). The generated press has a different pad seam and grip spacing. Preserve the installed pivots, heights and stroke. |
 | [Water plant](References/waterworks.png) and [pump skid](References/waterworks-skid.png) | [Tidewater](../../commonstreet/js/places/waterworks.js) |
 | [Feed and needle plate](References/juniper-feed.png) and [alterations rail](References/juniper-rail.png) | [Juniper Tailor](../../commonstreet/js/buildings/juniper-tailor.js) |
 | [Work mat and lamp](References/verve-tools.png) | [Verve Nail Studio](../../commonstreet/js/buildings/verve-studio.js) |

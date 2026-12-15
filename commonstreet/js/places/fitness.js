@@ -327,6 +327,7 @@ globalThis.Fitness=(()=>{
     rack.rod([r,y,rackZ],.049,.074,carbon,0);
    }
    rack.rod([r,.841,rackZ],.024,1.506,chrome,steel,[],n);
+   globalThis.ExerciseRoom?.stops(rack,r,rackZ,barY,stroke);
    rack.rod([r,.613,rackZ],.045,.083,carbon,0);
    rack.slab([r-s*.052,.642,rackZ],[.099,.023,.045],yellow,.005);
    rack.slab([r-s*.096,.665,rackZ],[.016,.053,.043],yellow,.004);
@@ -369,6 +370,7 @@ globalThis.Fitness=(()=>{
     bar.rod([x,.095*t,0],.049,.021,carbon,grip);
     bar.rod([x,.068*t,.044],.012,.019,bolt,steel,[H,0,0],6);
    }
+   if(globalThis.ExerciseRoom){ExerciseRoom.plates(bar,s);continue;}
    for(let i=-1;i<=1;i++){
     const a=s*(.79+i*.061);
     bar.rod([a,0,0],.205,.059,i?rubber:carbon,grip,axis,n);
@@ -637,8 +639,13 @@ globalThis.Fitness=(()=>{
   solid(942.1,z+rackZ,1.95,.04,.36,matTop+.829);
   // Outlet and rubber flex stay on the wall side of the machine.
   plainBox(m.enamel,932.215,932.385,.326,.478,r.z0+.26,r.z0+.31);
-  const lead=[[932.3,.394,r.z0+.31],[932.3,.189,r.z0+.56],[932.322,.184,z-1.021],[932.322,.31,z-1.016]];
-  for(let i=1;i<lead.length;i++)worksBeam(INTERIORS.materials.rubber,lead[i-1],lead[i],.007);
+  if(globalThis.ExerciseRoom){
+   ExerciseRoom.flex(932.3,r.z0+.31,z-1.0195,matTop);
+   ExerciseRoom.install(block,r,matTop,Part);
+  }else{
+   const lead=[[932.3,.394,r.z0+.31],[932.3,.189,r.z0+.56],[932.322,.184,z-1.021],[932.322,.31,z-1.016]];
+   for(let i=1;i<lead.length;i++)worksBeam(INTERIORS.materials.rubber,lead[i-1],lead[i],.007);
+  }
   for(const x of [933.7,941.4]){
    plainBox(m.iron,x-1.02,x+1.02,3.964,4.089,z-.09,z+.09);
    plainBox(room.diffuser,x-.987,x+.987,3.95,3.964,z-.08,z+.08);
@@ -750,6 +757,7 @@ globalThis.Fitness=(()=>{
   const location=(x,y,z)=>new T.Vector3(site.x+x,matTop+y,site.z+z);
   p.pos.copy(location(0,walk?.231:0,walk?.237:bike?.26:.03));
   c.root.position.copy(p.pos);
+  if(s.fit)return ExerciseFit.ride(s,reach,dt);
   updChar(c,walk?1.8:0,dt,true);
   const sole=shoes(c.model),stock=sole?.stock;
   if(walk){
@@ -849,7 +857,8 @@ globalThis.Fitness=(()=>{
  }
  function interaction(p){
   if(p.car||p.down>0)return null;
-  if(active)return {label:'STOP · '+result(active.site),hot:true,fn:()=>leave(p,'Stopped')};
+  if(active)return {label:'STOP · '+result(active.site),hot:true,
+   fn:()=>active?.fit?ExerciseFit.stop(active):leave(p,'Stopped')};
   const site=sites.find(s=>near(p,s));
   if(!site)return null;
   const label=unavailable(site)||site.name+' · '+(site.id==='press-bench'?'6 REPS':'20 S');
@@ -857,17 +866,22 @@ globalThis.Fitness=(()=>{
    if(active||p.car||p.down>0||!near(p,site))return;
    const reason=unavailable(site);
    if(reason)return toast(reason,1600);
-   active={site,actor:p,start:p.pos.clone(),yaw:p.yaw,saved:[]};
+   active={site,actor:p,start:p.pos.clone(),yaw:p.yaw,saved:[],fit:globalThis.ExerciseFit?.prepare(p.c)};
    toast(site.name+' · Move or use Action to stop',1550);
   }};
  }
  function step(dt,p,play,jx=0,jy=0){
   stream(p.pos);
+  globalThis.ExerciseRoom?.step(dt,p.pos);
   if(!active)return false;
   const {site}=active;
-  const stop=!play||p.down>0||p.car||p.hp<=0||!site.model?'Stopped':
-   Math.max(Math.abs(jx),Math.abs(jy))>.2?'Stopped':unavailable(site);
+  const moving=Math.max(Math.abs(jx),Math.abs(jy))>.2;
+  const stop=!play||p.down>0||p.car||p.hp<=0||!site.model||moving&&!active.fit?'Stopped':unavailable(site);
   if(stop){leave(p,stop);return false;}
+  if(active.fit){
+   if(moving)ExerciseFit.stop(active);
+   return ExerciseFit.step(active,dt,preview,ride,leave);
+  }
   site.elapsed=Math.min(site.duration,site.elapsed+dt);
   if(site.elapsed>=site.duration-1e-8){site.elapsed=site.duration;leave(p,'Set complete');return false;}
   preview(site.model,site.elapsed);
