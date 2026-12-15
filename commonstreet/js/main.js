@@ -291,6 +291,12 @@ function relocatePlayer(at,yaw){
 }
 /* ================= HUD ================= */
 let hudCache={};const starEls=[...$('stars').children];
+function locationLabel(sx,sz,street){
+ if(sz>W+HALF)return inDockYard(sx,sz)?HARBOR.name:'Port of Asphalt';
+ if(sx<=W+HALF)return street;
+ if(sz>=HARBOR.basin.z0)return HARBOR.name;
+ return Math.abs(sz-COVE.z)<42?'Lighthouse Cove':'Pier Beach';
+}
 function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
  set('conditions',weather.clockText+' · '+weather.description+' · '+Math.round(globalThis.CoastalGround?.air(player.pos).airC??weather.temperature)+'°C',v=>$('conditions').textContent=v);
  set('cockpit',!!(player.car&&cameraMode===3),v=>$('ui').classList.toggle('cockpit',v));
@@ -298,8 +304,7 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
   v=>$('ui').classList.toggle('equipment',v));
  const sx=player.pos.x,sz=player.pos.z,i=clamp(Math.round(sx/CELL),0,N),j=clamp(Math.round(sz/CELL),0,N);
  const street=Math.abs(sx-i*CELL)<Math.abs(sz-j*CELL)?STREET_NAMES.ns[i]:STREET_NAMES.ew[j];
- const location=sz>W+HALF?inDockYard(sx,sz)?'South Shore Harbor':'Port of Asphalt':
-  sx>W+HALF?'Pier Beach':street;
+ const location=locationLabel(sx,sz,street);
  set('street',location,v=>$('streetName').textContent=v);
  set('cash',player.cash,v=>$('cash').textContent='$'+v.toLocaleString());set('hp',Math.max(0,Math.round(player.hp)),v=>$('hp').style.width=v+'%');
  set('ar',Math.round(player.armor),v=>{$('arbar').style.display=v>0?'block':'none';$('ar').style.width=v+'%';});
@@ -752,8 +757,8 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  else{refreshPhysicalWorld(player.pos.x,player.pos.z);camera.position.set(302,52,390);camera.lookAt(262,4,312);renderFrame(0);}
  setLoad('Ready',1);}
 async function buildCityRest(decorationsReady,district=null){
- const coastReady=district?null:loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
- const streetBounds=district?.bounds||worksRect(W/2-(S+40)/2,W/2+(S+40)/2,W/2-10-(S+20)/2,W/2-10+(S+20)/2);
+ const coastReady=district&&district.key!=='cape'?null:loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
+ const streetBounds=district?.roadBounds||district?.bounds||worksRect(W/2-(S+40)/2,W/2+(S+40)/2,W/2-10-(S+20)/2,W/2-10+(S+20)/2);
  const asph=new THREE.Mesh(worksGroundMesh(streetBounds,-.009,7,0,0),MAT.asphalt);asph.receiveShadow=true;scene.add(asph);
  setSurfaceRepeat(MAT.asphalt,1);
  for(let i=0;i<N;i++){
@@ -773,7 +778,12 @@ async function buildCityRest(decorationsReady,district=null){
  if(!district||district.key==='water')buildWorksGallery();
  if(district){
   // The supply graph is shared. Only the pump district has underground plant.
-  buildServiceGraph();updateServiceGraph(0);district.delimit();
+  buildServiceGraph();updateServiceGraph(0);
+  if(district.coast){
+   sampleBeachRelief();await coastReady;
+   buildBeachSection(district);
+  }
+  district.delimit();
  }else{
   installCityServices();sampleBeachRelief();buildCityDetail();await coastReady;
   beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);

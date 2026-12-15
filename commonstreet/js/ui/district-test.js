@@ -8,6 +8,8 @@ globalThis.DistrictTest=(()=>{
  const sites={
   verve:['Verve Street',3,4,5,globalThis.VerveReview?5:6,246.12,338,0],
   shore:['Market and record shop',15,15,9,10,970.2,608,half],
+  cape:['Lighthouse Cove',15,15,12,13,1035.4,838.8,half],
+  pier:['Pier Beach',15,15,6,6,1035.4,W*.42,half],
   cottages:['Ferry Street cottages',11,12,2,3,724.7,157.1,half],
   civic:['Hospital frontage',6,6,12,12,431.63,783.435,-half],
   bank:['Bank of the Coast',4,4,3,3,288,246,Math.PI],
@@ -20,11 +22,18 @@ globalThis.DistrictTest=(()=>{
  const [name,i0,i1,j0,j1,x,z,yaw]=sites[key];
  const count=(i1-i0+1)*(j1-j0+1),start=globalThis.VerveSite?.landing||{x,z,yaw};
  const bounds={x0:i0*CELL-HALF,x1:(i1+1)*CELL+HALF,z0:j0*CELL-HALF,z1:(j1+1)*CELL+HALF};
+ const coast=key==='cape'||key==='pier';
+ // A wide test area is not a wide road. Never extend the underlying
+ // asphalt sheet into the troughs of the sea beyond the beach.
+ const roadBounds=coast?{...bounds}:bounds;
+ if(coast)bounds.x1=key==='pier'?W+150:W+63;
  const block=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1;
  const node=(i,j)=>i>=i0&&i<=i1+1&&j>=j0&&j<=j1+1;
  const road=(axis,line,part)=>axis==='ns'?node(line,part)&&part<=j1:node(part,line)&&part<=i1;
  const inside=(x,z,pad=0)=>Number.isFinite(x)&&Number.isFinite(z)&&
-  x>=bounds.x0+pad&&x<=bounds.x1-pad&&z>=bounds.z0+pad&&z<=bounds.z1-pad;
+  x>=bounds.x0+pad&&x<=bounds.x1-pad&&z>=bounds.z0+pad&&z<=bounds.z1-pad&&
+  (key!=='cape'||z<HARBOR.basin.z0-pad||x<=HARBOR.basin.x0-pad)&&
+  (key!=='pier'||x<=W+62-pad||Math.abs(z-W*.42)<=3.76-pad);
  const mode=globalThis.VerveSite?.closed?'quiet':
   ['quiet','walk','busy'].includes(qp.get('activity'))?qp.get('activity'):'walk';
  const walkers=mode==='quiet'?0:mode==='busy'?12:4;
@@ -68,6 +77,17 @@ globalThis.DistrictTest=(()=>{
  }
  function delimit(){
   const {x0,x1,z0,z1}=bounds;
+  if(coast){
+   rail(x0-.14,x0+.14,z0,z1);
+   rail(x0,W+63,z0-.14,z0+.14);
+   if(key==='cape'){
+    // The sand ends at the basin. Leave the sea beyond it open.
+    const {x0:edge,z0:inlet}=HARBOR.basin;
+    rail(x0,edge,z1-.14,z1+.14);
+    rail(edge,W+63,inlet-.14,inlet+.14);
+   }else rail(x0,W+63,z1-.14,z1+.14);
+   return;
+  }
   for(const x of [x0,x1])rail(x-.14,x+.14,z0,z1);
   for(const z of [z0,z1])rail(x0,x1,z-.14,z+.14);
  }
@@ -112,6 +132,9 @@ globalThis.DistrictTest=(()=>{
    ['bakery','Night Shift Donuts',245.17,356.45,-half],['ferris','Ferris Market',267,337.5,half],
    ['tailor','Juniper Tailor',267,349.8,half],['cafe','Maré Coffee Co.',267,364.3,half]],
   shore:[['seabreeze','Seabreeze Market',970.2,608,half],['vinyl','Coastal Vinyl',970.2,672,half]],
+  cape:[['cove','Cove boardwalk',1035.4,838.8,half],['keeper','Keeper approach',1051.6,838.8,half],
+   ['cove-street','Cove apartments',1014.4,817.2,-half]],
+  pier:[['beach','Pier boardwalk',1035.4,W*.42,half],['stair','Pier stair',1058,W*.42,half]],
   cottages:[['ferry','Cottage garden',736,160,-half],['east','East garden',800,160,half],
    ['south','South garden',736,224,half],['gate','Broadway gate',800,224,-half]],
   civic:[['sliding','East lobby window',431.63,783.435,-half],['front','Visitor counter',427.2,797.68,-half],
@@ -132,5 +155,5 @@ globalThis.DistrictTest=(()=>{
    ...(globalThis.VerveSite?{revision:VerveSite.revision,closed:VerveSite.closed}:{}),
    physicalBodies:PH.w.bodies.length};
  }
- return {key,name,start,count,bounds,meta,cast,block,node,road,inside,delimit,lots,seed,places,describe};
+ return {key,name,start,count,bounds,roadBounds,coast,meta,cast,block,node,road,inside,delimit,lots,seed,places,describe};
 })();

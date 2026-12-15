@@ -127,6 +127,25 @@ async function checkBeacon(){
  lighthouse();
  THREE.GLTFLoader.prototype.load=originalLoad;
  assert(COVE.fitting);
+ const renderOf=model=>model.getObjectByName('Frame').children.find(o=>o.material.name==='Keeper house lime render').geometry;
+ const lime=renderOf(COVE.display),original=renderOf(source);
+ assert.notEqual(lime,original);
+ assert.deepEqual(lime.index.array,original.index.array);
+ assert.deepEqual(lime.attributes.position.array,original.attributes.position.array);
+ let upright=0;
+ const {position:pos,normal:Nrm,uv:coords}=lime.attributes;
+ for(let j=0;j<lime.index.count;j+=3){
+  const [a,b,c]=[0,1,2].map(i=>lime.index.getX(j+i));
+  if(Math.abs(Nrm.getY(a))>.01)continue;
+  upright++;
+  const u=i=>coords.getX(i),v=i=>coords.getY(i);
+  const d=Math.abs((u(b)-u(a))*(v(c)-v(a))-(u(c)-u(a))*(v(b)-v(a)));
+  const points=[a,b,c].map(i=>new V3().fromBufferAttribute(pos,i));
+  const area=new THREE.Triangle(...points).getArea();
+  const span=Math.abs(Nrm.getX(a))>.99?7.76:6.90;
+  assert(Math.abs(.5*d*span*3.15-area)<.00002,'collapsed keeper wall mapping at '+j);
+ }
+ assert.equal(upright,72);
  const {pilot,rocker}=COVE.fitting;
  for(const key of ['x','y','z','radius'])assert.equal(panel[key],ordinaryPanel[key]);
  assert.equal(collideCove(new V3(panel.x,panel.y,panel.z),.36,panel.y),null);

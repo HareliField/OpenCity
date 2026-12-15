@@ -322,6 +322,20 @@ function coveApproach(path){
   const zones={'Worn limestone slab':'apron','Keeper house lime render':'wall','Tarred iron at sea':'stair'};
   display.getObjectByName('Frame').children.forEach(mesh=>{
    const zone=zones[mesh.material.name];
+   if(zone==='wall'){
+    // Both ends of the seaward wall meet corners. The original projective
+    // unwrap picked the same U at each end, smearing the entire service
+    // wall into a single column. Choose one plane per face by normal.
+    // Keep the artist's horizontal surfaces, base color and normal maps.
+    const g=mesh.geometry=mesh.geometry.clone();
+    g.computeBoundingBox();
+    const {normal,position,uv}=g.attributes,{min,max}=g.boundingBox;
+    for(let i=0;i<uv.count;i++){
+     if(Math.abs(normal.getX(i))>.99)uv.setX(i,(max.z-position.getZ(i))/(max.z-min.z));
+     else if(Math.abs(normal.getZ(i))>.99)uv.setX(i,(position.getX(i)-min.x)/(max.x-min.x));
+    }
+    uv.needsUpdate=true;
+   }
    if(zone)mesh.material=coat(mesh.material,zone);
   });
  }

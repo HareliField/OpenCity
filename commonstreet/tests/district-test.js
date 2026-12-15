@@ -8,11 +8,23 @@ const main=read('js/main.js'),street=read('js/streets/street-surface.js'),game=r
 const district=read('js/ui/district-test.js');
 const menu=read('workshop.html').match(/<select name="district">([\s\S]+?)<\/select>/)[1];
 const choices=Array.from(menu.matchAll(/value="([a-z]+)"/g),m=>m[1]);
-assert.equal(new Set(choices).size,9);
+assert.equal(new Set(choices).size,11);
 function slice(source,start,end){
  const a=source.indexOf(start),b=source.indexOf(end,a);
  assert(a>=0&&b>a);
  return source.slice(a,b);
+}
+// The same compass label follows the waterfront in the full city.
+{
+ const g=vm.createContext({W:1024,HALF:8,CELL:64});
+ const harbor=read('js/places/harbor.js');
+ vm.runInContext(harbor.slice(0,harbor.indexOf('function dockYardGateAt')),g);
+ const keeper=read('js/places/lighthouse.js');
+ vm.runInContext(slice(keeper,'const COVE=','function coveBeaconReview'),g);
+ vm.runInContext(slice(main,'function locationLabel','function hud('),g);
+ for(const [x,z,expected] of [[1032,838,'Street'],[1035,838.8,'Lighthouse Cove'],[1061,839,'Lighthouse Cove'],
+  [1070,430,'Pier Beach'],[1087,971,'South Shore Harbor'],[1020,1090,'South Shore Harbor'],[384,1090,'Port of Asphalt']])
+  assert.equal(g.locationLabel(x,z,'Street'),expected);
 }
 async function simulate(query){
  const hits={};
@@ -21,6 +33,7 @@ async function simulate(query){
   THREE,qp:new URLSearchParams(query),document:{getElementById(){return null;}},
   setTimeout:fn=>fn(),blocks:[],STATIC:[],LAMPS:[],PROPSPOTS:[],TREES:[],PALMS:[],
   S:1040,W:1024,HALF:8,CELL:64,N:16,ORIGINAL_GRID:8,SW:4,cityTerrainReady:false,
+  HARBOR:{basin:{x0:1038,z0:880}},
   CAST:{},PH:{w:{bodies:[]}},cars:[],peds:[],STREET_TERRAIN:new Map(),
   districtOf:()=>'',worksRect:()=>({}),MAT:{},ATLAS:{mat:{map:{}}},scene:new THREE.Scene(),
   GRADE_PROFILES:[],buildWorksBlock:()=>false,buildAuthoredBlock:()=>true
@@ -28,7 +41,7 @@ async function simulate(query){
  for(const name of ('initAwnings initSigns initStreetMaterials initPaving initInteriors initWorksMaterials '+
   'initRetailFascias initShopArchitecture plainBox setSurfaceRepeat streetProps streetDetails '+
   'planUpperRooms installFireEscapes finishBuildingProxies flushBuckets setLoad buildWorksGallery '+
-  'buildServiceGraph updateServiceGraph installCityServices sampleBeachRelief buildCityDetail beach '+
+  'buildServiceGraph updateServiceGraph installCityServices sampleBeachRelief buildCityDetail buildBeachSection beach '+
   'skyline buildFreightTerminal buildDockYard installDecorations finishCityDetail buildGradeRoads '+
   'finishStreetDetails plantTrees buildTrafficLights initializeDoorMeshes surveyDriveways '+
   'buildSidewalk buildCarriageway utilityHardware stripeSegment intersectionMarkings loadCoveLayout').split(' '))g[name]=mark(name);
@@ -60,10 +73,28 @@ async function simulate(query){
  assert(!area.inside(area.start.x,NaN));
  assert(area.count<=4);
  assert.equal(area.describe().built.length,count);
- assert.equal(g.STATIC.length,4);
- assert.equal(hits.ground,area.bounds);
+ if(area.coast){
+  assert.equal(g.STATIC.length,area.key==='cape'?4:3);
+  assert.equal(hits.buildBeachSection[0][0],area);
+  assert(hits.sampleBeachRelief);
+  assert.equal(hits.ground.x1,g.W+g.HALF);
+  assert(!g.STATIC.some(r=>r.x0>g.W+g.HALF&&r.z1-r.z0>1),'no barrier down the shore');
+  assert(!g.STATIC.some(r=>r.z0>880&&r.x1>1038),'no barrier over the inlet');
+  if(area.key==='pier'){
+   assert(area.inside(g.W+147,g.W*.42,1));
+   assert(!area.inside(g.W+147,g.W*.42-9,1));
+  }else{
+   assert(area.inside(1061.23,839.32,1));
+   assert(!area.inside(1050,890,.5));
+  }
+ }else{
+  assert(!hits.buildBeachSection);
+  assert.equal(g.STATIC.length,4);
+ }
+ assert.equal(hits.ground,area.roadBounds);
+ assert.equal(!!hits.loadCoveLayout,area.key==='cape');
  assert.equal(!!hits.buildWorksGallery,area.key==='water');
- for(const omitted of ['loadCoveLayout','buildCityDetail','buildGradeRoads','installCityServices',
+ for(const omitted of ['buildCityDetail','buildGradeRoads','installCityServices',
   'beach','skyline','buildFreightTerminal','buildDockYard','installDecorations'])assert(!hits[omitted],omitted);
  const nodes=new Set(hits.intersectionMarkings.map(a=>a.join(',')));
  const roads=hits.buildCarriageway;
@@ -90,5 +121,5 @@ async function simulate(query){
   assert(area.cast.size<=8);
  }
  assert.equal((await simulate('district=other')).key,'verve');
- console.log('Nine street tests, three densities, clipped routes, full-city default and unknown-district fallback passed.');
+ console.log('All street tests, three densities, clipped routes, full-city default and unknown-district fallback passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

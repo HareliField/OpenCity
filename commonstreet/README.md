@@ -45,6 +45,8 @@ For the separate [Verve ground review](../docs/engineering/verve-review.md), run
 
 Select **Test a street** in the Workshop to walk or drive through one to four blocks. [Verve Street](http://127.0.0.1:8765/index.html?district=verve&activity=walk&q=2) includes the shops on both sides of the road. The [quiet hospital block](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=2) starts within reach of a window. Press **Play** and leave **Sound off**. Use the map to travel within the test. Return to the Workshop before changing districts. The [street test guide](../docs/engineering/workshop.md#test-a-street) explains which parts of the simulation run there.
 
+Walk from the [Cove boardwalk](http://127.0.0.1:8765/index.html?district=cape&activity=quiet&q=2) across the beach to the keeper’s door or start at [Pier Beach](http://127.0.0.1:8765/index.html?district=pier&activity=quiet&q=2) for the stairs and timber deck. Both use the ordinary coastal terrain, ocean and walking surfaces. The edge rails stop on the sand.
+
 ## Handling objects
 
 Approach a receiving carton at the port, or a loose cup or receipt by a litter bin. Face it and stop close enough to reach it. Use **C** to pick it up. Hold **X** and press **C** for a short toss, or use **C** by itself to lower the object. On touch, hold the toss modifier and press the action button together. Large fixtures retain their regular nudge and interaction controls. The existing body stays in the simulation, so a door or narrow gap can interrupt the movement.

@@ -746,31 +746,68 @@ function streetProps(B){const{x0,x1,z0,z1}=B;const dist=B.i===15&&B.j>=13?'docks
   const dinerFront=B.i===10&&B.j===9&&e===2;
   if(avenue)PALMS.push([px,pz,size*1.10]);else if(!dinerFront)TREES.push([px,pz,size]);
  }}
-function beach(){const x0=W+HALF;buildCoastalWater();
+function beach(){buildBeachSection(null);}
+// Use the city geometry and walk surfaces for both coastal street tests.
+// Keep the horizon and full water grid. Trim dry fittings to the test area.
+function buildBeachSection(section){
+ const x0=W+HALF,pz=W*.42;
+ const z0=section?.bounds.z0??-HALF,z1=section?.bounds.z1??W+HALF;
+ const included=z=>!section||z>=z0&&z<=z1;
+ buildCoastalWater();
  /* boardwalk + pier */
  const saltTimber=makeWet(pbr('pier-timber',1,{rough:.90,ns:.54,env:.37}),{wet:.46});
- const galvanized=new THREE.MeshStandardMaterial({color:lin(0xa3a59c),metalness:.59,roughness:.51});
- const pile=pierPileMaterial(),trial=globalThis.PierReview;
- trial?.pile(pile);
- const boardwalk={x0:x0+.5,x1:x0+6,z0:-HALF,z1:HARBOR.basin.z0,y:.25,soffit:.177};
+ const trial=globalThis.PierReview;
+ const boardwalk={x0:x0+.5,x1:x0+6,z0,z1:Math.min(z1,HARBOR.basin.z0),y:.25,soffit:.177};
  topQuad(saltTimber,boardwalk.x0,boardwalk.x1,boardwalk.y-.009,boardwalk.z0,boardwalk.z1,2.7,null,false);
  registerDeckBoards(boardwalk,true);STREET.steps.push(boardwalk);
  const beachOpenings=[[80,91],[205,222],[365,377],[418,434],[575,587],[832,846]];
  const railEnds=[-HALF,...beachOpenings.flat(),HARBOR.approach.z0,HARBOR.approach.z1,W+HALF];
  for(let i=0;i<railEnds.length;i+=2){
-  const [a,b]=[railEnds[i],railEnds[i+1]];
+  const a=Math.max(z0,railEnds[i]),b=Math.min(z1,railEnds[i+1]);
+  if(a>=b)continue;
   STATIC.push({x0:x0+5.99,x1:x0+6.09,z0:a,z1:b,y0:.24,h:1.18});
   for(let z=a;z<b;z+=2.5)plainBox(MAT.darkMetal,x0+6,x0+6.06,.25,1.2,z,z+.06,{shadow:false});
   plainBox(MAT.darkMetal,x0+6,x0+6.06,1.1,1.18,a,b,{shadow:false});
  }
  for(const [a,b] of beachOpenings){
+  if(!included((a+b)*.5))continue;
   for(let i=0;i<4;i++){
    const x=x0+6+i*.37,y=.25-(i+1)*.049;
    topQuad(saltTimber,x,x+.371,y,a,b,2.6,null,false);
    STREET.steps.push({x0:x,x1:x+.371,z0:a,z1:b,y});
   }
  }
- const pz=W*.42;
+ const pierDeck=included(pz)?buildPublicPier(pz,saltTimber,trial,section):null;
+ /* lifeguard towers, umbrellas */
+ for(const [x,z,yaw,dims] of [[W+44,222,.44,[3.17,2.44,2.99]],[W+42.2,588,.18,[3.03,2.35,2.94]]]){
+  if(!included(z))continue;
+  const y=coastalSandHeight(x,z),r=(dims[0]+dims[2])*.25;
+  placeScenery('beach-parasol',x,y,z,yaw,dims);
+  shadeStructure(x,y,z,yaw,r,dims[1]);
+ }
+ if(included(COVE.z))lighthouse();
+ const UMB=[0xa54539,0x496888,0xbca363,0xdcd5c4,0x718676];for(let k=0;k<26;k++){
+  const z=srange(0,W),x=srange(W+20,W+52),umbrella=spick(UMB),towel=spick([0xb68579,0x8499ac,0xc5b386,0x93a89a]);
+  if(!included(z)||z>=HARBOR.basin.z0-2||Math.abs(z-COVE.z)<42||Math.abs(z-pz)<48)continue;
+  beachUmbrella(x,z,umbrella);
+  beachTowel(x+1.35,z+.24,towel);
+  if(k%3===0)beachChair(x-.94,z+.65,umbrella,k%2?0:Math.PI);
+ }
+ beachAreas(pz,included);
+ if(pierDeck)trial?.build(pierDeck,saltTimber);
+ if(!section)buildHarbor();
+ for(let z=-40;z<HARBOR.basin.z0-4;z+=12){
+  const palm=[W+HALF+8+srange(-.5,.5),z+srange(-3,3),srange(.9,1.25)];
+  if(!included(palm[1]))continue;
+  trial?.planting(palm);
+  if(palm[1]<HARBOR.approach.z0-1||palm[1]>HARBOR.approach.z1+1)PALMS.push(palm);
+ }
+ if(!section)offshoreCruiser();
+}
+function buildPublicPier(pz,saltTimber,trial,section){
+ const galvanized=new THREE.MeshStandardMaterial({color:lin(0xa3a59c),metalness:.59,roughness:.51});
+ const pile=pierPileMaterial();
+ trial?.pile(pile);
  const stairLo=W+35.86,going=(W+40-stairLo)/9,rise=(1.60-.02)/9;
  for(let i=0;i<9;i++){
   const x=stairLo+i*going,top=.02+(i+1)*rise;
@@ -805,7 +842,7 @@ function beach(){const x0=W+HALF;buildCoastalWater();
  };
  for(const side of [-1,1])pierRail(W+40,pz+side*3.92,W+149.94,pz+side*3.92);
  pierRail(W+149.94,pz-3.92,W+149.94,pz+3.92);
- for(let k=0;k<10;k++){
+ if(!section)for(let k=0;k<10;k++){
   const x=W+49+k*1.31,z=310+srange(-.13,.10),top=coastalSandHeight(x,z)+srange(.22,.75);
   cyl(MAT.wood,x,-.22,z,.13,.17,top+.22,9);
   STATIC.push({x0:x-.14,x1:x+.14,z0:z-.14,z1:z+.14,y0:-.22,h:top,radius:.14});
@@ -831,33 +868,12 @@ function beach(){const x0=W+HALF;buildCoastalWater();
    STATIC.push({x0:x-.284,x1:x+.284,y0:bottom,h:1.12,z0:z-.284,z1:z+.284,radius:.284});
   }
  }
- /* lifeguard towers, umbrellas */
- for(const [x,z,yaw,dims] of [[W+44,222,.44,[3.17,2.44,2.99]],[W+42.2,588,.18,[3.03,2.35,2.94]]]){
-  const y=coastalSandHeight(x,z),r=(dims[0]+dims[2])*.25;
-  placeScenery('beach-parasol',x,y,z,yaw,dims);
-  shadeStructure(x,y,z,yaw,r,dims[1]);
- }
- lighthouse();
- const UMB=[0xa54539,0x496888,0xbca363,0xdcd5c4,0x718676];for(let k=0;k<26;k++){
-  const z=srange(0,W),x=srange(W+20,W+52),umbrella=spick(UMB),towel=spick([0xb68579,0x8499ac,0xc5b386,0x93a89a]);
-  if(z>=HARBOR.basin.z0-2||Math.abs(z-COVE.z)<42||Math.abs(z-pz)<48)continue;
-  beachUmbrella(x,z,umbrella);
-  beachTowel(x+1.35,z+.24,towel);
-  if(k%3===0)beachChair(x-.94,z+.65,umbrella,k%2?0:Math.PI);
- }
- beachAreas(pz);
- trial?.build(pierDeck,saltTimber);
- buildHarbor();
- for(let z=-40;z<HARBOR.basin.z0-4;z+=12){
-  const palm=[W+HALF+8+srange(-.5,.5),z+srange(-3,3),srange(.9,1.25)];
-  trial?.planting(palm);
-  if(palm[1]<HARBOR.approach.z0-1||palm[1]>HARBOR.approach.z1+1)PALMS.push(palm);
- }
- offshoreCruiser();
+ return pierDeck;
 }
-function beachAreas(pierZ){
+function beachAreas(pierZ,included=()=>true){
  const signX=W+HALF+1.75;
  for(const [label,z] of [['PIER BEACH',pierZ-13],['LIGHTHOUSE COVE',829]]){
+  if(!included(z))continue;
   const slot=atlasSlot((g,w,h)=>{
    g.fillStyle='#234547';
    g.fillRect(0,0,w,h);
@@ -878,12 +894,14 @@ function beachAreas(pierZ){
   signQuad(slot,signX,1.98,z-.058,2.65,.66,Math.PI,false);
  }
  for(const [dx,z,color] of [[30,209,0x788f98],[40,218,0xc1ab7e],[34,579,0xae7970]]){
+  if(!included(z))continue;
   beachUmbrella(W+dx,z,color);beachChair(W+dx+.76,z-.54,color,0);
  }
- for(const z of [825,854])PROPSPOTS.push({type:'bench',x:W+24,z,ry:Math.PI/2});
+ for(const z of [825,854])if(included(z))PROPSPOTS.push({type:'bench',x:W+24,z,ry:Math.PI/2});
  const beachStone=makeWet(MAT.stone.clone(),{wet:.37});
  for(const [dx,z,rise,width] of [[48,809,.76,2],[52,811,.94,2.6],[50,815,.56,1.85],
   [49,861,.55,1.5],[52,865,1.08,2.7],[51,870,.65,2.2]]){
+  if(!included(z))continue;
   const x=W+dx,y=coastalSandHeight(x,z)+rise/2,r=width*.5;
   const rock=new THREE.IcosahedronGeometry(1,1);
   rock.scale(r,rise*.65,r*.78);
