@@ -413,6 +413,17 @@ function updateMarkers(){
  for(const m of markerObjs){
   const at=m.p.road||m.p.interact||m.p.door,d=Math.hypot(at.x-player.pos.x,at.z-player.pos.z);
   const close=d<27&&!cleanView;
+  // Keep the interaction and the map destination. A distant cylinder
+  // behind a desk used to add its colour to the entire public room.
+  if((m.p.kind==='hospital'&&globalThis.HospitalityReview)||
+     (m.p.kind==='bank'&&globalThis.BranchDetails)){
+   if(m.p.label)m.p.label.visible=false;
+   m.beam.visible=false;
+   m.ring.visible=close&&!player.car&&!player.down&&d<2.4&&canReachPlace(player.pos,at,2.4);
+   m.ring.scale.set(.33,.33,1);
+   m.ring.material.opacity=.28;
+   continue;
+  }
   if(m.p.label)m.p.label.visible=close&&d>7;
   m.beam.visible=close;
   m.ring.visible=close;

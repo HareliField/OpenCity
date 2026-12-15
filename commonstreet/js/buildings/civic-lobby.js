@@ -16,7 +16,10 @@ globalThis.CivicLobby=(()=>{
  const {batch:makeBatch,grid,random,cube,plane,rod}=ShopGeometry.create({blank,stone,width:2048});
  const signs=['↑   Admissions         ↑   Central stair','←   Waiting             Visitor services   →',
   'Admissions','Patient accounts','Staff office','Visitor services','Reception','Exit   ↑','Drinks   ·   $2','Check in'];
- if(review)signs[1]='←   Waiting        Drinks & check-in   →';
+ if(review){
+  signs[1]='←   Waiting        Drinks & check-in   →';
+  signs[9]='←    Reception   ·   Exit    →';
+ }
  const signUV=i=>[1028+i%2*512,518+Math.floor(i/2)*100,504,88];
  // Small rails and stems have captured ends. Eliminate their invisible
  // caps and share an open tube for the bends of each brushed steel arm.
@@ -151,6 +154,55 @@ globalThis.CivicLobby=(()=>{
   sheet=new T.CanvasTexture(c);sheet.encoding=T.sRGBEncoding;sheet.anisotropy=4;
   return sheet;
  }
+ // One small LCD sheet per site. Status text follows service transitions,
+ // never the animation clock. No visit data is recorded.
+ const screens={desk:[8,8,1008,496],feed:[1032,8,1008,496],office:[8,520,1008,496],
+  ticket:[1032,520,496,496],vend:[1544,520,496,496]};
+ function lcd(){
+  if(typeof document==='undefined')return null;
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=2;
+  return map;
+ }
+ function refreshScreens(d){
+  const map=d.materials.display.map;
+  if(!map)return;
+  const ticket=d.ticket===null?'Check in':d.ticket<printed?'Printing':'Take ticket';
+  const vend=d.elapsed===null?(d.stock?'$2':'Empty'):d.elapsed<delivered?'Wait':'Ready';
+  const key=[ticket,vend,d.stock,d.number].join('/');
+  if(d.lastScreen===key)return;
+  d.lastScreen=key;
+  const g=map.image.getContext?.('2d');if(!g)return;
+  const paper='#ecf1ed',navy='#183b49',teal='#18796e';
+  function rect(color,...r){g.fillStyle=color;g.fillRect(...r);}
+  function text(color,msg,x,y,w,size){
+   g.fillStyle=color;g.font='bold '+size+'px Helvetica, sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillText(msg,x,y,w);
+  }
+  rect(paper,0,0,1024,512);
+  for(const [x,y,name] of [[0,0,'Reception'],[512,0,'Ticket printer'],[0,256,'Documents']]){
+   rect(navy,x,y,512,59);text(paper,name,x+256,y+32,452,33);
+  }
+  text(navy,d.number?String(d.number).padStart(2,'0'):'—',256,137,384,118);
+  text(teal,'Last ticket',256,220,430,29);
+  rect(teal,538,85,460,88);
+  text(paper,d.ticket===null?'Standby':ticket,768,132,418,57);
+  text(navy,'Visitor desk',768,210,385,29);
+  for(let i=0;i<4;i++){
+   rect(i%2?'#d7e5e2':'#f5faf6',18,323+i*44,476,39);
+   rect(teal,31,334+i*44,18,17);
+   rect(navy,65,338+i*44,137+i%3*50,8);
+   rect('#9fb9b9',352,338+i*44,121,8);
+  }
+  rect(navy,512,256,512,256);
+  text(paper,title,640,304,221,23);
+  rect(paper,531,348,218,62);text(navy,ticket,640,380,204,34);
+  text(paper,'Visitor desk',640,459,212,24);
+  rect('#173239',768,256,256,256);
+  text('#98f5d5',vend,896,345,223,94);
+  text(paper,d.stock+' left',896,446,205,50);
+  map.needsUpdate=true;
+ }
  function finishes(variant){
   const map=atlas(),feed={value:1};
   function finish(name,roughness,metalness=0,extra={}){
@@ -172,8 +224,19 @@ globalThis.CivicLobby=(()=>{
     sh.vertexShader='varying vec3 hall;\n'+sh.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nhall=position;');
     sh.fragmentShader='varying vec3 hall;uniform float lobbySupply;\n'+sh.fragmentShader.replace('#include <aomap_fragment>',`
+     ${review?`
+     // Diffuse overlap of the actual strip grid and three lower rafts.
+     vec2 pitch=vec2(4.71,4.89);
+     vec2 cell=floor((hall.xz-vec2(0.,.4))/pitch+.5);
+     vec2 offset=hall.xz-cell*pitch-vec2(0.,.4);
+     float missing=step(length(cell),.5)+step(abs(cell.y-2.),.1)*
+       (step(abs(cell.x),.1)+step(abs(abs(cell.x)-3.),.1));
+     float row=.265+(1.-missing)*.27*(1.-smoothstep(.14,5.52,dot(offset,offset)));
+     vec2 center=(hall.xz-vec2(0.,11.15))/vec2(5.25,3.48);
+     vec2 waiting=(vec2(abs(hall.x),hall.z)-vec2(13.6,11.66))/vec2(6.63,3.92);
+     row+=.30*(1.-smoothstep(.12,1.62,min(dot(center,center),dot(waiting,waiting))));`:`
      vec2 offset=mod(hall.xz+vec2(2.5,0.),5.)-2.5;
-     float row=.155+.49/(1.+.41*dot(offset,offset));
+     float row=.155+.49/(1.+.41*dot(offset,offset));`}
      float drop=3.4-hall.y;
      float across=mod(hall.x+.78,1.56)-.78;
      float pool=(1.-smoothstep(.015,.06,abs(hall.z-8.62)))*step(abs(hall.x),3.85)
@@ -194,14 +257,35 @@ globalThis.CivicLobby=(()=>{
                      (1.-smoothstep(0.,aa.y+.003,lines.y))*.005/(aa.y+.005));
      reflectedLight.indirectDiffuse*=1.-.44*grout;
      vec3 worldRay=inverseTransformDirection(reflect(normalize(-vViewPosition),normal),viewMatrix);
-     vec2 delta=worldRay.xz*3.68/max(.05,worldRay.y);
+     ${review?`
+     vec2 bounce=vec2(dot(worldRay.xz,hallAxis),dot(worldRay.xz,vec2(-hallAxis.y,hallAxis.x)));
+     vec2 delta=bounce*3.68/max(.05,worldRay.y);`:`
+     vec2 delta=worldRay.xz*3.68/max(.05,worldRay.y);`}
      vec2 cells=mod(hall.xz+delta+vec2(2.355,2.045),vec2(4.71,4.89))-vec2(2.355,2.445);
      float b=1.-smoothstep(.04,.43,abs(cells.y));
-     ${review?`b*=(1.-smoothstep(20.1,20.83,abs(hall.x+delta.x)))*
+     ${review?`
+     vec2 gridCell=floor((hall.xz+delta-vec2(0.,.4))/pitch+.5);
+     float gap=step(length(gridCell),.5)+step(abs(gridCell.y-2.),.1)*
+       (step(abs(gridCell.x),.1)+step(abs(abs(gridCell.x)-3.),.1));
+     b*=1.-gap;
+     b*=(1.-smoothstep(20.1,20.83,abs(hall.x+delta.x)))*
        (1.-smoothstep(16.6,17.35,abs(hall.z+delta.y)))*smoothstep(.08,.21,worldRay.y)*
        (.72-.27*scatter+.12*worn);`:''}
-     reflectedLight.indirectSpecular+=lobbySupply*b*(1.-smoothstep(.82,1.31,abs(cells.x)))*vec3(.143,.126,.096);`:''}
+     reflectedLight.indirectSpecular+=lobbySupply*b*(1.-smoothstep(.82,1.31,abs(cells.x)))*vec3(.143,.126,.096);
+     ${review?`
+     vec2 under=hall.xz+delta*(3.366/3.68);
+     float wing=step(6.8,abs(under.x));
+     vec2 pos=vec2(abs(under.x),under.y)-mix(vec2(0.,11.15),vec2(13.6,11.66),wing);
+     vec2 oval=pos/mix(vec2(4.65,2.46),vec2(5.96,2.74),wing);
+     float band=1.-smoothstep(.025,.255,abs(mod(pos.x+.76,1.52)-.76));
+     reflectedLight.indirectSpecular+=lobbySupply*band*(1.-smoothstep(.8,1.,dot(oval,oval)))*
+       smoothstep(.08,.21,worldRay.y)*vec3(.081,.061,.039);`:''}`:''}
      #include <aomap_fragment>`);
+    if(review&&name==='Honed terrazzo'){
+     sh.vertexShader='varying vec2 hallAxis;\n'+sh.vertexShader.replace('hall=position;',
+      'hall=position;hallAxis=modelMatrix[0].xz;');
+     sh.fragmentShader='varying vec2 hallAxis;\n'+sh.fragmentShader;
+    }
    };
    mat.customProgramCacheKey=()=>'st-mary-ceiling'+(name==='Brushed stainless and aluminium'?'-steel':name==='Honed terrazzo'?'-terrazzo':'');
    return mat;
@@ -213,10 +297,10 @@ globalThis.CivicLobby=(()=>{
    floor:finish('Honed terrazzo',review?.46:.26,review?.032:.115,textured),
    metal:finish('Brushed stainless and aluminium',.31,.57),
    fabric:finish('Woven upholstery and mesh',.83,0,textured),
-   leaves:finish('Waxy foliage',.46,.045,{map,alphaTest:.35}),
+   leaves:finish('Waxy foliage',.46,.045,{map,alphaTest:review?0:.35}),
    glass:finish('Laminated partition glazing',.14,.23,{transparent:true,depthWrite:false,opacity:.148}),
    opal:new T.MeshBasicMaterial({name:'Opal diffusers',vertexColors:true,side:T.DoubleSide}),
-   display:new T.MeshBasicMaterial({name:'LCD panels',map,vertexColors:true,side:T.DoubleSide}),
+   display:new T.MeshBasicMaterial({name:'LCD panels',map:review?lcd():map,vertexColors:true,side:T.DoubleSide}),
    lettering:finish('Cut ivory lettering',.34,.09,{map,alphaTest:.48}),
    contact:new T.MeshBasicMaterial({name:'Contact shade',alphaMap:map,color:0x190f09,transparent:true,depthWrite:false,opacity:.51}),
    trim:finish('District colour',.64,0,{color:variant?0x2d4558:green}),
@@ -266,11 +350,44 @@ globalThis.CivicLobby=(()=>{
   b.box(white,...at(.032),w-.068,h-.068,.005,blank,angle);
   face(b,i?[1029+256*((i-1)%4),819,246,88]:mapPrint,...at(.035),w-.196,h-.184,angle);
  }
- function palm(b,c,d,x,z,seed){
+ // Deeply folded, arching leaves use opaque two-sided surfaces. Shade
+ // each blade along the midrib and into the crown without alpha cutouts.
+ const chip=review?new T.CylinderGeometry(.52,1,1,5):null;
+ const soil=review?new T.CylinderGeometry(.274,.274,.038,18):null;
+ function plant(b,x,z,seed,byMural){
+  const rnd=random(seed+Math.round(407*x)),phase=rnd()*2*pi;
+  b.add(soil,'wood',0x37291e,x,.636,z);
+  for(let i=0;i<8;i++){
+   const a=i*2.4+phase,r=.119+rnd()*.105;
+   b.add(chip,'wood',i%3?0x684733:0x917252,x+r*Math.cos(a),.655,z+r*Math.sin(a),
+    .016+rnd()*.011,.012,.013+rnd()*.009,blank,[.14,a,.28]);
+  }
+  for(let j=0;j<11;j++){
+   const a=phase+2.4*j,v=Math.cos(a),u=Math.sin(a),base=.972+rnd()*.273;
+   const root=.037+.085*rnd(),width=.088+rnd()*.049;
+   const span=Math.min(.54-j*.029+.038*rnd(),byMural&&u<0?.28:.53);
+   const rise=.65+.068*j+.20*rnd(),bend=.36+.72*span;
+   b.line(0x547339,[x+root*v,.64,z+root*u],[x+.155*v,base,z+.155*u],.012,'leaves');
+   const blade=grid(7,2,(t,s)=>{
+    const wave=Math.sin(.018+(pi-.026)*t),side=(2*s-1)*width*wave**.72;
+    const r=.155+span*t**1.6,twist=.54*Math.sin(a+t*3);
+    return [x+r*v+u*side,base+rise*t-bend*t**3-.54*Math.abs(side)+twist*side,z+r*u-v*side];
+   });
+   const colors=[],uv=blade.attributes.uv;
+   for(let i=0;i<uv.count;i++){
+    const r=.53+.47*uv.getX(i);
+    colors.push(...(uv.getY(i)===.5?[1.24*r,1.27*r,.93*r]:[.76*r,.83*r,.78*r]));
+   }
+   blade.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   b.add(blade,'leaves',[0x528144,0x678847,0x82a658,0x496d34][j%4],0,0,0);
+  }
+ }
+ function palm(b,c,d,x,z,seed,byMural=false){
   const rnd=random(seed);
   solid(d,'steel planter',x,z,.587,.711,.587);
   pad(b,x,z,1.47,1.24);
   b.turn('metal',steel,x,0,z,[[.243,0],[.243,.016],[.288,.02],[.295,.686],[.296,.706],[.279,.71],[.274,.65]],18);
+  if(review)return plant(b,x,z,seed,byMural);
   b.add(rod,'wood',0x463831,x,.642,z,.276,.036,.276);
   for(let j=0;j<14;j++){
    const a=2.4*j,v=Math.cos(a),u=Math.sin(a),L=.45+rnd()*.47;
@@ -297,7 +414,7 @@ globalThis.CivicLobby=(()=>{
   }
  }
  function envelope(a,b,c,d){
-  const floor=(x,z,w,h)=>a.add(plane,'floor',0xe5e0d7,x,0,z,w,h,1,stone,[-H,0,0]);
+  const floor=(x,z,w,h)=>a.add(plane,'floor',review?0xd2c9bc:0xe5e0d7,x,0,z,w,h,1,stone,[-H,0,0]);
   for(let i=0;i<24;i++)for(let j=0;j<20;j++)floor(-20.125+i*1.75,16.625-j*1.75,1.75,1.75);
   for(const s of sides){
    for(const [x,z,len] of [[1.42,15.506,3.918],[5.37,3.15,28.32],[19.68,2.48,29.66]]){
@@ -367,12 +484,13 @@ globalThis.CivicLobby=(()=>{
   }
  }
  // Indexed, bent counter sections. Widths are measured normal to the fascia.
- // Two 90° returns, a 1.56 m lower station and the open side staff entrances
+ // Two 90° returns, a lower station and the open side staff entrances
  // leave separate, continuous paths around the desk.
  function reception(a,b,c,d){
+  const lowEnd=review?2.85:2.45;
   const curve=t=>{
-   const turn=Math.max(0,Math.abs(t)-2.45),s=Math.sign(t);
-   return [s*(Math.min(Math.abs(t),2.45)+1.04*Math.sin(turn)),12.86-1.04*(1-Math.cos(turn)),s*turn];
+   const start=t>0?lowEnd:2.45,turn=Math.max(0,Math.abs(t)-start),s=Math.sign(t);
+   return [s*(Math.min(Math.abs(t),start)+1.04*Math.sin(turn)),12.86-1.04*(1-Math.cos(turn)),s*turn];
   };
   function ribbon(out,mat,tint,left,right,front,rear,y,h){
    const n=Math.abs(left)>2.449&&Math.abs(right)>2.449&&left*right>0?15:1;
@@ -388,9 +506,16 @@ globalThis.CivicLobby=(()=>{
     surface(1,1,(u,v)=>{const p=sample(i,u);p[1]+=v*h;return p;});
    }
   }
-  const end=2.45+H;
-  for(const [l,r] of [[-end,-2.45],[-2.45,1.93],[1.93,2.45],[2.45,end]]){
+  for(const [l,r] of [[-2.45-H,-2.45],[-2.45,1.93],[1.93,lowEnd],[lowEnd,lowEnd+H]]){
    const high=l<1.93,h=high?1.06:.786;
+   if(review&&l===1.93){
+    // A 920 mm clear bay. The recessed oak modesty panel ties the
+    // returns together. No drawer or plinth extends under the overhang.
+    ribbon(b,'enamel',0xece8df,l,r,.053,-.876,.717,.069);
+    b.box(oak,2.39,.393,12.311,.92,.648,.044,wood);
+    b.metal(ink,2.39,.039,12.224,.92,.078,.171);
+    continue;
+   }
    ribbon(b,'metal',ink,l,r,-.06,-.38,0,.121);
    ribbon(b,'wood',0x9c724a,l,r,-.034,-.127,.118,h-.18);
    ribbon(b,'enamel',0xece8df,l,r,.053,-.393,h-.069,.069);
@@ -404,13 +529,28 @@ globalThis.CivicLobby=(()=>{
   }
   soft(b,'enamel',cream,1.912,.92,12.688,.075,.28,.445,.017);
   solid(d,'reception desk',-.26,12.444,4.38,1.06,.934);
-  solid(d,'lower station',2.19,12.444,.52,.786,.934);
+  if(review){
+   solid(d,'low top',2.39,12.4485,.92,.786,.929,.717);
+   solid(d,'inset panel',2.39,12.311,.92,.717,.044,.078);
+   solid(d,'inset foot',2.39,12.224,.92,.078,.171);
+  }else solid(d,'lower station',2.19,12.444,.52,.786,.934);
   for(const s of sides){
-   solid(d,'curved return',s*2.766,12.285,.632,s>0?.786:1.06,1.026);
-   solid(d,'curved return',s*3.264,12.176,.364,s>0?.786:1.06,.70);
+   if(review&&s>0){
+    for(let i=0;i<9;i++){
+     const a=i*H/9,b=(i+1)*H/9;
+     const left=lowEnd+1.093*Math.sin(a),right=lowEnd+1.093*Math.sin(b);
+     const back=Math.sqrt(Math.max(0,.164**2-(right-lowEnd)**2));
+     const front=1.093*Math.cos(a);
+     solid(d,'curved return',(left+right)/2,11.82+(front+back)/2,right-left,.786,front-back);
+    }
+   }else{
+    solid(d,'curved return',s*2.766,12.285,.632,s>0?.786:1.06,1.026);
+    solid(d,'curved return',s*3.264,12.176,.364,s>0?.786:1.06,.70);
+   }
    pad(b,s*2.5,12.312,3.32,2.41);pad(b,s*1,12.444,5.1,2.27);
   }
-  face(c,accessibility,2.297,.5,12.873,.143,.143);
+  if(review)face(c,accessibility,2.011,.7515,12.914,.061,.061);
+  else face(c,accessibility,2.297,.5,12.873,.143,.143);
   // Queue display reads the same local counter as the self-service kiosk.
   // A ticket is optional. It never replaces the hospital's regular action.
   soft(c,'metal',graphite,0,1.129,12.769,.302,.138,.09,.014,blank);
@@ -422,7 +562,7 @@ globalThis.CivicLobby=(()=>{
   }
   d.counter=digits.finish();
   const slat=(x,z,w,h,y)=>b.box(oak,x,y,z,w,h,.435,wood);
-  for(const x of [-2.19,0,2.195]){
+  for(const x of review?[-2.19,0]:[-2.19,0,2.195]){
    slat(x,12.241,.481,.688,.374);
    for(let j=0;j<(x===0?1:3);j++){
     const y=.163+j*.216;
@@ -435,7 +575,7 @@ globalThis.CivicLobby=(()=>{
   c.metal(ink,0,.512,11.917,.291,.045,.013);
   c.box(0xf5f4ef,0,.496,11.889,.218,.004,.076,blank);
   for(const s of sides){
-   workstation(c,s*1.22,.777,12.338,s);
+   workstation(c,s*1.22,.777,12.338,s,s<0?'desk':'feed');
    taskChair(d,s*1.235,11.264,pi-.15*s);
    for(let k=0;k<2;k++){
     const x=s*1.677+k*.086,y=1.06;
@@ -444,8 +584,9 @@ globalThis.CivicLobby=(()=>{
    }
   }
   flowers(c,-2.51,1.06,12.71);
-  face(c,flyer,2.52,.887,12.714,.104,.197,[-.155,0,0]);
-  c.add(cube,'glass',white,2.52,.85,12.72,.123,.122,.057);
+  const cardX=review?2.719:2.52;
+  face(c,flyer,cardX,.887,12.714,.104,.197,[-.155,0,0]);
+  c.add(cube,'glass',white,cardX,review?.847:.85,12.72,.123,.122,.057);
   // Feature wall and bracketed uplighters.
   solid(d,'reception backdrop',0,8.51,8.83,3.72,.22);
   a.add(cube,'trim',0xffffff,0,1.86,8.51,8.83,3.72,.22);
@@ -457,15 +598,16 @@ globalThis.CivicLobby=(()=>{
   }
   b.metal(graphite,0,.074,8.63,8.83,.148,.025);
   picture(b,0,1.932,8.361,5.01,1.78,pi);
+  if(review)panel(b,9,0,3.101,8.375,2.308,.367,pi);
  }
  // Work surfaces face the visitors. Keyboards and screens face staff.
- function workstation(c,x,y,z,s){
+ function workstation(c,x,y,z,s,screen='office'){
   const bezel=0x2b3035,t=x+s*.412;
   c.metal(bezel,t,y+.024,z+.121,.119,.048,.108);
   c.line(graphite,[t,y+.033,z+.121],[t,y+.397,z+.121],.024);
   c.line(graphite,[t,y+.39,z+.121],[x,y+.487,z+.131],.026);
   soft(c,'metal',bezel,x,y+.493,z+.09,.537,.322,.044,.012,blank);
-  face(c,register,x,y+.493,z+.067,.506,.287,[0,pi,0],'display');
+  face(c,review?screens[screen]:register,x,y+.493,z+.067,.506,.287,[0,pi,0],'display');
   c.metal(steel,x,y+.493,z+.114,.088,.04,.009);
   c.metal(bezel,x,y+.012,z-.221,.391,.024,.136);
   face(c,keys,x,y+.025,z-.221,.387,.127,[-H,pi,0]);
@@ -482,7 +624,7 @@ globalThis.CivicLobby=(()=>{
   for(let j=-1;j<=1;j++)c.line(j?mustard:blue,[px,y+.035,z-.195],[px+.037*j,y+.178,z-.189+.02*j],.005);
   c.box(white,px,y+.007,z+.052,.141,.014,.215,blank);face(c,flyer,px,y+.015,z+.052,.141,.215,[-H,pi,0]);
   if(s>0){
-   const px=x+.70;
+   const px=x+(review&&screen==='feed'?.604:.70);
    soft(c,'enamel',cream,px,y+.076,z-.184,.16,.152,.169,.024);
    c.add(rod,'enamel',white,px,y+.154,z-.16,.044,.11,.044,blank,[0,0,H]);
    c.box(white,px,y+.147,z-.245,.093,.138,.005,blank,[.31,0,0]);
@@ -621,6 +763,7 @@ globalThis.CivicLobby=(()=>{
    }
   }
   flowers(c,x+.401,.914,z-2.719);
+  if(review&&index<3)panel(b,2+index,x,1.91,z-3.364,2.16,.376);
  }
  function offices(a,b,c,d){
   const frame=(x,z,w,l,label)=>{
@@ -675,6 +818,44 @@ globalThis.CivicLobby=(()=>{
   }
  }
  const vendX=13.7,kioskX=14.9,front=6.21,capacity=24;
+ // Batch in shelf order, six per colour. On payment the last visible
+ // tin moves from the indexed rack to an identical one-tin draw range.
+ const tinColors=[0x3d8163,0xce613a,0xedab43,0x446c98],tinHalf=.0985;
+ const slot=i=>vendX-.374+i%6*.119,shelf=i=>.620+Math.floor(i/6)*.309;
+ const canBody=review?new T.CylinderGeometry(1,1,1,16,1,true):null;
+ const canRim=review?new T.CylinderGeometry(1,1,1,16):null;
+ const band=review?grid(4,1,(u,v)=>[Math.sin(H*(u-.5)),v-.5,Math.cos(H*(u-.5))]):null;
+ function tin(out,x,y,z,row){
+  out.add(canBody,'wood',tinColors[row],x,y,z,.042,.181,.042);
+  for(const s of sides)out.add(canRim,'metal',steel,x,y+s*.0945,z,.042,.008,.042);
+  out.add(band,'wood',0xffffff,x,y,z,.0425,.036,.0425,[1927,190,118,72]);
+ }
+ function lift(c,d,x,z){
+  // An empty carriage rises in the clear channel between the stock
+  // and glass. The last 101 mm of shelf travel feeds the selected tin.
+  for(const s of sides)c.metal(steel,x-.07+s*.375,.855,z+.344,.012,1.47,.027);
+  c.metal(graphite,x-.07,.11725,z+.344,.726,.0345,.096);
+  c.metal(ink,x-.07,.544,z+.224,.81,.100,.11);
+  const tray=batch(d.root,d.materials,'Dispenser carriage',3);
+  tray.metal(steel,0,-.009,0,.738,.018,.096);
+  tray.metal(graphite,0,-.011,.047,.737,.011,.004);
+  d.tray=tray.finish();
+  const can=batch(d.root,d.materials,'Vending lift',3);
+  for(let i=0;i<4;i++)tin(can,0,0,0,i);
+  d.can=can.finish();
+ }
+ function moveTin(d){
+  const t=d.elapsed??0,i=Math.min(capacity-1,d.stock),row=Math.floor(i/6);
+  // The loaded cosine descent is 0.90 s. Peak downward acceleration
+  // from the highest shelf is 8.5 m/s² so the can stays on the tray.
+  const ease=v=>.5-.5*Math.cos(pi*Math.max(0,Math.min(1,v)));
+  const rise=ease(t/.36)-ease((t-.56)/(delivered-.56));
+  const level=.1525+(shelf(i)-.1525)*rise;
+  d.tray.position.set(vendX-.07,level,front-.060);
+  d.can.position.set(slot(i),(t<.56?shelf(i):level)+tinHalf,front-.161+.101*ease((t-.36)/.20));
+  for(const {geometry:g} of d.can.children)g.setDrawRange(row*g.index.count/4,g.index.count/4);
+  refreshScreens(d);
+ }
  function machines(b,c,d){
   const x=vendX,z=front-.404;
   solid(d,'drinks',x,z,1.048,1.963,.813);
@@ -682,23 +863,28 @@ globalThis.CivicLobby=(()=>{
   b.metal(ink,x,.99,z-.115,1.03,1.933,.564);
   for(const s of sides){
    b.metal(graphite,x+.493*s,.994,z+.245,.043,1.922,.277);
-   b.add(cube,'opal',0xdaf2ff,x-.082+s*.361,1.20,z+.294,.014,1.286,.018);
+   b.add(cube,'opal',0xdaf2ff,x-.082+s*.361,1.20,z+(review?.215:.294),.014,1.286,.018);
   }
   b.metal(steel,x+.414,.982,z+.329,.163,1.945,.131);
-  for(const dy of [.051,.544,1.877])b.metal(ink,x-.069,dy,z+.273,.826,.10,.251);
+  for(const dy of review?[.051,1.877]:[.051,.544,1.877])b.metal(ink,x-.069,dy,z+.273,.826,.10,.251);
   for(const dx of [-.411,.411])b.metal(ink,x+dx,.049,z,.128,.098,.663);
   b.metal(ink,x-.07,.294,z+.231,.809,.392,.09);
-  for(const s of sides)b.metal(ink,x-.07+s*.346,.299,z+.331,.107,.399,.135);
-  b.metal(graphite,x-.07,.128,z+.31,.598,.049,.176);
+  if(review)lift(c,d,x,z);
+  else{
+   for(const s of sides)b.metal(ink,x-.07+s*.346,.299,z+.331,.107,.399,.135);
+   b.metal(graphite,x-.07,.128,z+.31,.598,.049,.176);
+  }
   b.add(plane,'glass',0xbbdbdf,x-.067,1.191,z+.394,.822,1.322);
   b.metal(ink,x+.406,1.216,z+.394,.12,.447,.017);
-  face(c,register,x+.406,1.346,z+.404,.102,.081,null,'display');
+  face(c,review?screens.vend:register,x+.406,1.346,z+.404,.102,.081,null,'display');
   for(let i=0;i<12;i++)c.metal(steel,x+.375+i%3*.031,1.04+Math.floor(i/3)*.051,z+.407,.024,.023,.009);
   const stock=batch(d.root,d.materials,'Chilled drinks',3);
   for(let i=0;i<4;i++){
    const y=.608+i*.309;
-   c.metal(graphite,x-.07,y,z+.281,.77,.024,.225);
+   if(review)c.metal(graphite,x-.07,y,z+.230,.77,.024,.124);
+   else c.metal(graphite,x-.07,y,z+.281,.77,.024,.225);
    for(let j=0;j<6;j++){
+    if(review){tin(stock,slot(i*6+j),shelf(i*6+j)+tinHalf,z+.243,i);continue;}
     const u=x-.374+j*.119;
     stock.add(rod,'glass',0xc3efff,u,y+.131,z+.27,.047,.233,.047);
     stock.add(rod,'wood',[0x3d8163,0xce613a,0xedab43,0x446c98][i],u,y+.116,z+.27,.048,.147,.048,blank);
@@ -715,17 +901,19 @@ globalThis.CivicLobby=(()=>{
   soft(b,'enamel',cream,u,.59,z+.112,.509,1.118,.328,.022,blank);
   soft(b,'enamel',cream,u,1.363,z+.043,.516,.532,.28,.026,blank,[-.24,0,0]);
   b.metal(ink,u,1.398,z+.181,.438,.419,.027,[-.24,0,0]);
-  face(c,reader,u,1.401,z+.196,.401,.375,[-.24,0,0],'display');
+  face(c,review?screens.ticket:reader,u,1.401,z+.196,.401,.375,[-.24,0,0],'display');
   b.metal(ink,u,.944,z+.28,.194,.051,.078);
-  const can=batch(d.root,d.materials,'Vending lift',3);
-  can.add(new T.CylinderGeometry(.047,.047,.19,16),'wood',white,0,0,0,1,1,1,canLabel);
-  for(const s of sides)can.add(rod,'metal',steel,0,s*.093,0,.047,.008,.047);
-  d.can=can.finish();d.can.position.set(x-.07,.254,z+.341);
+  if(!review){
+   const can=batch(d.root,d.materials,'Vending lift',3);
+   can.add(new T.CylinderGeometry(.047,.047,.19,16),'wood',white,0,0,0,1,1,1,canLabel);
+   for(const s of sides)can.add(rod,'metal',steel,0,s*.093,0,.047,.008,.047);
+   d.can=can.finish();d.can.position.set(x-.07,.254,z+.341);
+  }
   const paper=batch(d.root,d.materials,'Thermal feed',3);
   paper.box(white,0,-.064,.026,.097,.131,.004,blank,[-.365,0,0]);
   for(let j=0;j<8;j++)paper.box(graphite,0,-.018-.011*j,.014+.0042*j,.057,.002,.003,blank);
   d.paper=paper.finish();d.paper.position.set(u,.937,z+.315);
-  palm(b,c,d,12.44,5.873,67);
+  palm(b,c,d,12.44,5.873,67,true);
   b.turn('metal',steel,11.539,0,5.844,[[.229,0],[.231,.822],[.22,.861],[.146,.861],[.136,.727]],18);
   b.add(rod,'metal',ink,11.539,.728,5.844,.147,.02,.147);
   face(c,[1918,8,128,157],11.539,.592,6.078,.151,.178);
@@ -755,11 +943,14 @@ globalThis.CivicLobby=(()=>{
  const delivered=1.46,printed=.85;
  function pose(d){
   // Only the internal lift is driven. No protruding door sweeps the player.
-  const f=Math.min(1,Math.max(0,((d.elapsed??0)-.75)/.71));
   for(const {geometry:g} of d.rack.children)g.setDrawRange(0,d.stock*g.index.count/capacity);
   d.can.children.forEach(m=>m.visible=d.elapsed!==null);
-  d.can.position.y=.372-.121*f*f;
-  d.can.position.z=front-.074+.013*f;
+  if(review)moveTin(d);
+  else{
+   const f=Math.min(1,Math.max(0,((d.elapsed??0)-.75)/.71));
+   d.can.position.y=.372-.121*f*f;
+   d.can.position.z=front-.074+.013*f;
+  }
   d.paper.scale.y=d.paper.scale.z=Math.max(.001,Math.min(1,(d.ticket??0)/printed));
   d.paper.children.forEach(m=>m.visible=d.ticket!==null);
  }
@@ -879,16 +1070,17 @@ globalThis.CivicLobby=(()=>{
     }
     root.add(node);return node;
    }
-   for(const node of template.children)if(node!==src.can&&node!==src.paper&&node!==src.rack&&node!==src.counter)copy(node);
+   for(const node of template.children)if(node!==src.can&&node!==src.paper&&node!==src.rack&&node!==src.counter&&node!==src.tray)copy(node);
    d.rack=copy(src.rack);d.counter=copy(src.counter);
+   d.can=copy(src.can);d.can.position.set(vendX-.07,.254,front-.063);
+   if(review)d.tray=copy(src.tray);
    // Draw ranges are per dispenser. The underlying buffers remain shared.
-   for(const mesh of [...d.rack.children,...d.counter.children]){
+   for(const mesh of [...d.rack.children,...d.counter.children,...(review?d.can.children:[])]){
     const src=mesh.geometry,g=new T.BufferGeometry();
     for(const [k,a] of Object.entries(src.attributes))g.setAttribute(k,a);
-    if(mesh.parent===d.rack)g.setIndex(src.index);g.boundingSphere=src.boundingSphere;
+    if(mesh.parent!==d.counter)g.setIndex(src.index);g.boundingSphere=src.boundingSphere;
     mesh.geometry=g;
    }
-   d.can=copy(src.can);d.can.position.set(vendX-.07,.254,front-.063);
    d.paper=copy(src.paper);d.paper.position.set(kioskX,.937,front-.089);
    d.bounds=src.bounds.map(b=>b.name==='landing support'&&b.x0>0?{...b,x0:-b.x1,x1:-b.x0}:b);
    d.lamps=src.lamps;
@@ -936,7 +1128,12 @@ globalThis.CivicLobby=(()=>{
    node.userData.screenBounds=new T.Box3().setFromObject(node);
    globalThis.CityView?.screen(node,node.userData.screenBounds,3);
   }
-  for(const node of root.children)globalThis.CityView?.screen(node,new T.Box3().setFromObject(node),node.userData.range);
+  for(const node of root.children){
+   const box=review&&(node===d.can||node===d.tray)?
+    new T.Box3(new T.Vector3(vendX-.45,.13,front-.21),new T.Vector3(vendX+.32,1.75,front)).applyMatrix4(M):
+    new T.Box3().setFromObject(node);
+   globalThis.CityView?.screen(node,box,node.userData.range);
+  }
   setPower(root,cityPowerAt(root.position.x,root.position.z));
   return true;
  }

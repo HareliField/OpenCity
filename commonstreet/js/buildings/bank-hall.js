@@ -9,6 +9,8 @@ globalThis.BankHall=(()=>{
  const jade=0x102e2b,ink=0x172f35,navy=0x253f4b,oak=0x875733,walnut=0x77492c,
   gold=0xae7839,cream=0xefe4cb,sand=0xd8c7a9,paper=0xfffbeb,black=0x282931;
  const names=['BANK OF THE COAST','1','2','3','ADVICE','WAITING','BUSINESS','MEETING','PRINT & POST','STAIRS  ↑','FORMS'];
+ const review=globalThis.BranchDetails;
+ const furnishing=f=>review&&(f.id==='advice-chair'||f.id==='workstation'&&f.variant>=3)?review.source:RoomFurniture;
  const forms=new Map(),size=1024;
  let surfaces;
  function sheets(){
@@ -128,11 +130,13 @@ globalThis.BankHall=(()=>{
    result[name]=m;
   }
   result.lamp=new T.MeshBasicMaterial({vertexColors:true});result.lamp.name='Opal diffusers and displays';
+  review?.materials(result);
   return {materials:result,lit};
  }
  function setPower(root,powered){
   const f=root.userData.supply;
   f.lit.value=Number(!!powered);f.materials.lamp.color.setScalar(powered?2.6:.046);
+  if(f.materials.ledger)f.materials.ledger.color.setScalar(powered?1.12:0);
   root.userData.powered=!!powered;
   for(const item of root.children)if(item.userData.id==='workstation'){
    item.userData.powered=!!powered;
@@ -239,17 +243,23 @@ globalThis.BankHall=(()=>{
   function furniture(id,x,z,yaw,variant){
    loose.push({id,x,z,yaw,variant});
   }
+  // Fine keycaps and individual florets go at the end of the existing
+  // plaster stream so distant halls keep their silhouette at no extra draw.
+  const details=[];
   function finish(){
+   const coarse=bins.get('plaster')?.index.length;
+   for(const args of details)add(...args);
    for(const [key,bin] of bins){
     const g=new T.BufferGeometry();
     for(const a of ['position','normal','uv','color'])g.setAttribute(a,new T.Float32BufferAttribute(bin[a],a==='uv'?2:3));
     g.setIndex(bin.index);g.computeBoundingSphere();
+    if(key==='plaster'&&details.length)g.userData.coarse=coarse;
     const mesh=new T.Mesh(g,root.userData.supply.materials[key]);
     mesh.name=mesh.material.name;mesh.receiveShadow=true;root.add(mesh);
    }
    Object.assign(root.userData,{bounds,loose,lamps});return root;
   }
-  return {box,drum,plane,sign,solid,furniture,lamps,finish,frond,beam,downlight,rounded,bloom};
+  return {add,details,box,drum,plane,sign,solid,furniture,lamps,finish,frond,beam,downlight,rounded,bloom};
  }
  const clear=3.199; // 5.14 slab top less 140 mm structure and finished floor.
  function architecture(a,cutaway){
@@ -369,6 +379,7 @@ globalThis.BankHall=(()=>{
  }
  // A small bunch of cream hydrangeas in a ribbed ceramic jug.
  function flowers(a,x,y,z){
+  if(review)return review.bouquet(a,x,y,z);
   const {drum,beam}=a;
   drum(x,y+.095,z,.097,.19,0x819080,'plaster',1.26);
   drum(x,y+.196,z,.104,.017,gold);
@@ -403,8 +414,11 @@ globalThis.BankHall=(()=>{
    const x=2.17*i,h=i===-1?.792:1.034;
    solid('teller '+(i+2),x,5.34,2.17,h,1.02);
    box(x,.068,5.34,2.098,.136,.9,gold,'metal');
-   box(x,(h+.086)/2,5.34,2.155,h-.186,.939,oak,'timber');
-   a.rounded(x,h-.025,5.34,2.17,.05,1.02,cream,'stone');
+   if(review)review.counter(a,x,h);
+   else{
+    box(x,(h+.086)/2,5.34,2.155,h-.186,.939,oak,'timber');
+    a.rounded(x,h-.025,5.34,2.17,.05,1.02,cream,'stone');
+   }
    box(x,h-.055,5.34,2.144,.012,.99,gold,'metal');
    box(x,h/2+.04,5.818,1.26,h-.212,.022,0x294437);
    for(const s of sides){
@@ -415,12 +429,15 @@ globalThis.BankHall=(()=>{
    // Each monitor faces a staff seat. The display and diffuser go dark
    // together, while the surrounding hardware keeps its original material.
    const px=x-.18;
-   box(px,h+.015,5.222,.32,.03,.228,black);
-   box(px,h+.14,5.222,.054,.262,.052,black);
-   a.rounded(px,h+.28,5.237,.562,.335,.046,black,'plaster');
-   box(px,h+.28,5.212,.526,.299,.005,0x428592,'lamp');
-   box(px,h+.018,4.969,.405,.035,.140,black);
-   for(let k=-4;k<=4;k++)box(px+k*.043,h+.036,4.969,.036,.005,.101,0x485153);
+   if(review)review.terminal(a,x,h);
+   else{
+    box(px,h+.015,5.222,.32,.03,.228,black);
+    box(px,h+.14,5.222,.054,.262,.052,black);
+    a.rounded(px,h+.28,5.237,.562,.335,.046,black,'plaster');
+    box(px,h+.28,5.212,.526,.299,.005,0x428592,'lamp');
+    box(px,h+.018,4.969,.405,.035,.140,black);
+    for(let k=-4;k<=4;k++)box(px+k*.043,h+.036,4.969,.036,.005,.101,0x485153);
+   }
    box(x+.476,h+.026,5.28,.255,.052,.322,0x9d7450,'timber');
    box(x+.476,h+.063,5.28,.225,.022,.299,paper,'plaster',.078);
    if(i===1)flowers(a,x+.812,h,5.34);
@@ -434,7 +451,7 @@ globalThis.BankHall=(()=>{
    box(x-.594,h+.064,5.612,.197,.133,.016,paper,'plaster',0,-.31);
    box(x-.594,h+.106,5.608,.191,.021,.014,jade,'plaster',0,-.31);
    box(x-.594,h+.064,5.572,.197,.133,.016,paper,'plaster',0,.31);
-   if(i!==0)box(px+.193,h+.191,5.259,.072,.077,.006,0xdeb961,'plaster',.041);
+   if(!review&&i!==0)box(px+.193,h+.191,5.259,.072,.077,.006,0xdeb961,'plaster',.041);
    chair(a,x,4.13);
    if(!cutaway){
     for(const j of sides)drum(x+.686*j,2.831,5.20,.012,.415,gold);
@@ -445,12 +462,14 @@ globalThis.BankHall=(()=>{
   for(const s of sides){
    const x=s*2.6;
    for(const z of [7.4,8.78,10.16]){
+    if(review){review.queue(a,x,z);continue;}
     solid('queue post',x,z,.32,.998,.32);
     drum(x,.026,z,.103,.052,gold,'metal',1.55);
     drum(x,.48,z,.027,.86,gold);
     drum(x,.925,z,.052,.147,gold);
     drum(x,.986,z,.055,.011,ink);
    }
+   if(review)continue;
    box(x,.902,8.78,.019,.064,2.75,ink);
    solid('queue belt',x,8.78,.028,.064,2.75,.87);
   }
@@ -466,7 +485,8 @@ globalThis.BankHall=(()=>{
   strip(0,1.873,length,2.062,.022,0xa3c5bc,'glass');
   for(const y of [.822,2.45,2.905])strip(0,y,length,.055,.105,gold,'metal');
   strip(0,3.061,length,.276,.102,cream);
-  for(const y of [1.082,1.136])strip(0,y,length,.026,.029,0xb8cec5);
+  for(const y of review?[.964,1.003]:[1.082,1.136])strip(0,y,length,review?.017:.026,.029,0xb8cec5);
+  review?.partition(a,x,z,length,across);
   const count=Math.ceil(length/1.38);
   for(let j=0;j<=count;j++)strip((j/count-.5)*(length-.061),1.52,.056,2.95,.109,0x886139,'metal');
  }
@@ -510,23 +530,30 @@ globalThis.BankHall=(()=>{
   for(const z of [1.2,6.8]){
    screen(a,-13.691,z-2.8,10.042);
    screen(a,-8.61,z-.95,3.58,false);
-   sign(4,-8.532,1.75,z-.85,1.34,.285,H);
-   furniture('workstation',-13,z,PI,variant);
+   if(review)review.plaque(a,4,-8.532,z-.85,1.34,.285,H);
+   else sign(4,-8.532,1.75,z-.85,1.34,.285,H);
+   furniture('workstation',-13,z,PI,review&&z>3?variant+3:variant);
    chair(a,-13,z-.943);
-   for(const s of sides)chair(a,-13+.48*s,z+1.127,-1);
+   for(const s of sides){
+    if(review)furniture('advice-chair',-13+.48*s,z+(z>3&&s>0?1.135:.823),PI,s>0?1:0);
+    else chair(a,-13+.48*s,z+1.127,-1);
+   }
+   if(review&&z<3)review.tray(a,-15.66,z-2.34);
    cabinets(a,-15.66,z-2.34,3);
    palm(a,-17.56,z+1.74);
    sign(z>3?-2:-3,-18.755,1.849,z,2.43,1.167,H);
   }
   screen(a,-13.691,9.6,10.042);
-  sign(4,-11.51,1.78,9.683,1.48,.298);
+  if(review)review.plaque(a,4,-11.51,9.683,1.48,.298);
+  else sign(4,-11.51,1.78,9.683,1.48,.298);
   // An end table and fresh stems beside the consultation documents.
   flowers(a,-15.66,.892,4.46);
   sign(-2,-18.755,1.903,11.54,1.97,.986,H);
   sign(-3,3.1,1.856,0,2.31,1.082,H);
   // East lounge. Keep a through aisle between each pair of grouped seats.
   screen(a,13.35,1.54,10.7);
-  sign(5,12.7,1.976,1.622,2.2,.468);
+  if(review)review.plaque(a,5,12.7,1.622,2.2,.468);
+  else sign(5,12.7,1.976,1.622,2.2,.468);
   for(const x of [9.55,14.18]){
    plane(x,.004,7.95,3.625,4.86,0x907861,'plaster',0,-H);
    plane(x,.006,7.95,3.519,4.74,0xc2a986,'plaster',0,-H);
@@ -549,6 +576,7 @@ globalThis.BankHall=(()=>{
     box(px,1.06,z,.171,.068,.19,gold,'metal');
     box(px,1.146,z,.138,.155,.027,[jade,navy,0xcd895e,0x72564b][i]);
     box(px,1.185,z+.015,.107,.018,.004,paper);
+   review?.brochures(a,px,z,i);
    }
   }
   box(12.7,1.052,z,.32,.053,.225,paper);
@@ -559,7 +587,8 @@ globalThis.BankHall=(()=>{
    screen(a,s*12.175,-5.2,6.89);
    screen(a,s*17.44,-5.2,2.52);
    screen(a,s*8.615,-10.39,5.492,false);
-   sign(s===1?7:8,s*12.49,1.79,-5.118,1.78,.351);
+   if(review)review.plaque(a,s===1?7:8,s*12.49,-5.118,1.78,.351);
+   else sign(s===1?7:8,s*12.49,1.79,-5.118,1.78,.351);
    sign(s<0?-2:-1,s*12.73,1.959,-13.207,s<0?2.21:4.22,1.04);
   }
   cabinets(a,-13,-12.71,10,true);
@@ -633,7 +662,7 @@ globalThis.BankHall=(()=>{
   const root=a.finish();
   for(const m of root.children)m.castShadow=!m.material.transparent&&!m.material.isMeshBasicMaterial;
   for(const p of root.userData.loose){
-   const node=RoomFurniture.build(p.id,{variant:p.variant,lod:1,powered});
+   const node=furnishing(p).build(p.id,{variant:p.variant,lod:1,powered});
    node.position.set(p.x,.003,p.z);node.rotation.y=p.yaw;root.add(node);
   }
   setPower(root,powered);return root;
@@ -654,9 +683,11 @@ globalThis.BankHall=(()=>{
   for(const [u,v,w] of lamps)INTERIORS.emitters.push({
    x:x+u,y:y+v,z:z+w,floorY:settings.base,colour:0xffebcf,intensity:.87,reach:7.3
   });
-  for(const f of loose)StreetFurniture.furnish(RoomFurniture,f.id,x+f.x,y+.003,z+f.z,f.yaw,{variant:f.variant});
+  for(const f of loose)StreetFurniture.furnish(furnishing(f),f.id,x+f.x,y+.003,z+f.z,f.yaw,{variant:f.variant});
   setPower(root,cityPowerAt(x,z));
-  function supply(){
+  function supply(renderer,scene,camera,geometry){
+   if(geometry?.userData.coarse)geometry.setDrawRange(0,
+    camera.position.distanceToSquared(root.position)>28**2?geometry.userData.coarse:geometry.index.count);
    const powered=cityPowerAt(x,z);
    if(powered!==root.userData.powered)setPower(root,powered);
   }

@@ -41,6 +41,8 @@ region('world','const SPECIAL=','const PASTEL=');
 region('game','function pushOut(','function collideWorld(');
 region('game','function traceBox(','const los=');
 region('main','function canReachPlace(','function nearPlace(');
+region('main','function updateMarkers(','function moveCamera(');
+run(`const markerObjs=[];let quiet=false;const $=()=>({classList:{contains:()=>quiet}});`);
 for(const id of ['vehicles/phys','streets/street-plan','city-works','city-services','places/palm-corner',
  'buildings/shop-architecture','buildings/access','buildings/interiors','buildings/building-construction',
  'buildings/suite-interiors','buildings/glazing','scenery/props','city-view','buildings/shop-geometry','buildings/civic-lobby'])
@@ -109,6 +111,16 @@ console.log('St. Mary per site:',first.triangles,'triangles,',first.bytes,'bytes
 assert(first.triangles<100000&&first.draws<45);
 assert(first.geos.every(g=>second.geos.some(q=>q.attributes.position===g.attributes.position)),'shared indexed buffers');
 assert.equal(first.triangles,second.triangles);
+if(hospitality){
+ const d=east.root.userData;
+ assert.notEqual(d.materials.display.map,west.root.userData.materials.display.map);
+ assert.equal(d.materials.leaves.alphaTest,0);
+ for(const text of ['Reception','Ticket printer','Standby','Last ticket','Documents','24 left'])assert(labels.includes(text),text);
+ const shader={...THREE.ShaderLib.standard,uniforms:{}};
+ d.materials.floor.onBeforeCompile(shader);
+ assert(shader.vertexShader.includes('hallAxis=modelMatrix[0].xz'));
+ assert(shader.fragmentShader.includes('lobbySupply*band')&&shader.fragmentShader.includes('dot(worldRay.xz,hallAxis)'));
+}
 assert.notEqual(east.root.userData.materials.accent.color.getHex(),west.root.userData.materials.accent.color.getHex());
 assert.deepEqual(view.userData.bounds,east.root.userData.bounds);
 for(const t of [0,.3,.84,1,0]){
@@ -136,7 +148,7 @@ for(const [x,z,y] of [[.278,12.725,1.06],[2.32,12.725,.786],[0,14.8,0],[13.184,1
  assert(hit&&near(hit.point.y,y,.002),[x,z,hit?.point.y,y].join(','));
 }
 run(`
- const overlap=(a,b)=>['x','z'].every(c=>Math.min(a[c+1],b[c+1])-Math.max(a[c+0],b[c+0])>.001);
+ const overlap=(a,b)=>Math.min(a.h,b.h)-Math.max(a.y0??0,b.y0??0)>.001&&['x','z'].every(c=>Math.min(a[c+1],b[c+1])-Math.max(a[c+0],b[c+0])>.001);
  function verify({root,block,structure,door,M}){
   const d=root.userData,at=(x,z,y=.15)=>root.localToWorld(new V3(x,y-.156,z));
   const all=d.bounds.slice();
@@ -168,6 +180,19 @@ run(`
   assert(near(heal.x,at(0,14.8).x)&&near(heal.z,at(0,14.8).z));
   assert(canReachPlace(at(0,13.54),heal,2.4));
   assert(!canReachPlace(at(0,11.44),heal,2.4));
+  if(globalThis.HospitalityReview){
+   const marker={p:{kind:'hospital',interact:heal,label:{}},ring:{scale:new V3(),material:{}},beam:{material:{}}};
+   const before=player.pos.clone();markerObjs.push(marker);
+   for(const [x,z,visible] of [[0,13.54,true],[0,11.44,false],[8,14,false],[0,13.54,true]]){
+    player.pos.copy(at(x,z));updateMarkers();
+    assert.equal(marker.ring.visible,visible);
+    assert.equal(marker.p.label.visible,false);assert.equal(marker.beam.visible,false);
+    assert(marker.ring.scale.x*1.3<.45);
+   }
+   player.pos.y+=4;updateMarkers();assert(!marker.ring.visible);
+   player.pos.copy(at(0,13.54));quiet=true;updateMarkers();assert(!marker.ring.visible);
+   quiet=false;markerObjs.pop();player.pos.copy(before);
+  }
   walk([0,18.19],[0,14.8],[0,13.57],[2.47,13.57]);
   for(const s of [-1,1]){
    walk([0,14.8],[s*5,14.8],[s*5,6.66],[s*5,-4.87],[0,-4.87],[0,-12.243],[s*3.41,-12.243]);
@@ -194,12 +219,28 @@ run(`
  groupStaticParts();
  function exercise({root,block,door},isEast){
   const d=root.userData,{x,y,z}=root.position,sector=serviceSector(x,z);
-  const at=(u,v)=>root.localToWorld(new V3(u,-.006,v));
+  const at=(u,v,h=y-.006)=>root.localToWorld(new V3(u,h-y,v));
   for(const g of new Set(block.bld.filter(r=>r.compound).map(r=>r.compound)))staticPartsBody(g);
   for(const [u,v,h] of [[.278,12.715,1.06],[2.31,12.585,.786],[13.184,14,globalThis.HospitalityReview?.468:.951],[15.022,1.54,.797]]){
    const p=at(u,v),ray=new CANNON.RaycastResult();
    PH.w.raycastClosest(new CV(p.x,y+2,p.z),new CV(p.x,y,p.z),{},ray);
    assert(ray.hasHit&&near(ray.hitPointWorld.y,y+h,.001),'counter or seat '+[u,v,h]);
+  }
+  if(globalThis.HospitalityReview){
+   // Check identical clear space under the low counter in the scene,
+   // compound body and ordinary movement sweep.
+   root.updateMatrixWorld(true);
+   for(const u of [2.02,2.39,2.77])for(const h of [.15,.42,.70,.75]){
+    const p=at(u,13.52,y+h),q=at(u,12.26,y+h);
+    const ray=new THREE.Raycaster(p,q.clone().sub(p).normalize(),0,p.distanceTo(q));
+    const hit=ray.intersectObject(root,true)[0],result=new CANNON.RaycastResult();
+    PH.w.raycastClosest(new CV(p.x,p.y,p.z),new CV(q.x,q.y,q.z),{},result);
+    const face=h>.717?12.913:12.333;
+    assert(result.hasHit&&near(root.worldToLocal(new V3().copy(result.hitPointWorld)).z,face,.002),'physical ledge');
+    assert(hit&&near(root.worldToLocal(hit.point).z,face,.002),'visual ledge');
+   }
+   const start=at(2.39,14.04),end=at(2.39,12.55);
+   assert(sweepWalk(end,.42,{startX:start.x,startZ:start.z,continuous:true},true),'top remains solid');
   }
   player.pos.copy(at(0,18.95));syncDoorRegion(x,z);
   for(const hz of [24,30,60]){
@@ -241,7 +282,18 @@ run(`
    assert.equal(action(at(13.7,7.41)).label,'BUY DRINK · $2');
    // Through the public approach from eye height to the keypad.
    root.updateMatrixWorld(true);
-   for(const u of [13.42,13.7,14.12])for(const h of [1.5,1.61,1.74]){
+   assert.equal(action(at(14.285,6.98)).label,'BUY DRINK · $2');
+   assert.equal(action(at(14.300,6.98)),null);
+   assert.equal(action(at(14.315,6.98)).label,'CHECK IN');
+   for(const h of [1.12,1.5,1.61,1.74]){
+    for(const [u,v,a,b,c] of [[2.36,13.39,2.719,12.704,.963],[2.36,13.39,2.011,12.914,.7515],
+     [14.74,6.92,14.9,6.002,1.401],[15.09,6.92,14.9,6.002,1.401]]){
+     const p=at(u,v,y+h),q=at(a,b,y+c);
+     const ray=new THREE.Raycaster(p,q.clone().sub(p).normalize(),0,p.distanceTo(q)-.006);
+     assert.equal(ray.intersectObject(root,true).length,0,'sight to card, symbol or terminal '+[u,a,h]);
+    }
+   }
+   for(const u of [13.42,13.7,14.12])for(const h of [1.12,1.5,1.61,1.74]){
     const eye=at(u,7.18,y+h),target=at(14.106,6.212,y+1.346);
     const ray=new THREE.Raycaster(eye,target.clone().sub(eye).normalize(),0,eye.distanceTo(target)-.012);
     assert.equal(ray.intersectObject(root,true).length,0,'visitor sight to keypad');
@@ -256,6 +308,57 @@ run(`
    assert.equal(d.materials.opal.color.r>1,on);
    assert.equal(d.materials.display.color.r>.1,on);
   };
+  if(globalThis.HospitalityReview){
+   for(const [u,v] of [[0,16.3],[8.72,10.91],[14.9,6.95],[17.3,4.5],[0,10.83]]){
+    const p=at(u,v);
+    for(const on of [true,false,true]){
+     power(on);updateInteriors(.31,p.x,p.z,.15);
+     assert(INTERIORS.lights.every(l=>(l.intensity>0)===on));
+     if(on){
+      assert.equal(new Set(INTERIORS.lights.map(l=>l.position.toArray().join(','))).size,3);
+      assert(INTERIORS.lights.some(l=>l.position.distanceTo(p)<l.distance),'light reaches floor');
+     }
+    }
+   }
+  }
+  function checkTray(){
+   const p=d.can.position,t=d.elapsed,row=Math.floor(d.stock/6);
+   assert(near(p.x,13.326+d.stock%6*.119));
+   assert(p.z>=6.049-1e-6&&p.z<=6.15+1e-6);
+   assert(p.z+.0425<6.2,'behind glass');
+   assert(near(p.y-.0985,t<.56?.62+row*.309:d.tray.position.y));
+   if(t>=.36)assert(near(p.y-.0985,d.tray.position.y),'tray supports feed');
+   if(t>=.56)assert(p.z-.042>6.098,'clear shelf lip');
+   assert(d.tray.position.y>=.1525&&d.tray.position.y<=1.547001);
+   for(const mesh of d.can.children){
+    const {drawRange,index}=mesh.geometry;
+    if(t===0){
+     // The package removed by the rack draw range is the exact one
+     // that begins its journey, including the printed band and lids.
+     const g=d.rack.children.find(m=>m.material===mesh.material).geometry;
+     assert.equal(g.drawRange.count,d.stock*drawRange.count);
+     for(let i=0;i<drawRange.count;i++){
+      const a=g.index.getX(g.drawRange.count+i),b=index.getX(drawRange.start+i);
+      for(const k of ['position','color','uv']){
+       const A=g.attributes[k],B=mesh.geometry.attributes[k];
+       for(let j=0;j<A.itemSize;j++){
+        const delta=k==='position'?p.getComponent(j):0;
+        assert(near(A.array[a*A.itemSize+j],B.array[b*B.itemSize+j]+delta),'same package');
+       }
+      }
+     }
+    }
+    assert(mesh.visible&&drawRange.count===index.count/4&&drawRange.start===drawRange.count*row);
+   }
+  }
+  if(globalThis.HospitalityReview){
+   const stock=d.stock,cash=player.cash;
+   action(ticket).fn();CivicLobby.update(.9);
+   assert.equal(action(ticket).label,'TAKE TICKET');
+   assert.equal(d.stock,stock);assert.equal(player.cash,cash);
+   action(ticket).fn();
+   assert.equal(d.number,1);assert.equal(d.stock,stock);assert.equal(player.cash,cash);
+  }
   for(const hz of [24,30,60]){
    power(false);player.cash=2;player.hp=93;
    action(drink).fn();assert.equal(player.cash,2);
@@ -263,28 +366,41 @@ run(`
    action(drink).fn();assert.equal(d.elapsed,null);assert.equal(player.cash,1);
    const bought=PALM_CORNER.receipts.length,stock=d.stock;
    player.cash=8;assert.equal(action(drink).label,'BUY DRINK · $2');
-   action(drink).fn();action(drink).fn();action(ticket).fn();
+   const buy=action(drink);buy.fn();buy.fn();action(drink).fn();action(ticket).fn();
+   if(globalThis.HospitalityReview){
+    checkTray();
+    assert.equal(action(drink).label,'DISPENSING');
+    assert.equal(action(ticket).label,'PRINTING');
+    assert(d.lastScreen.startsWith('Printing/Wait/'));
+   }
    assert.equal(player.cash,6);assert.equal(player.hp,93);assert.equal(d.stock,stock-1);
    assert.equal(PALM_CORNER.receipts.length,Math.min(16,bought+1));
    CivicLobby.update(.362,drink);power(false);
-   const h=d.paper.scale.y;
+   const h=d.paper.scale.y,where=d.can.position.clone();
    CivicLobby.update(1.1,drink);action(drink).fn();
-   assert.equal(d.paper.scale.y,h);assert.equal(d.elapsed,.362);assert.equal(player.cash,6);
+   assert(d.can.position.equals(where));assert.equal(d.paper.scale.y,h);assert.equal(d.elapsed,.362);assert.equal(player.cash,6);
    CityView.collect(new V3(x+410,1.6,z),0);assert(root.children.every(n=>!n.visible));
    power(true);
    for(let j=0;j<hz*2;j++){
     CivicLobby.update(j===3?.142:1/hz,drink);
-    assert(d.can.position.y>=.25&&d.can.position.y<=.373);
+    if(globalThis.HospitalityReview)checkTray();
+    else assert(d.can.position.y>=.25&&d.can.position.y<=.373);
    }
    CityView.collect(new V3(x,1.6,z),0);assert(root.children.every(n=>n.visible));
    assert.equal(action(drink).label,'TAKE DRINK');
    assert.equal(action(ticket).label,'TAKE TICKET');
+   if(globalThis.HospitalityReview){
+    assert(d.lastScreen.startsWith('Take ticket/Ready/'));
+    assert(near(d.can.position.y,.251));
+    power(false);assert.equal(action(drink).label,'TAKE DRINK');
+   }
    const collect=action(drink);collect.fn();collect.fn();action(ticket).fn();
+   if(globalThis.HospitalityReview){assert(d.can.children.every(m=>!m.visible));power(true);}
    assert.equal(player.hp,96);assert.equal(player.cash,6);
    assert.equal(d.ticket,null);assert.equal(d.elapsed,null);
   }
-  assert.equal(d.number,3);
-  assert.equal(d.counter.children[0].geometry.drawRange.count,66);
+  assert.equal(d.number,globalThis.HospitalityReview?4:3);
+  assert.equal(d.counter.children[0].geometry.drawRange.count,globalThis.HospitalityReview?60:66);
   power(false);assert(!d.counter.children[0].visible);power(true);assert(d.counter.children[0].visible);
   assert.equal(d.stock,21);
   for(const m of d.rack.children)assert.equal(m.geometry.drawRange.count,m.geometry.index.count*21/24);
@@ -292,10 +408,26 @@ run(`
    for(const m of west.root.userData.rack.children)assert.equal(m.geometry.drawRange.count,m.geometry.index.count);
    player.cash=48;
    for(let j=0;j<21;j++){
-    action(drink).fn();CivicLobby.update(1.55);action(drink).fn();
+    const cash=player.cash;
+    action(drink).fn();
+    if(globalThis.HospitalityReview){
+     checkTray();CivicLobby.update(.80);checkTray();
+     power(false);const level=d.tray.position.y;CivicLobby.update(2.4);
+     assert.equal(d.tray.position.y,level);power(true);
+    }
+    CivicLobby.update(1.55);
+    if(globalThis.HospitalityReview)checkTray();
+    action(drink).fn();assert.equal(player.cash,cash-2);
    }
    assert.equal(action(drink).label,'SOLD OUT');
    action(drink).fn();assert.equal(player.cash,6);
+   if(globalThis.HospitalityReview){
+    assert.equal(PALM_CORNER.receipts.length,16);
+    assert(d.can.children.every(m=>!m.visible)&&d.lastScreen.includes('Empty'));
+    assert.equal(west.root.userData.stock,24);
+    for(let i=0;i<96;i++){action(ticket).fn();CivicLobby.update(1);action(ticket).fn();}
+    assert.equal(d.number,1);assert.equal(d.stock,0);assert.equal(player.cash,6);
+   }
    for(const m of d.rack.children)assert.equal(m.geometry.drawRange.count,0);
   }
   // Normal nudges on the task chair and oak table use the same solver and
@@ -313,6 +445,10 @@ run(`
     travel=Math.max(travel,p.renderPosition.distanceTo(before));
    }
    const after=p.renderPosition.clone();
+   if(globalThis.HospitalityReview&&f.name==='seat'){
+    const q=root.worldToLocal(after.clone());
+    assert(Math.hypot(q.x-2.39,q.z-13.39)>1,'displaced chair clears low approach');
+   }
    assert(travel>.02&&travel<.65,'bounded movement '+after.distanceTo(before)+' '+f.name+' '+f.x);
    assert.equal(p.node.position.distanceTo(after),0);
    assert.equal(p.body.sleepState,CANNON.Body.SLEEPING);

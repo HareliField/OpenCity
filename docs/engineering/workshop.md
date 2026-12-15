@@ -89,6 +89,12 @@ For a development-only world check, use [the optional street fitting](http://127
 
 On an 8 GB laptop, close other test tabs and pause large exports for the final city visit. Use a single selection and bounded tests. Watch free disk as well as RAM because swap can grow during a city boot. The complete cast check is sequential. Do not run concurrent copies.
 
+## Lobby service and public counters
+
+On loopback in the [hospital lobby](http://127.0.0.1:8765/index.html?district=civic&activity=quiet&q=2&hospitality=review) check the low counter and the return aisle at normal height. Try check-in before and during a drink purchase. Watch a single can leave its slot before it reaches the chute. Check again with the waiting seats between the visitor and the counter. The world label and beam are replaced by a small floor ring only when the visitor can reach service. The contextual action and map are unchanged.
+
+In the [branch study](http://127.0.0.1:8765/index.html?district=bank&activity=quiet&q=2&weather=rain&branch=review), compare the wet steps with the covered portico. Inspect the monitor mount, stone edge and jar at the counter, the belt between two queue posts and the glass office corner from both sides. Try pushing the offset visitor chair, leave and return. On the [Workshop bench](http://127.0.0.1:8765/workshop.html?item=bank&branch=review), check power and compare material details against daylight. The study uses the same local marker rule as the hospital.
+
 ## Exercise contact
 
 Start at [Seabright Court](http://127.0.0.1:8765/index.html?district=court&activity=quiet&q=2&exercise=review&hour=10) on loopback. Press **Play** with **Sound off**. Use the default suit. The [exercise fitting](../../commonstreet/js/places/exercise-fit.js) targets that actor's skeleton and preserves its clothes. The optional player study retains its own movement path.

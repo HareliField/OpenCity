@@ -617,11 +617,12 @@ function special(B,sp){const side=sp.side||'S',M=sideFrame(B,side);const door=lp
  };
  const pb=(mat,u0,u1,y0,y1,v0,v1,o)=>{const R=lrect(M,u0,u1,v0,v1);plainBox(mat,R.x0,R.x1,y0,y1,R.z0,R.z1,o||{uvm:3});return R;};
  if(sp.kind==='bank'){
+  const portico=globalThis.BranchDetails?.approach(MAT)??MAT;
   for(let i=0;i<7;i++){
    const front=-1.25+i*.56,top=.15+(i+1)*.235,half=19-i*.10;
-   const r=pb(MAT.stone,-half,half,.15+i*.235,top,front,7.1);
+   const r=pb(portico.stone,-half,half,.15+i*.235,top,front,7.1);
    STREET.steps.push({...r,y:top});
-   pb(MAT.trim,-half-.025,half+.025,top-.048,top+.004,front-.062,front+.19,{uvm:1.5});
+   pb(portico.trim,-half-.025,half+.025,top-.048,top+.004,front-.062,front+.19,{uvm:1.5});
   }
   pb(MAT.plaza,-18.6,18.6,1.793,1.798,2.12,7.1,{uvm:2.6,shadow:false});
   const R=fb(MAT.fac.stone_light,-19,19,5.12,16,7,34,{style:0,fh:5,bay:4.2});
@@ -629,8 +630,8 @@ function special(B,sp){const side=sp.side||'S',M=sideFrame(B,side);const door=lp
   roofDressing(R.bounds,16,'mid',bank.core?.opening);
   for(let k=0;k<6;k++){
    const p=lpt(M,-13.5+k*5.4,4);
-   cyl(MAT.column,p.x,1.795,p.z,1.03,1.07,.32,24);
-   cyl(MAT.column,p.x,2.1,p.z,.82,1.03,.35,24);
+   cyl(portico.column,p.x,1.795,p.z,1.03,1.07,.32,24);
+   cyl(portico.column,p.x,2.1,p.z,.82,1.03,.35,24);
    cyl(MAT.column,p.x,2.40,p.z,.77,.84,10.7,24);
    plainBox(MAT.stone,p.x-1.04,p.x+1.04,13.1,13.6,p.z-1.04,p.z+1.04,{uvm:1.7});
    B.bld.push({x0:p.x-.73,x1:p.x+.73,z0:p.z-.73,z1:p.z+.73,h:13.6});
