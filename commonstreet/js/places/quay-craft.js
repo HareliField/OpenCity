@@ -8,22 +8,30 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
  const sides=[-1,1];
  const surface=(roughness,metalness=0,more={})=>new T.MeshStandardMaterial({
   vertexColors:true,roughness,metalness,...more});
- const enamel=surface(.49,.07),alloy=surface(.35,.59),glazing=surface(.14,.21,{
-  transparent:true,opacity:.46,envMapIntensity:1.38,depthWrite:false,side:T.DoubleSide});
+ // Each pane is a closed box. Draw only the entering face, including
+ // when looking back from the wheelhouse, to avoid doubling the tint.
+ const enamel=surface(.49,.07),alloy=surface(.35,.59),glazing=surface(.14,.14,{
+  transparent:true,opacity:.34,envMapIntensity:.94,depthWrite:false});
  const fabrics=surface(.84),cladding=surface(.68,.03,{side:T.DoubleSide});
  // The body colour follows each part. Fine salt bloom stays in local space
  // while the hull rolls. Drying and wetness share the city's weather input.
- const rain={value:0};
- enamel.onBeforeCompile=shader=>{
+ const rain={value:0},paint=surface(.43,.06);
+ paint.name='Weathered topsides';
+ paint.onBeforeCompile=shader=>{
   shader.uniforms.quayRain=rain;
-  shader.vertexShader='varying vec3 boatPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nboatPoint=position;');
-  shader.fragmentShader='varying vec3 boatPoint;uniform float quayRain;\n'+shader.fragmentShader.replace(
+  shader.vertexShader='varying vec4 boatPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nboatPoint=vec4(position,max(0.,-normal.x));');
+  shader.fragmentShader='varying vec4 boatPoint;uniform float quayRain;\n'+shader.fragmentShader.replace(
    '#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    float wakeSalt=(.55+.45*sin(boatPoint.x*9.+sin(boatPoint.z*13.)+sin(boatPoint.x*27.)))
-     *(1.-smoothstep(-.24,.17,boatPoint.y));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.16,.12),.18*wakeSalt);
-    roughnessFactor=clamp(.43+.24*wakeSalt-.15*quayRain,.21,.89);`);
+    float grain=boatPoint.x+boatPoint.z;
+    float runs=.5+.5*sin(grain*34.+sin(grain*61.)*2.+boatPoint.y*.9);
+    float salt=pow(runs,4.)*(.21+.48*boatPoint.w);
+    float band=boatPoint.y+.34+.011*sin(grain*8.)+.006*runs;
+    float damp=1.-smoothstep(.016,.095+quayRain*.044,band);
+    float scuff=1.-smoothstep(.01,.12,abs(band-.15));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.24,.19),salt*(.085+.16*scuff));
+    diffuseColor.rgb*=1.-.33*damp;
+    roughnessFactor=clamp(.47+.21*salt-.18*damp-.10*quayRain,.19,.86);`);
  };
  class Batch{
   constructor(root,name){this.root=root;this.name=name;this.parts=new Map();}
@@ -80,24 +88,47 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
   b.box(soot,x,y+.012,z,.28,.024,.094,alloy);
   for(const s of sides)b.beam(steel,[x+s*.062,y+.022,z],[x+s*.087,y+.094,z],.025,alloy);
   b.beam(steel,[x-.185,y+.094,z],[x+.185,y+.094,z],.024,alloy);
+  for(const s of sides)b.beam(soot,[x+s*.112,y+.022,z],[x+s*.112,y+.033,z],.012,alloy,6);
+ }
+ // A turn around the horns and a closed chock over the outer edge. The
+ // running part leaves the eye outboard, even when the warp is slack.
+ function lead(batch,post,along,across,reach){
+  const {x,y,z}=post,eye=new V(x+along*.211,y+.095,z+across*reach);
+  const turns=[[74,47],[-74,47],[-107,33],[-121,0],[-107,-33],[-74,-47],
+   [74,-47],[107,-33],[121,0],[107,33],[74,47]].map(([u,v])=>[x+along*u*.001,y+.047,z+across*v*.001]);
+  turns.push(eye.toArray());
+  batch.join(line,turns,.016);
+  batch.box(soot,eye.x,y+.013,eye.z-across*.072,.135,.026,.196,alloy);
+  batch.beam(steel,[eye.x,y+.021,eye.z],[eye.x,y+.056,eye.z],.027,alloy);
+  batch.add(steel,new T.TorusGeometry(.044,.012,6,14)
+   .rotateY(Math.atan2(along,across*.54)).translate(...eye.toArray()),alloy);
+  return eye;
  }
  // Raised cap, narrow sheer strake, soft radius at the chine, skeg down
  // the centre. Deck, rail feet, hull collision and boarding use these stations.
  function hull(a){
   const {b,base,fine,stations:s,at}=a,L=b.length;
   const edge=(side,width,level)=>s.map(r=>[r.x,typeof level==='function'?level(r):level,side*width*r.w]);
+  // Interpolate across the actual strip between adjacent stations so the
+  // fender seats against the drawn hull through its full compression range.
+  const lower=.947,upper=.996,boot=-.247,sheer=r=>r.y-.117;
+  a.topsideWidth=(x,y)=>{
+   const i=s.findIndex(r=>r.x>x),left=s[i-1],right=s[i];
+   const width=r=>r.w*T.MathUtils.lerp(lower,upper,(y-boot)/(sheer(r)-boot));
+   return T.MathUtils.lerp(width(left),width(right),(x-left.x)/(right.x-left.x));
+  };
   for(const side of sides){
    const ring=(k,y)=>edge(side,k,y);
-   const shell=(c,w,y,v,t,m=enamel)=>base.strip(c,ring(w,y),ring(v,t),m,side<0);
+   const shell=(c,w,y,v,t,m=paint)=>base.strip(c,ring(w,y),ring(v,t),m,side<0);
    shell(0x4a3833,.015,-1.11,.56,-.83);
    shell(0x8a4035,.56,-.83,.88,-.52);
    shell(0x85453a,.88,-.52,.94,-.292);
-   shell(chalk,.94,-.292,.947,-.247);
-   shell(b.color,.947,-.247,.996,r=>r.y-.117);
-   shell(cream,.996,r=>r.y-.117,1,r=>r.y-.061);
-   shell(rubber,1,r=>r.y-.061,1,r=>r.y+.01);
-   shell(chalk,1,r=>r.y+.01,.93,r=>r.y+.01);
-   shell(0xbeb5a0,.93,r=>r.y+.01,0,r=>r.y+.01);
+   shell(chalk,.94,-.292,lower,boot);
+   shell(b.color,lower,boot,upper,sheer);
+   shell(cream,upper,sheer,1,r=>r.y-.061);
+   shell(rubber,1,r=>r.y-.061,1,r=>r.y+.01,enamel);
+   shell(chalk,1,r=>r.y+.01,.93,r=>r.y+.01,enamel);
+   shell(0xbeb5a0,.93,r=>r.y+.01,0,r=>r.y+.01,enamel);
    const bumper=s.map(r=>[r.x,r.y-.027,side*r.w]);
    base.join(rubber,bumper,.044,enamel,8);
    fine.join(0x7d8985,bumper.map(([x,y,z])=>[x,y+.025,z+side*.036]),.008,alloy,5);
@@ -130,10 +161,10 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
    for(let i=-2;i<=2;i++)fine.box(rubber,boarding.x+i*.12,boarding.y+.052,side*(boarding.w-.13),.025,.004,.19);
   }
   for(const [r,front] of [[s[0],false],[s.at(-1),true]]){
-   const end=[[.015,-1.11],[.56,-.83],[.88,-.52],[.94,-.292],[.947,-.247],[.996,r.y-.117],[1,r.y-.061],[1,r.y+.01]];
+   const end=[[.015,-1.11],[.56,-.83],[.88,-.52],[.94,-.292],[lower,boot],[upper,sheer(r)],[1,r.y-.061],[1,r.y+.01]];
    for(let i=1;i<end.length;i++){
     const line=k=>sides.map(sign=>[r.x,end[k][1],sign*end[k][0]*r.w]);
-    base.strip([0,0x4a3833,0x8a4035,0x85453a,chalk,b.color,cream,rubber][i],line(i-1),line(i),enamel,front);
+    base.strip([0,0x4a3833,0x8a4035,0x85453a,chalk,b.color,cream,rubber][i],line(i-1),line(i),paint,front);
    }
    base.beam(rubber,[r.x,r.y-.027,-r.w],[r.x,r.y-.027,r.w],.044);
   }
@@ -177,7 +208,8 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
   // Actual openings, frame depth and a walk-through after bulkhead.
   base.box(0xa7967c,mid,floor,0,len,.054,2*w);
   base.box(chalk,end-.055,(floor+sill)/2,0,.11,sill-floor,2*w);
-  base.box(chalk,mid+rake*.5,roof-.063,0,len+.104+rake,.126,2*w+.065);
+  base.box(0x969083,mid+rake*.5,roof-.063,0,len+.104+rake,.126,2*w+.065);
+  base.box(soot,mid+rake*.5+.032,roof-.015,0,len+.47+rake,.031,2*w+.294);
   base.box(b.color,mid+rake*.5+.032,roof+.057,0,len+.51+rake,.114,2*w+.32);
   base.box(cream,mid+rake*.5+.032,roof+.121,0,len+.438+rake,.038,2*w+.26);
   for(const side of sides){
@@ -201,8 +233,11 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
    const leaf=w-.356,offset=side*(w+.356)/2;
    base.box(chalk,start+.044,(sill+floor)/2,offset,.088,sill-floor,leaf);
    base.box(0x769197,start+.037,(sill+head)/2,offset,.018,head-sill,leaf-.086,glazing);
-   for(const sign of sides)
+   for(const sign of sides){
     base.box(cream,start+.045,(sill+head)/2,offset+sign*(leaf-.052)/2,.09,head-sill,.054);
+    base.box(rubber,start+.036,(sill+head)/2,offset+sign*(leaf-.13)/2,.068,head-sill,.033);
+    base.box(soot,start+.036,sign>0?head-.02:sill+.02,offset,.071,.04,leaf-.114);
+   }
    fine.box(rubber,start-.005,floor+.07,side*.356,.028,.134,.032);
    const railZ=side*(w+.069);
    fine.join(steel,[[start+.36,floor+.71,side*w],[start+.36,floor+.71,railZ],
@@ -370,5 +405,5 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
   a.base.finish();a.fine.finish();
   return a;
  }
- return {vessel,Batch,alloy,fabrics,cleat,rain};
+ return {vessel,Batch,alloy,fabrics,cleat,lead,rain};
 })();

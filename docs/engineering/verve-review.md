@@ -106,9 +106,19 @@ Inside the cottage centred at (725.03, 160), open and obstruct the fridge and cu
 
 On the Verve review server use [the wet drive](http://127.0.0.1:8790/index.html?district=verve&activity=quiet&q=2&hour=10&weather=rain&revision=ground&profile=1&agent=1&lab=1&test=drive&tracks=1). Rain needs time to accumulate on the actual grid. Inspect `works` before and after a pass. The [tread study](../../commonstreet/js/streets/verve/tread-film.js) samples each loaded path every 50 mm, retaining the base 0.12 mm of film. `runoff.tread.movedL` counts transfers between cells. A tread and both shoulders in one cell can leave a trace without changing the cell total. Spray and trace fade represent redistribution within a cell. They carry no additional water volume. The physics grid and the pavement shader use the same depth. Paint keeps its existing aggregate wear. Do not infer stopping distance from the visual mask.
 
+## Market Flats and Tidewater
+
+Open [the market and pump hall](http://127.0.0.1:8765/index.html?district=water&activity=quiet&q=2&supply=review) on loopback. Cross the aisle between the two bag shelves, then buy fruit at (342.8, 362.1) and bread at (364, 361.98). The [counter](../../commonstreet/js/places/supply-review.js) displays the actual $3 portion price. The tray, scale and bags are fixed samples. Check both pendant lights during an outage. Compare the [service stations](../../commonstreet/js/places/waterworks.js) from (340.74, 285.45) and the test taps from (340.34, 281.6) and (344.34, 281.6). Watch a pressure change through shutoff and restart. A slowed visual rotation keeps the coupling legible. Read the instrument for the actual shaft speed.
+
+## Wharf inspection lane
+
+Open [Wharf Street](http://127.0.0.1:8765/index.html?district=wharf&activity=quiet&q=2&garage=review) on loopback. Open the gate at (413, 974) and look toward increasing Z. The [inspection lane](../../commonstreet/js/places/garage-review.js) shows amber with power and red when the two loaded front wheels of one vehicle occupy opposite plates. Their centreline crosses Z 984.28. Pull forward, reverse, straddle a single pad and cut the workshop lights. The pads share the floor support. The signal cannot stop or repair a vehicle. Compare wheel transfer after a wet approach with a run starting under cover. Only a moving wheel deposits moisture. The visible stain dries locally.
+
 ## Harbor and freight
 
 Use the ordinary loopback server for these separate review settings. Leave sound off. The [quay study](../../commonstreet/js/places/quay-review.js) with `quay=review` replaces the moored craft and fits the existing fixed piers. Inspect both sides of the workboat and the sloop, fender distances, mooring lines and the ice trolley from the landing near (1090, 953). The sheltered fallback estimates local waves if the advanced sea module is absent. The independent bottle study is optional.
+
+Push the ice trolley east from (1090, 954.034) and check all four wheels, including coast-down, a turn and a strike against the raised stop. At (1099, 953) face south. Sight along the line from the stern cleat to the fishing boat as it heaves. The [hull and fender geometry](../../commonstreet/js/places/quay-craft.js) follows the craft. The deck remains fixed. The damp paint marks repeated wetting near the mean waterline. No boarding action is available at the cabin steps.
 
 With `freight=review` inspect the [crane study](../../commonstreet/js/places/freight-review.js) and compare the controls at (452.9, 1222) with the transfer pad at (463, 1221). Stop the mechanism during a move. Watch the load and compare contact, stack clearance, lamp pools and cab appearance at night. [Source studies](../../Blender%20Sources/Coastal%20Renewal/README.md) use approximate industrial proportions. These local studies require independent gameplay and frame-time review.
 

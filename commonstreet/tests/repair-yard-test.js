@@ -3,7 +3,16 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path'),fs=require('node:fs');
 const THREE=require('../lib/three.min.js');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-const ctx=vm.createContext({THREE,window:{},console,assert});
+const trial=read('js/places/garage-review.js'),page=read('index.html');
+assert(page.includes('js/places/garage-review.js')&&page.indexOf('js/places/garage-review.js')<page.indexOf('js/places/repair-yard.js'));
+assert(read('js/city-works.js').includes('GarageReview?.step(dt)'));
+for(const [hostname,search,active] of [['example.org','?garage=review',false],['localhost','',false],['[::1]','?garage=review',true]]){
+ const ctx=vm.createContext({THREE,location:{hostname,search},URLSearchParams});
+ vm.runInContext(trial,ctx);assert.equal(!!ctx.GarageReview,active);
+}
+for(const review of [false,true]){
+const location={hostname:'127.0.0.1',search:review?'?garage=review':''};
+const ctx=vm.createContext({THREE,window:{},console,assert,location,URLSearchParams,review});
 const run=s=>vm.runInContext(s,ctx);
 run(read('lib/cannon.js'));
 run(read('js/core.js').split('const isMobile')[0].replace('document.getElementById(id)','({})'));
@@ -14,18 +23,22 @@ run(world.slice(world.indexOf('const blocks='),world.indexOf('function shopDress
 run(`
  const CANNON=window.CANNON,STREET={steps:[]},scene=new THREE.Scene(),INTERIORS={emitters:[]};
  const registerPavementField=()=>{},MAT={asphalt:{},sidewalk:{},curb:{}},addGeo=(m,g)=>g.dispose();
- const pbr=(id,size,options)=>new THREE.MeshStandardMaterial(options.extra),makeWet=m=>m;
+ const pbr=(id,size,options)=>new THREE.MeshStandardMaterial(options.extra),REFL={uniforms:{}};
  const inFreightPort=()=>false,inDockYard=()=>false,freightGateAt=()=>false,dockYardGateAt=()=>false;
- const harborWalkingLimit=()=>null,walkVehicleParts=()=>null,collideCove=()=>null,traceCove=()=>1,collideProps=()=>null;
- const truckFloorAt=(x,z,ref,y)=>y,mosaicFloorAt=(x,z,y)=>y,coveFloorAt=(x,z,ref,y)=>y,stampCoveRoof=()=>{};
+ const harborWalkingLimit=()=>null,collideCove=()=>null,traceCove=()=>1,collideProps=()=>null;
+ const mosaicFloorAt=(x,z,y)=>y,coveFloorAt=(x,z,ref,y)=>y,stampCoveRoof=()=>{};
  const PoliceDepartment={touch(){}};
  for(let i=0;i<N;i++)for(let j=0;j<N;j++)blocks.push({i,j,x0:i*CELL+HALF,x1:(i+1)*CELL-HALF,
   z0:j*CELL+HALF,z1:(j+1)*CELL-HALF,bld:[],residual:[],dist:districtOf(i,j)});
 `);
 for(const name of ['city-view','environment/weather-cover','vehicles/phys','buildings/access','buildings/building-construction',
  'streets/roads','streets/street-plan','streets/street-surface','city-works','city-services','places/garden-cottages',
- 'places/repair-yard','game'])run(read('js/'+name+'.js'));
+ 'places/garage-review','places/repair-yard','game'])run(read('js/'+name+'.js'));
 run(read('js/vehicles/cargen.js').split('const CARGEO=')[0]);
+for(const file of ['vehicles/fleet','places/harbor-supply','vehicles/vehicle-components'])run(read('js/'+file+'.js'));
+const core=read('js/core.js'),sky=read('js/environment/atmosphere.js');
+run(core.slice(core.indexOf('const WETCODE='),core.indexOf('const PP=')));
+run(sky.slice(sky.indexOf('const climateUniforms='),sky.indexOf('let weatherCover=')));
 run(`
  const near=(a,b,e=.0002)=>assert(Math.abs(a-b)<e,a+' != '+b);
  const mock=RepairYard.layout.build();
@@ -42,6 +55,8 @@ run(`
   return n;
  };
  const full=triangles(mock),far=triangles(mock.children[0]);
+ let meshes=0;mock.traverse(n=>{if(n.isMesh)meshes++;});
+ console.log(review?'Inspection':'Ordinary',full,'triangles,',meshes,'mesh batches');
  const programs=new Set();
  mock.traverse(mesh=>{
   if(!mesh.isMesh)return;
@@ -56,7 +71,7 @@ run(`
   programs.add(key);
  });
  assert.equal(programs.size,5);
- assert(full<36000&&far<4000&&far<full/6);
+ assert(full<36000&&far<4000&&far<full/6);assert(meshes<=(review?27:25));
  assert.equal(mock.userData.shutter.position.y,0);
  RepairYard.setGate(mock,1);near(mock.userData.shutter.position.y,3.53);
  RepairYard.setPower(mock,false);assert.equal(mock.userData.lamp.emissiveIntensity,0);
@@ -84,9 +99,9 @@ run(`
  assert(weatherCover.heightAt(431,981)>7,'surviving sheet shelters the old floor');
  noise=()=>{};toast=()=>{};player={pos:new V3(413,.15,974),car:null};physInit();refreshPhysicalWorld(413,974);
  const count=PH.w.bodies.length;
- function height(x,z){
+ function height(x,z,from=12){
   const hit=new CANNON.RaycastResult();
-  PH.w.raycastClosest(new CV(x,12,z),new CV(x,-.2,z),{skipBackfaces:true},hit);
+  PH.w.raycastClosest(new CV(x,from,z),new CV(x,-.2,z),{skipBackfaces:true},hit);
   assert(hit.hasHit);
   return hit.hitPointWorld.y;
  }
@@ -102,7 +117,7 @@ run(`
   return p;
  }
  function tick(dt){
-  physStep(dt);updateDoorMeshes();
+  GarageReview?.step(dt);physStep(dt);updateDoorMeshes();
   for(const door of [gate,exit]){
    const pose=doorwayPose(door,door.phase),model=door.model;
    near(door.body.position.y,pose.y);near(model.position.y+door.h/2,pose.y);
@@ -211,3 +226,102 @@ run(`
  near(gate.phase,0);assert.equal(PH.w.bodies.length,count);
  console.log('Walks, gate, separate egress, light supply, streaming, sedan and van, wet approach, falls and obstructions passed');
 `);
+if(review){
+ run(`
+ const yard=block.repairYard;
+ assert.equal(yard.sheets.length,7); // Diagonal brace is solid but never a walkable roof.
+ const brace=block.bld.find(r=>r.obb&&!r.normal);
+ assert(brace&&brace.walkIgnore);near(brace.obb.p.z,973.8);
+ near(walk(426.43,972,0,4).z,973.84-.36);
+ near(walk(428,972,0,4).z,973.92-.36);
+ const plates=root.children[1].children.find(n=>n.name.endsWith(' · plate'));
+ const plateBounds=new THREE.Box3().setFromObject(plates);
+ near(plateBounds.min.z,984.28-.67);near(plateBounds.max.z,984.28+.67);
+ near(plateBounds.min.x,411.77);near(plateBounds.max.x,414.23);
+ near(plateBounds.max.y,.158);
+ for(const x of [412.16,413.84])near(height(x,984.28,1),.15);
+ const programme=key=>{
+  const mesh=root.children[0].children.find(n=>n.name.endsWith(' · '+key));
+  const {fragmentShader,vertexShader}=THREE.ShaderLib.standard;
+  const shader={fragmentShader,vertexShader,uniforms:{}};mesh.material.onBeforeCompile(shader);
+  return shader;
+ };
+ const brick=programme('brick'),cast=programme('cast');
+ assert.equal(cast.uniforms.uWetness,climateUniforms.uWetness);
+ assert.equal(cast.uniforms.uWet.value,.5);
+ assert.equal(brick.uniforms.sillRain,climateUniforms.uRain);
+ assert.equal(brick.uniforms.sillWet,climateUniforms.uWetness);
+ assert(brick.fragmentShader.includes('float wet=run*'));
+ assert(cast.fragmentShader.includes('float water=texture2D(tyreWater'));
+ const map=cast.uniforms.tyreWater.value.image;
+ const wet=()=>map.data.reduce((a,b)=>a+b,0);
+ const at=(x,z)=>map.data[4*(Math.floor((z-972)*16)*map.width+Math.floor((x-409)*16))];
+ const truck=CARSPEC.harborbox;
+ assert.equal(truck.L,Math.max(...Object.values(CARSPEC).map(s=>s.L)));
+ const vehicle={type:truck.type,spec:truck,pos:new V3(413,.15,973),vel:new V3(),h:0,speed:0,hp:truck.hp,max:truck.hp,driver:'player'};
+ player.pos.set(413,.15,974);
+ assert.equal(yard.signal,'align');assert.equal(INTERIORS.emitters[0].reach,5.86);
+ for(const fraction of [0,.25,.5,.75,1]){
+  gate.phase=fraction;syncDoorMesh(gate);
+  const box=new THREE.Box3().setFromObject(gate.model);
+  near(box.min.y,.15+fraction*3.53);near(box.max.y,box.min.y+3.4);
+  assert(box.min.z>=gate.oz-gate.thickness/2-.0001&&box.max.z<=gate.oz+gate.thickness/2+.0001);
+ }
+ gate.phase=0;gate.target=1;wait(30);near(gate.phase,1);near(INTERIORS.emitters[0].reach,8);
+ GarageReview.step(33); // Let the previous wet van pass dry before the stationary check.
+ player.car=vehicle;physCarOn(vehicle);
+ weather.wetness=1;wait(30);assert.equal(wet(),0,'stationary wheels stay clean');
+ for(const [fps,offset,rain] of [[24,-.11,0],[30,.11,1],[60,0,1]]){
+  const x=413+offset;
+  weather.wetness=rain;
+  physCarSet(vehicle,x,963,0,3.6);
+  let margin=Infinity;
+  function pedal(throttle,steer=0,stall=false){
+   physCarControl(vehicle,throttle,steer,false);tick(stall?.14:1/fps);physCarRead(vehicle);
+   assert(vehicle.upY>.98&&Number.isFinite(vehicle.speed));
+   vehicle.body.updateAABB();
+   const box=vehicle.body.aabb;
+   if(box.lowerBound.z<=975.54&&box.upperBound.z>=975){
+    margin=Math.min(margin,.15+3.407-box.upperBound.y);
+   }
+  }
+  const previous=wet();
+  for(let i=0;i<fps*9&&vehicle.pos.z<981.58;i++)pedal(vehicle.speed<3.55?.5:.07,0,i===fps*3);
+  for(let i=0;i<fps*2&&vehicle.speed>.13;i++)pedal(-1);
+  for(let i=0;i<fps/2;i++)pedal(0);
+  const parkedZ=vehicle.pos.z;
+  assert.equal(yard.signal,'stop');assert(Math.abs(vehicle.speed)<.15);
+  assert(Math.abs(vehicle.pos.z+truck.wb-984.28)<.67);
+  if(rain){
+   assert(wet()>previous);
+   for(const side of [-.94,.94]){
+    assert(at(x+side,974)>0&&at(x+side,976)>0,'wet path straddles drain and threshold');
+    assert.equal(at(x+side,982),0,'tyres dry before reaching plates');
+   }
+  }else assert.equal(wet(),0);
+  sector.power=false;tick(1/fps);assert.equal(yard.signal,'off');near(root.userData.signal.emissiveIntensity,0);
+  sector.power=true;tick(1/fps);assert.equal(yard.signal,'stop');
+  for(let i=0;i<fps*14&&vehicle.pos.z>965;i++)pedal(-1,vehicle.pos.z<971?.11:0);
+  console.log(fps,'Hz truck parked z',parkedZ.toFixed(3),'round trip header margin',margin.toFixed(3),'m');
+  assert(vehicle.pos.z<=965);assert.equal(yard.signal,'align');
+  assert(margin>.20&&margin<.34);assert.equal(PH.hits.length,0);
+ }
+ physCarSet(vehicle,413.51,982.36,0);
+ physCarControl(vehicle,0,0,false);wait(60);assert.equal(yard.signal,'align','misaligned front axle');
+ // Leave the loaded truck on the plates, walk beyond physics range,
+ // then return to a sleeping chassis whose ray hits have been cleared.
+ physCarSet(vehicle,413,982.36,0);
+ vehicle.driver=null;player.car=null;cars.push(vehicle);
+ wait(60,3);physCarRead(vehicle);tick(1/60);assert.equal(yard.signal,'stop');
+ player.pos.set(40,.15,40);physLOD();assert(!vehicle.phys);
+ refreshPhysicalWorld(40,40);GarageReview.step(1);assert.equal(yard.signal,'stop');
+ player.pos.set(420.7,.15,979.56);refreshPhysicalWorld(413,974);physLOD();wait(30);
+ assert(vehicle.phys);assert.equal(yard.signal,'stop');
+ action().fn();assert.equal(yard.signal,'off');action().fn();assert.equal(yard.signal,'stop');
+ cars.pop();
+ physCarOff(vehicle);player.car=null;refreshPhysicalWorld(40,40);GarageReview.step(33);
+ assert.equal(wet(),0);refreshPhysicalWorld(413,974);
+ assert.equal(yard.signal,'align');assert.equal(PH.w.bodies.length,count);
+ `);
+}
+}

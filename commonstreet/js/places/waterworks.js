@@ -56,6 +56,11 @@ globalThis.Waterworks=(()=>{
   // Keep the circuits alive when the interior is out of view.
   s.header.visible=(pos.x-343)**2+(pos.z-281)**2<60**2;
   s.battens.emissiveIntensity=power?1.72:0;
+  if(s.skirt&&s.header.visible){
+   const wet=clamp01(typeof weather==='undefined'?0:weather.wetness??0);
+   s.skirt.roughness=.83-.39*wet;
+   s.skirt.color.setScalar(1-.32*wet);
+  }
   for(const u of s.units){
    const near=(pos.x-u.root.position.x)**2+(pos.z-u.root.position.z)**2<55**2;
    u.root.visible=near;
@@ -73,7 +78,7 @@ globalThis.Waterworks=(()=>{
  }
  // One atlas for baked enamel, bright machined metal, oxidised iron and rubber.
  // Fine casting pits and mottled wear remain in material space as the sun moves.
- function finish(){
+ function finish(service){
   const n=128,pixels=new Uint8Array(n*n*4*4),mask=new Uint8Array(pixels.length);
   let seed=32491;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -85,7 +90,9 @@ globalThis.Waterworks=(()=>{
   }
   // Concentrate chips near the two end collars. The edges of V are the
   // wrapped seam of a curved tube, so never draw a line of wear along V.
-  for(const k of [0,2])for(let i=0;i<105;i++){
+  // A cylindrical header stretches a full atlas tile over its length. The
+  // service study uses plain enamel and physical wear at the joint instead.
+  if(!service)for(const k of [0,2])for(let i=0;i<105;i++){
    const x=rand()>.47?(rand()>.5?5:122)+8*(rand()-.5):4+rand()*119;
    const y=4+rand()*119,radius=.55+rand()*1.58;
    for(let j=0;j<14;j++){
@@ -345,8 +352,8 @@ globalThis.Waterworks=(()=>{
   mesh(parent,'Sample stream',new T.CylinderGeometry(.008,.0048,.416,10),water,[.977,.666,.13]);
   mesh(parent,'Splash ring',new T.TorusGeometry(.048,.0026,6,20),water,[.977,.464,.13]).rotation.x=H;
  }
- function skid(){
-  const root=new T.Group(),mat=finish();
+ function skid(service=false){
+  const root=new T.Group(),mat=finish(service);
   root.name='Tidewater booster';
   frame(root,mat);motor(root,mat);pump(root,mat);return root;
  }
@@ -483,18 +490,121 @@ globalThis.Waterworks=(()=>{
   mesh(s.header,'Worn pump bay outlines',floor,wear,[341.7,ground+.001,279.5]).receiveShadow=true;
  }
 
+ // Pump records face the service side of the existing sump cabinet. Keep the
+ // actual level indicator and the panel approach clear. All cards are fixed.
+ function serviceBay(s,ground,mat){
+  const b=casting(s.header,'Service desk, pump seats and gallery route',mat);
+  const x=340.725;
+  b.box([x,1.348,284.675],[.85,.016,.75],edge);
+  b.box([x,.216,284.675],[.852,.092,.752],iron);
+  // Field books are secured on a stepped steel desk with two spring clips.
+  // Lower edge 1.356 m, rear height 1.63 m. The front bears on the cap.
+  const angle=-1.02,h=.532,dy=Math.cos(angle),dz=Math.sin(angle);
+  const y=1.356+h*dy/2,z=284.696;
+  const normal=(x,v,d)=>[x,y+v*dy-d*dz,z+v*dz+d*dy];
+  b.box(normal(x,0,-.008),[.804,h,.016],green,[angle,0,0]);
+  const back=normal(x,.226,-.016);
+  b.box([x,(1.356+back[1])/2,back[2]],[.772,back[1]-1.356,.017],edge);
+  for(const q of [-1,1]){
+   const u=x+q*.19;
+   b.box(normal(u,0,.008),[.346,.486,.016],iron,[angle,0,0]);
+   b.box(normal(u,0,.02),[.316,.44,.008],ivory,[angle,0,0]);
+   b.box(normal(u,.207,.029),[.13,.043,.011],silver,[angle,0,0]);
+   b.box([x+q*.321,.802,285.056],[.038,.994,.012],edge);
+   for(const a of [.338,1.263])b.rod([x+q*.321,a,285.065],.01,.009,silver,Z,6);
+  }
+  STATIC.push({x0:x-.425,x1:x+.425,z0:284.30,z1:285.05,y0:1.34,h:1.65});
+  b.box([x,1.193,285.056],[.48,.135,.012],green);
+  b.box([340.72,.856,285.054],[.158,.50,.008],black);
+  for(let i=0;i<9;i++)b.box([340.85,.63+i*.06,285.057],[i%4?.033:.056,.006,.014],ivory);
+
+  // The stair comes up at its south end. Paint a flush route to the taps.
+  const stripe=(x,z,w,d)=>b.box([x,ground+.0006,z],[w,.0012,d],0xb28d4e);
+  stripe(349.07,291.32,13.86,.046);stripe(342.163,287.12,.046,8.354);
+  stripe(342.34,282.92,4.046,.046);
+  stripe(341.54,285.52,1.20,.046);
+  for(const u of [340.34,344.34])stripe(u,282.20,.046,1.394);
+  // Carry the existing WATER MAIN board from the delivery bend.
+  b.box([345.2,2.22,282.351],[2.42,.42,.03],iron);
+  b.box([345.58,1.666,282.34],[.045,.7,.044],iron);
+  b.box([346.29,1.638,282.356],[.045,.754,.044],iron);
+  STATIC.push({x0:344.87,x1:345.53,z0:282.667,z1:282.753,y0:.82,h:1.48});
+  for(const u of [339.4,343.4]){
+   // Existing 36 mm shims under each corner, flange underside at +33 mm.
+   b.box([u,.4965,280.4],[1.931,.033,.787],0x70695b);
+   for(const sign of [-1,1]){
+    b.box([u+sign*1.03,.4965,280.4],[.129,.033,.551],0x70695b);
+    b.box([u+sign*1.142,ground+.003,281.185],[.024,.006,.147],iron);
+    for(const side of [-1,1])b.rod([u+sign*1.142,ground+.006,281.185+side*.053],.006,.002,silver,null,6);
+   }
+  }
+  // Tiny worn washer seats coincide with actual bolt axes, not the tube UVs.
+  for(const [x,i,side] of [[340.55,0,1],[341.96,2,-1],[344.36,7,1],[344.36,1,-1]]){
+   const a=tau*(i+.5)/8;
+   b.rod([x+side*.0355,1.65+.15624*Math.sin(a),279.27+.15624*Math.cos(a)],.016,.0018,0x967355,X,9);
+  }
+  // The yard rail is fixed into an 80 mm concrete curb. End shoes remain
+  // entirely on it. Close the last, shorter bay under the existing top rail.
+  for(const z of [302.6,309.7]){
+   for(let i=0;i<=16;i++){
+    const x=i===16?360.76:335.1+i*1.65;
+    if(i===16)b.rod([x,1.01,z],.024,1.18,edge,null,10);
+    b.box([i===0?x+.04:x,.429,z],[.079,.018,.077],iron);
+    if(i>0)b.rod([x,.46,z],.033,.044,edge,null,10);
+   }
+  }
+  // A folded splash guard at the foot of the south corrugated wall. The
+  // street drain has no plumbing here, so do not fake a discharge point.
+  s.skirt=new T.MeshStandardMaterial({vertexColors:true});
+  const apron=casting(s.header,'Yard flashing',s.skirt);
+  for(let i=0;i<10;i++){
+   const u=336.4+i*2.8;
+   apron.box([u,.288,300.046],[2.792,.280,.014],i%3?0x727778:0x76797a);
+   apron.box([u,.44,300.053],[2.798,.027,.043],0x778182,[.32,0,0]);
+   for(const dx of [-1.31,0,1.31])b.rod([u+dx,.382,300.056],.012,.008,silver,Z,6);
+  }
+  apron.seal();
+  b.seal();
+  if(typeof document==='undefined')return;
+  const sheet=document.createElement('canvas');sheet.width=768;sheet.height=640;
+  const g=sheet.getContext('2d');
+  for(let i=0;i<2;i++){
+   const left=i*384;
+   g.fillStyle='#eee6cc';g.fillRect(left,0,384,526);
+   g.fillStyle='#344b41';g.font='bold 54px Arial';g.fillText('P-0'+(i+1),left+28,108);
+   g.font='bold 23px Arial';g.fillText('TEST TAP     /     kPa',left+28,155);
+   g.font='19px Arial';g.fillText('TIME        INLET        DELIVERY',left+28,202);
+   g.fillStyle='#847661';
+   for(let j=0;j<8;j++)g.fillRect(left+27,216+j*39,330,2);
+   for(const x of [108,208])g.fillRect(left+x,216,2,274);
+  }
+  g.fillStyle='#304943';g.fillRect(0,528,768,112);
+  g.fillStyle='#f1e6cb';g.font='bold 83px Arial';g.textAlign='center';g.fillText('SUMP',384,616);
+  const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const stock=new T.MeshStandardMaterial({map,roughness:.79});
+  function label(name,p,w,h,u,v,du,dv,tilt){
+   const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(u+du*uv.getX(i))/768,1-(v+dv*(1-uv.getY(i)))/640);
+   mesh(s.header,name,g,stock,p).rotation.x=tilt;
+  }
+  for(let i=0;i<2;i++)label('P-0'+(i+1)+' service card',normal(x-.19+i*.38,0,.025),.31,.433,4+384*i,4,376,515,angle);
+  label('Storm sump level',[x,1.193,285.063],.468,.122,148,530,472,108,0);
+ }
+
  function install(w,ground){
   const s=w.plant=plant(w.grid&&cityPowerAt(w.station.x0,w.station.z0),w.valve,w.pressure);
-  const first=skid(),second=first.clone();
+  const first=skid(!!globalThis.SupplyReview),second=first.clone();
   const header=s.header=new T.Group();header.name='Tidewater distribution header';scene.add(header);
   const mat=first.getObjectByName('Cast volute and bearing block').material;
   hall(s,ground,mat);
+  if(globalThis.SupplyReview)serviceBay(s,ground,mat);
   const b=casting(header,'Supported delivery manifold',mat);
   const solid=(x0,x1,z0,z1,y0,h)=>STATIC.push({x0,x1,z0,z1,y0,h});
   for(const [i,root] of [first,second].entries()){
    const x=339.4+i*4;
    root.name+=' '+(i+1);root.position.set(x,.48,280.4);scene.add(root);
    const u=attach(root,s,false);
+   if(globalThis.SupplyReview)u.stream.material.opacity=.68;
    worksSolid(worksRect(x-1.14,x+1.14,279.82,280.98),ground,.48,w.m.service);
    solid(x-1.09,x+1.12,279.99,280.82,.48,1.43);
    solid(x+.17,x+1.43,279.24,280.54,1.35,1.95);

@@ -4,6 +4,7 @@
  * The old engine works is condemned. The fleet bay has a separate egress,
  * a manually counterbalanced vertical gate and a switched lighting circuit. */
 globalThis.RepairYard=(()=>{
+ const review=globalThis.GarageReview;
  const T=THREE,V=T.Vector3,pi=Math.PI,half=pi/2,site=[402,.15,975],centre=[16.5,0,7.5];
  const steel=0x494a46,iron=0x34363a,oxide=0x814b31,white=0xe7e1d1,ochre=0xf1bd43,
   sea=0x87a29a,blue=0x32555c,chrome=0xcac7bb,black=0x242425,red=0xb73724;
@@ -43,7 +44,7 @@ globalThis.RepairYard=(()=>{
    }
   }
   for(let k=0;k<78;k++){
-   const x=10.03+(k%2)*1.94+random()*.21,z=random()*15-2.8;
+   const x=(review?10.04+(k%2)*1.71:10.03+(k%2)*1.94)+random()*.21,z=random()*15-2.8;
    stain(x,z,.235,.88,.051);
   }
   for(const [x,z,w,h] of [[11.13,8.93,.83,1.38],[10.6,7.63,.3,.42],[11.48,5.3,.57,.67],[10.73,.64,.61,.43],[11.45,2.15,.69,.72],[9.22,3.76,.48,.7],
@@ -70,6 +71,7 @@ globalThis.RepairYard=(()=>{
   }
   g.fillStyle='#e7bb54';
   for(let i=0;i<17;i++)g.fillRect(8.7+.27*i,12.74,.179,.12);
+  review?.markLane(g);
   g.fillStyle='#f8e6aa';g.textAlign='center';g.font='900 1.22px Arial';g.translate(11,2.52);g.rotate(Math.PI);g.fillText('02',0,0);
   const map=new T.CanvasTexture(c);map.anisotropy=8;
   return map;
@@ -134,6 +136,7 @@ globalThis.RepairYard=(()=>{
     previous.call(material,sh,renderer);
     sh.uniforms.yardNoise={value:grain};
     if(key==='cast')sh.uniforms.yardMarks={value:marks};
+    const study=review?.weather(sh,key)||'';
     const common='varying vec3 vYardP,vYardN;';
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+common)
      .replace('#include <begin_vertex>','#include <begin_vertex>\nvYardP=position;vYardN=normal;');
@@ -146,10 +149,10 @@ globalThis.RepairYard=(()=>{
       float patches=texture2D(yardNoise,uvY*.0062).r*.46+texture2D(yardNoise,uvY*.021).b*.31+texture2D(yardNoise,uvY*.098).r*.23;
       float salt=texture2D(yardNoise,uvY*.31).a;
       float streak=texture2D(yardNoise,uvY*vec2(.042,.0028)).g*.63+texture2D(yardNoise,uvY*vec2(.142,.005)).a*.37;
-      ${field}
+      ${field}${study}
      }`);
    };
-   material.customProgramCacheKey=()=> 'wharf-weather-'+key+'-'+city;
+   material.customProgramCacheKey=()=> 'wharf-weather-'+key+'-'+city+(review?'-inspection':'');
   }
  }
  // Match the city's metre-scale colour/normal pairs in the isolated workshop.
@@ -251,9 +254,10 @@ globalThis.RepairYard=(()=>{
    const y=.108+k*.103;
    lift.box(m.metal,k%5?0x426770:0x3d6066,-2.79,2.79,y,y+.035,-.059,.059,[.09,0,0]);
   }
-  lift.box(m.metal,iron,-2.79,2.79,0,.104,-.062,.062);
-  lift.box(m.metal,steel,-2.785,2.785,.031,.048,.062,.066);
-  for(let x=-2.69;x<2.79;x+=.38)lift.tube(m.metal,chrome,[x,.072,.062],[x,.072,.07],.011,6);
+  const face=review?.054:.062;
+  lift.box(m.metal,iron,-2.79,2.79,0,.104,-.062,face);
+  lift.box(m.metal,steel,-2.785,2.785,.031,.048,face,face+.004);
+  for(let x=-2.69;x<2.79;x+=.38)lift.tube(m.metal,chrome,[x,.072,face],[x,.072,face+.008],.011,6);
   door.box(m.paint,0x737982,-.59,.59,0,2.17,-.034,.034);
   door.box(m.metal,iron,.34,.49,.91,1.16,.034,.045);
   door.tube(m.metal,chrome,[.44,1.07,.045],[.44,1.07,.105],.023);
@@ -345,7 +349,14 @@ globalThis.RepairYard=(()=>{
   }
   for(const x of [8.11,13.89]){
    wall(m.paint,ochre,x-.075,x+.075,0,3.5,-.075,.25);
-   wall(m.metal,steel,x-.09,x+.09,0,7.12,.25,.54);
+   if(review){
+    // Channel returns keep the 5.6 m jamb clearance while exposing the
+    // pocket on either side of the moving leaf. Cast to the same envelope.
+    solid(x-.09,x+.09,0,7.12,.25,.54);
+    const web=x+(x>11?.033:-.033);
+    hull.box(m.metal,iron,web-.057,web+.057,0,7.12,.305,.485);
+    for(const z of [.25,.485])hull.box(m.metal,steel,x-.09,x+.09,0,7.12,z,z+.055);
+   }else wall(m.metal,steel,x-.09,x+.09,0,7.12,.25,.54);
    trim.box(m.metal,steel,x-.145,x+.145,0,.03,-.141,.54);
    for(let i=0;i<6;i++)detail.tube(m.metal,iron,[x,.12+.63*i,-.075],[x,.12+.63*i,-.094],.021,6);
    const px=x+(x>11?.24:-.24);
@@ -397,6 +408,7 @@ globalThis.RepairYard=(()=>{
   }
   equipment(m,trim,detail,solid);
   backWall(m,trim,detail,solid);
+  review?.fit(m,trim,detail,solid);
   const knob=new Batch('Bay light selector',3);
   knob.box(m.metal,0x17191c,-.02,.012,-.08,.08,-.032,.032);
   knob.box(m.metal,white,-.021,-.02,.024,.075,-.009,.009);
@@ -407,6 +419,7 @@ globalThis.RepairYard=(()=>{
   root.add(hull.finish(m),trim.finish(m),detail.finish(m));
   const [shutter,egress]=leaves(m);
   root.userData={solids,deck,lamp:m.lamp,shutter,egress,selector};
+  if(review)root.userData.signal=m.signal;
   return root;
  }
  function bayStencil(){
@@ -415,7 +428,7 @@ globalThis.RepairYard=(()=>{
   const g=c.getContext('2d');
   g.fillStyle='#18383c';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#eee1bf';g.lineWidth=5;g.strokeRect(13,13,998,358);
   g.fillStyle='#f6e6c1';g.textAlign='center';g.font='900 216px Arial';g.fillText('BAY 02',512,222,951);
-  g.fillStyle='#e8b75b';g.font='bold 68px Arial';g.fillText('FLEET SERVICE',512,326,962);
+  g.fillStyle='#e8b75b';g.font='bold 68px Arial';g.fillText(review?'FRONT WHEELS ON PLATES':'FLEET SERVICE',512,326,962);
   for(let i=1;i<4430;i++){
    g.fillStyle=i%2?'#403d32':'#6c6249';g.globalAlpha=(i%13)*.035;
    g.fillRect(i*579.23%1024,i*i*5.753%384,i%9,1+i%4);
@@ -474,13 +487,14 @@ globalThis.RepairYard=(()=>{
   B(steel,18.96,19.68,.19,.242,5.25,8.65);
   solid(18.91,19.68,0,1.036,5.21,8.69);
   for(const x of [18.97,19.59])for(const z of [5.28,6.94,8.62])B(steel,x,x+.063,0,.86,z-.032,z+.032);
-  for(const z of [5.7,6.33,7.48,8.06]){
+  for(const z of [5.7,review?6.93:6.33,7.48,8.06]){
    B(0x5f6061,19.08,19.55,.242,.563,z-.239,z+.239);
    part(iron,19.057,19.565,.55,.58,z-.247,z+.247);
    part(chrome,19.044,19.068,.385,.433,z-.081,z+.085);
   }
   for(let i=0;i<22;i++){
    const z=5.52+i*.137,y=i<10?2.08:1.92,b=y-.18-(i%10)*.031;
+   if(review&&i===6){review.job(m,detail,solid,z,y,b);continue;}
    const handle=i<10?chrome:i%3?ochre:red;
    part(chrome,19.51,19.55,b,y,z-.015,z+.015);
    part(iron,19.54,19.59,y-.029,y-.006,z-.038,z+.038);
@@ -602,7 +616,8 @@ globalThis.RepairYard=(()=>{
   }
   // Through-bolted planks hug the weathered shutter instead of floating on
   // the apron. The lower foot of the diagonal sits over both uprights.
-  for(const [a,b,z,w,c] of [
+  if(review)review.boards(m,trim,detail,solid,site);
+  else for(const [a,b,z,w,c] of [
    [[23.7,1.17],[28.33,1.42],-.058,.33,0xb6a58d],[[23.71,2.68],[28.42,2.39],-.058,.31,0x968775],
    [[24.23,.01],[24.55,3.35],-.139,.29,0xddc8a8],[[27.38,.03],[27.02,3.75],-.139,.35,0xbaa389],
    [[23.65,3.69],[28.44,1.48],-.22,.34,0xffdeb0]
@@ -613,7 +628,7 @@ globalThis.RepairYard=(()=>{
     detail.tube(m.metal,iron,[x,y,-1+z-.04],[x,y,-1+z-.059],.023,8);
    }
   }
-  solid(23.75,28.29,0,3.73,-1.257,-1);
+  if(!review)solid(23.75,28.29,0,3.73,-1.257,-1);
   // Pitched sheet remnants land on the purlins. Each patch carries its
   // own tilted collider, leaving both holes exposed to weather and falls.
   const pitch=1.89/6.5,roofY=x=>8.43-Math.abs(x-26.5)*pitch;
@@ -722,17 +737,23 @@ globalThis.RepairYard=(()=>{
    globalThis.CityView?.screen(model,bounds,1);
    return door;
   }
-  const yard=block.repairYard={sheets:spans.filter(b=>b.obb),gate:connect(gate,d.shutter),exit:connect(exit,d.egress),switched:true};
+  const yard=block.repairYard={sheets:spans.filter(b=>b.obb&&b.normal),gate:connect(gate,d.shutter),exit:connect(exit,d.egress),switched:true};
   const supply=()=>cityPowerAt(x+wallSwitch[0],z+wallSwitch[2]);
   function update(){
    d.selector.rotation.x=yard.switched?0:half;
    const on=yard.switched&&supply();
-   if(d.powered!==on)setPower(root,on);
+   if(d.powered!==on){
+    setPower(root,on);
+    if(review)INTERIORS.clock=0;
+   }
+   review?.power(on);
   }
+  review?.connect(site,yard,d.signal,update);
   update();
   root.traverse(node=>{if(node.material===d.lamp)node.onBeforeRender=update;});
   for(const [a,b,c] of lamps)INTERIORS.emitters.push({
-   x:x+a,y:y+b,z:z+c,floorY:y,colour:0xffedd6,reach:a>18?4:8,intensity:a>18?.9:1.38,
+   x:x+a,y:y+b,z:z+c,floorY:y,colour:0xffedd6,
+   get reach(){return a>18?4:review&&c===4?5.86+2.14*yard.gate.phase:8;},intensity:a>18?.9:1.38,
    get display(){return !yard.switched;}
   });
   worksPanel(x+wallSwitch[0],y,z+wallSwitch[2],

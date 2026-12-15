@@ -90,6 +90,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
 | Stock suit hair, shared rig and motion | `node tests/suit-hair-test.js` |
 | [Seabright exercise fit](engineering/workshop.md#exercise-contact) | `node tests/exercise-fit-test.js`, `node tests/exercise-room-test.js` |
+| [Market Flats and Tidewater service routes](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/supply-review-test.js` |
 | Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
 | [Character studio](../commonstreet/player-studio.html), anatomical controls, mirrored adjustments and extra joints | `node tests/player-studio-test.js`, `node tests/player-anatomy-test.js`, `node tests/player-shoulders-test.js`, `node tests/player-mirror-test.js`, `node tests/player-atlas-test.js` |
 | Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |

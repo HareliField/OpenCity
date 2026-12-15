@@ -24,7 +24,7 @@ run(`
  const scene=new THREE.Scene(),MAT={},STATIC=[],STREET={materials:{},steps:[]};
  const ATLAS={mat:new THREE.MeshStandardMaterial()},atlasSlot=fn=>{fn(ink,512,128);return {u0:0,u1:1,v0:0,v1:1};};
  const signQuad=noop,plainBox=noop,cyl=noop,registerDeckBoards=noop,addGeo=noop;
- const player={pos:new V3(1086,.25,960.8)},camera={position:player.pos};
+ const player={pos:new V3(1086,.25,960.8)},camera={position:player.pos},_v=new V3();
  const weather={windX:0,windZ:0,gust:0,wetness:0},events=[];
  globalThis.commonstreetAgentEvent=(name,data)=>events.push({name,...data});
  let time=0;
@@ -33,7 +33,7 @@ run(`
 const core=read('js/core.js');
 run(core.slice(core.indexOf('function mergeGeos('),core.indexOf('function flushBuckets(')));
 run(core.match(/function lin\(h\).*$/m)[0]);
-for(const name of ['vehicles/phys','scenery/props','places/harbor','places/quay-review','places/quay-craft',
+for(const name of ['vehicles/phys','scenery/props','scenery/scenery','places/harbor','places/quay-review','places/quay-craft',
  'environment/microclimate','environment/coast','environment/flotation','scenery/soundings']){
  const file='js/'+name+'.js';if(html.includes(file))run(read(file));
 }
@@ -71,12 +71,69 @@ const parked=trolley.position.clone();
 assert(parked.z+.347<955-.12&&parked.z-.347>953.5);
 trolley.wakeUp();trolley.velocity.x=1.2;
 let clearance=Infinity,min=Infinity,max=-Infinity,tension=0,compressed=0;
+let timberGap=Infinity,railGap=Infinity,lanyardGap=Infinity,lengthError=0,seatError=0;
+const point=new V(),prev=new V(),mid=new V(),inv=new THREE.Quaternion();
+const ray=new THREE.Raycaster();
+function checkMooring(a,probe){
+ const vertices=a.warps.geometry.attributes.position;
+ inv.copy(a.root.quaternion).invert();
+ if(probe)a.root.updateMatrixWorld(true);
+ for(const [k,line] of a.lines.entries()){
+  // Use the rings of the drawn tube, independently of the force calculation.
+  let length=0;
+  for(let i=0;i<9;i++){
+   mid.set(0,0,0);
+   for(let j=0;j<6;j++){
+    point.fromBufferAttribute(vertices,(k*9+i)*6+j);
+    mid.add(point);
+    timberGap=Math.min(timberGap,a.b.side*(point.z-a.edge));
+    point.sub(a.root.position).applyQuaternion(inv);
+    const r=a.at(point.x/a.b.length);
+    if(point.y<r.y+.018)railGap=Math.min(railGap,-a.b.side*point.z-r.w-.044);
+   }
+   mid.multiplyScalar(1/6);
+   if(i===0)near(mid.distanceTo(line.dock),0,.0001);
+   else length+=mid.distanceTo(prev);
+   if(i===8)near(mid.distanceTo(line.current),0,.0001);
+   prev.copy(mid);
+  }
+  lengthError=Math.max(lengthError,Math.abs(length-Math.max(line.rest,line.current.distanceTo(line.dock))));
+ }
+ for(const f of a.fenders){
+  const centre=point.copy(f.group.position).applyQuaternion(a.root.quaternion).add(a.root.position);
+  const half=f.diameter*f.group.scale.z*.5;
+  const outside=a.b.side*(centre.z-a.edge)-half;
+  assert(outside>=-.00001);
+  if(f.compression>0)near(outside,0);
+  const seat=prev.copy(f.fixed).applyQuaternion(a.root.quaternion).add(a.root.position);
+  near(a.b.side*(seat.z-centre.z),half);
+  near(centre.y+.19,seat.y);
+  if(probe){
+   const paint=a.root.children.find(o=>o.material?.name==='Weathered topsides');
+   ray.set(centre.setY(centre.y+.19),mid.set(0,0,a.b.side));
+   const hit=ray.intersectObject(paint,false)[0];
+   assert(hit,'upper fender shoulder alongside painted hull');
+   seatError=Math.max(seatError,Math.abs(hit.distance-half));
+  }
+  near(a.body.shapeOffsets[f.index].distanceTo(f.group.position),0);
+  near(a.body.shapes[f.index].halfExtents.z,half,.001);
+  const cap=prev.set(0,.337,0).applyQuaternion(f.group.quaternion).add(f.group.position);
+  for(let i=0;i<=8;i++){
+   point.set(0,(i/8-.5)*f.link.scale.y,0).applyQuaternion(f.link.quaternion).add(f.link.position);
+   if(i===0)near(point.distanceTo(cap),0);
+   if(i===8)near(point.distanceTo(f.eye),0);
+   const r=a.at(point.x/a.b.length);
+   lanyardGap=Math.min(lanyardGap,Math.hypot(point.z+a.b.side*r.w,point.y-r.y+.027)-.044-.012);
+  }
+ }
+}
 for(const hz of [24,30,60]){
- for(const side of [-1,1]){
-  Object.assign(weather,{windZ:16*side,windX:6*side,gust:17.09,wetness:side>0?.88:0});
+ for(const side of [0,-1,1]){
+  Object.assign(weather,{windZ:16*side,windX:6*side,gust:side?17.09:0,wetness:side>0?.88:0});
   for(let i=0;i<5*hz;i++){
    tick(i===hz&&hz===30?.37:1/hz);
    for(const a of fleet){
+    checkMooring(a,i%6===0);
     near(a.body.position.distanceTo(a.root.position),0,.0001);
     assert(a.body.shapes.length>17&&a.body.type===CANNON.Body.KINEMATIC);
     const {state:s}=a;
@@ -95,10 +152,12 @@ for(const hz of [24,30,60]){
    }
   }
   assert.equal(ctx.QuayCraft.rain.value,weather.wetness);
-  assert(fleet.every(a=>Math.sign(a.state.across)===side),'wind change visible in sway');
+  if(side)assert(fleet.every(a=>Math.sign(a.state.across)===side),'wind change visible in sway');
  }
 }
-console.log('Gust bounds in metres',{min,max,clearance,compressed,tension,travel:trolley.position.x-parked.x});
+console.log('Gust bounds in metres',{min,max,clearance,compressed,tension,timberGap,railGap,lanyardGap,lengthError,seatError});
+assert(seatError<.001);
+assert(timberGap>.01&&railGap>.01&&railGap<Infinity&&lanyardGap>.01&&lengthError<.001);
 assert(max-min>.08&&clearance>.12&&compressed>.01&&tension>0&&tension<.146);
 assert(trolley.position.x>parked.x+.04&&landing.wheels[0].rotation.z<-.1);
 near(trolley.position.y,parked.y,.012);
@@ -160,5 +219,95 @@ if(ctx.Soundings&&ctx.CoastalFloat){
   console.log('Rail',hz,{rebounds,base:p.y-.0335});
   assert(rebounds<4);near(p.y-.0335,.46,.004);
  }
+}
+// Measure each axle path after the solver at 90 Hz, independently of the
+// render rate. A rebounding wheel can briefly lose support at the end cap.
+const {wheels,row}=landing;
+assert.equal(trolley.mass,41);assert.equal(wheels.length,4);
+const results=[];
+function roll(hz,name,vx,vz,turn=0){
+ const bumper=name==='cap';
+ // A low obstruction under the platform stops the front tyres first.
+ const block=name==='wheel stop'?run('physBox(1093.60,1093.68,.25,.362,952,954)'):null;
+ trolley.position.set(bumper?1114.42:1092.27,.67,953);
+ trolley.quaternion.set(0,0,0,1);trolley.aabbNeedsUpdate=true;
+ trolley.velocity.set(vx,0,vz);trolley.angularVelocity.set(0,turn,0);trolley.wakeUp();
+ const paths=wheels.map((w,i)=>({last:trolley.pointToWorldFrame(trolley.shapeOffsets[i+4]),
+  angle:w.rotation.z,metres:0,rolled:0}));
+ let lift=0,hit=false;
+ const measure=()=>{
+  if(block&&!hit)hit=PH.w.contacts.some(c=>(c.bi===block||c.bj===block)&&
+   [5,7].some(i=>c.si===trolley.shapes[i]||c.sj===trolley.shapes[i]));
+  for(const [i,p] of paths.entries()){
+   const w=wheels[i],at=trolley.pointToWorldFrame(trolley.shapeOffsets[i+4]);
+   const axle=trolley.shapeOrientations[i+4].vmult(new CANNON.Vec3(0,1,0));
+   near(axle.x,Math.sin(w.rotation.y));near(axle.z,Math.cos(w.rotation.y));
+   lift=Math.max(lift,Math.abs(at.y-.341));
+   p.metres+=Math.hypot(at.x-p.last.x,at.z-p.last.z);
+   p.rolled+=Math.abs(w.rotation.z-p.angle)*.091;
+   p.last=at;p.angle=w.rotation.z;
+  }
+ };
+ PH.w.addEventListener('postStep',measure);
+ for(let i=0;i<4*hz;i++)tick(hz===30&&i===15?.37:1/hz);
+ PH.w.removeEventListener('postStep',measure);
+ const slip=Math.max(...paths.map(p=>Math.abs(p.metres-p.rolled)));
+ const travel=paths.map(p=>p.metres);
+ if(block){
+  assert(hit&&lift<.025&&slip<.025&&trolley.position.x+.527+.091<=1093.60);
+  PH.w.removeBody(block);
+ }else assert(slip<(bumper?.012:.001)&&lift<(bumper?.012:.002));
+ assert(Math.min(...travel)>.15);
+ if(turn)assert(Math.max(...travel)-Math.min(...travel)>.05);
+ if(bumper)assert(trolley.position.x+.695<=1115.88);
+ assert.equal(trolley.sleepState,CANNON.Body.SLEEPING);
+ const stopped=trolley.position.clone();
+ for(let i=0;i<hz/2;i++)tick(1/hz);
+ near(stopped.distanceTo(trolley.position),0);
+ for(const [i,w] of wheels.entries())near(w.rotation.z,paths[i].angle);
+ for(const [i,sign] of [[2,-1],[3,1]]){
+  const centre=trolley.shapeOffsets[i];
+  near(centre.x,sign*.318);near(centre.y-trolley.shapes[i].halfExtents.y,.284-.42);
+ }
+ results.push({hz,name,metres:+travel[0].toFixed(4),slip:+slip.toFixed(6),lift:+lift.toFixed(6)});
+}
+Object.assign(weather,{windX:0,windZ:0,gust:0,wetness:0});
+for(const hz of [24,30,60]){
+ roll(hz,'slow',.42,0);roll(hz,'fast',1.55,0);roll(hz,'along boards',0,-.85);
+ roll(hz,'yaw',1.25,0,.53);roll(hz,'cap',1.6,0);roll(hz,'wheel stop',1.6,0);roll(hz,'reverse',-.85,0);
+}
+console.table(results);
+// Sync through the real prop renderer and unload the sleeping body.
+row.wasAwake=true;
+run('updProps(.4,1090,953)');
+const before=trolley.position.clone(),angles=wheels.map(w=>w.rotation.z);
+run('updProps(.4,980,875)');
+assert(!row.body&&!PROPS.active.has(row));
+run('updProps(.4,1090,953)');tick(1/30);
+assert(row.body!==trolley&&row.body.shapes.length===8&&PROPS.active.has(row));
+near(row.body.position.distanceTo(before),0);
+for(const [i,w] of wheels.entries()){
+ near(w.rotation.z,angles[i]);
+ const axis=row.body.shapeOrientations[i+4].vmult(new CANNON.Vec3(0,1,0));
+ near(axis.x,Math.sin(w.rotation.y));near(axis.z,Math.cos(w.rotation.y));
+}
+// Press into the handle through the walking collision path after reload.
+// Small impulses should not flip a yoke as the weight settles.
+const {collideProps,updProps}=run('({collideProps,updProps})');
+for(const hz of [24,30,60]){
+ const dt=1/hz,dx=1.55*dt,x=row.body.position.x,z=row.body.position.z;
+ player.pos.set(x-2,.25,z);
+ const start=wheels.map(w=>w.rotation.y);
+ for(let i=0;i<hz*3;i++){
+  const startX=player.pos.x;
+  player.pos.x+=dx;
+  collideProps(player.pos,.36,.25,{dt,dx,dz:0,startX,startZ:z});
+  tick(dt);updProps(dt,player.pos.x,player.pos.z);
+  for(const [j,w] of wheels.entries())assert(Math.abs(w.rotation.y-start[j])<.4);
+ }
+ const move=row.node.position.x-x;
+ assert(move>.7&&move<1&&Math.abs(row.node.position.z-z)<.005);
+ console.log('Walking push',hz,move);
+ for(let i=0;i<4*hz;i++)tick(dt);
 }
 console.log('Quay gate, four hulls, protected access, contact and return passed.');

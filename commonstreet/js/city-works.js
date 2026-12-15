@@ -339,16 +339,19 @@ function buildMarket(block){
   worksModel('produce-crate',x,ground,363.6,[1.2,.71,.82],0);
  }
  for(const x of [360.3,363.0,365.7])worksModel('patisserie-case',x,ground,361,[2.45,1.38,.89],0);
- for(const x of [342.8,369.0]){
+ const fruitPrice=3;
+ if(globalThis.SupplyReview)SupplyReview.market(block,ground,lit,fruitPrice);
+ else for(const x of [342.8,369.0]){
   worksFurniture(block,'counter',x,ground,361.25,2.55,.98,.78);
  }
- worksPanel(342.8,ground,362.1,()=>'BUY FRUIT · $3',()=>buyMarketItem(3,5,'Fresh fruit'));
+ worksPanel(342.8,ground,362.1,()=>'BUY FRUIT · $'+fruitPrice,()=>buyMarketItem(fruitPrice,5,'Fresh fruit'));
  worksPanel(364,ground,361.98,()=>'BUY BREAD · $5',()=>buyMarketItem(5,8,'Bakery loaf'));
- for(const x of [334.5,344,356,367.5])for(const z of [355.8,366.4]){
+ for(const column of [334.5,344,356,367.5])for(const row of [355.8,366.4]){
+  const [x,z]=globalThis.SupplyReview?.pendant(column,row)??[column,row];
   INTERIORS.emitters.push({x,y:2.82,z,cool:false,floorY:ground,municipal:true});
   worksBeam(MAT.darkMetal,[x,flats-.15,z],[x,3.36,z],.014);
   worksModel('enamel-pendant',x,3.05,z,[.51,.32,.51],0,false);
-  cyl(roomLightMaterial(m.lamp,lit),x,3.052,z,.20,.20,.012,12,{shadow:false});
+  cyl(globalThis.SupplyReview?.diffuser(lit)??roomLightMaterial(m.lamp,lit),x,3.052,z,.20,.20,.012,12,{shadow:false});
  }
  dressMarketWindows();
  buildFlats(block,flats);
@@ -593,10 +596,12 @@ function updateWorksLift(lift,dt,pos,physicsStep=false){
 }
 
 function updateCityWorks(dt,pos){
+ globalThis.GarageReview?.step(dt);
  const w=CITY_WORKS;
  const stationPower=w.grid&&cityPowerAt(w.station.x0,w.station.z0);
  const draining=stationPower&&w.pump;
  if(w.plant)Waterworks.tick(w,dt,pos,stationPower);
+ globalThis.SupplyReview?.update(w,pos);
  updateServiceGraph(dt);
  globalThis.ShoreShops?.update(dt,pos);
  globalThis.CottageFittings?.updateHobs(dt);

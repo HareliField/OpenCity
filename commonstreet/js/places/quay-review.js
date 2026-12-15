@@ -21,20 +21,25 @@ globalThis.QuayReview=(()=>{
   const f=clamp((x-W-72)/71,0,1);
   return mean+.30*rise+f*f*(3-2*f)*(.04+.70*rise);
  }
- function cleatPoints(a,end){
+ function cleatPoints(a,end,hardware){
   const {b,edge}=a,r=a.at(end<0?-.327:.281);
-  const dock=new V(b.x+end*b.length*.435,.554,edge-b.side*.06);
+  const post=new V(b.x+end*b.length*.435,.46,edge-b.side*.06);
   for(let x=HARBOR.docks[b.dock].x0+2;x<HARBOR.docks[b.dock].x1;x+=6.5){
-   if(Math.abs(dock.x-x)<.41)dock.x=x+end*.42;
+   if(Math.abs(post.x-x)<.41)post.x=x+end*.42;
   }
-  const local=new V(r.x,r.y+.104,-b.side*(r.w-.12));
-  const rest=dock.distanceTo(local.clone().add(a.origin))+.036;
+  QuayCraft.cleat(landing.fixed,post.x,post.y,post.z);
+  STATIC.push({x0:post.x-.185,x1:post.x+.185,z0:post.z-.048,z1:post.z+.048,y0:.46,h:.58});
+  const dock=QuayCraft.lead(landing.fixed,post,-end,b.side,.106);
+  const seat=new V(r.x,r.y+.01,-b.side*(r.w-.12));
+  const local=QuayCraft.lead(hardware,seat,end,-b.side,.192);
+  const rest=dock.distanceTo(local.clone().add(a.origin))+.027;
   return {dock,local,rest,current:new V(),slack:0};
  }
- // Twin mooring warps. Keep the actual fairlead and shore cleat as vertices.
- function warps(a){
+ // Twin mooring warps. Both fairlead centres remain vertices of each span.
+ function warps(a,hardware){
   const g=new T.BufferGeometry(),indices=[],n=6,steps=9;
-  a.lines=sides.map(end=>cleatPoints(a,end));
+  a.lines=sides.map(end=>cleatPoints(a,end,hardware));
+  const circle=Array.from({length:n},(_,i)=>[.016*Math.cos(i*2*Math.PI/n),.016*Math.sin(i*2*Math.PI/n)]);
   const positions=new T.BufferAttribute(new Float32Array(n*steps*2*3),3).setUsage(T.DynamicDrawUsage);
   g.setAttribute('position',positions);
   for(let k=0;k<2;k++)for(let i=0;i<steps-1;i++)for(let j=0;j<n;j++){
@@ -52,21 +57,34 @@ globalThis.QuayReview=(()=>{
     current.copy(local).applyQuaternion(a.root.quaternion).add(a.root.position);
     const d=current.distanceTo(dock);
     l.slack=rest-d;
-    const sag=Math.min(.173,Math.sqrt(Math.max(0,.375*d*l.slack)));
-    const dx=current.x-dock.x,dz=current.z-dock.z,h=Math.hypot(dx,dz);
+    if(!mesh.visible)continue;
+    const dx=current.x-dock.x,dz=current.z-dock.z,h=Math.hypot(dx,dz),dy=current.y-dock.y;
+    // Match the length of the drawn parabola to the slack after each
+    // pressure step, including a steep lead to a rising or falling hull.
+    let sag=Math.sqrt(Math.max(0,.375*d*l.slack));
+    for(let pass=0;pass<2&&sag>0;pass++){
+     let length=0;
+     for(let i=1;i<steps;i++){
+      const slope=dy-4*sag*(1-(2*i-1)/(steps-1));
+      length+=Math.sqrt(h*h+slope*slope)/(steps-1);
+     }
+     sag*=Math.sqrt(l.slack/Math.max(1e-10,length-d));
+    }
     for(let i=0;i<steps;i++){
      const t=i/(steps-1);
      point.lerpVectors(dock,current,t);point.y-=4*sag*t*(1-t);
+     const slope=dy-4*sag*(1-2*t),span=Math.hypot(h,slope);
      for(let j=0;j<n;j++){
-      const angle=j*2*Math.PI/n,r=.018*Math.cos(angle);
-      positions.setXYZ((k*steps+i)*n+j,point.x-r*dz/h,point.y+.018*Math.sin(angle),point.z+r*dx/h);
+      const [r,v]=circle[j],lean=v*slope/span;
+      positions.setXYZ((k*steps+i)*n+j,point.x-(r*dz+lean*dx)/h,
+       point.y+v*h/span,point.z+(r*dx-lean*dz)/h);
      }
     }
    }
-   positions.needsUpdate=true;g.computeVertexNormals();
+   if(mesh.visible){positions.needsUpdate=true;g.computeVertexNormals();}
   };
  }
- function hang(a,u){
+ function hang(a,u,ring){
   const r=a.at(u),side=-a.b.side,group=new T.Group();
   const f=new QuayCraft.Batch(group,'Moulded fender'),dia=.316;
   group.name='Compression fender';a.root.add(group);
@@ -79,17 +97,23 @@ globalThis.QuayReview=(()=>{
   f.finish();
   const link=new T.Mesh(new T.CylinderGeometry(.012,.012,1,6),new T.MeshStandardMaterial({color:lin(0x95846b)}));
   link.name='Fender lanyard';a.root.add(link);
-  const eye=new V(r.x,r.y+.061,side*(r.w-.065));
-  const ring=new QuayCraft.Batch(a.root,'Fender eyes');
+  const eye=new V(r.x,r.y+.109,side*(r.w+.006));
+  ring.box(0x485357,r.x,r.y+.022,side*(r.w-.032),.104,.024,.113,QuayCraft.alloy);
+  ring.beam(0x787d78,[r.x,r.y+.025,eye.z],[r.x,r.y+.071,eye.z],.025,QuayCraft.alloy);
   ring.add(0x787d78,new T.TorusGeometry(.046,.011,5,10).translate(...eye.toArray()),QuayCraft.alloy);
-  ring.finish();
-  const fixed=new V(r.x,.04,side*(r.w+.032)),axis=new V(0,1,0);
-  return {group,fixed,eye,diameter:dia,compression:0,
+  ring.beam(0x85755e,[r.x,eye.y,eye.z-side*.049],[r.x,eye.y,eye.z],.038,QuayCraft.alloy);
+  // Seat the top shoulder against the actual flare below the rub rail.
+  // The hanging barrel stays plumb as the hull rolls across the fixed edge.
+  const shoulder=.235;
+  const fixed=new V(r.x,shoulder,side*a.topsideWidth(r.x,shoulder)),axis=new V(0,1,0);
+  return {group,fixed,eye,link,diameter:dia,compression:0,
    pose(gap){
     const depth=clamp(gap,.188,dia);
     this.compression=dia-depth;
-    group.position.copy(fixed);group.position.z+=side*depth*.5;group.scale.z=depth/dia;
-    point.copy(group.position);point.y+=.337;
+    group.quaternion.copy(a.root.quaternion).invert();
+    group.position.set(0,-.19,side*depth*.5).applyQuaternion(group.quaternion).add(fixed);
+    group.scale.z=depth/dia;
+    point.set(0,.337,0).applyQuaternion(group.quaternion).add(group.position);
     link.position.lerpVectors(point,eye,.5);
     normal.subVectors(eye,point);link.scale.y=normal.length();
     link.quaternion.setFromUnitVectors(axis,normal.normalize());
@@ -134,7 +158,7 @@ globalThis.QuayReview=(()=>{
    box(.912,.868,0,.69,.863,1.32);box(-a.b.length*.5-.176,.49,0,.592,1.04,.556);
   }
   for(const f of a.fenders){
-   f.index=body.shapes.length;box(f.fixed.x,.04,f.fixed.z,.28,.61,.23);
+   f.index=body.shapes.length;box(f.fixed.x,.045,f.fixed.z,.28,.61,f.diameter);
   }
   body.position.copy(a.root.position);body.quaternion.copy(a.root.quaternion);
   PH.w.addBody(body);return body;
@@ -144,16 +168,13 @@ globalThis.QuayReview=(()=>{
   const a=QuayCraft.vessel(b);
   a.origin=new V(b.x,0,edge+b.side*(b.beam*.5+spacing));
   a.edge=edge;a.root.position.copy(a.origin);a.uniform=oceanFrames[i];
-  a.fenders=[hang(a,-.236),hang(a,.14)];
+  const hardware=new QuayCraft.Batch(a.root,'Fairleads, made-fast ends and fender eyes');
+  a.fenders=[hang(a,-.236,hardware),hang(a,.14,hardware)];
   a.state={heave:0,roll:0,pitch:0,yaw:0,along:0,across:0};
   a.velocity={...a.state};
   // Artistic displacement estimates (kg), not surveyed vessel data.
   a.mass={fishing:9500,launch:2450,sail:4480,work:6630}[b.type];
-  warps(a);landing.root.add(a.root);
-  for(const {dock} of a.lines){
-   QuayCraft.cleat(landing.fixed,dock.x,.46,dock.z);
-   STATIC.push({x0:dock.x-.177,x1:dock.x+.177,z0:dock.z-.041,z1:dock.z+.041,y0:.46,h:.58});
-  }
+  warps(a,hardware);hardware.finish();landing.root.add(a.root);
   pose(a);return a;
  }
  function pose(a){
@@ -211,7 +232,17 @@ globalThis.QuayReview=(()=>{
   // target at the end of this tick, including a surface velocity for impacts.
   body.velocity.set((root.position.x-body.position.x)/dt,(root.position.y-body.position.y)/dt,(root.position.z-body.position.z)/dt);
   body.quaternion.copy(root.quaternion);body.aabbNeedsUpdate=true;
-  for(const f of a.fenders)body.shapeOffsets[f.index].copy(f.group.position);
+  for(const f of a.fenders){
+   body.shapeOffsets[f.index].copy(f.group.position);
+   body.shapeOrientations[f.index].copy(f.group.quaternion);
+   // Match the squeeze seen by loose objects. Skip sub-millimetre
+   // changes to avoid rebuilding a convex shape on every small ripple.
+   const box=body.shapes[f.index],half=(f.diameter-f.compression)*.5;
+   if(Math.abs(half-box.halfExtents.z)>.001){
+    box.halfExtents.z=half;
+    box.updateConvexPolyhedronRepresentation();box.updateBoundingSphereRadius();
+   }
+  }
  }
  function step(dt,t){
   if(!landing)return;
@@ -300,9 +331,9 @@ globalThis.QuayReview=(()=>{
  function trolley(){
   const root=new T.Group(),kit=new QuayCraft.Batch(root,'Cold store transfer'),metal=QuayCraft.alloy;
   const x=HARBOR.docks[0].x0+5.27,y=HARBOR.docks[0].y,z=HARBOR.docks[0].z1-.966;
-  const wheels=[],radius=.091;
+  const wheels=[],casters=[],radius=.091;
   root.name='Harbor Supply · landing trolley';root.position.set(x,y,z);
-  kit.box(0x626862,0,.237,0,1.39,.072,.694,metal);
+  kit.box(0x245556,0,.237,0,1.39,.072,.694);
   kit.box(0x253035,0,.278,0,1.37,.012,.678);
   for(const s of sides){
    for(const end of sides){
@@ -310,14 +341,26 @@ globalThis.QuayReview=(()=>{
     const wheel=new T.Group();wheel.position.set(cx,radius,cz);wheel.name='Wheel';root.add(wheel);
     wheels.push(wheel);
     const hub=new QuayCraft.Batch(wheel,'Axle and tread');
-    hub.beam(0x202324,[0,0,-.035],[0,0,.035],radius,undefined,16);
+    hub.beam(0x202324,[0,0,-.035],[0,0,.035],radius,undefined,32);
     hub.beam(0x9da39c,[0,0,-.041],[0,0,.041],.055,metal);
-    hub.beam(0x3e5151,[0,0,-.049],[0,0,.049],.021,metal,6);
-    hub.box(0x303b39,.031,0,.042*s,.018,.012,.007);
+    for(const sign of sides)hub.box(0x303b39,.037,0,.042*sign,.018,.012,.007);
     hub.finish();
-    for(const sign of sides)kit.box(0x7a837c,cx,.153,cz+sign*.05,.065,.126,.016,metal);
+    // The yoke turns on its kingpin. The axle bolt stays with the yoke.
+    const fork=new T.Group(),yoke=new QuayCraft.Batch(fork,'Swivel yoke');
+    fork.position.copy(wheel.position);root.add(fork);
+    kit.box(0x313c39,cx,.198,cz,.142,.008,.142);
+    kit.beam(0x687975,[cx,.188,cz],[cx,.196,cz],.064,metal,12);
+    yoke.beam(0x536260,[0,0,-.063],[0,0,.063],.019,metal,6);
+    for(const sign of sides){
+     yoke.box(0x7a837c,0,.044,sign*.05,.055,.118,.013,metal);
+     yoke.beam(0x7a837c,[0,0,sign*.044],[0,0,sign*.057],.027,metal,12);
+     for(const end of sides)kit.beam(0x90968e,[cx+.054*end,.187,cz+.054*sign],
+      [cx+.054*end,.195,cz+.054*sign],.009,metal,6);
+    }
+    yoke.finish();
+    casters.push({wheel,fork});
    }
-   const x=s*.318,c=s>0?0x29686c:0x9f6337;
+   const x=s*.318,c=s>0?0xbac4b5:0xdcd9c3;
    kit.box(c,x,.314,0,.594,.06,.554);
    for(const d of sides){
     for(const h of [.361,.44,.519,.598,.675]){
@@ -330,10 +373,14 @@ globalThis.QuayReview=(()=>{
     }
     kit.box(c,x,.694,d*.271,.622,.04,.044);
     kit.box(c,x+d*.291,.694,0,.04,.04,.565);
-    kit.box(0xb3ab91,x,.502,d*.287,.248,.091,.013);
-    label(root,x,.502,d*.296,s<0?'A1   /   06':'A2   /   06',d<0?Math.PI:0,.235,.073);
+    kit.box(0x2c5351,x,.502,d*.287,.328,.096,.013);
+    label(root,x,.502,d*.296,s<0?'HARBOR SUPPLY  /  A1':'HARBOR SUPPLY  /  A2',d<0?Math.PI:0,.303,.074);
     kit.box(0x333838,x+d*.196,.723,0,.033,.018,.623);
-    for(const v of sides)kit.box(0x333838,x+d*.196,.49,v*.309,.033,.463,.016);
+    for(const v of sides){
+     kit.box(0x333838,x+d*.196,.49,v*.309,.033,.463,.016);
+     kit.box(0x77796d,x+d*.196,.43,v*.318,.048,.056,.01,metal);
+     kit.box(0x2c3333,x+d*.196,.43,v*.325,.031,.03,.006);
+    }
    }
    kit.box(0xcdccb4,x,.682,0,.543,.052,.501);
    kit.beam(0x989b92,[-.645,.255,s*.27],[-.756,.976,s*.27],.024,metal);
@@ -344,34 +391,66 @@ globalThis.QuayReview=(()=>{
   kit.finish();scene.add(root);
   registerLooseFixture(root,'landing-trolley',x,y,z,0,[1.39,.84,.694],41);
   const row=PROPS.list.at(-1);
-  let active=null,tyre=null;
-  const speed=new CV(),wheelAxis=new CANNON.Quaternion();
-  wheelAxis.setFromEuler(Math.PI/2,0,0);
+  let active=null,tyre=null,world=null;
+  const start=new CV(),end=new CV(),delta=new CV();
+  // Use solved travel at each axle, including turns and contact impulses.
+  // The small centre-pivot casters can roll either way. Choose the shorter
+  // steering turn so reversing doesn't flip each fork by half a revolution.
+  function roll(){
+   const b=row.body;
+   if(!b||b!==active||b.sleepState===CANNON.Body.SLEEPING)return;
+   for(const {wheel,fork,index} of casters){
+    const offset=b.shapeOffsets[index];
+    b.previousQuaternion.vmult(offset,start);start.vadd(b.previousPosition,start);
+    b.pointToWorldFrame(offset,end);
+    const supported=HARBOR.docks.some(d=>end.x>=d.x0&&end.x<=d.x1&&end.z>=d.z0&&end.z<=d.z1&&
+     Math.abs(end.y-radius-d.y)<.004)||world.contacts.some(c=>
+      (c.si===b.shapes[index]||c.sj===b.shapes[index])&&Math.abs(c.ni.y)>.85);
+    if(!supported)continue;
+    end.vsub(start,delta);b.vectorToLocalFrame(delta,delta);
+    const distance=Math.hypot(delta.x,delta.z);
+    if(distance<.000002)continue;
+    const old=fork.rotation.y,angle=Math.atan2(-delta.z,delta.x)-old;
+    const sign=Math.cos(angle)<0?-1:1;
+    // Allow a little scrub when first pushed across the axle. Without a
+    // steering travel limit, solver chatter can spin the yoke at rest.
+    const limit=distance/.006;
+    const yaw=old+clamp(Math.atan2(sign*Math.sin(angle),sign*Math.cos(angle)),-limit,limit);
+    const travel=delta.x*Math.cos(yaw)-delta.z*Math.sin(yaw);
+    fork.rotation.y=yaw;
+    wheel.rotation.set(0,yaw,wheel.rotation.z-travel/radius,'YXZ');
+    b.shapeOrientations[index].setFromEuler(Math.PI/2,yaw,0,'YXZ');
+   }
+  }
   function step(dt){
    const b=row.body;
    if(!b)return;
    if(active!==b){
     active=b;
-    if(!tyre){
+    if(world!==PH.w){
+     world?.removeEventListener('postStep',roll);
+     world=PH.w;world.addEventListener('postStep',roll);
      tyre=new CANNON.Material('quay wheels');
      PH.w.addContactMaterial(new CANNON.ContactMaterial(tyre,PH.mat.concrete,{friction:.000018,restitution:.012}));
     }
-    b.material=tyre;
+    b.material=tyre;b.sleepSpeedLimit=.035;
     b.removeShape(b.shapes[0]);
     const box=(x,y,z,w,h,d)=>b.addShape(new CANNON.Box(new CV(w/2,h/2,d/2)),new CV(x,y-.42,z));
     box(0,.238,0,1.39,.076,.694);box(-.705,.626,0,.098,.753,.575);
     for(const s of sides)box(s*.318,.506,0,.621,.444,.586);
-    for(const wheel of wheels){
-     const p=wheel.position;
-     b.addShape(new CANNON.Cylinder(radius,radius,.07,12),new CV(p.x,p.y-.42,p.z),wheelAxis);
+    for(const caster of casters){
+     const p=caster.wheel.position;
+     caster.index=b.shapes.length;
+     const axis=new CANNON.Quaternion().setFromEuler(Math.PI/2,caster.fork.rotation.y,0,'YXZ');
+     b.addShape(new CANNON.Cylinder(radius,radius,.07,16),new CV(p.x,p.y-.42,p.z),axis);
     }
     b.aabbNeedsUpdate=true;
    }
    if(b.sleepState===CANNON.Body.SLEEPING)return;
-   b.vectorToLocalFrame(b.velocity,speed);
-   for(const wheel of wheels)wheel.rotation.z-=dt*speed.x/radius;
-   speed.z*=Math.exp(-dt*13);speed.x*=Math.exp(-dt*.64);
-   b.vectorToWorldFrame(speed,b.velocity);
+   // Small rolling resistance on timber, identical across and along the boards.
+   const v=b.velocity,speed=Math.hypot(v.x,v.z);
+   const drag=Math.max(0,Math.exp(-dt*.64)-.12*dt/Math.max(.00001,speed));
+   v.x*=drag;v.z*=drag;b.angularVelocity.y*=Math.exp(-dt*1.8);
   }
   return {step,row,wheels};
  }
