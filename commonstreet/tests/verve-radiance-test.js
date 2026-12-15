@@ -72,6 +72,22 @@ assert.equal(linear.mapping,T.CubeUVReflectionMapping);assert.equal(linear.type,
 assert.equal(PP.quad.material,'initial');assert.equal(disposed,1);
 assert.deepEqual(render,[[768,768],[1024,2048]]);
 assert(effect.report().basins&&effect.report().linear);
+// Restore two generated targets from the original source. Do not patch
+// global shader chunks again or replace textures held by the old uniforms.
+{
+ const targets=[],display=boot('',{PP,CompactCity:{},WETCODE:'',fsq:(f,u)=>({fragmentShader:f,uniforms:u,dispose(){}}),
+  pass:(m,rt)=>{PP.quad.material=m;targets.push(rt)}});
+ function project(){
+  const env=new T.WebGLRenderTarget(768,768);
+  env.texture.mapping=T.CubeUVReflectionMapping;env.texture.encoding=T.RGBEEncoding;
+  return display.VerveRadiance.linear(env,r)
+ }
+ const first=project(),code=display.THREE.ShaderChunk.cube_uv_reflection_fragment;
+ assert.equal(project(),first);assert.equal(targets.length,4);
+ assert.equal(targets[0],targets[2]);assert.equal(targets[1],targets[3]);
+ assert.equal(display.THREE.ShaderChunk.cube_uv_reflection_fragment,code);
+ assert.equal(PP.quad.material,'initial');
+}
 const core=read('core');
 function newContext(){
  // The exercise above used a shader placeholder. The actual weather

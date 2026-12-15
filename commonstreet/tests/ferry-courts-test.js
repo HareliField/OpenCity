@@ -42,6 +42,12 @@ const {scene,blocks,player,weather,ACCESS,STREET,CITY_WORKS,GARDENS,CIVIC,servic
  ({scene,blocks,player,weather,ACCESS,STREET,CITY_WORKS,GARDENS,CIVIC,serviceSector,worksAction,pushOut,doorwayPose})
 `);
 const study=ctx.FerryCourts,stops=study.places();
+// Both locations have a rinse fixture. The controller resolves a place by
+// its ID before looking at position, so those IDs cannot be shared.
+run(read('places/pier-beach'));
+const both=[...stops,...ctx.PierBeach.places()].map(p=>p.id);
+assert.equal(new Set(both).size,both.length);
+assert(both.includes('town-rinse')&&both.includes('town-wash-bench'));
 const at=id=>{const p=stops.find(q=>q.id==='town-'+id);return new V(p.x,.15,p.z);};
 const tick=(dt=1/30)=>study.tick(dt,player);
 function checkPoint(x,z,r,why){
@@ -80,7 +86,7 @@ for(const [i,h] of GARDENS.houses.entries()){
  for(let k=0;k<=50;k++)checkPoint(h.entry.x+sign*.041*k,h.entry.z,.36,'house');
 }
 for(const p of stops)checkPoint(p.x,p.z,.364,p.id);
-const irrigation=()=>worksAction(at('herbs')),line=()=>worksAction(at('laundry-line')),sink=()=>worksAction(at('rinse'));
+const irrigation=()=>worksAction(at('herbs')),line=()=>worksAction(at('laundry-line')),sink=()=>worksAction(at('wash-bench'));
 assert.equal(irrigation().label,'WATER HERBS');
 const fixture=CITY_WORKS.fixtures.find(f=>f.stream.name.startsWith('Irrigation'));
 CITY_WORKS.pressure=0;irrigation().fn();assert.equal(fixture.time,0);

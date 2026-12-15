@@ -133,3 +133,59 @@ rim.setMatrixAt(1,matrix(0,5,-8));
 assert.throws(()=>draw(eye,()=>{throw Error('draw cancelled');}),/draw cancelled/);
 draw(eye,primary);
 console.log('Compact renderer: main, clipped mirror, reverse, sun, source restoration, wheel tiles, moving and cutout geometry passed.');
+
+// Model two context transitions during one visit. The old and new browser
+// allocation may be different while the player's activity stays exactly put.
+{
+ const js=file=>fs.readFileSync(path.join(__dirname,'../js/'+file+'.js'),'utf8');
+ const callbacks={},pending=[],log=[];
+ let imageRebuilds=0,draws=0,removed=0,oldShadow=0,oldGlass=0,pauses=0;
+ const scenePlayer={cash:57,pos:new T.Vector3(245.1,.15,338)};
+ const context={
+  CompactCity:{},canvas:{addEventListener(k,cb){callbacks[k]=cb}},
+  sun:{shadow:{map:{dispose(){oldShadow++}}}},
+  SHOP_REFLECTION:{rt:{dispose(){oldGlass++}},last:512,front:{},
+   uniforms:{shopMirrorOn:{value:1},shopMirror:{value:{}}}},
+  camera:{fov:61,updateProjectionMatrix(){}},clock:{getDelta(){}},time:31,player:scenePlayer,state:'play',
+  resize(){context.camera.fov=58},replayCitySky(){imageRebuilds++},renderFrame(t){assert.equal(t,31);draws++},
+  renderer:{getContext:()=>({isContextLost:()=>false})},
+  performance:{now:()=>101},requestAnimationFrame:cb=>pending.push(cb),setTimeout(){},clearTimeout(){},
+  commonstreetFrameProfile:{pause(){pauses++}},commonstreetAgentEvent:(k,e)=>log.push(e.action),
+  document:{createElement(){return {append(){},remove(){removed++},setAttribute(){}}},body:{append(){}}}
+ };
+ const code=js('streets/compact-render');
+ vm.runInNewContext(code.slice(code.indexOf('globalThis.CoastalDisplay=')),context);
+ const d=context.CoastalDisplay;
+ let prevented=0;const e={preventDefault(){prevented++}};
+ callbacks.webglcontextlost(e);callbacks.webglcontextlost(e);
+ assert.equal(d.blocked,true);assert.equal(d.lost,true);assert.equal(prevented,2);assert.equal(pauses,1);
+ callbacks.webglcontextrestored();
+ assert.equal(context.sun.shadow.map,null);assert.equal(oldShadow,1);assert.equal(oldGlass,1);
+ assert.equal(context.SHOP_REFLECTION.rt,null);assert.equal(context.SHOP_REFLECTION.last,-Infinity);
+ assert.equal(d.phase,'priming');assert.equal(context.camera.fov,61);assert.equal(imageRebuilds,1);
+ // A second incident invalidates the first queued frame.
+ callbacks.webglcontextlost(e);pending.shift()();assert.equal(draws,0);
+ callbacks.webglcontextrestored();pending.shift()();
+ assert.equal(d.phase,'ready');assert.equal(draws,1);assert.equal(removed,1);
+ assert.equal(imageRebuilds,2);assert.deepEqual(log,['lost','lost','restored']);
+ assert.equal(context.player,scenePlayer);assert.equal(context.player.cash,57);
+ // Resolve the measured Ida maps before decoding. Images stay embedded.
+ const wash=js('places/wash-house'),a=wash.indexOf('function reuseClothMaps(');
+ const plugin=vm.runInNewContext('('+wash.slice(a,wash.indexOf(' function load(){',a))+')');
+ const fd=fs.openSync(path.join(__dirname,'../assets/residents/ida-mercer.glb'),'r');
+ const header=Buffer.alloc(20);fs.readSync(fd,header,0,20,0);
+ const json=Buffer.alloc(header.readUInt32LE(12));fs.readSync(fd,json,0,json.length,20);fs.closeSync(fd);
+ const manifest=JSON.parse(json.toString());
+ const test=(source,different)=>{
+  const a=source.materials.find(m=>m.name==='Photographed jaw and neckline');
+  const b=source.materials.find(m=>m.name==="Ida's scanned workwear");
+  const old=b.normalTexture.index,ink=b.pbrMetallicRoughness.baseColorTexture.index;
+  if(different)source.textures[old].sampler=1;
+  plugin({json:source});
+  assert.equal(b.normalTexture.index,different?old:a.normalTexture.index);
+  assert.equal(b.pbrMetallicRoughness.metallicRoughnessTexture.index,a.pbrMetallicRoughness.metallicRoughnessTexture.index);
+  assert.equal(b.pbrMetallicRoughness.baseColorTexture.index,ink);
+ };
+ test(JSON.parse(JSON.stringify(manifest)),true);test(manifest,false);
+ console.log('Graphics reset, repeated interruption, restored view and real embedded Ida sampler bindings passed.');
+}

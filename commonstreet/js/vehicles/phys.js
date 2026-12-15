@@ -237,8 +237,30 @@ function sweepRigidContacts(bp){
  }
 }
 
+// Cannon's GSSolver walks world.bodies three times whenever any equation
+// exists. Only equation endpoints can receive an impulse. Keep all equations
+// in their original order, including joints, friction and newly woken bodies.
+class CompactContactSolver extends CANNON.GSSolver {
+ participants=new Set();
+ subset={bodies:[]};
+ solve(dt,world){
+  const equations=this.equations;
+  if(!equations.length||equations.length>=world.bodies.length)return super.solve(dt,world);
+  const {participants,subset}=this;
+  for(const eq of equations){
+   participants.add(eq.bi);participants.add(eq.bj);
+  }
+  for(const b of participants)if(b.world===world)subset.bodies.push(b);
+  participants.clear();
+  // The full world and broadphase stay intact for casts and the swept pass.
+  try{return super.solve(dt,subset);}
+  finally{subset.bodies.length=0;}
+ }
+}
+
 function physInit(){
- const w=PH.w=new CANNON.World({broadphase:new StreetBroadphase()});
+ const solver=globalThis.CompactCity?new CompactContactSolver():undefined;
+ const w=PH.w=new CANNON.World({broadphase:new StreetBroadphase(),solver});
  w.gravity.set(0,-9.81,0);
  // Track actual contacts so streamed city geometry doesn't require clearing two dense matrices.
  w.collisionMatrix=new CANNON.ObjectCollisionMatrix();

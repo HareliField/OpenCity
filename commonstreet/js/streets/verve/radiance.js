@@ -7,7 +7,7 @@ globalThis.VerveRadiance=(()=>{
  const atlasOnly=!globalThis.VerveSite&&typeof linearSkyDistrict==='function'&&linearSkyDistrict();
  if(!atlasOnly&&(!globalThis.VerveSite||qp.get('probe')==='packed'))return null;
  const T=THREE;
- let converted=false,table=null,film=null;
+ let converted=false,table=null,film=null,regenerate=null,pores;
  function chunk(original){
   const a=original.indexOf('vec2 f = fract( uv );'),b=original.indexOf('if ( face > 2.0 )',a);
   const c=original.indexOf('vec3 tl = envMapTexelToLinear(',b),d=original.indexOf('}',c);
@@ -71,6 +71,7 @@ globalThis.VerveRadiance=(()=>{
    `+original.slice(a,b)+'#pragma unroll_loop_end\n #endif\n'+original.slice(b+'#pragma unroll_loop_end'.length);
  }
  function linear(source,renderer){
+  if(regenerate)return regenerate(source);
   const shader=chunk(T.ShaderChunk.cube_uv_reflection_fragment);
   if(!POST||!shader||converted||source.texture.mapping!==T.CubeUVReflectionMapping||
      source.texture.encoding!==T.RGBEEncoding)return source.texture;
@@ -105,6 +106,23 @@ globalThis.VerveRadiance=(()=>{
     if(typeof skyMat!=='undefined')noise(skyMat);
     if(qp.get('filmMap')!=='0')film=bakePores();
    }
+   if(globalThis.CompactCity){
+    // Repaint the original targets, keeping uniforms and shader chunks
+    // stable. Never pass packed RGBE through an already-linear sampler.
+    regenerate=input=>{
+     const prior=PP.quad.material,last=renderer.getRenderTarget();
+     try{
+      mat.uniforms.radiance.value=input.texture;
+      pass(mat,rt);
+      if(film)film=bakePores();
+      return rt.texture
+     }finally{
+      renderer.setRenderTarget(last);PP.quad.material=prior;
+      mat.uniforms.radiance.value=null;input.dispose();mat.dispose()
+     }
+    };
+    mat.uniforms.radiance.value=null;
+   }
    converted=true;source.dispose();
    return rt.texture;
   }catch(error){
@@ -133,7 +151,7 @@ globalThis.VerveRadiance=(()=>{
  // resolves even the pavement channels, with fine grain still evaluated
  // at its original resolution. Outside both shop rows use ordinary noise.
  function bakePores(){
-  const rt=new T.WebGLRenderTarget(1024,2048,{depthBuffer:false,stencilBuffer:false,
+  const rt=pores??=new T.WebGLRenderTarget(1024,2048,{depthBuffer:false,stencilBuffer:false,
    magFilter:T.LinearFilter,minFilter:T.LinearFilter});
   const m=fsq(`varying vec2 vUv;
    ${WETCODE}

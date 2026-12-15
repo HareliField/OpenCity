@@ -110,4 +110,20 @@ assert.equal(JSON.parse(saved.json).rows.length,702);
 assert.equal(pacing.slowerThan30,3);
 assert.equal(pacing.over60Budget,5);
 assert.equal(pacing.slowerThan24,1,'retain the earlier diagnostic for archived data');
-console.log('Frame meter counts all passes, preserves stalls and separates pauses and quality changes.');
+// The viewer can lose its GPU allocation without losing the running world.
+// Three r128 keeps the renderer and replaces its info object in that case.
+const afterRestore={autoReset:true,render:{},reset:info.reset,memory:{geometries:17,textures:8}};
+meter.restart();frame(35);context.renderer.info=afterRestore;
+for(let i=0;i<2;i++){
+ now+=45;meter.begin(.045);meter.draw();
+ assert.equal(afterRestore.autoReset,false);
+ afterRestore.render.calls=41;afterRestore.render.triangles=32010;
+ meter.end();assert.equal(afterRestore.autoReset,true);
+}
+meter.finish();
+const rebuilt=JSON.parse(meter.exportSample().json);
+assert.equal(rebuilt.rows[0].calls,10);
+assert.equal(rebuilt.rows[1].calls,41);
+assert.equal(rebuilt.rows[1].resources.contextRestores,1);
+assert.equal(rebuilt.rows[1].resources.textures,8);
+console.log('Frame meter counts all passes, preserves stalls and separates pauses, restores and quality changes.');

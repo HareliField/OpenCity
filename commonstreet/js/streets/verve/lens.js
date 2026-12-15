@@ -75,7 +75,10 @@ globalThis.VerveLens=(()=>{
  // advancing a clock, painting the screen, or altering the simulation.
  async function prepare(r,world,eye){
   if(QUALITY.level!==2)return;
-  r.compile(world,eye);
+  // In a connected city the complete scene holds thirty blocks' worth
+  // of future shops and fittings. Three.compile visits invisible objects
+  // too. Prime the actual street views below without compiling the city.
+  if(!globalThis.CompactCity)r.compile(world,eye);
   try{globalThis.VerveOcclusion?.select(world,eye);}finally{globalThis.VerveOcclusion?.restore();}
   const previous=r.getRenderTarget(),cam=eye.clone(),auto=r.shadowMap.autoUpdate;
   let restore=VerveSite.ground?.warm();

@@ -210,6 +210,9 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2000,48,24),skyMat);
 // still see the horizon, while buildings reject the atmosphere before shading.
 sky.frustumCulled=false; sky.renderOrder=100; scene.add(sky);
 
+// Three recreates its WebGL state on a context restore. GPU-generated
+// textures have no CPU copy to reupload. Keep just the 512x256 input.
+let replayCitySky;
 async function loadSky() {
  const loader=new THREE.TextureLoader(),imageLoader=new THREE.ImageLoader();
  const loadPanorama=(file,uniform)=>loader.loadAsync(file).then(t=>{
@@ -237,18 +240,22 @@ async function loadSky() {
    for(let k=0;k<3;k++) linear[i+k]=Math.min(1.8,Math.pow(bytes[i+k]/255,2.2)*2.65);
    linear[i+3]=1;
   }
-  const t=new THREE.DataTexture(linear,c.width,c.height,THREE.RGBAFormat,THREE.FloatType);
-  t.mapping=THREE.EquirectangularReflectionMapping; t.flipY=true; t.needsUpdate=true;
-  t.magFilter=t.minFilter=THREE.LinearFilter;
-  const pm=new THREE.PMREMGenerator(renderer);
-  try {
-   const generated=pm.fromEquirectangular(t);
-   scene.environment=globalThis.VerveRadiance?.linear(generated,renderer)??generated.texture;
-   if(atlas==='Cove')globalThis.commonstreetAgentEvent?.('sky-atlas',{
-    linear:scene.environment!==generated.texture,name:scene.environment.name
-   });
+  function project(){
+   const t=new THREE.DataTexture(linear,c.width,c.height,THREE.RGBAFormat,THREE.FloatType);
+   t.mapping=THREE.EquirectangularReflectionMapping; t.flipY=true; t.needsUpdate=true;
+   t.magFilter=t.minFilter=THREE.LinearFilter;
+   const pm=new THREE.PMREMGenerator(renderer);
+   try {
+    const generated=pm.fromEquirectangular(t);
+    scene.environment=globalThis.VerveRadiance?.linear(generated,renderer)??generated.texture;
+    if(atlas==='Cove')globalThis.commonstreetAgentEvent?.('sky-atlas',{
+     linear:scene.environment!==generated.texture,name:scene.environment.name
+    });
+   }
+   finally {pm.dispose();t.dispose();}
   }
-  finally {pm.dispose();t.dispose();}
+  if(globalThis.CompactCity)replayCitySky=project;
+  project();
  });
  for(const result of await Promise.allSettled([panorama,clouds,evening,probe])) if(result.status==='rejected') console.warn(result.reason);
 }

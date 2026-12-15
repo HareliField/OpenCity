@@ -6,7 +6,9 @@
  panel.id = 'frameProfile';
  panel.setAttribute('aria-label', 'Frame timing');
  document.body.append(panel);
- const info = renderer.info;
+ // r128 replaces renderer.info on context restore. Read the current
+ // counters, and retain the interrupted interval in the exported log.
+ let info = renderer.info,rendererRestarts=0;
  let start, split, previous, settings, warm, nextPrint;
  const samples = [];
  // Keep controller samples apart from the rolling on-screen history.
@@ -161,6 +163,10 @@
    phase('hud');
    split = performance.now();
    // Otherwise the final fullscreen pass replaces all geometry counters.
+   if(info!==renderer.info){
+    info=renderer.info;
+    rendererRestarts++;
+   }
    info.autoReset = false;
    info.reset();
    if(phaseMs){passes={};submit=split;calls=tris=0;globalThis.VerveLens?.timing('begin');}
@@ -177,6 +183,7 @@
    if(phaseMs&&renderer.info.memory){
     const {memory,programs}=renderer.info;
     previous.resources={textures:memory.textures,geometries:memory.geometries,programs:programs?.length};
+    if(rendererRestarts)previous.resources.contextRestores=rendererRestarts;
     if(globalThis.VerveSite&&programs?.length){
      const last=programs[programs.length-1];
      previous.resources.latest=last.id;

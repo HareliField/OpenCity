@@ -230,6 +230,7 @@ function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Ma
 function pass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.scene,PP.cam);}
 function blurTo(src,a,b){PP.blur.uniforms.t.value=src.texture;PP.blur.uniforms.d.value.set(1/a.width,0);pass(PP.blur,a);PP.blur.uniforms.t.value=a.texture;PP.blur.uniforms.d.value.set(0,1/a.height);pass(PP.blur,b);}
 function renderFrame(t){
+ if(globalThis.CoastalDisplay?.lost)return;
  const mark=globalThis.commonstreetFrameProfile?.markPass;
  const eyeActor=globalThis.CompactCity&&camera.userData.pedestrianEye&&player?.c?.root&&
   !globalThis.VerveReview?.state().id&&Math.hypot(camera.position.x-player.pos.x,camera.position.z-player.pos.z)<.4?player.c.root:null;

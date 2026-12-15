@@ -102,6 +102,7 @@ globalThis.CompactFacilities=(()=>{
  function start(){
   globalThis.LanternLane?.start();
   globalThis.CompactNeighbors?.start();
+  globalThis.CoastalDisplay?.diagnostic?.();
   globalThis.CompactGuide?.initialise?.()
  }
  function tick(dt,p){

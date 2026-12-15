@@ -19,7 +19,7 @@ if(globalThis.CompactCity)globalThis.FerryCourts=(()=>{
   ['herbs','Ferry gardens · Herb beds',158.15,222.34,-E],
   ['terrace','Ferry gardens · Breakfast tables',161.16,225.99,E],
   ['laundry-line','Ferry gardens · Drying line',157.28,350.23,-E],
-  ['rinse','Ferry gardens · Wash bench',163.77,354.99,pi]
+  ['wash-bench','Ferry gardens · Wash bench',163.77,354.99,pi]
  ].map(([id,name,x,z,yaw])=>({id:'town-'+id,name,kind:'site',x,z,yaw}));
  let base;
  function materials(){

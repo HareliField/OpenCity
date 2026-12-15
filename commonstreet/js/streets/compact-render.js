@@ -257,3 +257,96 @@ globalThis.CompactRender=(()=>{
  }
  return {select,restore,report:()=>reports};
 })();
+
+/* Context recovery for a long visit. r128 recreates the WebGL handles and
+ * program cache, while the renderer-independent scene, actors and clocks
+ * are still live. Refill generated targets before revealing another frame. */
+globalThis.CoastalDisplay=(()=>{
+ if(!globalThis.CompactCity||typeof canvas==='undefined'||!canvas.addEventListener)return null;
+ let phase='ready',generation=0,lostAt=0,notice=null,allowRestart=0,test=null;
+ const now=()=>performance.now();
+ function status(text,error=false){
+  if(!notice){
+   notice=document.createElement('div');notice.className='coastal-recovery';
+   notice.setAttribute('role','status');document.body.append(notice)
+  }
+  notice.textContent=text;
+  if(error){
+   const restart=document.createElement('button');restart.type='button';
+   restart.textContent='Reload and restart this visit';
+   restart.addEventListener('click',()=>location.reload());
+   notice.append(restart)
+  }
+ }
+ function event(action,ms=0){
+  globalThis.commonstreetAgentEvent?.('coastal-display',{action,generation,ms:Math.round(ms)});
+  if(test)test.disabled=phase!=='ready'
+ }
+ function interrupted(e){
+  e.preventDefault();
+  if(phase==='lost')return;
+  phase='lost';generation++;lostAt=now();
+  globalThis.commonstreetFrameProfile?.pause?.();
+  status('Graphics interrupted. Restoring the city…');
+  event('lost');
+  const current=generation;
+  clearTimeout(allowRestart);
+  allowRestart=setTimeout(()=>{
+   if(phase==='lost'&&current===generation)
+    status('The graphics device has not recovered. This visit is paused.',true)
+  },20000)
+ }
+ function restored(){
+  if(phase!=='lost')return;
+  phase='rebuilding';clearTimeout(allowRestart);
+  const current=generation;
+  try{
+   // Invalidating the actual target identity makes both the packed sun
+   // cache and hardware depth comparison install fresh texture settings.
+   sun.shadow.map?.dispose();sun.shadow.map=null;
+   SHOP_REFLECTION.rt?.dispose();SHOP_REFLECTION.rt=null;SHOP_REFLECTION.front=null;
+   SHOP_REFLECTION.last=-Infinity;SHOP_REFLECTION.uniforms.shopMirrorOn.value=0;
+   SHOP_REFLECTION.uniforms.shopMirror.value=null;
+   const fov=camera.fov;
+   resize();camera.fov=fov;camera.updateProjectionMatrix();
+   if(typeof replayCitySky==='function')replayCitySky();
+   if(renderer.getContext().isContextLost())throw Error('Device became unavailable during recovery');
+   phase='priming';
+   // Yield to the renderer's restore callbacks. A paused controller may
+   // otherwise never paint the repaired image until its next command.
+   requestAnimationFrame(()=>{
+    if(current!==generation||phase!=='priming')return;
+    try{
+     if(typeof player!=='undefined'&&player&&state!=='building'&&state!=='loading')renderFrame(time);
+     if(current!==generation||renderer.getContext().isContextLost())return;
+     clock.getDelta();phase='ready';notice?.remove();notice=null;
+     event('restored',now()-lostAt)
+    }catch(error){fail(error)}
+   })
+  }catch(error){fail(error)}
+ }
+ function fail(error){
+  phase='failed';event('failed',now()-lostAt);
+  console.error('Unable to restore city graphics',error);
+  status('The city view could not be restored. This visit is paused.',true)
+ }
+ function diagnostic(){
+  if(typeof qp==='undefined'||qp.get('agent')!=='1'||qp.get('frameBudget')!=='restore')return;
+  // Explicit local diagnostic on this canvas alone. Never lose a
+  // context during normal play, installation, or a recorded frame run.
+  const parent=document.querySelector('#agent-frame')?.parentNode;
+  if(!parent)return;
+  test=document.createElement('button');test.type='button';test.textContent='Test graphics recovery';
+  test.addEventListener('click',()=>{
+   if(phase!=='ready'||!globalThis.commonstreetAgent?.paused)return;
+   const ext=renderer.getContext().getExtension('WEBGL_lose_context');
+   if(!ext){test.textContent='Recovery test unavailable';test.disabled=true;return}
+   canvas.addEventListener('webglcontextlost',()=>setTimeout(()=>ext.restoreContext(),125),{once:true});
+   ext.loseContext();
+  });
+  parent.append(test)
+ }
+ canvas.addEventListener('webglcontextlost',interrupted,false);
+ canvas.addEventListener('webglcontextrestored',restored,false);
+ return {diagnostic,get blocked(){return phase!=='ready'},get lost(){return phase==='lost'||phase==='failed'},get phase(){return phase}};
+})();

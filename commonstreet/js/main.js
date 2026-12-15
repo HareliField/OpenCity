@@ -753,7 +753,7 @@ function loop(){
  requestAnimationFrame(loop);
  const elapsed=clock.getDelta();
  const meter=window.commonstreetFrameProfile;
- if(document.hidden||cityMap.open||window.commonstreetAgent?.paused||window.frameElement?.dataset?.paused==='true'){meter?.pause();return;}
+ if(globalThis.CoastalDisplay?.blocked||document.hidden||cityMap.open||window.commonstreetAgent?.paused||window.frameElement?.dataset?.paused==='true'){meter?.pause();return;}
  if(state==='play')meter?.begin(elapsed);
  // Give the next render a chance after a stall instead of running a long backlog of city updates.
  const dt=Math.min(elapsed,.10);

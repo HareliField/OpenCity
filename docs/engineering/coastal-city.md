@@ -43,3 +43,9 @@ Use the shaded street and balcony proportions visible in the [Carrer de Verdi ph
 Follow the [focused checks](../development.md#focused-game-checks) and [street acceptance procedure](street-acceptance.md). Add `?agent=1&frames=1&profile=1` to the local launcher. Run help, inspect places, step and observe. Use `town-vela`, `town-posy`, `town-air`, `town-paint`, `town-citron` and `town-boat` as controller jumps. Keep pose and camera identical for paired captures. State the clock, weather and any difference in available artwork. Check passersby, service clearance, low cash and an interruption before calling a purchase complete.
 
 Record a normal player-clock walk on High, including the cold approach. Keep all frame intervals. Report averages, long stalls and the count over 41.67 ms separately. A fixed-step contact pass at 24, 30 or 60 Hz measures simulation behavior and cannot be used as a rendering benchmark. This is a local review edition. Promotion of a replacement depends on an independent review of gameplay and performance.
+
+## Graphics recovery
+
+On a WebGL context loss the coastal review pauses and keeps the active world in memory. After restoration it rebuilds the sky and pavement textures, invalidates the sun depth comparison and mirror targets, and redraws. The frame recorder binds the renderer’s current counters. A raw interval that spans a device reset is not an ordinary frame. Keep the report and rerun the comparison on a healthy device.
+
+To test this explicitly on loopback, open the review with `?agent=1&profile=1&frameBudget=restore`. Follow the normal muted launch procedure. With the controller paused, select **Test graphics recovery**. The test affects this WebGL canvas only. Verify that the same camera, resident and cash balance return, that the street and sky are visible, and that a later measurement counts geometry again. Browser support for the diagnostic extension varies.

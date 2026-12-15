@@ -358,10 +358,28 @@ globalThis.WashHouse = (() => {
   });
   globalThis.commonstreetAgentEvent?.('residentReady',{personId:id,shop:'Wash House'});
  }
+ // A GLB can name the same embedded data map twice. Resolve aliases
+ // before r128 creates a blob URL and decodes the image for each index.
+ // Never share colour data with a linear channel, or a different sampler.
+ function reuseClothMaps({json}){
+  const materials=json.materials||[],textures=json.textures||[];
+  const jaw=materials.find(m=>m.name==='Photographed jaw and neckline');
+  const work=materials.find(m=>m.name==="Ida's scanned workwear");
+  function reuse(a,b){
+   if(!a||!b||a.index===b.index||!textures[a.index]||!textures[b.index])return;
+   const token=t=>JSON.stringify([textures[t.index],t.texCoord??0,t.extensions??null]);
+   if(token(a)===token(b))b.index=a.index
+  }
+  reuse(jaw?.normalTexture,work?.normalTexture);
+  reuse(jaw?.pbrMetallicRoughness?.metallicRoughnessTexture,work?.pbrMetallicRoughness?.metallicRoughnessTexture);
+  return {name:'WashHouseSharedMaps'}
+ }
  function load(){
   if(loading||actor||!site||performance.now()<retryAt)return;
   loading=true;
-  return new Promise((resolve,reject)=>new THREE.GLTFLoader().load('assets/residents/ida-mercer.glb',resolve,undefined,reject)).then(install).catch(e=>{
+  const loader=new THREE.GLTFLoader();
+  if(globalThis.CompactCity)loader.register(reuseClothMaps);
+  return new Promise((resolve,reject)=>loader.load('assets/residents/ida-mercer.glb',resolve,undefined,reject)).then(install).catch(e=>{
    retryAt=performance.now()+10000;loadingError=String(e);console.warn('Wash House resident',e);
   }).finally(()=>{loading=false;});
  }
