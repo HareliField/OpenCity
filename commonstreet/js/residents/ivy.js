@@ -138,14 +138,15 @@ globalThis.IvyKnight = (() => {
     const swing=new THREE.Quaternion(),bend=new THREE.Quaternion();
     const from=new THREE.Vector3(),to=new THREE.Vector3(),point=new THREE.Vector3();
     // The cut uses 21 rows from 524 to 1014 px. Match the correction
-    // across UV duplicates, feathering back to the unchanged armhole.
+    // across UV duplicates and carry the underarm into the yoke, so the
+    // raised knit sleeve doesn't poke through the front shoulder.
     const sleeve=[];
     for(let i=0;i<shell.position.count;i++){
       const row=Math.round((shell.uv.getY(i)*1152-524)*21/490);
       const x=shell.position.getX(i),y=shell.position.getY(i),z=shell.position.getZ(i);
       if(row>21||x*mount.x<=0)continue;
-      const yoke=.7*ease(.088,.192,Math.abs(x))*ease(1.09,1.215,y)*
-        ease(1.376,1.33,y)*ease(-.025,.06,z);
+      const yoke=ease(.074,.165,Math.abs(x))*ease(1.044,1.185,y)*
+        ease(1.40,1.33,y)*ease(-.08,.018,z);
       const weight=Math.max(yoke,ease(1,7,row));
       if(weight)sleeve.push({i,weight,fore:ease(8,15,row)});
     }
@@ -232,14 +233,18 @@ globalThis.IvyKnight = (() => {
       sign:i?1:-1,thumb:object('Thumb'+s+'1'),ring:object('Ring'+s+'2'),
       outer:object('Little'+s+'1'),little:object('Little'+s+'2'),middle:object('Middle'+s+'2')
     }));
-    return (t,dt,stopped,gaze)=>{
-      // Keep the track-list tilt modest and pivot the offered title on
-      // its bottom edge. Finish easing back before the next lift.
+    return (t,dt,stopped,gaze,turn)=>{
+      // Lift clear of the wood, then turn the back cover up to read.
+      // The lower hand overtakes the higher one. Carry the board forward
+      // through the turn so the wrists don't fold back against the arms.
       const lift=ease(0,.104,record.position.y-rest.y);
-      record.rotation.x*=.25;
-      record.rotation.y*=.54;
-      record.position.z+=.017*lift;
-      record.position.y-=.014*lift;
+      record.rotation.set(record.rotation.x*.25+.194*turn,
+        record.rotation.y*.54+.080*turn,record.rotation.z-.55*turn,'YXZ');
+      record.rotation.reorder('XYZ');
+      record.position.x-=.015*turn;
+      record.position.z+=.017*lift+.111*turn;
+      record.position.y+=.028*turn-.014*lift;
+      // Pivot the offered title on its bottom edge.
       offered=THREE.MathUtils.clamp(offered+dt*(stopped>.48?1/.58:-1/.42),0,1);
       const show=ease(0,1,offered);
       if(show>0){
@@ -383,12 +388,14 @@ globalThis.IvyKnight = (() => {
       // Stop tracking the print just before the chin reaches the guest.
       const printWeight=present ? 1-ease(.03,.88,interest) : 1-interest;
       const read = ease(.31,1.23,at/hz)*(1-ease(4.17,4.91,at/hz))*printWeight;
+      const turn=present ? ease(.78,2.32,at/hz)*(1-ease(2.53,4.23,at/hz)) : 0;
       const scan = .62*ease(1.74,1.89,at/hz)-.29-.55*ease(2.48,2.63,at/hz);
       let saccade=(eyes-gaze)*1.8+.16*eyes;
       if(present){
         // The neck and chest pitch forward while reading. Include them
         // when aiming a glance over the sleeve, even halfway through lift.
-        head.rotation.x-=.083*read;
+        head.rotation.x-=(.083+.115*turn)*read;
+        head.rotation.z-=.118*turn*read;
         basis.identity();
         for(let bone=head.parent;bone.isBone;bone=bone.parent)basis.premultiply(bone.quaternion);
         // The shift supplies bearing alone. Approximate a standing guest's
@@ -401,14 +408,14 @@ globalThis.IvyKnight = (() => {
         facing.applyQuaternion(basis.copy(head.quaternion).invert());
         saccade=Math.atan2(facing.x,facing.z)*(12/3.6)*Math.max(focus,interest);
       }
-      saccade+=read*scan-.14*lookDown;
+      saccade+=read*(scan+.19*turn)-.14*lookDown;
       face.morphTargetInfluences[0] = blink+(present?.065*interest*(1-blink):0);
       face.morphTargetInfluences[1] = interest*(present?.86+.14*ease(.16,.48,glance):.86+.14*nod);
-      face.morphTargetInfluences[2] = Math.max((present?.72:1)*read,.66*lookDown)*(1-blink);
+      face.morphTargetInfluences[2] = Math.max((present?.72-.165*turn:1)*read,.66*lookDown)*(1-blink);
       face.morphTargetInfluences[3] = Math.max(-1,Math.min(1,saccade))*(1-blink);
       const n = rest.length;
       for (let i=0;i<n;i++) coord.array[i]=rest[i]+mix(deltas[n*f+i],deltas[n*k+i])/units;
-      present?.(at/hz,dt,stopped,gaze);
+      present?.(at/hz,dt,stopped,gaze,turn);
       coord.needsUpdate = true;
       coat.geometry.computeVertexNormals();
       lease.activity = stopped>0 ? 'offer' : interest>.4 ? 'acknowledge' :

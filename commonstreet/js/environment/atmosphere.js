@@ -18,25 +18,46 @@ const climateUniforms={
  uWetness:{value:0},uSnowCover:{value:0},uRain:{value:0},uWindSpeed:{value:0},uCover:{value:null},
  uSoilWater:{value:0},uShadedSoil:{value:0},uGroundTemp:{value:0},uGroundSun:{value:0}
 };
+// The trial stores both frontages in the existing sampler. Keep the normal
+// shader byte-identical and keep drain vectors in the original square.
+function coverCoordinates(){
+ const origin=`vec2(${WEATHER_ORIGIN.toFixed(1)})`,n=WEATHER_MAP_SIZE;
+ if(typeof WEATHER_DETAIL==='undefined'||!WEATHER_DETAIL)return {
+  height:`(worldXZ-${origin})/${(n*WEATHER_CELL).toFixed(1)}`,drain:`cell/${n.toFixed(1)}`
+ };
+ const atlas=`vec2(${n}.,${n+WEATHER_DETAIL.rows}.)`,limit=`${n-1}.`;
+ const strips=WEATHER_DETAIL.strips.map(s=>`
+  local=(worldXZ-vec2(${s.x.toFixed(1)},${s.z.toFixed(1)}))/${s.step};
+  if(all(greaterThanEqual(local,vec2(0.)))&&all(lessThan(local,vec2(${s.width}.,${s.depth}.))))
+   pixel=vec2(${s.offset%n}.,${Math.floor(s.offset/n)}.)+floor(local.${s.dx===1?'xy':'yx'});`).join('');
+ return {
+  prelude:`
+  vec2 pixel=clamp(floor((worldXZ-${origin})/${WEATHER_CELL.toFixed(1)}),0.,${limit});
+  vec2 local;${strips}`,
+  height:`(pixel+.5)/${atlas}`,drain:`(clamp(floor(cell),0.,${limit})+.5)/${atlas}`
+ };
+}
+const coverUV=coverCoordinates();
 const COVER_SHADER=`
  uniform sampler2D uCover;
- float coverHeight(vec2 worldXZ){
-  vec2 uv=(worldXZ-vec2(${WEATHER_ORIGIN.toFixed(1)}))/${(WEATHER_MAP_SIZE*WEATHER_CELL).toFixed(1)};
+ float coverHeight(vec2 worldXZ){${coverUV.prelude||''}
+  vec2 uv=${coverUV.height};
   vec2 h=texture2D(uCover,clamp(uv,0.,1.)).rg;
   return dot(h,vec2(4080.,15.9375));
  }
  float groundDrain(vec2 worldXZ){
   vec2 cell=(worldXZ-vec2(${WEATHER_ORIGIN.toFixed(1)}))/${WEATHER_CELL.toFixed(1)};
-  vec2 d=texture2D(uCover,cell/${WEATHER_MAP_SIZE.toFixed(1)}).ba;
+  vec2 d=texture2D(uCover,${coverUV.drain}).ba;
   vec2 local=(fract(cell)-.5)*${WEATHER_CELL.toFixed(1)};
   return 1.-smoothstep(.36,2.4,length(local-(d*255.-128.)/32.));
  }`;
 let weatherCover=null;
 function initWeatherCover() {
  weatherCover=buildWeatherCover();
- const t=new THREE.DataTexture(weatherCover.pixels,WEATHER_MAP_SIZE,WEATHER_MAP_SIZE,THREE.RGBAFormat);
+ const t=new THREE.DataTexture(weatherCover.pixels,WEATHER_MAP_SIZE,weatherCover.rows,THREE.RGBAFormat);
  t.minFilter=t.magFilter=THREE.NearestFilter;
  t.generateMipmaps=false; t.needsUpdate=true;
+ climateUniforms.uCover.value?.dispose();
  climateUniforms.uCover.value=t;
 }
 

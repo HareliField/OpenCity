@@ -294,7 +294,7 @@ function animateDoorBodies(dt){
    }
    continue;
   }
-  const change=clamp(d.target-d.phase,-dt*1.87,dt*1.87);
+  const change=globalThis.DoorReach?.travel?.(d,dt)??clamp(d.target-d.phase,-dt*1.87,dt*1.87);
   const next=d.phase+change;
   if(doorwayBlocked(d,next,dt)){
    // Cancel the last motor command as well as the phase change.

@@ -88,6 +88,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Street furniture and two-wheelers | `node tests/esplanade-test.js`, `node tests/cycle-works-test.js`, `node tests/cycle-ride-test.js` |
 | Furnished floors, office and branch | `node tests/room-furniture-test.js`, `node tests/room-placement-test.js`, `node tests/fitting-pool-test.js`, `node tests/bank-hall-test.js`, `node tests/bookseller-test.js` |
 | Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
+| [Keeper lever and stock visitor](engineering/verve-review.md#keeper-door-contact) | `node tests/door-reach-test.js` |
+| [Awning cover at Marina Arcade](engineering/verve-review.md#narrow-awnings) | `node tests/weather-cover-test.js` |
 | Stock suit hair, shared rig and motion | `node tests/suit-hair-test.js` |
 | [Seabright exercise fit](engineering/workshop.md#exercise-contact) | `node tests/exercise-fit-test.js`, `node tests/exercise-room-test.js` |
 | [Market Flats and Tidewater service routes](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/supply-review-test.js` |

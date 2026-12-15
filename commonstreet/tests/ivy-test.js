@@ -82,13 +82,24 @@ function lowest(mesh) {
   }
   return bottom;
 }
-function checkGlance(head,face,yaw) {
-  const [blink,,down,eye]=face.morphTargetInfluences;
+function eyeDirection(head,face) {
+  const [,,down,eye]=face.morphTargetInfluences;
   // Approximate the deformed iris ray from the measured key offsets.
   const ray=new THREE.Vector3(eye*.0036,-down*.0063,.012).normalize();
-  ray.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+  return ray.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+}
+function checkGlance(head,face,yaw) {
+  const blink=face.morphTargetInfluences[0],ray=eyeDirection(head,face);
   assert(blink<.1&&Math.abs(Math.atan2(ray.x,ray.z)-yaw)<.055,'visitor bearing missed');
   assert(Math.abs(ray.y)<.085,'still looking at the cover');
+}
+function checkRead(head,face,inverse) {
+  // Project from the bridge of the nose to the plane of the track list.
+  const pupil=head.localToWorld(new THREE.Vector3(0,.084,.084)).applyMatrix4(inverse);
+  const ray=eyeDirection(head,face).transformDirection(inverse);
+  assert(pupil.z<0&&ray.z>0,'wrong side of the sleeve');
+  const point=pupil.addScaledVector(ray,(-.0025-pupil.z)/ray.z);
+  assert(Math.max(Math.abs(point.x),Math.abs(point.y))<.15,'eyes passed the edge of the sleeve');
 }
 async function exercise(hz,destination,interrupt=false,stall=false) {
   const actor = ivy.acquire();
@@ -174,6 +185,8 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     return {rim,hand,ring:root.getObjectByName('Ring'+side+'2')};
   });
   let minRadius=Infinity,maxRadius=0,peakRingTurnRad=0,maxWristBend=0;
+  const head=root.getObjectByName('Head');
+  let readSamples=0,peakReversal=0,maxReadReach=0;
   const lastFinger=[0,0];
   if(review){
     const tee=shirt.geometry.attributes.position;
@@ -205,7 +218,7 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     actor.update(dt,{near,yaw:interrupt?-.62:.54,wind:2.7});
     root.updateMatrixWorld(true);
     skeleton.update();
-    if(review&&interrupt&&t>=2.17&&t<2.29)checkGlance(root.getObjectByName('Head'),body,-.62);
+    if(review&&interrupt&&t>=2.17&&t<2.29)checkGlance(head,body,-.62);
     actions.add(actor.activity);
     assert(skeleton.boneMatrices.every(Number.isFinite));
     const contact=lowest(actor.album);
@@ -224,6 +237,10 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
       if(review){
         const {rim,hand,ring}=cuffs[side];
         const wrist=hand.getWorldPosition(new THREE.Vector3());
+        const arm=hand.parent.parent,reach=hand.position.length()+hand.parent.position.length();
+        const extension=wrist.distanceTo(arm.getWorldPosition(frame))/reach;
+        assert(extension<.99,'arm at full extension');
+        if(actor.activity==='read')maxReadReach=Math.max(maxReadReach,extension);
         const axis=wrist.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).normalize();
         maxWristBend=Math.max(maxWristBend,axis.angleTo(hand.getWorldDirection(new THREE.Vector3())));
         for(const id of rim){
@@ -238,6 +255,24 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
     if(i%5===0) assert(Math.abs(lowest(sole))<1e-5);
     const inverse=actor.record.matrixWorld.clone().invert();
     const supported=contact<=.950001;
+    if(review&&actor.phase>=2.08&&actor.phase<=2.66){
+      // The low hand has overtaken its partner, carrying the top edge
+      // forward and the back cover up. Keep this true during a glance.
+      const [low,high]=cuffs.map(({hand})=>hand.getWorldPosition(frame).y);
+      const normal=actor.record.getWorldDirection(frame);
+      assert(low-high>.11&&normal.y<-.24&&contact>1.02,'missing diagonal read');
+      peakReversal=Math.max(peakReversal,low-high);
+      if(!readSamples){
+        const previous=actor.record.matrixWorld.clone(),nylon=position.array.slice();
+        actor.update(0,{near,yaw:interrupt?-.62:.54,wind:2.7});
+        root.updateMatrixWorld(true);
+        assert(actor.record.matrixWorld.equals(previous),'sleeve drifted while paused');
+        assert.deepEqual(position.array,nylon,'coat drifted while paused');
+      }
+      readSamples++;
+    }
+    if(review&&!interrupt&&actor.phase>=1.35&&actor.phase<=3.98&&body.morphTargetInfluences[0]<.08)
+      checkRead(head,body,inverse);
     if(review&&supported&&actor.phase>5&&firstTouch===null)firstTouch=t;
     if(review&&firstTouch!==null&&supported){
       const [closed,,down]=body.morphTargetInfluences;
@@ -287,6 +322,8 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
   else assert(held>hz);
   assert(step<.034);
   if(review){
+    assert(readSamples>=hz*.40&&peakReversal>.14,'read too brief or hands barely moved');
+    assert(maxReadReach<.92,'arm near full extension during turn');
     assert(gap<.0012);
     assert(minRadius>.033&&maxRadius<.041,'elastic separated from the wrist');
     assert(maxWristBend<.86,'wrist folded sharply against the reading angle');
@@ -307,6 +344,7 @@ async function exercise(hz,destination,interrupt=false,stall=false) {
   samples.push({hz,interrupt,albumLowM:floor,albumHighM:raised,offerFrames:held,
     ...(review?{stall,nylonRadiusMM:[minRadius*1000,maxRadius*1000],peakRingTurnRad,
       maxWristBendDeg:maxWristBend*180/Math.PI,highHandSlideMM:slip*1000,
+      maxReadReach,peakReversalMM:peakReversal*1000,readSamples,
       padReleaseMM:lifted.map(v=>v*1000),firstTouch,firstLoose,secondLoose}:{}),
     largestComponentStepM:step,maxSampledPadGapMM:gap*1000,activities:[...actions]});
 }
@@ -362,7 +400,8 @@ async function visitorStudy(yaw,stay,hz){
     ctx.location.search=review?'?vinyl=review':'';
     for(const hz of [24,30,60]) await exercise(hz,hz===24?dest:null);
     if(review)for(const hz of [24,30,60])await exercise(hz,null,false,true);
-    await exercise(24,dest?dest+'-interrupt':null,true);
+    for(const hz of review?[24,30,60]:[24])
+      await exercise(hz,dest&&hz===24?dest+'-interrupt':null,true);
   }
   if(!dest){
     ctx.location.search='?vinyl=review';

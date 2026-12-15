@@ -575,6 +575,7 @@ function step(dt,agentInput=null){
  globalThis.JuniperTailor?.update(dt,player.pos);
  globalThis.MareCoffee?.update(dt,player.pos);
  globalThis.CivicLobby?.update(dt,player.pos);
+ globalThis.DoorReach?.unpose();
  globalThis.Handling?.unpose();globalThis.VerveSite?.ground?.unpose();
  phase?.('traffic');
  physStep(dt);updateDoorMeshes();
@@ -645,6 +646,7 @@ function step(dt,agentInput=null){
  phase?.('residents');
  globalThis.PlayerStudy?.tick(dt,player,state==='play'&&!riding&&!exercising&&!globalThis.Handling?.held&&!globalThis.Handling?.busy);
  globalThis.VerveSite?.ground?.actors(dt,player,peds);
+ globalThis.DoorReach?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);
  phase?.('outfit');
  updateMarkers();
  const tgt=moveCamera(dt,agentInput);
