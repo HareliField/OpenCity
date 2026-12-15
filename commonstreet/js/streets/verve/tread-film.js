@@ -126,7 +126,7 @@ globalThis.VerveTreadFilm=(()=>{
    if(!shader.fragmentShader.includes(needle))return;
    shader.uniforms.verveFilm={value:wetMap};
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-    '#include <common>\\nuniform sampler2D verveFilm;').replace(needle,`
+    '#include <common>\nuniform sampler2D verveFilm;').replace(needle,`
      vec2 filmAt=(vWP.xz-vec2(248.,328.))/vec2(16.,48.);
      if(all(greaterThanEqual(filmAt,vec2(0.)))&&all(lessThanEqual(filmAt,vec2(1.)))){
       vec4 state=texture2D(verveFilm,filmAt);

@@ -20,6 +20,9 @@ const sample=(hz,x,speed,load=3200)=>{
  near(start.balanceL,0);
  const shader={uniforms:{},fragmentShader:'#include <common>\nvoid main(){if(vWP.y<.27 && pud>.001)pud=0.;}'};
  t.shade(shader);assert(shader.fragmentShader.includes('texture2D(verveFilm,filmAt)'));
+ // Three expands the include before compiling GLSL. Leave the uniform
+ // on its own source line, not behind a literal backslash and n.
+ assert.match(shader.fragmentShader,/^#include <common>\nuniform sampler2D verveFilm;$/m);
  const data=shader.uniforms.verveFilm.value.image;
  assert.equal(data.width,128);assert.equal(data.height,384);
  const point=(i)=>at(x,348+speed*i/hz);
