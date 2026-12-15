@@ -3,13 +3,14 @@
  * drawRange does not rebuild the vertex buffer or alter a single physics body. */
 globalThis.CityView=(()=>{
  // The ordinary loader does not include Verve's review scripts. Share only
- // its drawing passes with the two loopback coastal studies. The classic
+ // its drawing passes with the bounded coastal and market studies. The classic
  // scripts run in order before the first construction or furniture batch.
  let coastalReview=false;
  async function prepareReview(district){
   if(QUALITY.level!==2||globalThis.VerveShells)return;
   if(!(district?.key==='cape'&&globalThis.FittedHomes||
-       district?.key==='pier'&&globalThis.CoastalSwellReview))return;
+       district?.key==='pier'&&globalThis.CoastalSwellReview||
+       district?.key==='water'&&globalThis.SupplyReview))return;
   coastalReview=true;
   await Promise.all(['bounds','shells','fitting-view','shade'].map(name=>new Promise((resolve,reject)=>{
    const script=document.createElement('script');

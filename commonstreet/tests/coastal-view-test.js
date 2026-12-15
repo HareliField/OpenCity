@@ -80,7 +80,7 @@ function check(label,c,sun){
  return {total,kept,pane};
 }
 async function test(){
- await ready('pier');await ready('shore');
+ await ready('pier');await ready('shore');await ready('water');
  ctx.QUALITY.level=1;await ready('cape');ctx.QUALITY.level=2;
  assert.equal(requests.length,0);
  await ready('cape');
@@ -136,5 +136,17 @@ async function test(){
  const deck=check('Pier east',eye(1095.43891,3.2,430.08,1,-.1,0));
  assert(deck.kept>0&&deck.kept<deck.total*.55);
  assert(check('Pier return',eye(1095.43891,3.2,430.08,-1,-.1,0)).kept>0);
+ // Only a fitted Market Flats trial should install the same drawing
+ // passes. Its street approach does not borrow a Verve site or shop.
+ load('city-view');ctx.VerveShells=null;
+ ctx.location.search='?supply=review';
+ load('buildings/shop-geometry');load('places/supply-review');
+ const before=requests.length;
+ await ready('diner');assert.equal(requests.length,before);
+ ctx.QUALITY.level=0;await ready('water');assert.equal(requests.length,before);
+ ctx.QUALITY.level=2;await ready('water');assert(ctx.CityView.coastalReview);
+ assert.equal(requests.length,before+4);
+ assert(!ctx.VerveSite);
+ await ready('water');assert.equal(requests.length,before+4);
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

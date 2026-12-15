@@ -34,4 +34,28 @@ for(const options of [{},{road:true},{road:true,paint:true},{tint:true},{paving:
 }
 for(const n of [12,18,28])assert(ContactLight.ambient(n).includes('i<'+n+';'));
 assert(ContactLight.resolve.includes('sampleAO()')&&ContactLight.resolve.includes('resolvedPixel()'));
+for(const [hostname,search,study] of [['localhost','?supply=review',true],['[::1]','?contact=review',true],
+ ['127.0.0.1','?contact=off&supply=review',false],['localhost','',false],['example.org','?contact=review',false]]){
+ const view=vm.createContext({location:{hostname,search},URLSearchParams});
+ vm.runInContext(source('environment/contact-light'),view);
+ for(const n of [12,18,28]){
+  const shader=view.ContactLight.ambient(n);
+  assert.equal(shader.includes('float radius=mix(clamp(.16*z,.068,.90),.90,smoothstep(1.,4.,z))'),study);
+  assert(shader.includes('reach=radius*projScale')&&shader.includes('smoothstep(radius/15.,radius,l)'));
+  assert.equal((shader.match(/positionAt\(/g)||[]).length,7);
+  assert.equal(shader.includes('i<'+n+';'),true);
+  if(!study)assert.equal(shader,ContactLight.ambient(n));
+ }
+}
+// Close planes keep the bias below the start of the falloff. The walk
+// back toward the street crosses no range discontinuity or reversal.
+let previous=0;
+for(let i=1;i<=6400;i++){
+ const z=i*.01,t=THREE.MathUtils.smoothstep(z,1,4);
+ const r=THREE.MathUtils.lerp(THREE.MathUtils.clamp(.16*z,.068,.90),.90,t);
+ assert(r>=previous-1e-8&&r<=.900001&&r/15>.0011);
+ if(previous)assert(r-previous<.005);
+ if(z>=4)assert.equal(r,.90);
+ previous=r;
+}
 console.log('Direct light cutoff, daylight, snow, road wear, ponding, sample counts and resolve contracts passed.');

@@ -6,8 +6,12 @@ globalThis.SupplyReview=(()=>{
  if(!url||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||
     new URLSearchParams(url.search).get('supply')!=='review')return null;
  const T=THREE,white=0xffffff,cream=0xf4e9cc,green=0x537668,brass=0xc09a5d,
-  iron=0x333731,sides=[-1,1],blank=[977,468,30,30],grain=[4,4,502,244],paper=[518,284,216,188];
+  iron=0x333731,sides=[-1,1],blank=[977,468,30,30],grain=[4,4,502,50],paper=[518,284,216,188];
  const {batch,plane,random}=ShopGeometry.create({width:1024,height:512,blank,stone:blank});
+ // Nothing sees the back of the studs embedded in the edge strip. Use a
+ // hexagonal head and spend the saved triangles on the circular scale rim.
+ const stud=new T.CylinderGeometry(.82,1,1,6);
+ stud.setIndex(Array.from(stud.index.array.slice(0,54)));
  let light,marketRoot;
 
  function materials(room,cost){
@@ -54,13 +58,17 @@ globalThis.SupplyReview=(()=>{
   // Dial shares the atlas but never a label with either payment point.
   g.save();g.translate(864,366);
   g.fillStyle='#fff2ce';g.fillRect(-107,-107,214,214);
-  for(let i=0;i<=40;i++){
-   g.save();g.rotate(i*.135);
-   g.fillStyle='#372f23';g.fillRect(-1,-101,2,i%5?8:16);
-   if(i%5===0){g.font='bold 19px Arial';g.fillText(i/5,0,-62);}
+  for(let i=0;i<80;i++){
+   const angle=i*Math.PI/40;
+   g.save();g.rotate(angle);
+   g.fillStyle='#372f23';g.fillRect(-.73,-101,1.46,i%5===0?14:7);
    g.restore();
+   if(i%10===0){
+    g.fillStyle='#382d1c';g.font='bold 21px Georgia, serif';
+    g.fillText(String(i/10),71*Math.sin(angle),7-71*Math.cos(angle));
+   }
   }
-  g.font='18px Arial';g.fillText('kg',0,39);
+  g.font='16px Georgia, serif';g.fillText('kg',0,45);
   g.restore();
   const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const make=(name,roughness,metalness)=>{
@@ -92,7 +100,7 @@ globalThis.SupplyReview=(()=>{
    a.metal(brass,0,h-.032,s*(d/2-.003),w-.008,.043,.009);
    for(let j=0;j<6;j++){
     const x=w*(j-2.5)*.184;
-    a.line(0xcdab6d,[x,h-.033,s*d/2],[x,h-.033,s*(d/2+.004)],.006);
+    a.add(stud,'metal',0xcdab6d,x,h-.033,s*(d/2+.0025),.006,.003,.006,blank,[s*Math.PI/2,0,0]);
    }
    if(!small)a.box(field,s*(end-.195),h-.213,-side,.065,.386,.065,grain,[0,0,s*.785]);
   }
@@ -100,7 +108,7 @@ globalThis.SupplyReview=(()=>{
   solid(0,h-.027,0,w,.054,d);
   const n=Math.round(span/.134);
   for(let i=0;i<n;i++)a.box(field,(i+.5-n/2)*span/n,(h-.054)/2,0,
-   span/n-.002,h-.054,.068,[5,5+(i*23)%130,492,106]);
+   span/n-.002,h-.054,.068,[5,5+(i*23)%15,492,35]);
   solid(0,(h-.054)/2,0,span,h-.054,.068);
   for(const s of sides){
    const top=small?.501:s>0?.315:.49;
@@ -152,17 +160,31 @@ globalThis.SupplyReview=(()=>{
  // A bolted scale at rest. This is the flat-price sale, with no weighed
  // inventory. Keep the pan empty and the dial at its unloaded stop.
  function scale(a,solid){
-  const x=-.864,steel=0xb1b1a1;
+  const x=-.864,steel=0xb1b1a1,red=0x9d3020;
   for(const s of sides)for(const t of sides)
    a.line(iron,[x+s*.119,.98,t*.105],[x+s*.119,1.007,t*.105],.019);
   a.metal(cream,x,1.022,0,.311,.036,.281);
-  a.turn('metal',cream,x,1.04,0,[[.145,0],[.141,.029],[.083,.235],[.03,.24]],18);
+  // Taper the pressed shell under the rolled rim. Each bit of the dial
+  // is mounted in the same tilted plane, clear even at the four kg mark.
+  const body=new T.BoxGeometry(),p=body.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const top=p.getY(i)>0;
+   p.setX(i,p.getX(i)*(top?.178:.28));
+   p.setZ(i,p.getZ(i)*(top?.174:.27));
+  }
+  body.scale(1,.24,1);body.computeVertexNormals();
+  a.add(body,'metal',cream,x,1.16,0);
+  const tilt=.197,co=Math.cos(tilt),si=Math.sin(tilt);
+  const mount=[Math.PI/2-tilt,0,0];
+  a.turn('metal',brass,x,1.16,.141,[[0,-.04],[.104,-.04],[.112,-.031],
+   [.112,.002],[.108,.005],[.104,.004],[.104,0]],32,mount);
+  a.add(new T.CircleGeometry(.105,32),'wood',white,x,1.16,.141,1,1,1,[757,259,214,214],[-tilt,0,0]);
+  // A short red hand ends just before the numeral ring at rest.
+  a.metal(red,x,1.16+.016*co+.002*si,.141-.016*si+.002*co,.003,.074,.002,[-tilt,0,0]);
+  a.add(new T.CylinderGeometry(.006,.008,.005,14),'metal',brass,x,1.16+.003*si,.141+.003*co,1,1,1,blank,mount);
   a.line(steel,[x,1.276,0],[x,1.312,0],.034);
-  a.turn('metal',steel,x,1.309,0,[[.025,0],[.082,.012],[.168,.061],[.17,.067],[.161,.067],[.077,.02],[0,.02]],22);
-  a.line(brass,[x,1.151,.02],[x,1.151,.138],.114);
-  a.add(new T.CircleGeometry(.107,28),'wood',white,x,1.151,.139,1,1,1,[757,259,214,214]);
-  a.metal(0x903924,x,1.187,.141,.005,.098,.003);
-  a.line(brass,[x,1.151,.141],[x,1.151,.146],.008);
+  a.turn('metal',steel,x,1.309,0,[[.025,0],[.082,.012],[.168,.061],[.17,.067],[.161,.067],[.077,.02],[0,.02]],30);
+  a.turn('metal',0xe3e1d4,x,1.309,0,[[.168,.061],[.171,.063],[.17,.067]],30);
   solid(x,1.178,0,.34,.396,.34);
  }
 
@@ -177,7 +199,7 @@ globalThis.SupplyReview=(()=>{
   [1,.14],[.934,-.308],[.739,-.696],[.418,-.936],[0,-1]];
  const citrusProfile=[[0,.945],[.381,.92],[.703,.71],[.924,.388],[1,0],
   [.924,-.388],[.708,-.706],[.38,-.923],[0,-1]];
- function orchardFruit(a,rand,i,x,z,r){
+ function orchardFruit(a,rand,i,x,z,r,grainContext){
   const apple=i<12,red=i>=6&&apple,n=apple?19:16,profile=apple?appleProfile:citrusProfile;
   const last=profile.length-1,g=new T.SphereGeometry(1,n,last),colors=[];
   const {position,normal,uv}=g.attributes;
@@ -211,6 +233,17 @@ globalThis.SupplyReview=(()=>{
   g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(tilt));g.computeBoundingBox();
   const seat=1.018-g.boundingBox.min.y;
   a.add(g,'wood',white,x,seat,z,1,1,1,apple?[5,264,244,144]:[5,417,244,91]);
+  // Fixed fruit shades the slats right where its tilted peel touches.
+  // Paint the attenuation into only the slat part of the shared atlas.
+  let low=0;
+  for(let k=1;k<position.count;k++)if(position.getY(k)<position.getY(low))low=k;
+  const cx=255+(x-.557+position.getX(low))*448,cy=156+(z+position.getZ(low))*448;
+  const shadow=grainContext.createRadialGradient(cx,cy,0,cx,cy,r*620);
+  shadow.addColorStop(0,'rgba(31,15,7,.85)');
+  shadow.addColorStop(.48,'rgba(49,23,8,.53)');
+  shadow.addColorStop(1,'rgba(52,20,8,0)');
+  grainContext.fillStyle=shadow;
+  grainContext.fillRect(1,59,509,194);
   if(!apple||i%4===1)return;
   // A broken tip just above the shoulders. Each cutting bends slightly
   // from its seat in the same local frame as the hollow.
@@ -224,7 +257,7 @@ globalThis.SupplyReview=(()=>{
   a.add(stem,'wood',0x927141,x,seat,z,1,1,1,blank,tilt);
  }
 
- function samples(a,solid){
+ function samples(a,solid,grainContext){
   const x=.557,oak=0xb78855;
   // Two runners bear the slats. A single layer of fitted fruit rests on them.
   for(const s of sides){
@@ -233,23 +266,25 @@ globalThis.SupplyReview=(()=>{
    a.box(oak,x,1.036,s*.216,1.16,.102,.022,grain);
    for(const dx of [-.566,.566])a.line(iron,[x+dx,1.057,s*.226],[x+dx,1.057,s*.23],.006);
   }
-  for(let i=-3;i<=3;i++)a.box(i%3?oak:0xd19f6b,x,1.009,i*.059,1.116,.018,.055,grain);
+  for(let i=-3;i<=3;i++)a.box(i%3?oak:0xd19f6b,x,1.009,i*.059,1.116,.018,.055,
+   [255-.558*448,156+(i*.059-.0275)*448,1.116*448,.055*448]);
   const rand=random(872);
-  harvest.forEach(([dx,dz,r],i)=>orchardFruit(a,rand,i,x+dx/1000,dz/1000,r/1000));
+  harvest.forEach(([dx,dz,r],i)=>orchardFruit(a,rand,i,x+dx/1000,dz/1000,r/1000,grainContext));
   // Clip springs over the front lip, with the card angled up at eye height.
-  const u=x-.277;
+  const u=x-.516;
   a.metal(brass,u,1.089,.217,.067,.017,.038);
   a.metal(brass,u,1.122,.223,.02,.056,.025);
-  a.box(cream,u,1.213,.202,.321,.171,.006,blank,[-.265,0,0]);
-  a.add(plane,'wood',white,u,1.214,.206,.318,.168,1,[519,5,498,242],[-.265,0,0]);
-  a.line(iron,[u,1.14,.222],[u,1.14,.243],.012);
+  a.box(cream,u,1.200,.207,.263,.141,.006,blank,[-.265,0,0]);
+  a.add(plane,'wood',white,u,1.201,.211,.260,.138,1,[519,5,498,242],[-.265,0,0]);
+  a.line(iron,[u,1.14,.224],[u,1.14,.243],.010);
   solid(x,1.067,0,1.16,.174,.454);
-  solid(u,1.21,.203,.32,.18,.05);
+  solid(u,1.20,.213,.263,.15,.06);
  }
 
  function market(block,y,room,cost){
   const root=marketRoot=new T.Group(),m=materials(room,cost);
   root.name='Market Flats packing stations';scene.add(root);
+  globalThis.MarketFloor?.(root,block,y,room);
   for(const x of [342.8,369,347.2,357]){
    const small=x===347.2||x===357,fruit=x===342.8,z=small?364.77:361.25;
    const name=small?'Bag station':fruit?'Fruit counter':'Bakery packing counter';
@@ -259,7 +294,7 @@ globalThis.SupplyReview=(()=>{
    }
    frame(a,small?.98:2.55,small?.87:.98,small?.86:.78,x===369?0x985a47:green,solid,small);
    if(fruit){
-    scale(a,solid);packet(a,solid,-.418);samples(a,solid);
+    scale(a,solid);packet(a,solid,-.418);samples(a,solid,m.wood.map.image.getContext('2d'));
    }else if(!small){
     packet(a,solid,-.931);stack(a,solid,.837,.98,0,5);
    }

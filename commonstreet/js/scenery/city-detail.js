@@ -191,10 +191,12 @@ function basketOnShelf(x,y,z){
 }
 function dressMarketWindows(){
  const w=CITY_WORKS,m=w.m,store=INTERIORS.materials,y=w.levels[1],frontZ=w.market.z1;
+ const frontage=globalThis.MarketFrontage?.(y,frontZ);
  // Window islands and bread tables line the display glass while both entrances retain straight approaches.
  for(const [x,produce] of [[334.1,true],[346.6,true],[352.0,false],[367.5,false]]){
   const z=frontZ-2.38;
   if(!produce){worksModel('patisserie-case',x,y,z,[2.83,1.40,.92]);continue;}
+  if(frontage){frontage.counter(x,z);continue;}
   worksSolid(worksRect(x-1.43,x+1.43,z-.53,z+.53),y,y+.73,store.darkWood);
   retailPhoto(8,null,x,y+.40,z+.533,2.77,.56);
   plainBox(store.cream,x-1.48,x+1.48,y+.73,y+.79,z-.56,z+.56);
@@ -206,6 +208,7 @@ function dressMarketWindows(){
   worksModel('pantry-shelf',x,y,366.1,[1.80,1.56,.48],Math.PI/2);
   basketOnShelf(x,y+1.56,366.1);
  }
+ if(frontage){frontage.finish();return;}
  for(const x of [336.3,361.4])framedShopPrint(1,null,x,2.69,353.74,.83,.96);
  // Three fittings on the inside face of the south glazing, visible from the pavement.
  retailPhoto(3,null,340.93,1.85,frontZ-.13,.40,.24);

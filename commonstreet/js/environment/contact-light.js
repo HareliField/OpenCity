@@ -2,6 +2,15 @@
  * close to a surface matter more than a large or distant silhouette. Sampling
  * a second, smaller image keeps this independent of the geometry count. */
 globalThis.ContactLight=(()=>{
+ // Keep the full street kernel for distant surfaces. From less than a
+ // metre away it was sampling a neighbouring fixture on every small
+ // change of slope. Use a shorter world-space falloff and search radius
+ // together, without a new pass or any extra depth taps.
+ const url=globalThis.location;
+ const local=url&&['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+ const params=local&&new URLSearchParams(url.search);
+ const closeStudy=local&&(params.get('contact')==='review'||
+  (!params.has('contact')&&params.get('supply')==='review'));
  function ambient(taps){
   return `uniform sampler2D sceneDepth;
   uniform mat4 inverseProjection;
@@ -30,7 +39,8 @@ globalThis.ContactLight=(()=>{
    vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)+vec3(0.,0.,1e-10));
    float angle=6.283185*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
    vec2 dir=vec2(cos(angle),sin(angle));
-   vec2 reach=.90*projScale/max(.12,z);
+   ${closeStudy?'float radius=mix(clamp(.16*z,.068,.90),.90,smoothstep(1.,4.,z));':'const float radius=.90;'}
+   vec2 reach=radius*projScale/max(.12,z);
    float total=0.;
    for(int i=0;i<${taps};i++){
     float f=(float(i)+.5)/${taps}.;
@@ -38,7 +48,7 @@ globalThis.ContactLight=(()=>{
     vec3 v=positionAt(clamp(uv,texel,1.-texel))-p;
     float l=length(v);
     float horizon=max(0.,(dot(v,n)-.0011)/max(.001,l)-.067);
-    total+=horizon*(1.-smoothstep(.06,.9,l));
+    total+=horizon*(1.-smoothstep(radius/15.,radius,l));
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
    }
    float fade=1.-smoothstep(30.,64.,z);

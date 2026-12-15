@@ -1,11 +1,12 @@
 // Market Flats and Tidewater, shipped context action, service graph, room
 // lighting and walking sweeps. No renderer, streamed assets or input devices.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const THREE=require('../lib/three.min.js'),noop=()=>{},labels=[],printing=[];
-const context=vm.createContext({THREE,console,assert,noop,URLSearchParams,location:{hostname:'example.org',search:'?supply=review'},
+const THREE=require('../lib/three.min.js'),noop=()=>{},labels=[],printing=[],shades=[];
+const context=vm.createContext({THREE,console,assert,noop,URLSearchParams,shades,location:{hostname:'example.org',search:'?supply=review'},
  document:{createElement:()=>({getContext:()=>({
   fillText(text,x,y){labels.push(text);printing.push({text,x,y,font:this.font});},measureText:s=>({width:s.length*60}),
-  createRadialGradient:()=>({addColorStop:noop}),save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,
+  createRadialGradient(x,y,r,u,v,size){shades.push({x,y,r,u,v,size});return {addColorStop:noop};},
+  save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,
   beginPath:noop,arc:noop,fill:noop,fillRect:noop,strokeRect:noop
  })})}});
 const run=src=>vm.runInContext(src,context);
@@ -77,6 +78,20 @@ run(`
   const p=atCounter(-.864+sign*.119,.982,side*.105);
   close(first(counter,p,new V3(0,-1,0)).point.y,1.15);
  }
+ // Probe a complete circle from a shopper's eye. In particular the
+ // bottom of the old dial cut into the casing at the four kg division.
+ for(const side of [-.3,.06,.24]){
+  const eye=atCounter(-.864+side,1.50,.84);
+  for(let i=0;i<80;i++){
+   const a=Math.PI*i/40,x=Math.sin(a)*.070,y=Math.cos(a)*.070;
+   const mark=atCounter(-.864+x,1.16+y*Math.cos(.197),.141-y*Math.sin(.197));
+   const hit=first(counter,eye,mark.clone().sub(eye));
+   assert(hit&&hit.object.material.name==='Timber and paper','dial blocked at '+i);
+   close(hit.point.distanceTo(mark),0);
+   close(hit.uv.x,(864+107*x/.105)/1024);
+   close(hit.uv.y,1-(366-107*y/.105)/512);
+  }
+ }
  // Resolve the fruit in the actual wood batch by their two peel atlas
  // regions. The first vertex of every polar fan starts a new sample.
  const timber=counter.getObjectByName('Timber and paper'),fruitSamples=[];
@@ -99,15 +114,21 @@ run(`
   }
  }
  assert.equal(fruitSamples.length,18);
+ const cast=shades.filter(s=>s.r===0&&s.size>29&&s.size<38&&s.y>59&&s.y<253);
+ assert.equal(cast.length,fruitSamples.length);
  let gap=Infinity;
  for(const [i,points] of fruitSamples.entries()){
   const bounds=new THREE.Box3().setFromPoints(points),lo=points.reduce((a,b)=>a.y<b.y?a:b);
   assert(bounds.min.x>-.001&&bounds.max.x<1.115&&bounds.min.z>-.205&&bounds.max.z<.19);
   assert(bounds.max.y<1.154);
   close(lo.y,1.018);
+  close(cast[i].x,255+(lo.x-.557)*448,.001);
+  close(cast[i].y,156+lo.z*448,.001);
   for(const dz of [-.003,0,.003]){
    const down=first(counter,atCounter(lo.x,lo.y+.001,lo.z+dz),new V3(0,-1,0));
    close(down.point.y,.17+lo.y);
+   close(down.uv.x*1024,cast[i].x,.001);
+   close((1-down.uv.y)*512,cast[i].y+dz*448,.001);
   }
   // A separating plane between every pair also excludes triangle crossings.
   points.center=bounds.getCenter(new V3());
@@ -120,13 +141,13 @@ run(`
  console.log('Supported samples',fruitSamples.length,'minimum separation (mm)',(1000*gap).toFixed(2));
  // The price must be on the near side of the display at eye height.
  for(const eye of [new V3(342.8,1.75,362.1),new V3(342.5,1.65,363.36)]){
-  const hit=first(stock,eye,atCounter(.28,1.214,.206).sub(eye));
+  const hit=first(stock,eye,atCounter(.041,1.201,.211).sub(eye));
   close(hit.uv.x,768/1024,.001);close(hit.uv.y,1-126/512,.001);
   // The bottom of the price must stay above the spring clip even from
   // the off-axis packing aisle. Probe the actual tilted atlas plane.
   for(const dx of [-.052,0,.052]){
-   const down=(198-126)/242*.168;
-   const d=atCounter(.28+dx,1.214-down*Math.cos(.265),.206+down*Math.sin(.265)).sub(eye);
+   const down=(198-126)/242*.138;
+   const d=atCounter(.041+dx,1.201-down*Math.cos(.265),.211+down*Math.sin(.265)).sub(eye);
    const price=first(stock,eye,d);
    close(price.uv.y,1-198/512,.001);
   }
