@@ -44,8 +44,48 @@ function bakeClip(src,clipName,troot,tnm,trest,fps){const clip=src.clips[clipNam
  const tracks=bones.map(b=>new THREE.QuaternionKeyframeTrack(BMAP[b]+'.quaternion',times,Array.from(vals[b])));
  tracks.push(new THREE.VectorKeyframeTrack('Bip01.position',times,Array.from(hip)));
  return new THREE.AnimationClip(clipName,dur,tracks);}
+// This export has two coplanar windings per double-sided hair card. In
+// places one winding interpolates through opposing normals. Keep the
+// coherent winding once, on the shared template. Preserve the original
+// buffers, alpha mask and both visible sides, including the feathered tips.
+function fitSuitHair(mesh){
+ const m=mesh.material,g=mesh.geometry;
+ if(m?.name!=='m013_opacity'||m.side!==THREE.DoubleSide||g?.index?.count!==708)return;
+ const {position:p,normal:n,uv,skinIndex:j,skinWeight:w}=g.attributes;
+ if(p?.count!==167||!n||!uv||!j||!w)return;
+ const keys=[],faces=new Map(),a=new THREE.Vector3(),b=a.clone(),c=a.clone(),v=a.clone();
+ // Quantized positions and normals have uniform scales within each
+ // attribute. Unit vectors here work for both packed and float loaders.
+ for(let i=0;i<p.count;i++)keys.push([p,uv,j,w].map(attr=>{
+  const k=[attr.getX(i),attr.getY(i)];
+  if(attr.itemSize>=3)k.push(attr.getZ(i));
+  if(attr.itemSize===4)k.push(attr.getW(i));
+  return k.join(',');
+ }).join('/'));
+ for(let i=0;i<g.index.count;i+=3){
+  const ids=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
+  const key=ids.map(k=>keys[k]).sort().join('|');
+  a.fromBufferAttribute(p,ids[0]);b.fromBufferAttribute(p,ids[1]);c.fromBufferAttribute(p,ids[2]);
+  const normal=b.sub(a).cross(c.sub(a)).normalize();
+  const score=Math.min(...ids.map(k=>v.fromBufferAttribute(n,k).normalize().dot(normal)));
+  const pair=faces.get(key);
+  if(!pair)faces.set(key,{ids,score,normal:normal.clone()});
+  else{
+   if(pair.paired||pair.normal.dot(normal)>-.999)return;
+   pair.paired=true;
+   if(score>pair.score){pair.ids=ids;pair.score=score;}
+  }
+ }
+ const keep=[];
+ for(const face of faces.values()){
+  if(!face.paired||!(face.score>.90))return;
+  keep.push(...face.ids);
+ }
+ g.setIndex(keep);
+}
 /* build a template from a loaded Rocketbox gltf */
 function addTemplate(name,gltf,role,animKey,clipNames){const scene=gltf.scene;const tnm=nodeMap(scene);const src=ANIM[animKey];
+ if(name==='Male_Adult_07')scene.traverse(fitSuitHair);
  scene.updateMatrixWorld(true);const trest=alignRest(tnm,src);
  // Clips store local rotations, so rigs with different pelvis-parent axes cannot share a bake.
  const pelvisParent=tnm[BMAP.Hips].parent.getWorldQuaternion(new THREE.Quaternion());
