@@ -25,6 +25,7 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Crane and container terminal](References/harbor-freight.png) | [Working freight study](../../commonstreet/js/places/freight-review.js) |
 | [Weathered decking, pile hardware and shore landing](References/pier-landing.png) | [Pier Beach materials and fittings](../../commonstreet/js/environment/pier-review.js) |
 | [Cups, extraction and croissant sections](References/mare-service.png) | [Maré service](../../commonstreet/js/buildings/mare-coffee.js) uses the fitted counter and cup spacing. |
+| [Approach and bowl grip](References/mare-grip.png) | [Carrying a cup](../../commonstreet/js/buildings/coffee-pickup.js) uses the actor’s measured reach and the existing cup. Use the hand sequence as a pose guide. Handle orientation varies across the generated views. |
 | [Keeper entrance, approach and ironwork](References/keeper-details.png) | [Lighthouse study](../../commonstreet/js/places/lighthouse.js) uses the measured building and stair dimensions. The generated exterior has a shorter tower. |
 | [Damaged workshop](References/yard.png) and [service bay](References/yard-bay.png) | [Wharf Street buildings](../../commonstreet/js/places/repair-yard.js) |
 | [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |

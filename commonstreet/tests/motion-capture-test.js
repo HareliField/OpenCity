@@ -60,4 +60,24 @@ ctx.MediaRecorder.isTypeSupported=type=>type.startsWith('video/mp4');
 Object.assign(dynamic,{width:1440,height:990});
 sizes.record(3,'mp4-fallback');assert(requested.endsWith('avc1.42E028'));
 timers.at(-1).fn();
-console.log('Motion review bounds, profile negotiation, canvas isolation, start/stop, error and unload passed.');
+async function checkSequence(){
+ ctx.Blob=Blob;
+ let current=-1,encoding=false;
+ const pad={width:2240,height:1260,toBlob(done,kind){
+  assert.equal(kind,'image/jpeg');encoding=true;
+  queueMicrotask(()=>{encoding=false;done(new Blob([Uint8Array.of(current)],{type:kind}));});
+ }};
+ const clip=await ctx.MotionCapture.sequence(pad,i=>{
+  assert(!encoding,'readback must finish before the next tick');
+  assert.equal(++current,i);
+ });
+ assert.equal(clip.size,60);
+ assert.deepEqual(Array.from(new Uint8Array(await clip.arrayBuffer())),Array.from({length:60},(_,i)=>i));
+ await assert.rejects(ctx.MotionCapture.sequence(pad,i=>{if(i===1)pad.width=1280;}),/size changed/);
+ pad.toBlob=done=>done(null);
+ await assert.rejects(ctx.MotionCapture.sequence(pad,()=>{}),/Missing JPEG/);
+ pad.toBlob=done=>done({type:'image/jpeg',size:1024*1024});
+ await assert.rejects(ctx.MotionCapture.sequence(pad,()=>{}),/48 MiB/);
+ console.log('Motion review bounds, canvas isolation, recorder recovery and sequential JPEG export passed.');
+}
+checkSequence().catch(e=>{console.error(e);process.exitCode=1;});

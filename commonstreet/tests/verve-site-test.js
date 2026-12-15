@@ -164,6 +164,12 @@ function drive(g,hz,dir){
  const lid=new Set();
  if(dir===1){
   g.caseCamera={enabled:false};
+  for(const id of ['coffee-grip','coffee-above','coffee-thumb','coffee-aisle']){
+   const shot=g.VerveReview.select(id,()=>assert.fail('customer moved'));
+   assert(shot.operatorVisible&&shot.id===id);
+   assert(shot.eye.every(Number.isFinite)&&shot.aim.every(Number.isFinite)&&shot.fov>=20);
+   assert.throws(()=>g.VerveReview.select(id,noop,{to:'east-walk',seconds:2}));
+  }
   const survey=g.VerveReview.select('cover-pass',()=>assert.fail('tripod teleported driver'));
   assert(survey.operatorVisible&&survey.id==='cover-pass');
  }

@@ -82,5 +82,21 @@ globalThis.MotionCapture=(()=>{
   }
   return {info,record,reset};
  }
- return {session};
+ // Record a fixed-step study without relying on the real-time encoder
+ // to keep up with the renderer. The file is an elementary Motion JPEG
+ // stream in simulation order. Its rate says nothing about GPU throughput.
+ async function sequence(canvas,draw){
+  const {width,height}=canvas,frames=[];
+  let bytes=0;
+  for(let i=0;i<60;i++){
+   if(width!==canvas.width||height!==canvas.height)throw Error('Frame size changed. Repeat the study.');
+   draw(i);
+   const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.93));
+   if(!image||image.type!=='image/jpeg'||!image.size)throw Error('Missing JPEG at frame '+i);
+   if((bytes+=image.size)>48*1024*1024)throw Error('Study exceeded 48 MiB');
+   frames.push(image);
+  }
+  return new Blob(frames,{type:'video/x-motion-jpeg'});
+ }
+ return {session,sequence};
 })();

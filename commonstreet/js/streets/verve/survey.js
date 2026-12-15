@@ -89,6 +89,11 @@ globalThis.VerveReview=(()=>{
  add('road-spall',[257.49,.51,355.93],[258.47,.035,355.35],48,walk);
  add('road-plan',[258.45,3.54,355.46],[258.46,.10,355.55],54,walk);
  const tripod={
+  // Keep the actual customer, finger contact and held rigid body in frame.
+  'coffee-grip':{object:'counter',eye:[271.11,1.475,369.61],aim:[271.337,1.328,368.86],fov:31},
+  'coffee-thumb':{object:'counter',eye:[271.84,1.607,368.73],aim:[271.366,1.345,368.864],fov:52},
+  'coffee-above':{object:'counter',eye:[271.28,2.073,369.19],aim:[271.303,1.326,368.86],fov:37},
+  'coffee-aisle':{object:'counter',eye:[270.12,1.64,370.31],aim:[271.028,1.34,368.79],fov:44},
   'road-reverse':{object:'excavated-lane',eye:[254.76,.49,356.31],aim:[257.91,.27,355.44],fov:46},
   'road-plates':{object:'excavated-lane',eye:[259.67,.235,355.24],aim:[258.60,.204,355.56],fov:57},
   'road-backing':{object:'excavated-lane',eye:[260.53,.525,356.25],aim:[258.18,.33,355.58],fov:55},
@@ -131,7 +136,7 @@ globalThis.VerveReview=(()=>{
   if(Object.hasOwn(tripod,id)){
    if(!open||to||caseCamera.enabled)throw Error('Use a stationary observer on the open street');
    current={id,...tripod[id]};track=null;
-   if(['earth','road'].includes(current.object))VerveSite.endPass();
+   if(['earth','road','counter'].includes(current.object))VerveSite.endPass();
    else VerveSite.beginPass(id,current.object);
    return state();
   }

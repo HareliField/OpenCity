@@ -2,7 +2,7 @@
 (() => {
  if (qp.get('agent') !== '1') return;
 
- let paused = true;
+ let paused = true,studying=false;
  let pauseTimer=null,film=null,program=null;
  function cue(dt){
   if(!program)return null;
@@ -258,6 +258,8 @@
   record('spawn',{id:id(car),model,position:point(car.pos)});
  }
  function run(c) {
+  if(studying&&!['help','observe','events','filmStatus','profile'].includes(c?.op))
+   throw Error('Wait for the 60-frame study to finish');
   if(!c || typeof c!=='object' || Array.isArray(c)) throw new Error('Enter a JSON command object');
   switch(c.op) {
    case 'help': return structuredClone(globalThis.VerveReview?{...help,survey:{op:'survey',station:'list'},...(globalThis.VerveSite?{works:{op:'works',action:'read',...(VerveSite.ground?{operations:['dig','slip','impact','reset-ground','rolling']}:{})}}:{})}:help);
@@ -379,6 +381,41 @@
  panel.querySelector('#agent-frame').onclick=()=>{
   try{show(run({op:'capture'}));}catch(error){show({error:error.message});}
  };
+ // Fixed-step contact evidence is opt-in and always separate from the
+ // wall-clock movie and timing report. Save only the game canvas.
+ if(qp.get('frames')==='1'&&globalThis.MotionCapture?.sequence){
+  const capture=document.createElement('button'),save=document.createElement('button');
+  let file=null;
+  capture.type=save.type='button';capture.textContent='Record 60 frames';
+  save.textContent='Save frames';save.disabled=true;
+  panel.querySelector('#agent-frame').after(capture,save);
+  capture.onclick=async()=>{
+   if(studying)return;
+   try{
+    playing();
+    if(!paused||program)throw Error('Pause after Play before recording frames');
+    if(file)URL.revokeObjectURL(file);
+    file=null;studying=true;capture.disabled=save.disabled=true;
+    const label=globalThis.VerveReview?.state().id||globalThis.DistrictTest?.key||'city';
+    const canvas=renderer.domElement,start=time;
+    const blob=await MotionCapture.sequence(canvas,i=>{
+     playing();
+     if(i)advance({ticks:1,lookYaw,lookPitch});
+     draw();
+     if(i%10===0)show({capturing:i+1,frames:60});
+    });
+    const filename='commonstreet-'+label+'-30hz.mjpeg';
+    file=URL.createObjectURL(blob);
+    save.onclick=()=>{
+     const a=document.createElement('a');a.href=file;a.download=filename;a.click();
+    };
+    save.disabled=false;
+    const result={filename,frames:60,hz:30,width:canvas.width,height:canvas.height,bytes:blob.size,start,end:time};
+    record('frame-study',result);show(result);
+   }catch(error){show({error:error.message});}
+   finally{studying=false;capture.disabled=false;clock.getDelta();}
+  };
+ }
  // The street survey already provides its own extended measurements.
  // Offer the same one-click access to frame intervals in ordinary tests.
  const profile=window.commonstreetFrameProfile;

@@ -184,10 +184,38 @@ globalThis.MareCoffee=(()=>{
    water:make('Filtered water',.07,.08,{transparent:true,opacity:.195,depthWrite:false,...both})
   };
   if(review){
+   m.takeaway=!!room&&!!globalThis.CoffeePickup;
    m.glaze=make('Maré ivory glaze',.205,0,both);
    m.crystal.opacity=.064;m.water.opacity=.115;
    m.pour=make('Espresso extract',.115,.035);
    m.foam=make('Crema and meniscus',.22,.02);
+   if(m.takeaway){
+    // Avoid sending the entire saucer over the glow threshold under
+    // the pendant. Keep a specular rim and a contact patch that follows
+    // the served cup, fading as its foot leaves the well.
+    m.glaze.color.setRGB(.73,.75,.77);
+    m.glaze.roughness=.298;m.foam.color.setRGB(.73,.72,.71);
+    const before=m.glaze.onBeforeCompile,key=m.glaze.customProgramCacheKey();
+    m.foot={value:new T.Vector3(0,1,0)};
+    m.glaze.customProgramCacheKey=()=>key+'-saucer-contact';
+    m.glaze.onBeforeCompile=(sh,r)=>{
+     before.call(m.glaze,sh,r);
+     sh.uniforms.cupFoot=m.foot;
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wellPosition;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nwellPosition=position;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 wellPosition;uniform vec3 cupFoot;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+       vec3 qWell=wellPosition-vec3(${pickup.x},${pickup.y},${pickup.z});
+       float rWell=length(qWell.xz);
+       if(abs(qWell.y)<.012&&rWell<.092){
+        float height=max(0.,cupFoot.y);
+        float spot=length(qWell.xz-cupFoot.xz);
+        float contact=(1.-smoothstep(.024,.046+height*.53,spot))*exp(-58.*height);
+        float ring=1.-smoothstep(.0004,.002,abs(rWell-.032));
+        diffuseColor.rgb*=(.73+.23*smoothstep(.055,.09,rWell))*(1.-.58*contact-.085*ring);
+       }`);
+    };
+   }
   }
   // Local spill inside the showcase is below the room field's sampling
   // interval. Ground the plinth, chair legs and wall skirtings in both modes.
@@ -536,9 +564,9 @@ globalThis.MareCoffee=(()=>{
    if(band)a.turn('glaze',moss,x,y,z,[[.0481,.061],[.0485,.0635]],n);
   }
  }
- function saucer(a,x,y,z,n){
+ function saucer(a,x,y,z,n,ivory=cream){
   shade(a,x,y,z,.245);
-  a.turn('glaze',cream,x,y,z,[[0,.002],[.044,.002],[.045,0],[.05,0],[.054,.005],
+  a.turn('glaze',ivory,x,y,z,[[0,.002],[.044,.002],[.045,0],[.05,0],[.054,.005],
    [.09,.014],[.091,.017],[.089,.019],[.052,.009],[0,.009]],n);
   a.turn('glaze',moss,x,y,z,[[.083,.01755],[.081,.01701]],n);
  }
@@ -1019,7 +1047,8 @@ globalThis.MareCoffee=(()=>{
  function machine(root,m,b,solids){
   const x=5.343,z=-3.86;
   const customer=m.pour&&batch(root,m,'House coffee · teal band',3);
-  if(customer)saucer(b,pickup.x,bar,pickup.z,28);
+  const spares=m.takeaway&&batch(root,m,'Clean demitasses',3);
+  if(customer)saucer(b,pickup.x,bar,pickup.z,spares?48:28,spares?0xc6bbae:cream);
   for(const s of sides)for(const t of sides)
    b.turn('metal',ink,x+s*.443,bar,z+t*.22,[[.033,0],[.033,.044]],10);
   slab(b,'metal',nickel,x,bar+.089,z,1.044,.094,.596,.049);
@@ -1061,7 +1090,7 @@ globalThis.MareCoffee=(()=>{
    for(const t of sides)b.line(brass,[x+t*.438,bar+.5,z+s*.233],[x+t*.438,bar+.541,z+s*.233],.007);
   }
   for(let j=-2;j<=2;j++){
-   if(customer)demitasse(b,x+j*.161,bar+.505,z+.064,1,14);
+   if(customer)demitasse(spares||b,x+j*.161,bar+.505,z+.064,1,14);
    else cup(b,x+j*.161,bar+.505,z+.064,false);
   }
   for(let j=0;j<6;j++)b.metal(nickel,x,bar+.182+j*.028,z+.303,.697,.01,.004);
@@ -1082,7 +1111,11 @@ globalThis.MareCoffee=(()=>{
    n.metal(ink,0,.014,0,.0027,.033,.002);
    const node=n.finish();node.position.set(x+s*.204,bar+.424,z-.321);return node;
   });
-  if(customer)return extraction(root,m,x,z-.154,needles,customer.finish());
+  if(customer){
+   const order=extraction(root,m,x,z-.154,needles,customer.finish());
+   if(spares){order.rack=spares.finish().children[0].geometry;order.foot=m.foot;}
+   return order;
+  }
   const pump=batch(root,m,'Twin pour',3);
   for(const s of sides)pump.line(0x632c14,[s*.204,0,0],[s*.204,-.064,0],.0045,'enamel');
   const flow=pump.finish();flow.position.set(x,bar+.261,z-.154);
@@ -1142,7 +1175,7 @@ globalThis.MareCoffee=(()=>{
   const pressure=d.powered?pumpPressure(t):0;
   for(const node of needles)node.rotation.z=d.powered?-.86+pressure*2.12:-2.16;
   if(d.pump.pour){
-   d.pump.customer.children[0].visible=!d.pump.reset||d.pump.reset>.10;
+   d.pump.customer.children[0].visible=!d.pump.order&&!d.pump.empty&&(!d.pump.reset||d.pump.reset>.10);
    return d.pump.pour(t,d.powered,d.pump.ready,d.pump.reset);
   }
   const level=d.pump.ready?1:T.MathUtils.clamp((t-.481)/2.45,0,1);
@@ -1151,7 +1184,9 @@ globalThis.MareCoffee=(()=>{
   flow.scale.y=1.27-.469*level;
  }
  function update(dt){
-  if(!active||!Number.isFinite(dt))return;
+  if(!Number.isFinite(dt))return;
+  globalThis.CoffeePickup?.update(dt);
+  if(!active)return;
   const pump=active.pump;
   // Collection and setting a clean cup on the rack need no power.
   if(pump.reset){
@@ -1163,7 +1198,10 @@ globalThis.MareCoffee=(()=>{
   pump.elapsed+=Math.max(0,dt);
   if(pump.elapsed>=3.46){pump.elapsed=null;pump.ready=true;}
   pumpState(active);
-  if(pump.elapsed==null)active=null;
+  if(pump.elapsed==null){
+   pump.service?.serve();
+   active=null;
+  }
  }
  function setPower(root,powered,dusk=0){
   const d=root.userData;
@@ -1223,6 +1261,9 @@ globalThis.MareCoffee=(()=>{
   const root=room.mare=build(room),d=root.userData;
   root.position.copy(lpt(M,center,0));root.rotation.y=yaw;
   scene.add(root);root.updateMatrixWorld(true);
+  if(d.pump.rack){
+   d.pump.service=CoffeePickup.install(root,pickup,()=>pumpState(d));
+  }
   windows(block,M,center);
   for(const [x0,x1,v0,v1,lo,hi] of d.solids)addRoomCollider(block,M,center+x0,center+x1,v0,v1,hi,lo);
   for(const [x,y,z] of lamps){
@@ -1243,10 +1284,10 @@ globalThis.MareCoffee=(()=>{
    globalThis.CityView?.screen(node,node.userData.screenBounds,2);
   }
   const coffee=lpt(M,center+4.128,2.94),pastry=lpt(M,center+2.115,2.94);
-  const status=()=>d.pump.ready?'COLLECT COFFEE':d.pump.reset?'CHANGING CUP':d.pump.elapsed===null?'BUY COFFEE · $4':
-   !d.powered?'AWAITING POWER':'POURING COFFEE';
+  const status=()=>d.pump.service?.status()||(d.pump.ready?'COLLECT COFFEE':d.pump.reset?'CHANGING CUP':d.pump.elapsed===null?'BUY COFFEE · $4':
+   !d.powered?'AWAITING POWER':'POURING COFFEE');
   worksPanel(coffee.x,F,coffee.z,status,()=>{
-   if(d.pump.reset)return;
+   if(d.pump.reset||d.pump.service?.blocked(player))return;
    if(d.pump.ready){
     d.pump.ready=false;
     if(d.pump.customer){d.pump.reset=.9;active=d;}

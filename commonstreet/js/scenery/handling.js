@@ -33,6 +33,7 @@ globalThis.Handling=(()=>{
   if(!b||!portable(row)||!live(row,b)||b.velocity.length()>1.2||b.angularVelocity.length()>6)return false;
   const a=b.position,x=a.x-p.pos.x,z=a.z-p.pos.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
   const f=s*x+c*z,side=c*x-s*z,carton=row.t==='receiving-carton';
+  if(row.coffee)return row.coffee.reachable(p,b,f,side);
   if(f<(carton?.45:.19)||f>(carton?.82:.74)||Math.abs(side)>(carton?.28:.38)||
    a.y<p.pos.y-.08||a.y>p.pos.y+1.28)return false;
   return rayWorld(p.pos.x,p.pos.z,a.x,a.z,p.pos.y+.92,a.y+.02,.012,true,true)>=.999;
@@ -59,10 +60,10 @@ globalThis.Handling=(()=>{
   const arm=local(p,carton?0:-.14,.95,0),to=b.position.vsub(arm);
   to.y+=.04;
   const lift=contactShape(b,0,b.quaternion,b.position);lift.center.y+=.005;
-  if(!clear(b,contactPart(new CANNON.Box(new CV(.025,.025,.025)),arm,new CANNON.Quaternion()),to)||
-   !clear(b,lift,new CV(0,.19,0))){
-   toast('Clear space to lift',1400);return;
-  }
+  const room=row.coffee?row.coffee.clear(p,b,clear,local):
+   clear(b,contactPart(new CANNON.Box(new CV(.025,.025,.025)),arm,new CANNON.Quaternion()),to)&&
+   clear(b,lift,new CV(0,.19,0));
+  if(!room){toast('Clear space to lift',1400);return;}
   const bones=nodeMap(p.c.model),saved=[];
   for(const b of Object.values(bones))if(b.isBone)saved.push({b,q:new Q(),pos:new V()});
   grip={p,row,b,carton,h,bones,saved,actor:p.c,phase:'reach',time:0,start:b.position.clone(),
@@ -109,7 +110,7 @@ globalThis.Handling=(()=>{
   end.y=groundY(end.x,end.z,p.pos.y)+s.h.y+.018;
   // Never reach down a shaft or pull a box up through a higher landing.
   end.y=clamp(end.y,p.pos.y+s.h.y-.09,p.pos.y+.92);
-  s.end=end;
+  s.end=row.coffee?.rest(p,b,end,local)??end;
  }
  function interaction(p){
   if(grip){
@@ -128,7 +129,7 @@ globalThis.Handling=(()=>{
    const d=(c*z+s*x)**2+8*(c*x-s*z)**2+.12*(p.pos.y+1-a.y)**2;
    if(d<dist){best=row;dist=d;}
   }
-  return best?{label:'PICK UP '+caption(best),hot:true,carry:true,fn:()=>pickup(p,best)}:null;
+  return best?{label:best.coffee?.label()||'PICK UP '+caption(best),hot:true,carry:true,fn:()=>pickup(p,best)}:null;
  }
  const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
  function limit(v,max){
@@ -146,16 +147,26 @@ globalThis.Handling=(()=>{
   }
   if(s.phase==='reach'){
    if(!reachable(p,row)||b.position.distanceTo(s.start)>.08)return drop();
-   if(s.time<.34)return;
+   if(row.coffee){
+    // Require a displayed, closed grip before the first impulse, even
+    // when several physics steps run between animation samples.
+    if(!s.closed){
+     if(s.time>.8)drop();
+     return;
+    }
+    if(!row.coffee.clear(p,b,clear,local))return drop();
+   }else if(s.time<.34)return;
    s.phase='lift';s.time=0;
   }
   const target=local(p,carton?0:-.21,carton?1.15:1.12,carton?.51:.42);
   const rot=new CANNON.Quaternion();
   rot.setFromEuler(0,p.yaw,0);
   rot.mult(b.shapeOrientations[0].conjugate(),rot);
+  if(row.coffee)row.coffee.target(s,target,local);
   if(s.phase==='lift'){
    const t=ease(s.time/.62);
-   s.start.lerp(target,t,target);
+   if(row.coffee)row.coffee.lift(s,target);
+   else s.start.lerp(target,t,target);
    s.rotation.slerp(rot,t,rot);
    if(s.time>.72)s.phase='hold';
   }else if(s.phase==='lower'){
@@ -184,7 +195,7 @@ globalThis.Handling=(()=>{
   const {actor:c,p,carton,h,bones}=s,B=c.bones,b=s.contact||s.b;
   for(const {b,q,pos} of s.saved){q.copy(b.quaternion);pos.copy(b.position);}
   s.posed=true;
-  const reach=s.phase==='reach'?ease(s.time/.34):s.phase==='recover'?1-ease(s.time/s.duration):1;
+  const reach=s.phase==='reach'?ease(s.time/(s.row.coffee?.reach||.34)):s.phase==='recover'?1-ease(s.time/s.duration):1;
   const bend=clamp((1.1-b.position.y+p.pos.y)/1.06,0,1)*reach;
   const right=new V(Math.cos(p.yaw),0,-Math.sin(p.yaw));
   const front=new V(Math.sin(p.yaw),0,Math.cos(p.yaw));
@@ -200,6 +211,7 @@ globalThis.Handling=(()=>{
     foot.quaternion.copy(foot.parent.getWorldQuaternion(new Q()).invert().multiply(q));
    });
   }
+  if(s.row.coffee)return s.row.coffee.pose(s,b,reach,bend,{right,front,world,turn});
   const q=new Q().copy(b.quaternion).multiply(new Q().copy(b.shapeOrientations[0]));
   const sideAxis=carton?new V(1,0,0).applyQuaternion(q):right;
   if(sideAxis.dot(right)<0)sideAxis.negate();
@@ -230,7 +242,8 @@ globalThis.Handling=(()=>{
   if(!onFoot||p!==s.p||p.c!==s.actor||!available(p)||!live(row,b)||
      p.pos.distanceToSquared(s.last)>.55**2)return drop();
   s.last.copy(p.pos);
-  pose(s);
+  const supported=pose(s);
+  if(row.coffee&&s.phase!=='reach'&&s.phase!=='recover'&&!supported)drop();
  }
  function status(){
   if(!grip?.row.held)return null;

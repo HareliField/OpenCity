@@ -342,6 +342,34 @@ function walkingBoom(speed){
  const u=Math.min(1,Math.abs(speed||0)/4.5);
  return 3.78+.77*u*u*(3-2*u);
 }
+// Retail ceilings are drawn and registered for rain, but aren't walls.
+// Pair each shop floor with its own cover once. The threshold projects
+// 11 cm farther than the cover. Ignore unrelated awnings and upper floors.
+const shopCovers=new WeakMap();
+function clearShopCeiling(at,focusY,eye){
+ const floors=blocks[cellKey(eye.x,eye.z)]?.shopFloors;
+ if(!floors||eye.y<=focusY)return;
+ let limit=eye.y;
+ for(const floor of floors){
+  if(!shopCovers.has(floor))shopCovers.set(floor,weatherCeilings.find(c=>
+   Math.abs(c.x0-floor.x0)<.12&&Math.abs(c.x1-floor.x1)<.12&&
+   Math.abs(c.z0-floor.z0)<.12&&Math.abs(c.z1-floor.z1)<.12));
+  const c=shopCovers.get(floor);
+  if(!c)continue;
+  const under=c.h-.15-.18; // slab thickness and the usual boom clearance
+  if(focusY>=under||eye.y<=under)continue;
+  // Only the part of the boom above the safe height can cross the slab.
+  // Ease out over the edge instead of snapping to full length on a turn.
+  const t=(under-focusY)/(eye.y-focusY),x=lerp(at.x,eye.x,t),z=lerp(at.z,eye.z,t);
+  const gap=Math.max(c.x0-Math.max(x,eye.x),Math.min(x,eye.x)-c.x1,
+   c.z0-Math.max(z,eye.z),Math.min(z,eye.z)-c.z1);
+  limit=Math.min(limit,under+Math.max(0,gap-.18));
+ }
+ if(limit<eye.y){
+  const t=(limit-focusY)/(eye.y-focusY);
+  eye.set(lerp(at.x,eye.x,t),limit,lerp(at.z,eye.z,t));
+ }
+}
 // The subject of a gym or cycling action is lower than a standing head.
 function followOffset(site,ride,handling){
  if(site==='press-bench')return .91;
@@ -401,9 +429,12 @@ function moveCamera(dt,agentInput=null){
  const focusY=gy+(car?1.15:1.62-.68*poseDrop);
  const f=cameraClearance(tgt.x,focusY,tgt.z,cx,height+gy,cz);
  const want=new V3(lerp(tgt.x,cx,f),lerp(focusY,height+gy,f),lerp(tgt.z,cz,f));
+ const walking=cameraMode===0&&!car&&!caseCamera.enabled;
+ if(walking)clearShopCeiling(tgt,focusY,want);
  if(!camInit){camPos.copy(want);camInit=true;}
  camPos.lerp(want,1-Math.exp(-(f<.99?23:aerial?4.8:car?8:11)*dt));
  if(cameraMode!==3&&!caseCamera.enabled)constrainEye(tgt,focusY,camPos,want);
+ if(walking)clearShopCeiling(tgt,focusY,camPos);
  camera.position.copy(camPos);
  if(shake>0){
   camera.position.x+=Math.sin(time*34)*shake*.20;
