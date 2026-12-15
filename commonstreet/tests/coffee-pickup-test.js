@@ -104,9 +104,10 @@ async function main(){
  // The original avatar's normalized attributes use signed shorts for
  // position and unsigned bytes for weights. Three r128 boneTransform()
  // reads raw integer values, so decode them as the renderer does.
- const vertices=[];
+ const vertices=[],faces=[];
  p.c.model.traverse(m=>{
   if(!m.isSkinnedMesh)return;
+  const hand=[];
   const {position,skinIndex,skinWeight}=m.geometry.attributes;
   for(let i=0;i<position.count;i++){
    const bind=new V().fromBufferAttribute(position,i).multiplyScalar(1/32767).applyMatrix4(m.bindMatrix);
@@ -116,38 +117,67 @@ async function main(){
     if(weight)bones.push({bone:m.skeleton.bones[j],point:bind.clone().applyMatrix4(m.skeleton.boneInverses[j]),weight});
    }
    const name=bones.sort((a,b)=>b.weight-a.weight)[0].bone.name;
-   if(/Bip01_R_(Hand|Finger|Forearm)/.test(name))vertices.push({name,bones});
+   if(!/Bip01_R_(Hand|Finger|Forearm)/.test(name))continue;
+   const v=hand[i]=new V();
+   vertices.push({name,bones,v});
+  }
+  const index=m.geometry.index.array;
+  for(let i=0;i<index.length;i+=3){
+   const a=hand[index[i]],b=hand[index[i+1]],c=hand[index[i+2]];
+   if(a&&b&&c)faces.push([a,b,c]);
   }
  });
- assert(vertices.length>400);
+ assert(vertices.length>400&&faces.length>800);
  let minimum=Infinity,clearance=Infinity;
+ function carryArm(maxAngle){
+  const B=p.c.bones,wrist=world(B.RightHand),elbow=world(B.RightForeArm);
+  assert(wrist.y>elbow.y+.03,'elbow below wrist in carry');
+  assert(wrist.clone().sub(elbow).angleTo(world(B.RightKnuckle).sub(wrist))<maxAngle,'avoid a sharp wrist bend in carry');
+ }
  function hand(body,closed){
   p.c.root.updateMatrixWorld(true);
-  const pad=[];
-  let thumb=Infinity,grip=Infinity;
-  for(const {name,bones} of vertices){
-   const v=new V();
+  const pad=[],tips=[Infinity,Infinity,Infinity,Infinity,Infinity];
+  const inverse=new THREE.Quaternion().copy(body.quaternion).invert();
+  const onSeat=body.position.distanceTo(center)<.002;
+  function sample({x,y,z}){
+   const r=Math.hypot(x,z),height=y+35.5;
+   const radius=height>21?42+(height-21)*7/47.5:height>9?35+(height-9)*7/12:height>5?29+(height-5)*6/4:29;
+   const gap=Math.max(-height,height-71,r-Math.min(49,radius));
+   minimum=Math.min(gap,minimum);
+   if(onSeat&&r<91)clearance=Math.min(clearance,height-Math.max(0,(r-52)*.279));
+   assert(x<41||x>78||Math.abs(z)>6||height<16||height>65,'clear of handle');
+   return gap;
+  }
+  for(const {name,bones,v} of vertices){
+   v.setScalar(0);
    for(const {bone,point,weight} of bones)v.addScaledVector(point.clone().applyMatrix4(bone.matrixWorld),weight);
    assert(v.x<=271.332||v.y>=1.194,'above counter');
    assert(v.x<=271.358||v.y>=1.566||v.z>=368.623,'clear of till');
    assert(v.x<=271.554||v.y>=1.775||v.z<=369.12,'clear of machine');
-   const {x,y,z}=v.sub(body.position).multiplyScalar(1000),r=Math.hypot(x,z),height=y+35.5;
-   const radius=height>21?42+(height-21)*7/47.5:height>9?35+(height-9)*7/12:height>5?29+(height-5)*6/4:29;
-   const gap=Math.max(-height,height-71,r-Math.min(49,radius));
-   minimum=Math.min(gap,minimum);
+   v.sub(body.position).applyQuaternion(inverse).multiplyScalar(1000);
+   const gap=sample(v),height=v.y+35.5;
    // Require a patch on the distal thumb under the stripe. Count
    // coincident seam copies only once and reject a single grazing tip.
    if(closed&&/Finger02$/.test(name)&&gap<1.5&&height>=35&&height<61&&
       !pad.some(point=>point.distanceTo(v)<.1))pad.push(v);
-   if(/Finger0/.test(name))thumb=Math.min(thumb,gap);
-   if(/Finger[1-4]/.test(name))grip=Math.min(grip,gap);
-   if(body.position.distanceTo(center)<.001&&r<91){
-    clearance=Math.min(clearance,height-Math.max(0,(r-52)*.279));
-   }
+   const distal=name.match(/Finger([0-4])2$/);
+   if(distal)tips[distal[1]]=Math.min(tips[distal[1]],gap);
+   // The top of the curled index can just crest the 71 mm lip.
+   if(closed&&distal?.[1]==='1')assert(height<75,'index riding high over the rim');
+  }
+  // The flat faces between the knuckles can cross a curved wall even
+  // with every vertex outside. Probe the edges and each face centre.
+  const probe=new V();
+  for(const [a,b,c] of faces){
+   if(a.lengthSq()>140**2)continue;
+   sample(probe.lerpVectors(a,b,.5));
+   sample(probe.lerpVectors(b,c,.5));
+   sample(probe.lerpVectors(c,a,.5));
+   sample(probe.copy(a).add(b).add(c).multiplyScalar(1/3));
   }
   if(closed){
    assert(pad.length>=4&&pad.some(a=>pad.some(b=>a.distanceTo(b)>18)),'thumb pad against wall');
-   assert(thumb<2&&grip<2,'thumb and fingers in contact '+[thumb,grip]);
+   assert(tips.every(gap=>gap<2),'all five fingertips against cup (mm) '+tips);
   }
  }
  function tip(row){
@@ -155,7 +185,7 @@ async function main(){
   const liquid=row.node.children[1],pos=liquid.geometry.attributes.position;
   const fill=angle=>row.coffee.settle(q.setFromAxisAngle(axis,angle));
   let level=.0611;
-  for(const angle of [.08,.19,.46,.69,.94,1.13]){
+  for(const angle of [.08,.19,.46,.69,.94,1.13,1.32,1.39]){
    fill(angle);assert(liquid.visible);
    const rim=.0685*Math.cos(angle)-.0438*Math.sin(angle);
    const center=new V().fromBufferAttribute(pos,0).applyQuaternion(q);
@@ -200,8 +230,15 @@ async function main(){
   assert(!h.held&&pump.ready);
   stand();power(false);
   const collect=use();assert.equal(collect.label,'COLLECT COFFEE');
+  p.c.model.visible=false;
+  collect.fn();assert(!h.held&&pump.ready,'skip a hidden source actor');
+  p.c.model.visible=true;
   peds.push({pos:new V(271.12,.174,368.92)});
   collect.fn();assert(!h.held);
+  peds[0].pos.z+=.75;
+  collect.fn();advance(.43);assert(h.status()?.phase==='reach');
+  peds[0].pos.z-=.75;advance(.18);
+  assert(!h.held&&pump.ready&&b.position.distanceTo(center)<.001,'visitor entered during closure');
   peds[0].pos.z+=.75;
   if(fps===24)peds.length=0;
   const thin=()=>physBox(271.405,271.407,1.358,1.384,368.731,368.99);
@@ -214,12 +251,14 @@ async function main(){
   assert(!h.held&&pump.ready);stand();
   assert.equal(p.hp,hp);
   collect.fn();collect.fn();use().fn(true);
-  assert.equal(h.held,row);
+  assert(h.held===row);
   let prior=b.position.clone(),seen=false;
   const [bowl,liquid]=row.node.children;
-  for(let i=0;i<fps*1.55;i++){
+  assert.equal(bowl.material,pump.customer.children[0].material);
+  assert.equal(liquid.material,pump.crema.children[0].material);
+  for(let i=0;i<fps*1.75;i++){
    frame(i===Math.floor(.58*fps)?.25:1/fps);
-   assert.equal(h.held,row);
+   assert(h.held===row);
    assert(b.position.distanceTo(prior)<.061,'bounded take through a stall');
    assert(row.node.visible&&bowl.visible&&liquid.visible);
    assert(!pump.customer.children[0].visible);
@@ -232,7 +271,9 @@ async function main(){
    // Facing east, a downward nod is rotation about -Z.
    if(i===Math.round(fps*.15))assert(pitch.z*Math.sign(pitch.w)<-.08,'early look toward cup');
    if(i===Math.round(fps*.31))assert(flex(4)>flex(1)+.1&&flex(3)>flex(2),'outer fingers gather first');
-   if(h.status().phase==='hold')assert(Math.abs(pitch.z)<.06,'return gaze while carrying');
+   if(i===Math.floor(.95*fps))assert(pitch.z*Math.sign(pitch.w)<-.1,'follow the rising cup');
+   if(i>=1.65*fps)assert(Math.abs(pitch.z)<.06,'return gaze while carrying');
+   if(h.status().phase==='hold')carryArm(.67);
    if(!closed)assert(b.position.distanceTo(center)<.001);
    else if(!seen){assert(b.position.distanceTo(center)<.01);seen=true;}
    hand(b,closed);prior.copy(b.position);
@@ -241,27 +282,39 @@ async function main(){
   }
   assert(seen&&!h.busy&&p.hp===Math.min(100,hp+5)&&!pump.ready);
   assert.equal(receipts.length,billed+1);
-  assert(b.position.distanceTo(new V(271.32,1.394,368.87))<.001);
+  assert(b.position.distanceTo(new V(271.22,1.444,368.74))<.001);
   assert(pump.foot.value.y>.14,'no stationary cup shadow during a lift');
-  use().fn();advance(1.4);
+  use().fn();
+  for(let i=0;i<fps*1.4;i++){
+   frame();
+   hand(b,!!h.held);
+  }
   assert(!h.held&&b.position.distanceTo(center)<.002);
   assert(pump.foot.value.length()<.002,'contact returns with the demitasse');
   assert.equal(use().label,'PICK UP DEMITASSE');
-  use().fn();advance(1.4);assert.equal(h.held,row);
+  // Reach diagonally from farther away, near full arm extension.
+  p.pos.set(270.89,.174,368.60);frame();
+  use().fn();
+  for(let i=0;i<fps*1.4;i++){
+   frame();assert(h.held===row);
+   hand(b,h.status().phase!=='reach');
+   if(h.status().phase==='hold')carryArm(.77);
+  }
   for(let i=0;i<fps;i++){
-   p.pos.x-=1.45/fps;frame(1/fps,1.45);assert.equal(h.held,row);hand(b,true);
+   p.pos.x-=1.45/fps;frame(1/fps,1.45);assert(h.held===row);hand(b,true);
   }
   advance(.2);use().fn();advance(2.3);
   assert(!h.held&&Math.abs(b.position.y-.2095)<.002);
   assert.equal(use().label,'PICK UP DEMITASSE');
-  use().fn();advance(1.5);assert.equal(h.held,row);
+  use().fn();advance(1.5);assert(h.held===row);
   // Permitted fast turn while carrying, then interrupt with a teleport.
-  for(let i=0;i<fps;i++){p.yaw+=2.65/fps;frame();assert.equal(h.held,row);hand(b,true);}
+  for(let i=0;i<fps;i++){p.yaw+=2.65/fps;frame();assert(h.held===row);hand(b,true);}
   if(fps===60)tip(row);
   p.pos.x-=2;frame();assert(!h.held);advance(3);
   const saved=row.renderPosition.clone();
   p.pos.set(405,.174,405);advance(.5);assert(!row.body);
   stand();advance(.5);assert(row.body&&row.renderPosition.distanceTo(saved)<.001);
+  if(fps===60)assert(!liquid.visible,'a spilled cup stays empty after streaming');
   assert.equal(p.hp,Math.min(100,hp+5));assert.equal(receipts.length,billed+1);
   assert.equal(pump.rack.drawRange.count,pump.rack.index.count*(5-receipts.length)/5);
   peds.length=0;
@@ -273,7 +326,7 @@ async function main(){
  p.cash=20;
  for(let i=3;i<6;i++){
   stand();use().fn();shop.update(4);const row=pump.order;
-  use().fn();advance(1.4);assert.equal(h.held,row);
+  use().fn();advance(1.4);assert(h.held===row);
   for(let j=0;j<fps;j++){p.pos.x-=1/fps;frame(1/fps,1);}
   p.pos.x-=2;frame();advance(1.1);
   assert.equal(receipts.length,i+1);

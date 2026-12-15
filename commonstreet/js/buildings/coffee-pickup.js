@@ -8,13 +8,19 @@ globalThis.CoffeePickup=(()=>{
  const V=THREE.Vector3,clamp=THREE.MathUtils.clamp;
  const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
  const reach=.52,half=.0355,spares=5;
- const curl=[[.073,-.17,.94],[.23,-.1,1.318],[.26,0,.989],[.16,.15,.64]];
+ const curl=[[.068,-.21,.99,-.1],[.245,-.1,1.318,.024],[.272,-.05,1.02,0],[.28,-.08,.708,-.045]];
  let service=null;
  function reachable(p,b,f,side){
   const a=b.position,h=a.y-p.pos.y;
   if(!Number.isFinite(f+side+h)||h<-.06||h>1.28||f<.30||f>.63||
      side<-.35||side>.07||p.c.model.visible===false)return false;
   return rayWorld(p.pos.x,p.pos.z,a.x,a.z,p.pos.y+1.32,a.y+.012,.009,true,true)>=.999;
+ }
+ // Draw towards the breastbone without pulling a wide reach across
+ // the till. The sweep and actual lift share this lateral limit.
+ function carrySide(p,a){
+  const side=Math.cos(p.yaw)*(a.x-p.pos.x)-Math.sin(p.yaw)*(a.z-p.pos.z);
+  return clamp(side+.12,-.17,-.04);
  }
  function clear(p,b,sweep,local){
   const a=b.position,high=a.y>p.pos.y+.8;
@@ -33,7 +39,7 @@ globalThis.CoffeePickup=(()=>{
   if(!sweep(b,palm,far.vsub(near)))return false;
   // Include the loop handle in the sweep. Clear the saucer vertically
   // before drawing the bowl back toward the chest.
-  const top=local(p,-.17,1.22,.38);
+  const top=local(p,carrySide(p,a),1.27,.28);
   const dh=top.y-a.y;
   // Sweep the full height of the curve, including the wrist and rim,
   // so a thin obstruction between the endpoints also blocks the lift.
@@ -41,7 +47,10 @@ globalThis.CoffeePickup=(()=>{
   const lift=contactPart(volume,new CV(a.x,a.y+dh/2+.027,a.z),new CANNON.Quaternion());
   return sweep(b,lift,new CV(top.x-a.x,0,top.z-a.z));
  }
- function target(s,to,local){to.copy(local(s.p,-.17,1.22,.38));}
+ function target(s,to,local){
+  s.carrySide??=carrySide(s.p,s.start);
+  to.copy(local(s.p,s.carrySide,1.27,.28));
+ }
  function lift(s,to){
   const y=to.y;
   s.start.lerp(to,ease((s.time-.14)/.48),to);
@@ -65,8 +74,8 @@ globalThis.CoffeePickup=(()=>{
  // Use the actual wrist and phalange lengths, with no scaling or
  // translation of the hand. Reach over the rim before closing the grip.
  function pose(s,b,w,bend,{right,front,world,turn}){
-  const close=ease((w-.9)/.1);
-  w=Math.min(1,w/.9);
+  const close=ease((w-.75)/.25);
+  w=Math.min(1,w/.8);
   const {bones,actor:{bones:B}}=s,hand=B.RightHand,knuckle=B.RightKnuckle;
   const finger=i=>bones['Bip01_R_Finger'+i];
   const dir=(x,y,z)=>new V(0,y,0).addScaledVector(right,x).addScaledVector(front,z).normalize();
@@ -78,34 +87,61 @@ globalThis.CoffeePickup=(()=>{
   }
   // Look down before the fingers arrive. Keep sight of the foot through
   // separation, then lift the gaze as the cup comes back to the body.
-  const look=s.phase==='reach'?ease(s.time/.21):s.phase==='lift'?1-ease((s.time-.17)/.36):
+  const look=s.phase==='reach'?ease(s.time/.21):(s.phase==='lift'||s.phase==='hold')?1-ease((s.time-.54)/.51):
    s.phase==='lower'?ease(s.time/.34):s.phase==='recover'?w:0;
   if(look){
-   turn(bones[BMAP.Neck],right,.106*look);
-   turn(B.Head,right,.158*look);
-   turn(B.Head,new V(0,1,0),-.115*look);
+   turn(bones[BMAP.Neck],right,.152*look);
+   turn(B.Head,right,.217*look);
+   turn(B.Head,new V(0,1,0),-.15*look);
   }
+  // Approach the flank of the bowl, clear of the loop. Keep the elbow
+  // low as the bowl moves to the centre of the chest.
+  // At arm's length bring the wrist nearer the shoulder. Otherwise
+  // the two-link reach saturates and pulls the pads through the wall.
+  const span=Math.hypot(at.x-s.p.pos.x,at.z-s.p.pos.z);
+  const tuck=1-ease((span-.28)/.19);
+  // When carrying out to one side, let the elbow follow the bowl
+  // and turn the hand less so the wrist stays closer to straight.
+  const lateral=-(at.x-s.p.pos.x)*right.x-(at.z-s.p.pos.z)*right.z;
+  const wide=clamp(lateral-.05,0,.12)*tuck;
+  const swing=(.84+.09*tuck-wide-.63*ease((span-.56)/.13))*ease((w-.1)/.75)*(1-ease((bend-.17)/.68));
+  const rotation=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),swing);
+  const elbow=right.clone().negate();
+  front.applyQuaternion(rotation);right.applyQuaternion(rotation);
   const palm=dir(.04,-.13,1);
   const wrist=at.clone().addScaledVector(right,-.0681).addScaledVector(front,-.013)
    .addScaledVector(palm,-world(hand).distanceTo(world(knuckle)));
-  wrist.y+=.0193;
+  wrist.y+=.018;
   const approach=world(hand).lerp(wrist,w);
-  approach.y+=Math.sin(w*Math.PI)*.215+.007*w*(1-close);
-  approach.addScaledVector(front,-Math.sin(w*Math.PI)*.075);
-  approach.addScaledVector(right,-.024*ease((w-.46)/.34)*(1-close));
-  reachDriverLimb(B.RightArm,B.RightForeArm,hand,approach,dir(-.8,-1,0));
+  const arc=Math.sin(w*Math.PI),over=arc*ease((w-.35)/.4);
+  approach.y+=.16*arc+.055*over+.007*w*(1-close);
+  approach.addScaledVector(front,-.075*over);
+  approach.addScaledVector(right,-.13*swing*over-.024*ease((w-.46)/.34)*(1-close));
+  // Start with a lateral pole. A downward pole can line up with the
+  // hanging arm and flip the elbow as the hand passes the waist.
+  elbow.lerp(dir(-.75-.15*tuck-3*wide,-1,0),ease((w-.24)/.72));
+  reachDriverLimb(B.RightArm,B.RightForeArm,hand,approach,elbow);
   pointBone(hand,knuckle,palm,w);
   const across=world(finger(4)).sub(world(finger(1))).projectOnPlane(palm).normalize();
   const down=new V(0,-1,0).projectOnPlane(palm).normalize();
   turn(hand,palm,w*Math.atan2(palm.dot(across.clone().cross(down)),across.dot(down)));
+  // Curl in the turning hand's frame. A fixed world direction pulls
+  // adjacent fingertips through one another partway through the reach.
+  const aim=new THREE.Quaternion().setFromUnitVectors(palm,world(knuckle).sub(world(hand)).normalize());
   for(let i=1;i<=4;i++){
    const base=finger(i),mid=finger(i+'1'),tip=finger(i+'2');
-   const [near,down,far]=curl[i-1];
+   const [near,down,far,dip]=curl[i-1];
    // The little and ring fingers gather first. Leave room to pass
    // outside the bowl, then flex around it as the palm settles.
-   const gather=ease((w-.38+.083*i)/.37)*(1-close);
-   pointBone(base,mid,dir(near*(close+.25*gather),down,1),w);
-   pointBone(mid,tip,dir(far*close+(.16+.156*i)*gather,0,1),Math.min(1,1.45*w));
+   const wrap=ease((close-.063*(4-i))/.81);
+   const gather=ease((w-.38+.083*i)/.37)*(1-wrap);
+   const spread=.025*(2.5-i)*(1-wrap);
+   pointBone(base,mid,dir(near*(wrap+.25*gather),down+spread,1).applyQuaternion(aim),w);
+   // Lower the index only as it closes. Curl its last joint around
+   // the lip without pulling the straight approach into the middle finger.
+   const slope=i===1?dip*wrap:dip;
+   pointBone(mid,tip,dir(far*wrap+(.15+.128*i)*gather,slope,1).applyQuaternion(aim),Math.min(1,1.45*w));
+   if(i===1&&wrap)turn(tip,new V(0,1,0),.13*wrap);
   }
   // Oppose the pads below the painted stripe. Roll the last phalanx
   // into the wall tangent instead of presenting the corner of the nail.
