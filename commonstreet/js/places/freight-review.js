@@ -233,8 +233,8 @@ function freightReview(){
    rail(b,iron,[s*.91,.68,0],[s*.91,.76,0],.107);
    freightSolid(u+s*.91-.11,u+s*.91+.11,z-.11,z+.11,y+.95,y).radius=.11;
   }
-  // Both lenses show the same drive. A hold command latches the red
-  // selector immediately, even as the powered machine coasts down.
+  // Both lenses show the same drive. The command is immediate, even
+  // while the short lever is travelling and the machine coasts down.
   const pilot=part('Drive pilot',b.node);
   for(const [face,s] of [[-.084,-1],[.148,1]]){
    const lens=(batch,color,r,d)=>batch.line(color,[-.194,1.342,face],[-.194,1.342,face+s*d],r);
@@ -250,9 +250,9 @@ function freightReview(){
   lever.metal(0xb92f1e,0,.083,-.012,.048,.172,.024);
   lever.line(0xef4931,[-.051,.165,-.022],[.051,.165,-.022],.022);
   lever.line(iron,[0,0,0],[0,0,-.029],.022);
-  c.selector=lever.finish();c.selector.rotation.z=-.78;
+  c.selector=lever.finish();c.selector.rotation.z=-.78;c.throwPhase=0;
   worksPanel(u,y,z-.34,()=>c.hold?'RESUME CRANE '+(index+1):'HOLD CRANE '+(index+1),()=>{
-   c.hold=!c.hold;c.selector.rotation.z=c.hold?.78:-.78;
+   c.hold=!c.hold;
    toast(c.hold?'Hoist brake applied':!cityPowerAt(c.x,berth)?'Feeder off':c.blocked?'Landing occupied':'Hoist released',1300);
   },1.55);
  }
@@ -331,6 +331,12 @@ function freightReview(){
  }
  const a=new V3(),d=new V3(),v=new V3(),q=new T.Quaternion(),m=new T.Matrix4(),scale=new V3();
  function pose(c,dt){
+  // Advance from the current angle on reversal. A brief loss of power
+  // stops the motor but cannot move the mechanical selector.
+  if(c.throwPhase!==Number(c.hold)){
+   c.throwPhase=clamp(c.throwPhase+(c.hold?1:-1)*dt/.24,0,1);
+   c.selector.rotation.z=mix(-.78,.78,ease(c.throwPhase));
+  }
   const signal=!c.power?0:c.rate===0?0xf54122:c.hold||c.blocked?0xffa116:0x32d999;
   if(c.signal!==signal){
    c.signal=signal;c.pilot.color.setHex(signal||0x293735).convertSRGBToLinear();

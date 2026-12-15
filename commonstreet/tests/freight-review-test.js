@@ -236,10 +236,20 @@ run(`
   assert.equal(worksAction({...p,z:1221}),null);
   worksAction(p).fn();
   assert.equal(worksAction(p).label,'RESUME CRANE '+(i+1));
-  assert(rig.selector.rotation.z>0&&rigs.every(r=>r.hold===(r===rig)));
+  assert(rig.selector.rotation.z===-.78&&rigs.every(r=>r.hold===(r===rig)));
+  updateFreightCranes(0,.08);
+  const first=rig.selector.rotation.z;
+  assert(first>-.78&&first<0);
+  worksAction(p).fn();updateFreightCranes(0,.04);
+  assert(rig.selector.rotation.z>-.78&&rig.selector.rotation.z<first);
+  worksAction(p).fn();
+  for(let k=0;k<3;k++)updateFreightCranes(0,.09);
+  near(rig.selector.rotation.z,.78);
   const box=new THREE.Box3().setFromObject(rig.selector);
   assert(box.min.z>=1223.18-.155&&box.max.z<1223.18-.084);
-  worksAction(p).fn();assert(rig.selector.rotation.z<0);
+  worksAction(p).fn();assert(rig.selector.rotation.z>0);
+  for(let k=0;k<3;k++)updateFreightCranes(0,.09);
+  near(rig.selector.rotation.z,-.78);
  }
  for(const hz of [24,30,60]){
   function drive(t){
