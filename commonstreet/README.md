@@ -47,6 +47,8 @@ Select **Test a street** in the Workshop to walk or drive through one to four bl
 
 [Coast Ridge Road](http://127.0.0.1:8765/index.html?district=ridge&activity=quiet&q=2) follows the north–south ramp, with an approach car and the ground route underneath. The long east–west viaduct remains in the full city.
 
+In the local [freight terminal study](http://127.0.0.1:8765/index.html?district=freight&freight=review&activity=quiet&q=2) you start by crane 3. Use **C** to hold and resume. Watch the red selector and the pilot light as the carriage slows. This quiet test includes the berth and its own service gates. [Control and rail checks](../docs/engineering/verve-review.md#harbor-and-freight).
+
 Walk from the [Cove boardwalk](http://127.0.0.1:8765/index.html?district=cape&activity=quiet&q=2) across the beach to the keeper’s door or start at [Pier Beach](http://127.0.0.1:8765/index.html?district=pier&activity=quiet&q=2) for the stairs and timber deck. Both use the ordinary coastal terrain, ocean and walking surfaces. The edge rails stop on the sand.
 
 ## Handling objects

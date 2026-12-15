@@ -541,6 +541,7 @@ function moveCamera(dt,agentInput=null){
 }
 function step(dt,agentInput=null){
  const phase=globalThis.commonstreetFrameProfile?.phase;
+ globalThis.PierReview?.unpose();
  globalThis.PavementPose?.restore();time+=dt;WATERT.value=time;
  weather.advance(dt);applyWeatherLight();globalThis.VerveSite?.step(dt);
  advanceSashes(dt,player.pos);animateRefrigerators(dt,player.pos);updateCityWorks(dt,player.pos);updateCityMachines(dt,player.pos);updateCoveBeacon(dt);updateSupplyLights();updateForestLOD(dt);
@@ -619,6 +620,7 @@ function step(dt,agentInput=null){
   const hit=carHitsBody(player.pos,.3,sx,sz);if(hit&&state==='play'&&hit!==player.car){damagePlayer(Math.hypot(hit.vel.x,hit.vel.z)*1.8);shake=.6;knockPlayer(hit.vel.x*1.1,2+Math.abs(hit.speed)*.2,hit.vel.z*1.1);scare(player.pos.x,player.pos.z,10);if(hit.driver==='ai')hit.wait=2;}
   for(const c of cars){if(c===player.car||!bodyInsideCar(c,player.pos,.3))continue;const dx=player.pos.x-c.pos.x,dz=player.pos.z-c.pos.z;const fx=Math.sin(c.h),fz=Math.cos(c.h);const f=dx*fx+dz*fz,l=dx*fz-dz*fx;const hl=c.spec.L/2+.3,hw=c.spec.W/2+.3;if(Math.abs(f)<hl&&Math.abs(l)<hw){const pf=hl-Math.abs(f),pl=hw-Math.abs(l);if(pf<pl){player.pos.x+=fx*Math.sign(f)*pf;player.pos.z+=fz*Math.sign(f)*pf;}else{player.pos.x+=fz*Math.sign(l)*pl;player.pos.z-=fx*Math.sign(l)*pl;}}}
   player.spd=Math.abs(spd);player.guardT-=dt;player.c.guard=player.guardT>0?1:0;const gy=groundY(player.pos.x,player.pos.z,player.pos.y),R=player.c.root;player.pos.y=gy;R.position.set(player.pos.x,R.position.y+(gy-R.position.y)*Math.min(1,dt*12),player.pos.z);player.c.yaw=player.yaw;player.c.back=spd<0;updChar(player.c,spd<0?1.2:spd,dt,true);
+  if(play)globalThis.PierReview?.footing(player);
   if(play&&!hitWall)globalThis.VerveSite?.ground?.footing(player,dt,pace);
   }
  globalThis.Handling?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);

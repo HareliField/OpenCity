@@ -19,6 +19,10 @@ globalThis.DistrictTest=(()=>{
   wharf:['Wharf garage',6,6,15,15,413,974,0],
   diner:['Palm Street and Marina Arcade',9,10,9,9,660.7,627.12,Math.PI]
  };
+ // Build one inland block for the street graph. The terminal owns its
+ // ground, berth, waves and service lanes south of the road grid.
+ if(qp.get('freight')==='review'&&['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))
+  sites.freight=['Freight terminal',6,6,15,15,452.9,1222,0];
  const requested=qp.get('district'),key=Object.hasOwn(sites,requested)?requested:'verve';
  const [name,i0,i1,j0,j1,x,z,yaw]=sites[key];
  const count=(i1-i0+1)*(j1-j0+1),start=globalThis.VerveSite?.landing||{x,z,yaw};
@@ -26,7 +30,7 @@ globalThis.DistrictTest=(()=>{
  const coast=key==='cape'||key==='pier';
  // A wide test area is not a wide road. Never extend the underlying
  // asphalt sheet into the troughs of the sea beyond the beach.
- const roadBounds=coast?{...bounds}:bounds;
+ const roadBounds=coast||key==='freight'?{...bounds}:bounds;
  if(coast)bounds.x1=key==='pier'?W+150:W+63;
  const block=(i,j)=>i>=i0&&i<=i1&&j>=j0&&j<=j1;
  const node=(i,j)=>i>=i0&&i<=i1+1&&j>=j0&&j<=j1+1;
@@ -35,7 +39,7 @@ globalThis.DistrictTest=(()=>{
   x>=bounds.x0+pad&&x<=bounds.x1-pad&&z>=bounds.z0+pad&&z<=bounds.z1-pad&&
   (key!=='cape'||z<HARBOR.basin.z0-pad||x<=HARBOR.basin.x0-pad)&&
   (key!=='pier'||x<=W+62-pad||Math.abs(z-W*.42)<=3.76-pad);
- const mode=globalThis.VerveSite?.closed?'quiet':
+ const mode=key==='freight'||globalThis.VerveSite?.closed?'quiet':
   ['quiet','walk','busy'].includes(qp.get('activity'))?qp.get('activity'):'walk';
  const walkers=mode==='quiet'?0:mode==='busy'?12:4;
  const traffic=mode==='quiet'?0:mode==='busy'?Math.min(count*4+4,15):Math.min(count+1,4);
@@ -77,6 +81,14 @@ globalThis.DistrictTest=(()=>{
   }
  }
  function delimit(){
+  if(key==='freight'){
+   buildFreightTerminal();
+   const {x0,x1,z0,z1,gates,gateHalf}=FREIGHT;
+   Object.assign(bounds,{x0,x1,z0,z1});
+   // Close only the two openings onto streets outside this test.
+   for(const gate of gates)rail(gate.x-gateHalf,gate.x+gateHalf,z0+.2,z0+.5);
+   return;
+  }
   const {x0,x1,z0,z1}=bounds;
   if(coast){
    rail(x0-.14,x0+.14,z0,z1);
@@ -145,6 +157,7 @@ globalThis.DistrictTest=(()=>{
   civic:[['sliding','East lobby window',431.63,783.435,-half],['front','Visitor counter',427.2,797.68,-half],
    ['drinks','Drinks machine',420.5,786.3,-half],['checkin','Check-in desk',420.5,785.1,-half]],
   water:[['pump','Tidewater pump',340.34,281.6,0],['fruit','Fresh fruit',342.8,362.1,Math.PI]],
+  freight:[['crane','Crane 3 control',452.9,1222,0],['transfer','Transfer lane',463,1219,0]],
   wharf:[['bay','Gate at Wharf 02',413,974,0],['workshop','Workshop breaker',420.7,979.56,0]],
   ridge:[['ramp','Ridge approach',833.7,583.5,.5],['below','Under the Ridge',865.7,699.2,half],
    ['return','Ridge return',891.5,757.6,-2.64]],

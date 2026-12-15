@@ -2,9 +2,9 @@
  * for every pile, rail, deck, staircase and its walkable height. */
 if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
  const start=W+40,z0=W*.42,stations=19;
- const marks=Array.from({length:stations*2},()=>new THREE.Vector2(-1,-1));
+ const marks=Array.from({length:stations*2},()=>new THREE.Vector4(-1,-1,0,0));
  const samples={},towels=[];
- let installed=false,path;
+ let installed=false,path,lastTide;
  function onDeck(x,z){return path&&x>=path.x0&&x<=path.x1&&z>=path.z0&&z<=path.z1;}
  function tide(dt,w,t,eye){
   if(!installed)return;
@@ -13,12 +13,16 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   if(Math.hypot(eye.x-W-27,eye.z-z0)>110)
    for(const cloth of towels)cloth.visible=busy(w);
   if(!globalThis.CoastalSea||Math.abs(eye.z-z0)>200)return;
+  // The review can leave the beach for minutes. Drain across the skipped
+  // interval too, without replaying all the unseen waves on return.
+  const elapsed=lastTide===undefined?dt:Math.max(dt,t-lastTide);
+  lastTide=t;
   for(let i=0;i<marks.length;i++){
    const x=start+6*(i>>1),z=z0+(i%2?3.6:-3.6);
    const v=CoastalSea.sample(x,z,t,w,samples),h=v.depth>0?v.y:-1;
    const m=marks[i];
    // Immediate wetting, slow drainage of the porous concrete.
-   m.set(h,Math.max(h,m.y-.032*dt));
+   m.set(h,Math.max(h,m.y-.032*elapsed),v.depth>0?v.slopeX:0,v.depth>0?v.slopeZ:0);
   }
  }
  function pile(mat){
@@ -41,23 +45,161 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
          +(.16+.12*seaState())*breaker(p,d,t);
      }\n`+sh.fragmentShader;
    }
-   sh.fragmentShader='uniform vec2 pileTide[38];\n'+sh.fragmentShader
+   sh.fragmentShader='uniform vec4 pileTide[38];\n'+sh.fragmentShader
+    // Leave a pale salt deposit on dry concrete. The moving water and
+    // receding damp band supply the stronger absorption and sheen.
+    .replace('vec3(.39,.43,.33),waterMark','vec3(.84,.86,.78),waterMark')
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
      float bay=clamp(floor((pilePoint.x-1064.)/6.+.5),0.,18.);
-     ${sampled?'vec2 contact=pileTide[int(2.*bay+step(430.08,pilePoint.z))];':`
+     ${sampled?`
+     float side=step(430.08,pilePoint.z);
+     vec4 tide=pileTide[int(2.*bay+side)];
+     vec2 offset=pilePoint.xz-vec2(1064.+6.*bay,426.48+7.2*side);
+     float skin=tide.x+dot(offset,tide.zw);
+     vec2 contact=vec2(skin,max(skin,tide.y));`:`
      float now=tideAt(pilePoint.xz,pileClock);
      vec2 contact=vec2(now,max(now,max(tideAt(pilePoint.xz,pileClock-.61),tideAt(pilePoint.xz,pileClock-1.52))));`}
-     float faceY=pilePoint.y+.089*(aggregate-.48);
-     float damp=1.-smoothstep(contact.y-.01,contact.y+.154,faceY);
-     float soaked=1.-smoothstep(contact.x-.01,contact.x+.043,faceY);
-     diffuseColor.rgb*=1.-.23*damp-.16*soaked;
-     roughnessFactor=mix(roughnessFactor,.31,.51*damp+.49*soaked);`);
+     float faceY=pilePoint.y+.036*(aggregate-.48);
+     float damp=1.-smoothstep(contact.y-.018,contact.y+.064,faceY);
+     float soaked=1.-smoothstep(contact.x-.005,contact.x+.028,faceY);
+     diffuseColor.rgb*=1.-.36*damp-.23*soaked;
+     roughnessFactor=mix(roughnessFactor,.26,.43*damp+.57*soaked);`);
   };
  }
+ // The stock suit's midstance at .40 and .90 in anim_x/walk. These are
+ // root-relative ankle frames, local toe rotations and the measured
+ // ankle-to-outsole heights. Do not transfer this fit to another rig.
+ const Q=THREE.Quaternion,feet=[
+  ['Left',new Q(-.44233,.48942,.57386,-.48529),new Q(-.00039,.00268,-.71829,-.69574),.1171],
+  ['Right',new Q(.58666,-.48551,-.42932,.48559),new Q(-.00075,.00514,.72838,.68516),.1191]
+ ];
+ let pose;
+ function unpose(){
+  if(!pose)return;
+  for(const [bone,q] of pose.saved)bone.quaternion.copy(q);
+  pose.model.position.y=pose.y;
+  pose=null;
+ }
+ function footing(p){
+  const c=p.c,r=c.root,{x,z}=p.pos;
+  if(!path||c.name!=='Male_Adult_07'||!r.visible||!c.model.visible||c.body||p.down||
+     p.car||p.hp<=0||globalThis.PlayerStudy?.info()?.loaded||globalThis.Handling?.held)return;
+  const smooth=THREE.MathUtils.smoothstep,dz=Math.abs(z-z0);
+  if(x<path.x0||x>start+1.36||dz>2.3)return;
+  const front=new V3(Math.sin(c.yaw),0,Math.cos(c.yaw));
+  const lateral=Math.abs(front.z)>.60,lip=x<path.x1-.57&&lateral;
+  const entry=lateral?smooth(x,path.x1-.57,path.x1-.24):smooth(x,path.x1-1.05,path.x1-.52);
+  const fit=lip?smooth(x,path.x0,path.x0+.9)*(1-smooth(x,path.x1-.80,path.x1-.57))*
+    (1-smooth(Math.abs(dz-1.19),.48,.96))*smooth(Math.abs(front.z),.60,.70):
+   entry*(1-smooth(x,start+.65,start+1.36))*
+    (1-smooth(dz,1.94,2.28))*smooth(Math.abs(front.x),.60,.70);
+  // The walk can fit one going per step. A full running stride cannot.
+  const speed=Math.abs(p.pace||0),weight=fit*(1-smooth(speed,1.8,2.4));
+  if(!weight)return;
+  const axis=lip?'z':'x',across=lip?'x':'z';
+  const edge=lip?(z<z0?path.z0:path.z1):path.x1;
+  const going=(start-path.x1)/9*(lip?Math.abs(front.z):1);
+  const row=(p.pos[axis]-edge)/going,index=Math.floor(row),f=row-index;
+  const motion=smooth(speed,.04,.50);
+  const travel=lerp(.5*(smooth(f,.04,.4)+smooth(f,.6,.96)),smooth(f,.09,.91),motion);
+  pose={model:c.model,y:c.model.position.y,saved:[]};
+  r.updateWorldMatrix(true,true);
+  const plans=[];
+  let shift=Infinity;
+  for(const [i,[side,ankle,roll,lift]] of feet.entries()){
+   const hip=c.bones[side+'Thigh'],knee=c.bones[side+'Calf'],foot=c.bones[side+'Foot'],toe=c.bones[side+'Toe'];
+   for(const b of [hip,knee,foot,toe])pose.saved.push([b,b.quaternion.clone()]);
+   // The shoe stays in one place through support. Advance the other
+   // shoe by two goings, clearing both nosings before setting it down.
+   const swing=(index&1)!==i;
+   // On stopping, settle side by side except right over a riser, where
+   // keeping one shoe on each tread avoids snapping both across the edge.
+   const stride=(.5+(swing?2*travel-1:0)-f)*going;
+   const goal=p.pos.clone();
+   goal[axis]+=stride;
+   const crossing=d=>p.pos[across]+(d*front[across]+(i?1:-1)*(lip?-1:1)*.088)/front[axis];
+   goal[across]=crossing(stride);
+   const floor=(j)=>{
+    const a=edge+(j+.5)*going,b=crossing(a-p.pos[axis]);
+    // Also test the inner edge of a shoe straddling the low path.
+    return lip?groundY(b,a):groundY(a,b-Math.sign(b-z0)*.084);
+   };
+   const mid=floor(index),h=hip.getWorldPosition(new V3());
+   // Transfer weight over the whole going. At the edge the heel is
+   // still supported below, so do not pop the pelvis up to the new step.
+   const a=floor(index-1),b=floor(index+1);
+   const carrier=lerp(Math.min(a,mid),Math.min(b,mid),f);
+   const rest=lerp(Math.min(a,mid),mid,smooth(f,0,.4))+Math.min(0,b-mid)*smooth(f,.6,1);
+   shift=Math.min(shift,lerp(rest,carrier,motion)+.841-h.y);
+   let support=mid;
+   if(swing){
+    const first=mid>a?smooth(f,0,lerp(.14,.25,motion)):smooth(f,lerp(.30,.37,motion),lerp(.4,.64,motion));
+    const second=b>mid?smooth(f,lerp(.60,.36,motion),lerp(.70,.63,motion)):smooth(f,lerp(.86,.75,motion),1);
+    support=lerp(a,mid,first)+(b-mid)*second;
+    support+=.044*Math.sin(Math.PI*f)*motion;
+   }
+   goal.addScaledVector(front,-.061);
+   goal.y=support+lift+.003;
+   const k=knee.getWorldPosition(new V3()),tip=foot.getWorldPosition(new V3());
+   const span=h.distanceTo(k)+k.distanceTo(tip)-.009;
+   const vertical=Math.sqrt(Math.max(0,span*span-(goal.x-h.x)**2-(goal.z-h.z)**2));
+   shift=Math.min(shift,goal.y+vertical-h.y);
+   plans.push({hip,knee,foot,toe,goal,ankle,roll});
+  }
+  // Lower the pelvis only as far as the most extended leg requires.
+  // Move the displayed model, never the capsule, root or camera.
+  c.model.position.y+=clamp(shift,-.29,.14)*weight;
+  c.model.updateWorldMatrix(true,true);
+  for(const {hip,knee,foot,toe,goal,ankle,roll} of plans){
+   const q=new Q().multiplyQuaternions(r.quaternion,ankle);
+   reachDriverLimb(hip,knee,foot,goal,front.clone());
+   foot.quaternion.copy(knee.getWorldQuaternion(new Q()).invert().multiply(q));
+   toe.quaternion.copy(roll);
+  }
+  if(weight<1)for(const [b,q] of pose.saved)b.quaternion.slerp(q,1-weight);
+  c.model.updateWorldMatrix(true,true);
+ }
  function busy(w){return w.hour>=8&&w.hour<18.5&&w.rain<.2&&w.temperature>12;}
+ function nosings(timber){
+  // Keep the walking plane and the fitted board tops. Each projecting
+  // timber edge sits under the first board with a 6 mm sloping arris.
+  for(const t of STREET.steps){
+   if(t.x0<path.x1||t.x0>=start||t.z0!==z0-2.30)continue;
+   const g=new THREE.BoxGeometry(.006,.048,t.z1-t.z0-.004);
+   const {position:p,uv}=g.attributes;
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(x<0&&y>0)p.setY(i,y-.006);
+    uv.setXY(i,z/2.7+t.y,(y+x)/2.7);
+   }
+   g.computeVertexNormals();
+   g.translate(t.x0-.002,t.y-.031,z0);
+   addGeo(timber,g,true);
+  }
+  // Reuse the wet timber batch and its world coordinates. Smooth the
+  // centre of each rubbing strip, leave the cut ends open and rough.
+  const wet=timber.onBeforeCompile;
+  timber.customProgramCacheKey=()=>'pier-tread-wear';
+  timber.onBeforeCompile=sh=>{
+   wet(sh);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    float lateral=abs(vWP.z-430.08);
+    if(vWP.x>1059.85 && vWP.x<1064. && lateral<2.31){
+     float board=mod(vWP.x-1059.86+.008,.46);
+     float cut=smoothstep(2.285,2.30,lateral);
+     float rub=1.-smoothstep(.35,1.62,lateral);
+     float nose=1.-smoothstep(.010,.018,board);
+     float grainWear=vnoise(vWP.zy*vec2(5.,121.)+floor(vWP.x*2.174));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.237,.161)*(.67+.56*grainWear),.62*nose);
+     diffuseColor.rgb*=1.+.31*rub*nose-.16*cut;
+     roughnessFactor=mix(roughnessFactor,.74-.23*rub,nose);
+     roughnessFactor=mix(roughnessFactor,.96,cut);
+    }`);
+  };
+ }
  function landing(timber){
-  // The jetty cut is level for four metres either side. Meet the last
-  // boardwalk step at 54 mm and stop against the first 196 mm riser.
+  // The cut sits at .020 m. The path stands 34 mm above the sand,
+  // then meets the first tread at .196 m (142 mm above the path).
   path={x0:W+15.48,x1:W+35.86,z0:z0-1.19,z1:z0+1.19,y:.054,soffit:-.019};
   registerDeckBoards(path,false);STREET.steps.push(path);
   plainBox(timber,path.x0,path.x1,path.soffit,path.y-.009,path.z0,path.z1,{uvm:2.7});
@@ -111,6 +253,7 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
  function build(deck,timber){
   installed=true;
   landing(timber);
+  nosings(timber);
   const {batch}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1,height:1});
   const metal=new THREE.MeshStandardMaterial({name:'Weathered zinc',vertexColors:true,metalness:.56,roughness:.48});
   const wood=new THREE.MeshStandardMaterial({name:'Salt-darkened braces',vertexColors:true,roughness:.86});
@@ -126,16 +269,21 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
     rail.line(zinc,[x,1.614,z],[x,1.68,z],.052);
     rail.line(zinc,[x,2.547,z],[x,2.65,z],.046);
     rail.line(zinc,[x,2.002,z],[x,2.094,z],.041);
+    // Paired faded ochre collars on the two inner return posts only.
+    if(end)rail.line(0xd49c52,[x,2.21,z],[x,2.47,z],.044);
     for(const a of [-1,1])for(const c of [-1,1])
      rail.metal(head,x+a*.049,1.62,z+c*.045,.016,.012,.016,[0,k*.61+a,0]);
    }
    for(let i=0;i<stations;i++){
     const x=start+6*i,z=z0+3.6*s;
     const zinc=i%4===1?aged:silver;
-    parts.line(zinc,[x,.813,z],[x,.983,z],.293);
-    parts.metal(zinc,x,1.173,z+s*.409,.185,.258,.02);
+    parts.line(zinc,[x,.813,z],[x,.96,z],.293);
+    // Seat the cap on a projecting flange. The two through bolts bite
+    // into the crossbeam, above the small overhang past the pile cap.
+    parts.metal(zinc,x,.97,z,.622,.02,.606);
+    parts.metal(zinc,x,1.225,z+s*.409,.185,.186,.02);
     for(const j of [-1,1]){
-     parts.line(head,[x,1.172+j*.081,z+s*.417],[x,1.172+j*.081,z+s*.439],.019);
+     parts.line(head,[x,1.225+j*.053,z+s*.417],[x,1.225+j*.053,z+s*.439],.019);
      parts.metal(zinc,x+j*.105,1.227,z,.026,.205,.46);
      for(const c of [-1,1])
       parts.line(head,[x+j*.117,1.235,z+c*.132],[x+j*.137,1.235,z+c*.132],.018);
@@ -173,5 +321,5 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   if(Math.abs(z-z0)<2.2)p[1]=z0+(z>z0?2.2:-2.2);
   p[2]=Math.max(.79,Math.min(1.31,p[2]*(.958+.157*Math.sin(.69*z))));
  }
- return {build,boards,tide,pile,growth,planting,onDeck};
+ return {build,boards,tide,pile,growth,planting,onDeck,footing,unpose};
 })();

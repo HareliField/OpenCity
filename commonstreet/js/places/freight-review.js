@@ -7,11 +7,15 @@
 function freightReview(){
  if(typeof qp==='undefined'||qp.get('freight')!=='review'||typeof location==='undefined'||
     !['localhost','127.0.0.1','[::1]'].includes(location.hostname))return null;
- const T=THREE,{batch,cube,rod,up}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1]});
+ const T=THREE,{batch,cube,rod,up,plane}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1024,height:512});
  const teal=0x518088,iron=0x26353b,rust=0x754738,edge=0xa0acad,gold=0xe4ab42,cream=0xe4e4db;
  const coating=(name,roughness,metalness)=>Object.assign(new T.MeshStandardMaterial({vertexColors:true,roughness,metalness}),{name});
  const paints={metal:coating('Salt-weathered steel',.59,.45),glass:coating('Bridge glazing',.16,.33),
   trim:coating('Working edges',.72,.24)};
+ // The bundled renderer can reuse a program requiring instanceColor
+ // when a reflection swaps the order of two instanced draws. The rollers
+ // use vertex colour only. Only the fittings carry per-instance tint.
+ const wheelFinish=paints.trim.clone(),cornerFinish=paints.trim.clone();
  const root=new T.Group();root.name='Port of Asphalt · freight study';scene.add(root);
  const part=(name,parent=root)=>batch(parent,paints,name);
  const rail=(b,c,a,d,r)=>b.line(c,a,d,r,'trim');
@@ -20,18 +24,37 @@ function freightReview(){
  const mix=(a,b,u)=>a+(b-a)*u;
  function ease(t){t=clamp(t,0,1);return t*t*t*(10+t*(6*t-15));}
  const lamps=[],wet=[],corners=new Map();
+ // The whole gantry is parked. Only the overhead crab runs along the boom.
+ // Seat the supplied 220 mm rail head on a bed and add a polished wear strip.
+ const crown=.046;
+ function tracks(){
+  const cap=new T.MeshStandardMaterial({color:0xa29f92,roughness:.46,metalness:.61});
+  const bed=new T.MeshStandardMaterial({color:0x604b40,roughness:.86,metalness:.28});
+  for(const z of [FREIGHT.z1-25,FREIGHT.z1-6]){
+   const lo=FREIGHT.x0+7,hi=FREIGHT.x1-5;
+   plainBox(bed,lo,hi,y,y+.010,z-.196,z+.196,{shadow:false});
+   plainBox(cap,lo,hi,y+.042,y+crown,z-.087,z+.087,{shadow:false});
+  }
+ }
  let foot;
  function bogie(x,z){
-  // Two flanged wheels on the runway, centre at rail crown + .41.
+  // The flanges clear the head by 10 mm laterally and the bed by 6 mm.
   if(!foot){
    const b=part('Runway bogie',new T.Group());
    for(const hand of [-1,1]){
-    const u=hand*1.51;
-    b.turn('metal',iron,u,.452,0,[[0,-.23],[.44,-.23],[.44,-.12],[.41,-.12],
-     [.41,.12],[.44,.12],[.44,.23],[0,.23]],16,[Math.PI/2,0,0]);
+    const u=hand*1.51,h=crown+.41;
+    for(const side of [-1,1]){
+     const rim=[[0,.198],[.44,.198],[.44,.12],[.41,.12]];
+     if(side>0)rim.reverse();
+     b.turn('metal',0x554c43,u,h,0,rim.map(([r,d])=>[r,side*d]),24,[Math.PI/2,0,0]);
+    }
+    b.turn('trim',0x998d7a,u,h,0,[[.41,-.12],[.41,.12]],24,[Math.PI/2,0,0]);
+    b.line(iron,[u,h,-.43],[u,h,.43],.14);
     for(const s of [-1,1]){
      b.metal(teal,u,.66,s*.32,.67,.74,.17);
-     rail(b,edge,[u,.452,s*.4],[u,.452,s*.48],.16);
+     rail(b,0x44656b,[u,h,s*.4],[u,h,s*.48],.16);
+     for(const [dx,dy] of [[0,.11],[0,-.11],[.11,0],[-.11,0]])
+      fitting(b,edge,u+dx,h+dy,s*.49,.032,.032,.024);
      fitting(b,rust,u-.23,.54,s*.409,.032,.41,.012);
     }
     b.metal(iron,hand*2.47,.92,0,.34,.55,.95);
@@ -86,15 +109,23 @@ function freightReview(){
   b.finish();
   freightSolid(x+xx-1.15,x+xx+1.15,1227.73,1233.85,37.21,y);
  }
- function trolley(){
+ const rollerR=.112,rollerY=36.915+rollerR;
+ let roller;
+ function trolley(c){
+  if(!roller){
+   const wheel=part('Crab roller and outboard axle',new T.Group());
+   // Positive local X points through the bearing to the exposed axle end.
+   wheel.turn('trim',0x675d51,0,0,0,[[0,-.105],[rollerR,-.105],[rollerR,.105],[0,.105]],32,[0,0,-Math.PI/2]);
+   rail(wheel,edge,[.105,0,0],[.45,0,0],.076);
+   fitting(wheel,gold,.454,.034,0,.008,.074,.027);
+   roller=wheel.finish().children[0].geometry;
+  }
   const b=part('Travelling crab, cab and lifting drums');
   b.metal(gold,0,36.09,0,5.78,.46,3.74);
   for(const s of [-1,1]){
    for(const j of [-1,1]){
     const z=j*1.33;
     b.metal(iron,s*2.64,36.70,z,.20,.84,.73);
-    b.line(iron,[s*2.25,37.027,z],[s*2.46,37.027,z],.112);
-    rail(b,edge,[s*2.72,37.027,z],[s*2.80,37.027,z],.066);
     b.line(iron,[s*2.29,35.84,j*.86],[s*2.71,35.84,j*.86],.21);
     b.metal(gold,s*2.50,35.74,j*.86,.19,.47,.48);
    }
@@ -117,6 +148,9 @@ function freightReview(){
   for(const h of [33.65,34.25])rail(b,gold,[6.43,h,-1.08],[6.43,h,1.08],.036);
   b.metal(gold,4.60,33.26,0,2.31,.48,2.30);
   b.metal(iron,4.6,34.1,0,.73,1.24,.92);
+  c.wheels=new T.InstancedMesh(roller,wheelFinish,4);
+  c.wheels.name='Crab rollers';c.wheels.receiveShadow=true;
+  b.node.add(c.wheels);
   return b.finish();
  }
  function spreader(){
@@ -157,6 +191,71 @@ function freightReview(){
   body.velocity.set(0,(p.y-body.position.y)/dt,(p.z-body.position.z)/dt);
   body.angularVelocity.set((node.rotation.x-2*Math.atan2(body.quaternion.x,body.quaternion.w))/dt,0,0);
  }
+ // One enamel sheet for the four stations. The north plate faces the
+ // existing C action. The other three plates identify it from the quay.
+ function stationPlates(){
+  const [canvas,g]=cvs(1024,512);
+  g.fillStyle='#192b32';g.fillRect(0,0,1024,512);
+  g.textAlign='center';g.textBaseline='middle';
+  for(let i=0;i<4;i++){
+   const x=i*256;
+   g.fillStyle='#f5eed7';g.font='bold 43px Arial, sans-serif';
+   g.fillText('CRANE '+(i+1),x+111,40,181);
+   g.fillRect(x+17,72,222,3);
+   g.font='bold 28px Arial, sans-serif';
+   g.fillText('AUTO',x+64,100);g.fillText('HOLD',x+192,100);
+   g.font='bold 44px Arial, sans-serif';g.fillText('CRANE',x+146,301);
+   g.fillStyle='#ffc54c';g.font='bold 210px Arial, sans-serif';g.fillText(String(i+1),x+128,429);
+  }
+  paints.plate=new T.MeshStandardMaterial({map:ctex(canvas),roughness:.56,metalness:.09,name:'Crane plates'});
+ }
+ function station(c,index){
+  if(!paints.plate)stationPlates();
+  const u=c.x-10.1,z=1223.18,b=part('Shore pendant and guard posts '+(index+1));
+  b.node.position.set(u,y,z);
+  b.metal(teal,0,.49,0,.18,.92,.18);
+  b.metal(iron,0,.024,0,.37,.048,.30);
+  b.metal(gold,0,1.18,.04,.61,.56,.214);
+  b.metal(iron,0,1.464,0,.612,.008,.29);
+  b.metal(gold,0,1.474,0,.62,.012,.31);
+  b.metal(iron,0,1.18,-.074,.56,.50,.018);
+  const front=[256*index+1,1,254,254],rear=[front[0],257,254,254];
+  b.add(plane,'plate',cream,0,1.18,-.084,.54,.48,1,front,[0,Math.PI,0]);
+  b.add(plane,'plate',cream,0,1.18,.148,.54,.48,1,rear);
+  freightSolid(u-.31,u+.31,z-.155,z+.155,y+1.48,y);
+  for(const s of [-1,1]){
+   b.add(plane,'plate',cream,s*.306,1.23,.04,.196,.213,1,rear,[0,s*Math.PI/2,0]);
+   for(const j of [-1,1]){
+    fitting(b,edge,s*.27,1.18+j*.239,-.086,.018,.018,.008);
+    fitting(b,edge,s*.14,.057,j*.101,.033,.022,.033);
+   }
+   rail(b,gold,[s*.91,0,0],[s*.91,.95,0],.105);
+   rail(b,iron,[s*.91,.68,0],[s*.91,.76,0],.107);
+   freightSolid(u+s*.91-.11,u+s*.91+.11,z-.11,z+.11,y+.95,y).radius=.11;
+  }
+  // Both lenses show the same drive. A hold command latches the red
+  // selector immediately, even as the powered machine coasts down.
+  const pilot=part('Drive pilot',b.node);
+  for(const [face,s] of [[-.084,-1],[.148,1]]){
+   const lens=(batch,color,r,d)=>batch.line(color,[-.194,1.342,face],[-.194,1.342,face+s*d],r);
+   lens(b,edge,.038,.004);lens(pilot,0xffffff,.028,.007);
+  }
+  const bulb=pilot.finish().children[0];
+  bulb.castShadow=false;
+  c.pilot=bulb.material=new T.MeshStandardMaterial({roughness:.21,name:'Drive pilot '+(index+1)});
+  b.line(edge,[0,1.05,-.084],[0,1.05,-.107],.056);
+  b.finish();
+  const lever=part('Port hold selector '+(index+1));
+  lever.node.position.set(u,y+1.05,z-.107);
+  lever.metal(0xb92f1e,0,.083,-.012,.048,.172,.024);
+  lever.line(0xef4931,[-.051,.165,-.022],[.051,.165,-.022],.022);
+  lever.line(iron,[0,0,0],[0,0,-.029],.022);
+  c.selector=lever.finish();c.selector.rotation.z=-.78;
+  worksPanel(u,y,z-.34,()=>c.hold?'RESUME CRANE '+(index+1):'HOLD CRANE '+(index+1),()=>{
+   c.hold=!c.hold;c.selector.rotation.z=c.hold?.78:-.78;
+   toast(c.hold?'Hoist brake applied':!cityPowerAt(c.x,berth)?'Feeder off':c.blocked?'Landing occupied':'Hoist released',1300);
+  },1.55);
+ }
  function crane(x,ship,index,boom,back,tip){
   structure(x,back,tip);
   const load=part('Corrugated transfer box '+(index+1)),color=FREIGHT_PALETTE[index+1];
@@ -173,26 +272,12 @@ function freightReview(){
   const cables=new T.InstancedMesh(rod,MAT.darkMetal,4),locks=new T.InstancedMesh(cube,MAT.darkMetal,4);
   cables.name='Hoist falls';locks.name='Rotating lock heads';locks.frustumCulled=cables.frustumCulled=false;
   const frame=spreader();frame.add(locks);root.add(cables);
-  const c={x,shipZ:ship.z,landZ:berth,boom,trolley:trolley(),frame,cables,locks,load:load.finish(),
+  const c={x,shipZ:ship.z,landZ:berth,boom,frame,cables,locks,load:load.finish(),
    solid:movingBox(x,ship.z,12.15,boxH,2.44),shoe:movingBox(x,ship.z,12.20,.64,2.4),
    clock:index*23,rate:1,offset:0,speed:0,hold:false,blocked:false};
+  c.trolley=trolley(c);
   FREIGHT.cranes.push(c);
-  const u=x-10.1,z=1223.18,b=part('Shore pendant and guard posts');
-  b.metal(teal,u,y+.55,z,.18,1.1,.18);b.metal(gold,u,y+1.19,z,.62,.58,.31);
-  b.metal(iron,u,y+1.19,z-.167,.49,.45,.04);
-  freightSolid(u-.31,u+.31,z-.155,z+.155,y+1.48,y);
-  for(const side of [-1,1]){
-   rail(b,gold,[u+side*.91,y,z],[u+side*.91,y+.95,z],.105);
-   freightSolid(u+side*.91-.11,u+side*.91+.11,z-.11,z+.11,y+.95,y).radius=.11;
-  }
-  b.finish();
-  const lever=part('Port hold selector');lever.node.position.set(u,y+1.18,z-.19);
-  lever.metal(0xb83620,0,0,-.068,.12,.24,.12);c.selector=lever.finish();
-  worksPanel(u,y,z-.34,()=>c.hold?'RESUME CRANE '+(index+1):'HOLD CRANE '+(index+1),()=>{
-   c.hold=!c.hold;c.selector.rotation.x=c.hold?.58:-.58;
-   toast(c.hold?'Hoist brake applied':!cityPowerAt(x,berth)?'Feeder off':c.blocked?'Landing occupied':'Hoist released',1300);
-  },1.55);
-  c.selector.rotation.x=-.58;
+  station(c,index);
  }
  // 14 s lift, 16 s transfer, 14 s landing. Unload, clear the box by
  // 4 m, then come back down empty before taking the same box back.
@@ -246,7 +331,25 @@ function freightReview(){
  }
  const a=new V3(),d=new V3(),v=new V3(),q=new T.Quaternion(),m=new T.Matrix4(),scale=new V3();
  function pose(c,dt){
+  const signal=!c.power?0:c.rate===0?0xf54122:c.hold||c.blocked?0xffa116:0x32d999;
+  if(c.signal!==signal){
+   c.signal=signal;c.pilot.color.setHex(signal||0x293735).convertSRGBToLinear();
+   c.pilot.emissive.copy(c.pilot.color).multiplyScalar(signal?1.3:0);
+  }
   c.trolley.position.set(c.x,0,c.z);
+  // Exact signed travel, including deceleration and reversal. Flip the
+  // outboard axle on the west rail without reversing its world rotation.
+  const roll=(c.z-berth)/rollerR;
+  if(roll!==c.roll){
+   c.roll=roll;
+   let id=0;
+   for(const s of [-1,1])for(const j of [-1,1]){
+    m.makeRotationX(roll);
+    if(s<0)m.scale(scale.set(-1,1,-1));
+    c.wheels.setMatrixAt(id++,m.setPosition(s*2.355,rollerY,j*1.33));
+   }
+   c.wheels.instanceMatrix.needsUpdate=true;
+  }
   const pitch=c.pitch||0,offset=c.offset;
   c.load.rotation.x=c.gap?0:pitch;
   c.load.position.set(c.x,c.bottom,c.z+(c.gap?0:offset));
@@ -313,7 +416,7 @@ function freightReview(){
   }
   const geometry=b.finish().children[0].geometry;
   for(const rows of corners.values()){
-   const mesh=new T.InstancedMesh(geometry,paints.trim,rows.length),bounds=new T.Box3();
+   const mesh=new T.InstancedMesh(geometry,cornerFinish,rows.length),bounds=new T.Box3();
    mesh.name='Corner castings and hinge pins';mesh.receiveShadow=true;
    rows.forEach(([x,h,z,hand,seed],i)=>{
     m.makeRotationY(hand===1?0:Math.PI);m.setPosition(x,h,z);mesh.setMatrixAt(i,m);
@@ -422,7 +525,7 @@ function freightReview(){
   topQuad(l.pool,x-10,x+10,y+.022,z-9,z+9,20,null,false);
  }
  function finish(white,yellow){
-  fitCorners();wet.push(white,yellow);
+  tracks();fitCorners();wet.push(white,yellow);
   const seam=new T.MeshStandardMaterial({color:0x47494a,roughness:.88});
   const damp=new T.MeshStandardMaterial({color:0x38424e,transparent:true,depthWrite:false,roughness:.26,metalness:.26});
   wet.push(damp);

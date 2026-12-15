@@ -18,13 +18,14 @@ run(`
  const STATIC=[],PROPSPOTS=[],PALMS=[],MAT={},STREET={materials:{},steps:[]};
  const REFL={uniforms:{},hide:[],waterBounds:[]},TLD={load:()=>new THREE.Texture()};
  const noop=()=>{},pbr=()=>new THREE.MeshStandardMaterial(),lin=v=>new THREE.Color(v);
- const makeWet=m=>m,plainBox=noop,worksBeam=noop,addGeo=noop,topQuad=noop,placeScenery=noop;
+ const strips=[],plainBox=noop,worksBeam=noop,topQuad=noop,placeScenery=noop;
+ const addGeo=(m,g)=>{if(g.parameters?.width===.006)strips.push({m,g});};
  const lighthouse=noop,beachAreas=noop,offshoreCruiser=noop;
  let piles;
  const cyl=(m,x,y,z,r)=>{if(r===.256)piles=m;};
 `);
 const core=read('js/core.js'),world=read('js/world.js');
-run(core.slice(core.indexOf('const WETCODE='),core.indexOf('function makeWet(')));
+run(core.slice(core.indexOf('const WETCODE='),core.indexOf('/* ---- post:')));
 for(const id of ['environment/weather','environment/weather-cover','environment/microclimate','places/harbor','places/quay-review',
  'buildings/shop-geometry','buildings/suite-interiors','environment/swell-review','environment/pier-review',
  'environment/coast','scenery/city-vegetation'])run(read('js/'+id+'.js'));
@@ -49,6 +50,16 @@ run(`
   assert(Math.abs(route[i-1].x1-route[i].x0)<.002);
   assert(Math.abs(route[i-1].y-route[i].y)<.19);
  }
+ const stairs=route.slice(6,15);
+ assert.equal(strips.length,9);
+ for(const [i,{g}] of strips.entries()){
+  g.computeBoundingBox();
+  close(g.boundingBox.min.x,stairs[i].x0-.005,.0001);
+  close(g.boundingBox.max.y,stairs[i].y-.007);
+ }
+ close(route[5].y-coastalSandHeight(1055,pz),.034);
+ close(stairs[0].y-route[5].y,.141555556);
+ close(stairs[0].y-coastalSandHeight(1059.86,pz+1.6),.175555556);
  assert.equal(route.length,16);close(route.at(-1).x1,W+150);
  assert.equal(CoastalGround.ground({x:1044,z:pz,y:.054}),null);
  assert(PROPSPOTS.some(p=>p.type==='bin'&&Math.abs(p.z-pz)>3));
@@ -74,6 +85,21 @@ run(`
  const knees=STATIC.filter(s=>s.obb&&s.h===1.38),posts=STATIC.filter(s=>s.radius===.284);
  assert.equal(knees.length,74);assert.equal(posts.length,38);
  for(const p of posts)assert(p.y0<coastalSandHeight(p.x0+.284,p.z0+.284)-.35);
+ // Check the actual zinc mesh. Each base plate is flush against the
+ // cap. Both outer bolt axes hit the crossbeam above the lower seat.
+ const zinc=scene.getObjectByName('Pier knees and saddles').children.find(m=>m.name==='Weathered zinc');
+ const surface=zinc.geometry.attributes.position;
+ const near=(x,y,z)=>{
+  for(let i=0;i<surface.count;i++)
+   if(Math.abs(surface.getX(i)-x)<.0001&&Math.abs(surface.getY(i)-y)<.0001&&Math.abs(surface.getZ(i)-z)<.0001)return true;
+  return false;
+ };
+ for(const s of [-1,1]){
+  const z=pz+3.6*s;
+  assert(near(1088+.311,.98,z+s*.303)&&near(1088-.311,.96,z-s*.303));
+  assert(near(1088+.0925,1.132,z+s*.399)&&near(1088-.0925,1.318,z+s*.419));
+  for(const j of [-1,1])assert(near(1088+.019,1.225+j*.053,z+s*.439));
+ }
  const routeSolids=STATIC.filter(r=>r.h>.23&&r.z0<pz+1.1&&r.z1>pz-1.1);
  for(let x=1037;x<1173.45;x+=.06){
   const floor=route.find(r=>r.x0<=x&&r.x1>=x);
@@ -104,8 +130,36 @@ run(`
   const sh={...THREE.ShaderLib.standard,uniforms:{}};
   m.onBeforeCompile(sh);assert(!sh.fragmentShader.includes('undefined'));return sh;
  }
+ const edgeShader=shader(strips[0].m);
+ assert(edgeShader.fragmentShader.includes('grainWear')&&edgeShader.vertexShader.includes('vWP='));
  const pileShader=shader(piles);
  assert(pileShader.fragmentShader.includes('pileTide')&&/^#define STANDARD/m.test(pileShader.fragmentShader));
+ if(globalThis.CoastalSea){
+  const storm=new CoastalWeather(172,13,'storm',()=>.5),eye={x:1088,z:pz};
+  const tide=pileShader.uniforms.pileTide.value;
+  const local=tide[8],other=tide[9],dry=tide[2];
+  assert(pileShader.fragmentShader.includes('dot(offset,tide.zw)'));
+  let difference=0;
+  const log=[];
+  for(let i=0;i<=540;i++){
+   const t=40+i/30,previous=local.y;
+   PierReview.tide(1/30,storm,t,eye);
+   const sea=CoastalSea.sample(1088,pz-3.6,t,storm);
+   close(local.x,sea.y);close(local.z,sea.slopeX);close(local.w,sea.slopeZ);
+   close(other.x,CoastalSea.sample(1088,pz+3.6,t,storm).y);
+   assert.equal(dry.x,-1);assert.equal(dry.y,-1);
+   difference=Math.max(difference,Math.abs(local.x-other.x));
+   if(i)close(local.y,Math.max(local.x,previous-.032/30));
+   if([92,180,298,540].includes(i))log.push([t,local.x,local.y].map(x=>+x.toFixed(4)));
+  }
+  assert(difference>.1&&log[0][1]>.35&&log[1][2]>log[1][1]+.2);
+  assert(log[2][1]>.25&&log[2][1]===log[2][2]&&log[3][2]<.12);
+  PierReview.tide(.03,storm,64,eye);
+  PierReview.tide(.03,weather,85,{x:1088,z:50});
+  PierReview.tide(.03,weather,86,eye);
+  close(local.x,local.y);
+  console.log('Pier time, water level and retained wet height',log);
+ }else assert(pileShader.fragmentShader.includes('tideAt('));
  const tree=new THREE.MeshStandardMaterial(),depth=new THREE.MeshDepthMaterial();
  for(const m of [tree,depth]){forestSurface(m,'fronds');assert(shader(m).vertexShader.includes(PierReview.growth));}
  buildSandTiles=noop;globalThis.northBeachSpit=noop;
@@ -126,6 +180,83 @@ run(`
  marks.dispose();
  let triangles=0,draws=0;
  scene.traverse(m=>{if(m.isMesh){draws++;triangles+=m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3;}});
+ assert(triangles<=71500&&draws<=36);
  console.log('Pier route, guards, supports, chairs, turnover, shadow, wave wash and substrate passed',
   {boards:boards.length,knees:knees.length,posts:posts.length,triangles,draws});
 `);
+
+// r128 reads quantized stock suit attributes as raw integers in CPU
+// boneTransform. Decode a private view for measurements only.
+function solePoints(c){
+ let mesh;
+ c.model.traverse(m=>{if(m.isSkinnedMesh&&m.material.name==='m013_body')mesh=m;});
+ const attrs={...mesh.geometry.attributes},copy=Object.create(mesh);
+ for(const [key,scale] of [['position',32767],['skinWeight',255]]){
+  const a=attrs[key];
+  if(a.normalized)attrs[key]=new THREE.Float32BufferAttribute(Array.from({length:a.count*a.itemSize},(_,i)=>
+    a[['getX','getY','getZ','getW'][i%a.itemSize]](Math.floor(i/a.itemSize))/scale),a.itemSize);
+ }
+ copy.geometry={attributes:attrs};
+ const ids=[];
+ for(let i=0;i<attrs.skinIndex.count;i++){
+  const name=mesh.skeleton.bones[attrs.skinIndex.getX(i)].name;
+  if(/_(Foot|Toe0)$/.test(name))ids.push(i);
+ }
+ assert(ids.length>40);
+ const point=new THREE.Vector3();
+ return ()=>{
+  let low=Infinity;
+  for(const i of ids){
+   copy.boneTransform(i,point).applyMatrix4(mesh.matrixWorld);
+   low=Math.min(low,point.y-ctx.groundY(point.x,point.z));
+  }
+  return low;
+ };
+}
+async function crossing(){
+ require('./player-wardrobe-test.js');
+ const V=THREE.Vector3,loader=new THREE.GLTFLoader(),trial=ctx.PierReview;
+ ctx.anim=await loader.loadAsync('models/anim_x.json');ctx.avatar=await loader.loadAsync('models/Male_Adult_07.json');
+ run('const CV=V3,LOWSHADOW=false;');run(read('js/residents/chars.js'));run(read('js/residents/player-study.js'));
+ run("addAnimSource('x',anim,0,null);addTemplate('Male_Adult_07',avatar,'player','x',{idle:'idle',walk:'walk',run:'run',talk:'agree'})");
+ const c=ctx.makeChar('Male_Adult_07'),gapAt=solePoints(c),pz=430.08;
+ const ground=ctx.groundY,main=read('js/main.js');
+ assert(main.includes('PierReview?.unpose()')&&main.includes('PierReview?.footing(player)'));
+ for(const hz of [24,30,60]){
+  let low=1,hi=-1,drift=0,peak=0,count=0;
+  for(const [x,z,dx,dz,speed,distance] of [
+   [1058,pz,1,0,1.45,7.3],[1065.3,pz,-1,0,1.45,7.3],[1058,pz-1.7,1,.32,.76,5.9],
+   [1055,pz-2.2,0,1,1.24,4.5],[1055,pz+2.2,0,-1,1.24,4.5],
+   [1055,pz-2.2,1,1,.76,6.4],[1055,pz+2.2,1,-1,.76,6.4]
+  ]){
+   const pos=new V(x,ground(x,z),z),p={pos,c,pace:speed,hp:100},dir=new V(dx,0,dz).normalize();
+   c.root.position.copy(pos);c.yaw=Math.atan2(dx,dz);c.mixer.setTime(0);
+   let lock,last,anchor,stalled=false;
+   for(let d=0;d<distance;){
+    trial.unpose();
+    const dt=!stalled&&d>(dx?2.5:.93)?.124:1/hz;stalled||=dt>.11;
+    const motion={startX:pos.x,startZ:pos.z,dt};
+    d+=dt*speed;pos.addScaledVector(dir,speed*dt);
+    assert(!ctx.collideWorld(pos,.36,motion),'blocked '+JSON.stringify(pos));
+    pos.y=ground(pos.x,pos.z,pos.y);
+    const r=c.root;
+    r.position.set(pos.x,r.position.y+(pos.y-r.position.y)*Math.min(1,dt*12),pos.z);
+    ctx.updChar(c,speed,dt,true);trial.footing(p);r.updateMatrixWorld(true);
+    const lip=Math.abs(dz)===1,edge=lip?(pos.z<pz?428.89:431.27):1059.86;
+    if(lip?Math.abs(pos.z-edge)>.455:pos.x<1059.35||pos.x>1064.6)continue;
+    const k=Math.floor(((lip?pos.z:pos.x)-edge)/(lip?.46*Math.abs(dir.z):.46)),side=k&1?'Right':'Left';
+    const tip=c.bones[side+'Foot'].getWorldPosition(new V());
+    if(lock===k)drift=Math.max(drift,tip.distanceTo(anchor));
+    else{anchor=tip;lock=k;}
+    const base=c.bones.LeftThigh.getWorldPosition(new V()).y;
+    if(last&&dt<.11)peak=Math.max(peak,Math.abs(last-base)*hz);last=base;
+    const gap=gapAt();
+    low=Math.min(low,gap);hi=Math.max(hi,gap);count++;
+   }
+   trial.unpose();assert(stalled);assert.equal(c.model.position.y,0);
+  }
+  console.log('Pier sole gap, stance drift, vertical speed',{hz,count,low,hi,drift,peak});
+  assert(count>hz*10&&low>-.001&&hi<.006&&drift<.002&&peak<1);
+ }
+}
+crossing().catch(e=>{console.error(e);process.exitCode=1;});
