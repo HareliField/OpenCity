@@ -91,6 +91,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Cottages, retail equipment and exercise | `node tests/cottage-test.js`, `node tests/retail-fixtures-test.js`, `node tests/shore-shops-test.js`, `node tests/fitness-test.js` |
 | [Keeper lever and stock visitor](engineering/verve-review.md#keeper-door-contact) | `node tests/door-reach-test.js` |
 | [Awning cover at Marina Arcade](engineering/verve-review.md#narrow-awnings) | `node tests/weather-cover-test.js` |
+| [Brisk and slow stride on the suited visitor](engineering/verve-review.md#stock-visitor-stride) | `node tests/stock-stride-test.js` |
 | Stock suit hair, shared rig and motion | `node tests/suit-hair-test.js` |
 | [Seabright exercise fit](engineering/workshop.md#exercise-contact) | `node tests/exercise-fit-test.js`, `node tests/exercise-room-test.js` |
 | [Tile registration, fallback and room lighting](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/quarry-floor-test.js` |

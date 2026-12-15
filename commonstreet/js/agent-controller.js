@@ -427,38 +427,66 @@
  };
  // Fixed-step contact evidence is opt-in and always separate from the
  // wall-clock movie and timing report. Save only the game canvas.
- if(qp.get('frames')==='1'&&globalThis.MotionCapture?.sequence){
-  const capture=document.createElement('button'),save=document.createElement('button');
+ if(studies&&globalThis.MotionCapture?.sequence){
+  const capture=document.createElement('button'),move=document.createElement('button'),save=document.createElement('button');
   let file=null;
-  capture.type=save.type='button';capture.textContent='Record 60 frames';
+  capture.type=move.type=save.type='button';capture.textContent='Record 60 frames';
+  move.textContent='Record move';
+  move.title='Enter {"op":"step","forward":0.586,"turn":0,"sprint":false} and choose Record move directly';
   save.textContent='Save frames';save.disabled=true;
-  panel.querySelector('#agent-frame').after(capture,save);
-  capture.onclick=async()=>{
+  panel.querySelector('#agent-frame').after(capture,move,save);
+  // Read the command once. Duration, camera and non-movement inputs belong
+  // to the study, so reject overrides instead of passing them to run().
+  function readMove(){
+   const c=JSON.parse(panel.querySelector('textarea').value);
+   if(c?.op!=='step'||Object.keys(c).some(k=>!['op','forward','turn','sprint'].includes(k)))
+    throw Error('Use step with forward and optional turn and sprint only');
+   const {forward,turn=0,sprint=false}=c;
+   number(forward,'forward',-1,1);
+   if(Math.abs(forward)<=.12)throw Error('Choose forward outside the walking dead zone (±0.12)');
+   return {forward,turn:number(turn,'turn',-1,1),sprint:flag(sprint,'sprint')};
+  }
+  function checkWalker(){
+   if($('sound').getAttribute('aria-pressed')!=='false')throw Error('Set Sound off before recording a move');
+   if(player.car||player.down>0||globalThis.CycleRide?.current||globalThis.Fitness?.active||caseCamera.enabled||
+    policeDesk.open||globalThis.ResidentCast?.conversation()||globalThis.ResidentDirectory?.isOpen())
+    throw Error('Close menus and return to standing on foot');
+  }
+  capture.onclick=()=>study(false);
+  move.onclick=()=>study(true);
+  async function study(moving){
    if(studying)return;
    try{
     playing();
     if(!paused||program)throw Error('Pause after Play before recording frames');
+    const input=moving?readMove():null;
+    if(input)checkWalker();
+    const tick=input&&{ticks:1,lookYaw,lookPitch,...input};
     if(file)URL.revokeObjectURL(file);
-    file=null;studying=true;capture.disabled=save.disabled=true;
+    file=null;save.onclick=null;studying=true;capture.disabled=move.disabled=save.disabled=true;
     const label=globalThis.VerveReview?.state().id||globalThis.DistrictTest?.key||'city';
     const canvas=renderer.domElement,start=time;
     const blob=await MotionCapture.sequence(canvas,i=>{
      playing();
-     if(i)advance({ticks:1,lookYaw,lookPitch});
+     if(input)checkWalker();
+     if(i)advance(tick||{ticks:1,lookYaw,lookPitch});
      draw();
      if(i%10===0)show({capturing:i+1,frames:60});
     });
-    const filename='commonstreet-'+label+'-30hz.mjpeg';
+    const filename='commonstreet-'+label+(input?'-move':'')+'-30hz.mjpeg';
     file=URL.createObjectURL(blob);
     save.onclick=()=>{
      const a=document.createElement('a');a.href=file;a.download=filename;a.click();
     };
     save.disabled=false;
     const result={filename,frames:60,hz:30,width:canvas.width,height:canvas.height,bytes:blob.size,start,end:time};
+    if(input)result.move=input;
     record('frame-study',result);show(result);
    }catch(error){show({error:error.message});}
-   finally{studying=false;capture.disabled=false;clock.getDelta();}
-  };
+   finally{
+    if(studying){studying=false;capture.disabled=move.disabled=false;clock.getDelta();}
+   }
+  }
  }
  // The street survey already provides its own extended measurements.
  // Offer the same one-click access to frame intervals in ordinary tests.
@@ -499,5 +527,5 @@
   try {Promise.resolve(modelContext.registerTool(tool)).catch(e=>record('error',{message:String(e)}));}
   catch(e){record('error',{message:String(e)});}
  }
- $('play').addEventListener('click',()=>{if(paused&&state==='play') {step(1/30,{forward:0,turn:0});draw();}});
+ $('play').addEventListener('click',()=>{if(paused&&!studying&&state==='play') {step(1/30,{forward:0,turn:0});draw();}});
 })();

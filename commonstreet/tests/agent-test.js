@@ -140,3 +140,76 @@ console.log('Agent recording inputs, timing, errors and auto-pause passed.');
  assert.equal(test({op:'tripod',clear:true}).view,null);
  assert(scope.player.pos.equals(new THREE.Vector3(1,0,2)));
 }
+
+// The two local study buttons share the shipped sequential JPEG writer.
+// Each synthetic JPEG payload identifies its tick, independent of wall time.
+async function frameButtons(){
+ const writer=fs.readFileSync(path.join(__dirname,'../js/ui/motion-capture.js'),'utf8');
+ function open(hostname,query='agent=1&frames=1'){
+  const buttons={},fields={},frames=[],ticks=[],files=[],revoked=[];
+  const node=()=>({addEventListener(){},querySelector(key){return fields[key]??=node();},
+   after(...items){for(const b of items)buttons[b.textContent]=b;},
+   click(){files.push(this.download);}});
+  const canvas={width:640,height:360,toBlob(done,type){
+   frames.push(scope.time);
+   queueMicrotask(()=>done(frames.length===canvas.failAt?null:new Blob([Uint8Array.of(ticks.length)],{type})));
+  }};
+  const scope=vm.createContext({...context,qp:new URLSearchParams(query),location:{hostname},WEATHER_FRONTS:{},
+   window:{addEventListener(){}},document:{head:element,body:element,createElement:node},renderer:{domElement:canvas},
+   Blob,URL:{createObjectURL(blob){scope.blob=blob;return 'test';},revokeObjectURL(url){revoked.push(url);}},
+   $:()=>({...element,getAttribute:()=>String(!!scope.soundOn)}),weather:{snapshot:()=>({})},weatherCover:null,
+   time:0,lookYaw:.3,lookPitch:.1,player:{pos:{x:0,y:0,z:0}},caseCamera:{enabled:false},
+   VerveReview:{state:()=>({id:'walk'})},
+   step(dt,input){assert.equal(dt,1/30);ticks.push({...input});scope.time+=dt;}
+  });
+  vm.runInContext(writer,scope);vm.runInContext(source,scope);
+  return {buttons,fields,scope,frames,ticks,files,revoked,agent:scope.window.commonstreetAgent};
+ }
+ for(const [host,query] of [['example.org'],['localhost.example.org'],['127.0.0.1','agent=1'],['localhost','frames=1']])
+  assert.deepEqual(open(host,query).buttons,{});
+ for(const host of ['localhost','[::1]'])assert(open(host).buttons['Record move']);
+ const {buttons,fields,scope,frames,ticks,files,revoked,agent}=open('127.0.0.1');
+ const neutral=buttons['Record 60 frames'],move=buttons['Record move'],save=buttons['Save frames'];
+ const result=()=>JSON.parse(fields.pre.textContent);
+ const command={op:'step',forward:.586};
+ const enter=value=>fields.textarea.value=JSON.stringify(value);
+ fields.textarea={value:'invalid'};
+ await neutral.onclick();
+ assert.equal(ticks.length,59);assert(ticks.every(t=>!t.forward&&!t.turn&&!t.sprint&&!t.fire&&t.looking));
+ assert(!save.disabled);assert.equal(result().filename,'commonstreet-walk-30hz.mjpeg');
+ await move.onclick();assert(result().error);
+ for(const invalid of [null,[],{}, {op:'step'}, {op:'clock'}, ...[{op:'act'},{forward:0},{forward:1.1},{forward:'1'},
+  {turn:null},{turn:-2},{sprint:1},{ticks:1},{lookYaw:0},{fire:false},{moves:[]}].map(v=>({...command,...v}))]){
+  enter(invalid);await move.onclick();assert(result().error);
+ }
+ enter(command);
+ agent.run({op:'clock',paused:false});await move.onclick();assert.match(result().error,/Pause/);
+ agent.run({op:'clock',paused:true});
+ scope.soundOn=true;await move.onclick();assert.match(result().error,/Sound off/);scope.soundOn=false;
+ scope.player.car={};await move.onclick();assert.match(result().error,/on foot/);scope.player.car=null;
+ assert.equal(ticks.length,59);assert(!save.disabled);assert.deepEqual(revoked,[]);
+ frames.length=ticks.length=0;
+ const start=scope.time,take=move.onclick();
+ assert(neutral.disabled&&move.disabled&&save.disabled&&agent.paused);
+ for(const op of ['clock','step','film','survey','tripod','act','capture'])assert.throws(()=>agent.run({op}),/study/);
+ enter({...command,forward:1,sprint:true,turn:.5}); // Editing mid-take cannot change the recorded move.
+ await neutral.onclick();await take;
+ assert.equal(frames.length,60);assert.equal(ticks.length,59);
+ assert(ticks.every(t=>t.forward===.586&&t.turn===0&&!t.sprint&&!t.fire&&t.looking));
+ for(let i=0;i<60;i++)assert(Math.abs(frames[i]-start-i/30)<1e-12);
+ assert.deepEqual([...new Uint8Array(await scope.blob.arrayBuffer())],Array.from({length:60},(_,i)=>i));
+ assert.deepEqual(result().move,{forward:.586,turn:0,sprint:false});
+ assert.equal(result().end,scope.time);assert.equal(result().start,start);
+ assert.equal(agent.run({op:'events'}).events.at(-1).move.forward,.586);
+ assert(agent.paused&&!move.disabled&&!neutral.disabled&&!save.disabled);
+ save.onclick();assert.deepEqual(files,['commonstreet-walk-move-30hz.mjpeg']);
+ frames.length=ticks.length=0;
+ scope.renderer.domElement.failAt=4;
+ await move.onclick();assert.match(result().error,/Missing JPEG/);assert.equal(ticks.length,3);
+ assert(agent.paused&&!move.disabled&&!neutral.disabled&&save.disabled&&!save.onclick);
+ assert.deepEqual(revoked,['test','test']);
+ await move.onclick();assert.equal(ticks.length,62);assert(!save.disabled&&agent.paused);
+ assert(ticks.every(t=>t.forward===1&&t.turn===.5&&t.sprint&&!t.fire));
+ console.log('Local frame controls, input validation, fixed ticks, conflict rejection and capture recovery passed.');
+}
+frameButtons().catch(error=>{console.error(error);process.exitCode=1;});

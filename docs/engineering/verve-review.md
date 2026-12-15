@@ -112,6 +112,12 @@ On the [local Verve review server](http://127.0.0.1:8790/index.html?district=ver
 
 Use `agent=1` for the controller. After **Play**, check **Sound off**, open the controller and run `{"op":"help"}`. From (245, 367.3) face west and open the door. The local guest position is (242.3, 367.65) at yaw −0.976. Inspect people within 5 m for exactly one `AH-R0001`. Check approach from both ends of the trolley and a return from beyond 56 m. The [source record](../../Character%20Sources/Coastal%20Cast/AH-R0001/README.md) distinguishes the original recorded jacket from its recovery adjustment. Remove `ida=review` to restore the ordinary operator.
 
+## Stock visitor stride
+
+Open the [local Cove stride trial](http://127.0.0.1:8765/index.html?district=cape&activity=quiet&q=2&hour=11&stride=review&agent=1&frames=1) and follow the muted controller procedure. Start at (1040.2, 838.742), 0.15 m above the origin, facing east. Compare forward inputs 0.343, 0.586 and 1 at the same start and stop, then repeat without `stride=review`. For the middle pace run `{"op":"step","forward":0.586,"ticks":35}` before a [move recording](runtime.md#measure-active-frames). Check both heels, push-off, arm swing, braking and the first step after turning. Also inspect the stock follow view.
+
+The [stride solver](../../commonstreet/js/residents/stock-stride.js) uses actual resolved distance and floor height. It leaves movement speed, walls and the camera with the player controller. It does not replace the separate player study, carry actions, exercise fit or specialized pier step placement.
+
 ## Keeper door contact
 
 Use the [keeper entrance](http://127.0.0.1:8765/index.html?district=cape&activity=quiet&q=2&hour=11&beacon=review&reach=review) on loopback. At (1055.36, 839.16) face east, come to a stop and wait half a second. The [visitor](../../commonstreet/js/places/door-reach.js) prepares a right hand on the outside lever. Press C. Three pads follow the spindle as the leaf accelerates, then release as it moves out of reach. Compare the same command from (1054.49, 838.72), directly after arrival and with an obstructed approach. At these distances or with little time to prepare, the hand stays clear. The fitted door opens in 0.95 seconds when unobstructed. The shared hinge solver keeps authority over each step. Closing time, the separate player study and other doors retain their existing behavior.

@@ -287,13 +287,15 @@ function pointBone(b,child,dir,w){if(!b||!child)return;b.updateWorldMatrix(true,
  _a.setFromMatrixPosition(b.matrixWorld);_v.sub(_a).normalize();_q.setFromUnitVectors(_v,_hp.copy(dir).normalize());
  b.getWorldQuaternion(_pq);_q.multiply(_pq);b.parent.getWorldQuaternion(_pq).invert();_pq.multiply(_q);if(w===undefined||w>=1)b.quaternion.copy(_pq);else b.quaternion.slerp(_pq,w);b.updateWorldMatrix(false,true);}
 function dirOf(out,f,r,a,b,c){return out.set(f.x*a+r.x*c,b,f.z*a+r.z*c);}
-function updChar(c,spd,dt,vis){const R=c.root;
+function updChar(c,spd,dt,vis,stride){const R=c.root;
  if(c.body){poseRagdoll(c);if(c.gun)c.gun.visible=false;return;}
  R.rotation.set(0,c.yaw,0);
  if(!vis){if(c.gun)c.gun.visible=false;return;}
  const A=c.acts;const wI=clamp(1-spd/1.3,0,1),wR=clamp((spd-2.4)/2.6,0,1),wW=Math.max(0,1-wI-wR);
  A.idle.setEffectiveWeight(wI);A.walk.setEffectiveWeight(wW);A.run.setEffectiveWeight(wR);if(A.talk){const wt=c.talk&&spd<.3?1:0;A.talk.setEffectiveWeight(wI*wt);A.idle.setEffectiveWeight(wI*(1-wt));}A.walk.timeScale=clamp(spd/1.5,.6,1.7)*(c.back?-1:1);A.run.timeScale=clamp(spd/5.6,.7,1.35);
+ stride?.sync();
  c.mixer.update(dt);
+ stride?.pose();
  const yaw=c.yaw;_fw.set(Math.sin(yaw),0,Math.cos(yaw));_rt.set(-Math.cos(yaw),0,Math.sin(yaw));const B=c.bones;
  if(c.punch>=0){c.punch+=dt/.3;if(c.punch>1)c.punch=-1;}
  if(c.aim>0)c.aim-=dt;
