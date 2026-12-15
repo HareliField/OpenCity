@@ -735,7 +735,7 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  const mgr=THREE.DefaultLoadingManager;let tot=1,done=0;mgr.onStart=(u,l,t)=>{done=l;tot=t;};mgr.onProgress=(u,l,t)=>{done=l;tot=t;if(state==='loading')setLoad('Loading city & people… '+Math.round(l/t*100)+'%',l/t*.85);};
  const district=globalThis.DistrictTest;
  const decorationsReady=district?Promise.resolve([]):loadDecorations();
- await Promise.all([loadSky(),loadSceneryCatalog(),globalThis.ResidentCast?.load(),
+ await Promise.all([CityView.prepareReview(district),loadSky(),loadSceneryCatalog(),globalThis.ResidentCast?.load(),
   globalThis.ResidentMotion?.load(),(!district||district.key==='verve')&&globalThis.CoastalCoupe?.prepare?.()]);
  const cast=await (await fetch('models/cast.json')).json();
  const lowSet=['Male_Adult_07','Police_Male_01','Police_Male_02','Police_Male_03','Police_Male_07','Medical_Female_01','Military_Male_01','Security_Male_01','Male_Adult_10','Male_Adult_03','Medical_Male_01','Male_Adult_01','Male_Adult_04','Male_Adult_08','Business_Male_01','Female_Adult_01','Female_Adult_03','Female_Adult_07','Business_Female_01','Sports_Male_01','Sports_Female_01'];

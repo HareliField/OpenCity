@@ -3,7 +3,7 @@
  * per light pose, then depth-test the current moving silhouettes against
  * it. Keep the standard renderer for other lights and unsupported cases. */
 globalThis.VerveShade=(()=>{
- if(!globalThis.VerveSite)return null;
+ if(!(globalThis.VerveSite||globalThis.CityView?.coastalReview))return null;
  const T=THREE,white=new T.Color(),scratch=new T.Vector3(),axis=new T.Vector3(),centre=new T.Vector3();
  const hidden=new T.MeshDepthMaterial({visible:false});
  const states=new WeakMap(),finishes=new Map(),seen=new Set(),still=new Set();

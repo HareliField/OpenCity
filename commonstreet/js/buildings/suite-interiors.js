@@ -218,7 +218,7 @@ function fittingBatch(id,p,old,count,colored,geometry=p.geo){
 }
 function refreshFittingBatches(id,rows,template){
  const a=BUILDING_FITTINGS,batches=a.pool.get(id)||[];
- const bounds=globalThis.VerveSite?globalThis.VerveBounds:null;
+ const bounds=globalThis.VerveSite||globalThis.CityView?.coastalReview?globalThis.VerveBounds:null;
  a.pool.set(id,batches);
  const parts=template.primitives.map((p,j)=>{
   const hasTint=f=>f.tint&&(!f.tintMaterial||p.mat.name===f.tintMaterial);

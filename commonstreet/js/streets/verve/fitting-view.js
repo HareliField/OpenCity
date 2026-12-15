@@ -12,7 +12,7 @@ globalThis.VerveFittingView=(()=>{
   if(s)return (s.current?.a||mesh.instanceMatrix).version-s.uploads;
  }
  function submitted(mesh){
-  if(globalThis.VerveSite&&QUALITY.level===2)return records.get(mesh)?.submitted;
+  if((globalThis.VerveSite||globalThis.CityView?.coastalReview)&&QUALITY.level===2)return records.get(mesh)?.submitted;
  }
  function copy(s,n,matrices,colors){
   const a=s.mesh.instanceMatrix.array,c=s.mesh.instanceColor?.array;
@@ -115,7 +115,7 @@ globalThis.VerveFittingView=(()=>{
   world.add(batch);
  }
  function select(scene,c,standardSun=false){
-  if(!globalThis.VerveSite||QUALITY.level!==2||scene.overrideMaterial)return;
+  if(!(globalThis.VerveSite||globalThis.CityView?.coastalReview)||QUALITY.level!==2||scene.overrideMaterial)return;
   views.begin(c);
   world=scene;camera=c;sun=standardSun;
   room=!sun&&globalThis.NightShift?.volume(c);
@@ -123,7 +123,7 @@ globalThis.VerveFittingView=(()=>{
   if(typeof BUILDING_FITTINGS!=='undefined')for(const m of BUILDING_FITTINGS.batches)fit(m);
   if(globalThis.StreetFurniture)for(const b of StreetFurniture.batches.values())if(b.count)
    for(const m of b.meshes)fit(m);
-  if(!sun&&typeof INTERIORS!=='undefined'){
+  if(globalThis.VerveSite&&!sun&&typeof INTERIORS!=='undefined'){
    for(const f of INTERIORS.fixtures)if(f.id==='laundry-machine'&&f.node.visible&&
     f.node.parent===world&&f.model?.parent===f.node)f.model.traverseVisible(washer);
    for(const group of groups)combine(group);

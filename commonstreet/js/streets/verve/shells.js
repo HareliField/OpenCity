@@ -192,7 +192,10 @@ globalThis.VerveShells=(()=>{
   return s.revision;
  }
  function select(camera,shadowCamera){
-  if(!globalThis.VerveSite||QUALITY.level!==2)return;
+  if(!(globalThis.VerveSite||globalThis.CityView?.coastalReview)||QUALITY.level!==2)return;
+  // A fallback city render may also build another light's shadow. The
+  // direction of that light is unknown here, so retain every caster.
+  if(shadowCamera&&globalThis.CityView?.coastalReview)shadowCamera=true;
   views.begin(camera);
   const room=!shadowCamera&&globalThis.NightShift?.volume(camera);
   eye.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -237,7 +240,7 @@ globalThis.VerveShells=(()=>{
  // The audit runs after restore(), when the render list's objects point
  // back to their full counts. Lower settings use CityView's counts directly.
  function submitted(mesh){
-  if(globalThis.VerveSite&&QUALITY.level===2)return batches.get(mesh)?.submitted;
+  if((globalThis.VerveSite||globalThis.CityView?.coastalReview)&&QUALITY.level===2)return batches.get(mesh)?.submitted;
  }
  return {register,select,restore,submitted,revision,report:views.report};
 })();

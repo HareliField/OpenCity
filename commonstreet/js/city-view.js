@@ -2,6 +2,22 @@
  * large features first, then smaller exterior pieces, then close detail. Changing
  * drawRange does not rebuild the vertex buffer or alter a single physics body. */
 globalThis.CityView=(()=>{
+ // The ordinary loader does not include Verve's review scripts. Share only
+ // its drawing passes with the two loopback coastal studies. The classic
+ // scripts run in order before the first construction or furniture batch.
+ let coastalReview=false;
+ async function prepareReview(district){
+  if(QUALITY.level!==2||globalThis.VerveShells)return;
+  if(!(district?.key==='cape'&&globalThis.FittedHomes||
+       district?.key==='pier'&&globalThis.CoastalSwellReview))return;
+  coastalReview=true;
+  await Promise.all(['bounds','shells','fitting-view','shade'].map(name=>new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.async=false;script.src='js/streets/verve/'+name+'.js';
+   script.onload=resolve;script.onerror=()=>reject(Error('Missing review script '+script.src));
+   document.head.append(script);
+  })));
+ }
  const records=[],screens=[],panels=[];
  const eye=new THREE.Vector3(Infinity,Infinity,Infinity),lastShadow=new THREE.Vector3(Infinity,Infinity,Infinity);
  const lastLight=new THREE.Vector3();
@@ -297,5 +313,6 @@ globalThis.CityView=(()=>{
   // only after they have finished, for the main eye position.
   renderer.shadowMap.needsUpdate=refresh;
  }
- return {batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore};
+ return {prepareReview,get coastalReview(){return coastalReview;},
+  batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore};
 })();
