@@ -110,3 +110,33 @@ for(let i=0;i<30;i++)assert.equal(filmed.cue(1/30).turn,-1);
 assert.equal(filmed.cue(1/30).forward,0);
 ended({ready:true});assert(filmed.paused);assert.equal(filmed.cue(.05),null);
 console.log('Agent recording inputs, timing, errors and auto-pause passed.');
+
+// A local paused camera can inspect a held object without relocating the
+// visitor or overwriting the next normal render, including a failed render.
+{
+ const THREE=require('../lib/three.min.js'),camera=new THREE.PerspectiveCamera(56,1.6,.12,500);
+ camera.position.set(1,1.8,-1);camera.rotateY(.6);camera.updateMatrixWorld();
+ const origin=camera.matrixWorld.clone(),sky=new THREE.Object3D();sky.position.copy(camera.position);
+ const scope=vm.createContext({...context,qp:new URLSearchParams('agent=1&frames=1'),
+  location:{hostname:'127.0.0.1'},WEATHER_FRONTS:{},THREE,camera,sky,window:{addEventListener(){}},
+  state:'play',player:{pos:new THREE.Vector3(1,0,2)},cityMap:{open:false},shopOpen:false,
+  renderFrame(){assert.equal(camera.fov,35);assert.equal(camera.near,.045);
+   assert(camera.position.equals(sky.position));assert.equal(camera.position.x,3);}
+ });
+ vm.runInContext(source,scope);
+ const test=scope.window.commonstreetAgent.run,input={op:'tripod',eye:[3,1.6,1],aim:[1,.7,2],fov:35};
+ assert.throws(()=>run(input),/frames=1/);
+ assert.throws(()=>test({...input,eye:[3,1.6,Infinity]}));
+ assert.throws(()=>test({...input,aim:[1,20,2]}));
+ assert.throws(()=>test({...input,aim:[3,0,1]}));
+ assert.throws(()=>test({...input,fov:99}));
+ assert.equal(test(input).view.fov,35);
+ assert(camera.matrixWorld.equals(origin)&&sky.position.equals(camera.position));
+ assert.equal(camera.near,.12);assert.equal(camera.fov,56);
+ for(const op of ['jump','clock','survey','film'])assert.throws(()=>test({op}),/tripod/);
+ scope.renderFrame=()=>{throw Error('interrupted')};
+ assert.throws(()=>test(input),/interrupted/);assert(camera.matrixWorld.equals(origin));
+ scope.renderFrame=()=>assert.equal(camera.fov,56);
+ assert.equal(test({op:'tripod',clear:true}).view,null);
+ assert(scope.player.pos.equals(new THREE.Vector3(1,0,2)));
+}

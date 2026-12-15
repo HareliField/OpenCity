@@ -78,6 +78,10 @@
   environment:{op:'environment',hour:19,weather:'rain'}, weatherTypes:Object.keys(WEATHER_FRONTS),
   models:{op:'models'}, groups
  };
+ const studies=qp.get('frames')==='1'&&typeof location!=='undefined'&&
+  ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+ let tripod=null;
+ if(studies)help.tripod={op:'tripod',eye:[941,1.3,338],aim:[942.1,.95,337.2],fov:46};
  function number(value, name, min, max, integer=false) {
   if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value)))
    throw new Error(name+' must be '+(integer?'an integer':'a number')+' between '+min+' and '+max);
@@ -90,8 +94,41 @@
  function playing() {
   if (state !== 'play' || shopOpen || cityMap.open) throw new Error('Close any open menu and enter play first');
  }
+ function setTripod(c){
+  if(!studies)throw Error('Use frames=1 on the local server');
+  playing();
+  if(!paused||program)throw Error('Pause before changing the inspection camera');
+  if(c.clear===true){tripod=null;return;}
+  if(globalThis.VerveReview?.state().id)throw Error('Clear the street survey first');
+  function vector(a){
+   if(!Array.isArray(a)||a.length!==3||!a.every(Number.isFinite))throw Error('Expected three metre coordinates');
+   const v=new THREE.Vector3(...a);
+   if(v.distanceToSquared(player.pos)>144)throw Error('Stay within 12 m of the visitor');
+   return v;
+  }
+  const eye=vector(c.eye),aim=vector(c.aim),fov=number(c.fov??48,'fov',18,82);
+  if(Math.hypot(eye.x-aim.x,eye.z-aim.z)<.01)throw Error('Choose a distinct horizontal bearing');
+  tripod={eye,aim,fov};
+ }
  function draw() {
-  if (state === 'play' || state === 'dead') { hud(); drawMap(); renderFrame(time); }
+  if(state!=='play'&&state!=='dead')return;
+  hud();drawMap();
+  if(!tripod)return renderFrame(time);
+  // A tripod is for paused mesh and pose checks only. Keep the operator,
+  // clock, light targets, streaming origin and simulation camera intact.
+  const p=camera.position.clone(),q=camera.quaternion.clone(),up=camera.up.clone();
+  const {near,fov}=camera,background=sky.position.clone();
+  try{
+   camera.position.copy(tripod.eye);camera.up.set(0,1,0);camera.lookAt(tripod.aim);
+   camera.fov=tripod.fov;camera.near=.045;
+   camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   sky.position.copy(camera.position);
+   renderFrame(time);
+  }finally{
+   camera.near=near;camera.fov=fov;camera.position.copy(p);camera.up.copy(up);
+   camera.quaternion.copy(q);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   sky.position.copy(background);
+  }
  }
  function destinations() {
   return [
@@ -261,8 +298,15 @@
   if(studying&&!['help','observe','events','filmStatus','profile'].includes(c?.op))
    throw Error('Wait for the 60-frame study to finish');
   if(!c || typeof c!=='object' || Array.isArray(c)) throw new Error('Enter a JSON command object');
+  if(tripod&&['clock','film','jump','meet','survey'].includes(c.op))
+   throw Error('Clear the inspection camera with {"op":"tripod","clear":true} first');
   switch(c.op) {
    case 'help': return structuredClone(globalThis.VerveReview?{...help,survey:{op:'survey',station:'list'},...(globalThis.VerveSite?{works:{op:'works',action:'read',...(VerveSite.ground?{operations:['dig','slip','impact','reset-ground','rolling']}:{})}}:{})}:help);
+   case 'tripod':{
+    setTripod(c);draw();
+    const view=tripod?{eye:tripod.eye.toArray(),aim:tripod.aim.toArray(),fov:tripod.fov}:null;
+    record('tripod',{view});return {view};
+   }
    case 'works': {
     if(!globalThis.VerveSite)throw Error('Open a Verve construction phase');
     playing();

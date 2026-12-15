@@ -247,6 +247,7 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | Check locations, inventory and loaded room furnishings | `{"op":"fixtures"}` |
 | Count submissions and triangles in the last main camera pass | `{"op":"draws"}` |
 | Save the last timed run as JSON | Add `&profile=1` before launch. Use **Save timings** after the clock or film stops. The separate Verve survey provides **Save measurements**. |
+| Inspect from a fixed point within 12 m | With `&frames=1` on loopback, pause, then send `{"op":"tripod","eye":[941,1.3,338],"aim":[942.1,0.95,337.2],"fov":46}` near the press. Use `{"op":"tripod","clear":true}` to release it. The operator stays visible. Repeat with the normal camera before judging the result. |
 | Inspect every pose during a short contact | Add `&frames=1` to agent mode. Pause, start an action, choose **Record 60 frames**, then **Save frames**. The [fixed-step recording](../docs/engineering/runtime.md#measure-active-frames) includes the current view and 59 subsequent ticks. |
 | Save the current scene as a JPEG without controls | **Save scene** or `{"op":"capture"}` |
 | Film movement and stop automatically | `{"op":"film","seconds":6,"moves":[{"seconds":2,"forward":1},{"seconds":1.5,"forward":1,"sprint":true}]}`, then `{"op":"filmStatus"}` and **Save video**. [Recording scope](../docs/engineering/workshop.md#motion-clips) |
