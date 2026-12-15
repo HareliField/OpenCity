@@ -379,6 +379,24 @@
  panel.querySelector('#agent-frame').onclick=()=>{
   try{show(run({op:'capture'}));}catch(error){show({error:error.message});}
  };
+ // The street survey already provides its own extended measurements.
+ // Offer the same one-click access to frame intervals in ordinary tests.
+ const profile=window.commonstreetFrameProfile;
+ if(profile?.exportSample&&!globalThis.VerveSite){
+  const save=document.createElement('button');
+  save.type='button';save.textContent='Save timings';
+  panel.querySelector('#agent-frame').after(save);
+  save.onclick=()=>{
+   try{
+    const {json,frames,truncated}=profile.exportSample();
+    const a=document.createElement('a');
+    a.download='commonstreet-'+(globalThis.DistrictTest?.key||'city')+'-timing-'+Date.now()+'.json';
+    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    try{a.href=url;a.click();show({filename:a.download,frames,truncated});}
+    finally{setTimeout(()=>URL.revokeObjectURL(url),10000);}
+   }catch(error){show({error:error.message});}
+  };
+ }
  panel.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   try{show(run(JSON.parse(panel.querySelector('textarea').value)));}

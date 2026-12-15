@@ -83,6 +83,16 @@
   }
   return summary;
  }
+ // Build the file after the last interval. Do not stringify work inside
+ // the measured loop or keep a second, unbounded history of samples.
+ function exportSample(){
+  if(!capture||capture.active||!capture.rows.length)throw Error('Finish a timed run before saving measurements');
+  const summary=report();
+  const district=globalThis.DistrictTest?.key||'city';
+  const json=JSON.stringify({format:'commonstreet-timing-1',district,unit:'ms',
+   warmupSeconds:4,...summary,rows:capture.rows});
+  return {json,frames:summary.all.frames,truncated:summary.truncated};
+ }
  function reset() {
   previous = null;
   settings = '';
@@ -111,7 +121,7 @@
  document.addEventListener('visibilitychange', pause);
  reset();
  window.commonstreetFrameProfile = {
-  pause,restart,report,phase,markPass,
+  pause,restart,report,phase,markPass,exportSample,
   finish(){
    pause();
    if(capture)capture.active=false;
@@ -159,9 +169,10 @@
    markPass('compose');
    previous = {update: split-start, draw: performance.now()-split,
     calls: info.render.calls, tris: info.render.triangles};
-   if(phaseMs&&globalThis.VerveSite&&typeof player!=='undefined'&&player){
+   if(phaseMs&&typeof player!=='undefined'&&player){
+    const p=player.car?.pos||player.pos;
     previous.speed=Math.abs(player.car?.speed??player.spd??0);
-    previous.x=player.pos.x;previous.z=player.pos.z;previous.car=!!player.car;
+    previous.x=p.x;previous.y=p.y;previous.z=p.z;previous.car=!!player.car;
    }
    if(phaseMs&&renderer.info.memory){
     const {memory,programs}=renderer.info;
