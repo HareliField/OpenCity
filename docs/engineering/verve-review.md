@@ -112,6 +112,12 @@ Use the ordinary loopback server for these separate review settings. Leave sound
 
 With `freight=review` inspect the [crane study](../../commonstreet/js/places/freight-review.js) and compare the controls at (452.9, 1222) with the transfer pad at (463, 1221). Stop the mechanism during a move. Watch the load and compare contact, stack clearance, lamp pools and cab appearance at night. [Source studies](../../Blender%20Sources/Coastal%20Renewal/README.md) use approximate industrial proportions. These local studies require independent gameplay and frame-time review.
 
+## Tree wells and the keeper path
+
+Compare the [Verve tree wells](http://127.0.0.1:8765/index.html?district=verve&activity=quiet&q=2&planting=review) dry and in a storm. The [planting study](../../commonstreet/js/scenery/planting-review.js) seats each casting by the trunk profile. A grate should clear bark, door sweeps and the pavement edge. The walking surface still carries the load. The separate service cut accepts pressure marks.
+
+At [Lighthouse Cove](http://127.0.0.1:8765/index.html?district=cape&activity=quiet&q=2&planting=review), inspect the landward and seaward ends of the keeper path. The full city and street test use different random sequences for the line of palms. In the review, a ten-station layout places the same trees and contacts at both scales. Walk the centre and both margins through the break in the rail. Inspect palm crowns from the upper flat, where the distance model switches to cutout leaves. The separate swell trial retains its own foliage treatment.
+
 ## Grades and tyre support
 
 Compare [Coast Ridge Road](http://127.0.0.1:8765/index.html?district=ridge&activity=quiet&q=2) with the [local road study](http://127.0.0.1:8765/index.html?district=ridge&activity=quiet&q=2&road=review). The test builds the north–south grade in three blocks, an approach car and the street below. The full city also builds Harbor Viaduct. The review divides the sharpest part of the descent into shorter chords of the existing curve. The deck, camber, parapets and underpass use the same section boundaries for rendering, walking and wheel contact.

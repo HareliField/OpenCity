@@ -212,7 +212,7 @@ async function street(){
   const camera=new THREE.PerspectiveCamera(58,16/9,.05,1200),scene=new THREE.Scene();
   const QUALITY={level:0},WATERT={value:1},player={pos:new V3()},caseCamera={focus:null},keyDirection=new V3(0,1,0);
   const CITY_WORKS={walkups:[{x0:594.7,x1:626.75,z0:590,z1:624.1},{x0:972.5,x1:1010.75,z0:590,z1:626}]};
-  const blockOf=(x,z)=>z===-25?{park:true}:z===-38?{dist:'suburb'}:{dist:'oldtown'};
+  let blockOf=(x,z)=>z===-25?{park:true}:z===-38?{dist:'suburb'}:{dist:'oldtown'};
   const groundY=()=>.15;
   const book={bld:[{construction:true,x0:226.5,x1:244,z0:340.90,z1:349.05,h:18.5}]};
   const coffee={x0:584,x1:632,z0:584,z1:632},market={x0:968,x1:1016,z0:584,z1:632};
@@ -335,12 +335,75 @@ async function streetBudget(){
   }
  `);
 }
+// Check the assembled review stands against the shipped close and distant
+// bark, including the fillet below grade. The sidewalk survey and collision
+// sweeps run separately in planting-review-test.
+async function fittedWells(){
+ Object.assign(ctx,{location:{hostname:'localhost',search:'?planting=review'},URLSearchParams});
+ load('js/scenery/planting-review.js');
+ run(`
+  CITY_FOREST.sectors.length=CITY_FOREST.species.length=0;
+  const pavement={dist:'oldtown'};
+  blockOf=()=>pavement;
+  const STREET_DESIGN={curb:.15},STREET_OPENINGS=[],nearDriveway=()=>false,plainBox=()=>{},topQuad=()=>{};
+  const samples=TREES.filter(([x,z])=>Math.abs(Math.abs(x-256)-9.5)<.01&&z>328&&z<376);
+  for(const p of samples){
+   if(p[0]===246.5&&p[1]===337)p[1]+=6.15;
+   assert(PlantingReview.fit(p,pavement,{}));
+  }
+  assert.equal(samples.length,4);
+  startForestSpecies(samples,[],false);
+  updateForestLOD(0,true);
+ `);
+ await run('Promise.all(sceneryModels.values())');
+ await new Promise(resolve=>setImmediate(resolve));
+ run(`
+  const stands=CITY_FOREST.sectors,wells=stands.filter(s=>s.kind==='grate');
+  assert.equal(wells.length,2);
+  assert.equal(wells.flatMap(s=>s.roots).length,4);
+  let gap=Infinity;
+  for(const s of wells)for(const well of s.roots){
+   const matches=p=>p.x===well.x&&p.z===well.z;
+   const tree=stands.find(t=>t.kind==='sycamore'&&t.roots.some(matches));
+   const trunk=tree.roots.find(matches),v=new V3();
+   let opening=Infinity,flare=0;
+   for(const g of s.lods){
+    const grate=g.children[0].geometry,points=grate.attributes.position;
+    for(let k=0;k<points.count;k++){
+     v.fromBufferAttribute(points,k).applyMatrix4(well.matrix);
+     assert(v.y>=.15159&&v.y<=.156);
+     opening=Math.min(opening,Math.hypot(v.x-well.x,v.z-well.z));
+    }
+    for(const mesh of g.children){
+     const p=mesh.geometry.attributes.position;
+     assert(p.array.every(Number.isFinite));
+     assert(mesh.geometry.index.array.every(k=>k<p.count));
+    }
+   }
+   for(const g of tree.lods){
+    const wood=g.children[0].geometry.attributes.position;
+    assert(wood.getY(0)<0);
+    for(let k=0;k<wood.count;k++)if(wood.getY(k)<.08){
+     v.fromBufferAttribute(wood,k).applyMatrix4(trunk.matrix);
+     flare=Math.max(flare,Math.hypot(v.x-trunk.x,v.z-trunk.z));
+    }
+   }
+   gap=Math.min(gap,opening-flare);
+  }
+  assert(gap>.024);
+  QUALITY.level=2;eye(246,346,1);
+  const close=selected(wells).flat().sort();
+  eye(246,760,1);assert.equal(selected(wells).flat().length,0);
+  eye(246,346,1);assert.deepEqual(selected(wells).flat().sort(),close);
+  console.log('Minimum bark-to-iron clearance (m)',gap);
+ `);
+}
 (async()=>{
  for(const [id,spec] of Object.entries(P.layouts)){
   const root=spec.build();await root.userData.ready;
   inspect(root,id);
  }
  gardens();
- await street();await streetBudget();
+ await street();await streetBudget();await fittedWells();
  console.log('Planting geometry, motion shader, weather, path clearance and view culling passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

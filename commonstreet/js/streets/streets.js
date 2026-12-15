@@ -261,6 +261,7 @@ function finishStreetDetails(){
   STATIC.push({x0:x-rTree,x1:x+rTree,z0:z-rTree,z1:z+rTree,h:2.65*size});
   const block=blockOf(x,z);
   if(!block||block.park||block.dist==='suburb')continue;
+  if(globalThis.PlantingReview?.fit(tree,block,m))continue;
   const r=.66+size*.17;
   topQuad(m.mulch,x-r,x+r,.158,z-r,z+r,1.7,null,false);
   for(const s of [-1,1]){
@@ -268,7 +269,9 @@ function finishStreetDetails(){
    plainBox(m.iron,x+s*r-.024,x+s*r+.024,.158,.181,z-r,z+r,{shadow:false});
   }
  }
- for(const [x,z,size] of PALMS){
+ for(const palm of PALMS){
+  globalThis.PlantingReview?.alignPalm(palm);
+  const [x,z,size]=palm;
   const r=.13+size*.05;
   STATIC.push({x0:x-r,x1:x+r,z0:z-r,z1:z+r,h:4.1*size});
  }

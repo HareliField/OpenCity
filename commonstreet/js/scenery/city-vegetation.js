@@ -86,6 +86,8 @@ function forestSurface(material,kind,studio=null,temporary=false){
  const palm=kind==='fronds'||kind==='palm',rose=kind==='rose',leaf=kind==='fronds'||kind==='leaves';
  const iron=kind==='iron',moves=kind!=='pit'&&!iron,green=leaf||rose;
  const streetTree=!temporary&&!studio&&moves&&!rose;
+ const fan=streetTree&&kind==='fronds'&&material.map&&globalThis.PlantingReview;
+ if(fan)material.extensions={...material.extensions,derivatives:true};
  material.customProgramCacheKey=()=> 'planting-'+kind+(studio?'-studio':temporary?'-boot':'');
  material.onBeforeCompile=sh=>{
   const u=studio||climateUniforms;
@@ -110,6 +112,7 @@ function forestSurface(material,kind,studio=null,temporary=false){
     float sway=${rose?'.0045':palm?'.016':'.011'}*(.65+.32*sin(phase)+.20*sin(1.77*phase+position.y*.21));
     transformed.xz+=localWind*sway*weight;
     ${palm&&!studio?globalThis.PierReview?.growth??'':''}
+    ${streetTree?globalThis.PlantingReview?.growth(palm)??'':''}
     ${green?`float armReach=length(position.xz-${reach});
     float flutter=sin(phase*2.53+dot(position,vec3(2.94,1.41,1.68)))*${flex};
     transformed.xz+=localWind*flutter*${rose?'.0017':'.0046'};
@@ -126,6 +129,7 @@ function forestSurface(material,kind,studio=null,temporary=false){
       *smoothstep(1.05,1.76,position.y);
     }`:''}`);
   }
+  if(fan)fan.pinnae(sh);
   if(rose&&material.map){
    // The rose atlas is only applied to laminae. Unmapped petal, grass and
    // stem vertices have zero UVs in both colour and cutout shadow passes.
@@ -356,9 +360,10 @@ function loadForestSpecies(species){
   const spray=models.pop(),bark=models.pop();
   if(models.some(m=>!m)){species.retry=performance.now()+6000;return;}
   const prototypes=models.map((m,i)=>forestPrototype(m,palm,i%2===1,bark,null,spray));
-  const groups=[[],[]],pits=[];
+  const groups=[[],[]],pits=[],fitted=[[],[]];
   const headland=points[0]?.[4]!==undefined;
-  for(const [x,z,scale,type,altitude] of points){
+  for(const point of points){
+   const [x,z,scale,type,altitude]=point;
    const block=blockOf(x,z);
    const mature=!palm&&(type==='mature'||type==='golden'||Math.sin(x*.83+z*1.27)>(block?.park?-.74:.27));
    const v=Math.sin(x*7.513+z*3.19),wide=(type==='golden'?1.24:1)*scale;
@@ -369,6 +374,12 @@ function loadForestSpecies(species){
    groups[Number(mature)].push(root);
    // Match finishStreetDetails exactly. No new pits on turf, slopes or sand.
    if(!palm&&!headland&&block&&!block.park&&block.dist!=='suburb'){
+    const seat=globalThis.PlantingReview?.seats.get(point);
+    if(seat!==undefined){
+     if(seat)fitted[mature?1:seat.variant-1].push(forestRoot(x,seat.base,z,Math.floor((v+1)*2)*Math.PI/2,
+      seat.r,1,seat.r,new THREE.Color(1+.08*v,.98,.96)));
+     continue;
+    }
     const radius=.66+scale*.17;
     const obstructed=block.bld?.some(r=>(r.y0||0)<.23&&r.h>.24&&x+radius>r.x0&&x-radius<r.x1&&z+radius>r.z0&&z-radius<r.z1);
     if(!obstructed&&wide*1.08*.31<radius*.46&&Math.abs(y-.158)<.017){
@@ -383,6 +394,10 @@ function loadForestSpecies(species){
    plantStand(palm?'palm':'sycamore',roots,levels,headland);
   }
   if(pits.length)plantStand('grate',pits,[[UrbanPlanting.piece('grate'),UrbanPlanting.piece('litter')],[UrbanPlanting.piece('grate',false)]]);
+  for(const [i,roots] of fitted.entries())if(roots.length){
+   plantStand('grate',roots,[[UrbanPlanting.piece('grate',true,i+1),UrbanPlanting.piece('litter',true,i+1)],
+    [UrbanPlanting.piece('grate',false,i+1)]]);
+  }
   species.ready=true;
   updateForestLOD(0,true);
   for(const old of species.fallback){if(old){scene.remove(old);old.dispose();old.geometry.dispose();}}

@@ -350,10 +350,11 @@ globalThis.UrbanPlanting=(()=>{
  }
  // FinishStreetDetails supplies the outside frame. Top faces, worn bevels
  // and vertical casting walls have separate normals. No bars cross the pit.
- function grate(detail=true){
+ function grate(detail=true,variant=0){
   const m=builder(),rnd=random(297),n=detail?56:32;
+  const throat=variant===2?.52:variant?.485:.46;
   function band(a,b,r,s,t,u,paint,rib){
-   const cast=(angle,r,y,f)=>m.vertex(Math.cos(angle)*r,y,-Math.sin(angle)*r,paint,f);
+   const cast=(angle,r,y,f)=>m.vertex(Math.cos(angle)*r,variant?y*.2:y,-Math.sin(angle)*r,paint,f);
    const da=detail&&rib?.0038:0,dr=detail&&!rib?.0038:0;
    m.quad(cast(a+da,r+dr,.021,.99),cast(a+da,s-dr,.021,1),
     cast(b-da,u-dr,.021,.96),cast(b-da,t+dr,.021,1));
@@ -372,19 +373,35 @@ globalThis.UrbanPlanting=(()=>{
   for(let i=0;i<n;i++){
    const a=i*tau/n,b=(i+1)*tau/n,k=(a+b)*.5;
    const c=rnd()<.08?0x524134:rnd()<.65?0x3b3937:0x353334;
-   band(a,b,.46,.518,.46,.518,c,false);
+   const shoulder=variant?throat+.046:.518;
+   band(a,b,throat,shoulder,throat,shoulder,c,false);
    band(a,b,.739,.803,.739,.803,c,false);
    const h=i%7===0?.48:.29,lo=k-h*tau/n,hi=k+h*tau/n;
-   band(lo,hi,.517,.740,.517,.740,c,true);
+   band(lo,hi,shoulder-.001,.740,shoulder-.001,.740,c,true);
    band(lo,hi,.802,edge(lo),.802,edge(hi),c,true);
   }
   return m.finish('Split cast iron · radial slots');
  }
- function undergrowth(){
-  const m=builder(),rnd=random(288);
-  litter(m,rnd,.92,.0211,14,56);
+ function undergrowth(variant=0){
+  const m=builder(),rnd=random(288+variant*177);
+  const throat=variant===2?.52:.485;
+  litter(m,rnd,.92,variant?.0042:.0211,variant===2?18:14,56);
+  if(variant){
+   // Small bark chips and stones collect inside the iron lip. Each has a
+   // broad, irregular foot on the soil and a low weathered ridge.
+   for(let i=0;i<64;i++){
+    const a=rnd()*tau,r=throat-.018-.123*rnd(),x=r*Math.cos(a),z=r*Math.sin(a);
+    const c=[0x544436,0x835932,0x735e48,0x46372a,0x94826c][i%5];
+    const size=.004+.014*rnd(),turn=rnd()*tau;
+    const dx=size*Math.cos(turn),dz=size*Math.sin(turn);
+    const chip=(u,v,y,f)=>m.vertex(x+dx*u-dz*v,y,z+dz*u+dx*v,c,f);
+    const k=chip(0,0,.002+size*.37,1.08);
+    chip(-1,-.26,0,.43);chip(-.42,.53,0,.73);chip(.97,.29,0,.64);chip(.76,-.37,0,.39);
+    for(let j=0;j<4;j++)m.indices.push(k,k+1+j,k+1+(j+1)%4);
+   }
+  }
   for(let i=0;i<7;i++){
-   const a=tau*rnd(),r=.39+rnd()*.06;
+   const a=tau*rnd(),r=variant?throat-.028+rnd()*.018:.39+rnd()*.06;
    const p=new V(r*Math.cos(a),-.002,r*Math.sin(a));
    for(let j=0;j<6;j++){
     const t=tau*rnd();
@@ -579,7 +596,7 @@ globalThis.UrbanPlanting=(()=>{
   const key=type+':'+variant+':'+detail+':'+Boolean(map);
   if(!studio&&templates.has(key))return templates.get(key);
   const iron=type==='grate',rose=type==='roses';
-  const geo=iron?grate(detail):rose?roses(variant,detail,!!map):undergrowth();
+  const geo=iron?grate(detail,variant):rose?roses(variant,detail,!!map):undergrowth(variant);
   const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
    roughness:iron?.79:.74,metalness:iron?.42:0,envMapIntensity:iron?.57:.26,
    map,alphaTest:map?.42:0});
