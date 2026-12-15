@@ -492,6 +492,10 @@ globalThis.Fitness=(()=>{
   }
   g.restore();
  }
+ // The wall markings, stance marks, sockets and physical supports share
+ // one relocation from the original Seabright Court to Park St by the sea.
+ const courtX=x=>globalThis.CompactCity?x-512:x;
+ const courtZ=z=>globalThis.CompactCity?z-128:z;
  function rubberTiles(west,east,north,south){
   const map=painted(1024,512,g=>{
    let seed=145;
@@ -507,27 +511,27 @@ globalThis.Fitness=(()=>{
     g.fillStyle=i%4===0?'#e9e5cb52':i%3===0?'#659b9d85':'#131a1c75';
     g.fillRect(west+rand()*17,north+rand()*9.3,.009+rand()*.025,.01+rand()*.016);
    }
-   for(const [x,z] of [[932.3,338.9],[935.91,337.55],[942.1,338.71],[938,342.6]]){
+   for(const [x,z] of [[courtX(932.3),courtZ(338.9)],[courtX(935.91),courtZ(337.55)],[courtX(942.1),courtZ(338.71)],[courtX(938),courtZ(342.6)]]){
     for(let i=0;i<180;i++){
      g.strokeStyle=i%2?'#131a1c43':'#e7dab518';g.lineWidth=.005+rand()*.022;
      g.beginPath();g.arc(x+rand()-.5,z+rand()-.5,.04+rand()*.2,rand(),1.1+rand());g.stroke();
     }
    }
    g.fillStyle='#bd9458';
-   for(const u of [west+.06,936.8,939.2,east-.06])g.fillRect(u,north,.027,south-north);
-   for(const [x,w,id] of [[932.3,1.08,'01'],[935.1,.93,'02'],[942.1,1.55,'03']]){
+   for(const u of [west+.06,courtX(936.8),courtX(939.2),east-.06])g.fillRect(u,north,.027,south-north);
+   for(const [x,w,id] of [[courtX(932.3),1.08,'01'],[courtX(935.1),.93,'02'],[courtX(942.1),1.55,'03']]){
     for(const s of sides)for(const t of sides){
      g.strokeStyle='#a9b6a6';g.lineWidth=.023;
-     g.beginPath();g.moveTo(x+s*(w-.3),337.37+t*1.52);g.lineTo(x+s*w,337.37+t*1.52);
-     g.lineTo(x+s*w,337.37+t*1.22);g.stroke();
+     g.beginPath();g.moveTo(x+s*(w-.3),courtZ(337.37)+t*1.52);g.lineTo(x+s*w,courtZ(337.37)+t*1.52);
+     g.lineTo(x+s*w,courtZ(337.37)+t*1.22);g.stroke();
     }
-    g.font='bold .32px sans-serif';g.textAlign='center';g.fillStyle='#d3c7a9';g.fillText(id,x,339.02);
+    g.font='bold .32px sans-serif';g.textAlign='center';g.fillStyle='#d3c7a9';g.fillText(id,x,courtZ(339.02));
    }
    // Distance ticks along the unobstructed centre aisle.
    for(let i=0;i<44;i++)for(const s of sides){
-    g.fillRect(938+s*1.15,north+.2+i*.2,-s*(i%5?.076:.19),.028);
+    g.fillRect(courtX(938)+s*1.15,north+.2+i*.2,-s*(i%5?.076:.19),.028);
    }
-   crest(g,938,337.4,.61);crest(g,938,342,.61);
+   crest(g,courtX(938),courtZ(337.4),.61);crest(g,courtX(938),courtZ(342),.61);
   });
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.00055,roughness:.91});
  }
@@ -568,7 +572,7 @@ globalThis.Fitness=(()=>{
    }
   });
   const signs=new T.MeshStandardMaterial({map:lettering,roughness:.54,metalness:.12});
-  for(const [index,x] of [933.7,942.1].entries()){
+  for(const [index,x] of [courtX(933.7),courtX(942.1)].entries()){
    const g=new T.PlaneBufferGeometry(3.96,.495),uv=g.attributes.uv;
    for(let k=0;k<uv.count;k++)uv.setY(k,(uv.getY(k)+1-index)*.5);
    g.translate(x,3.74,a+.019);addGeo(signs,g,false);
@@ -577,13 +581,13 @@ globalThis.Fitness=(()=>{
   const diffuser=new T.MeshStandardMaterial({color:0xb5c0bd,emissive:0xfff2d4,emissiveIntensity:0,roughness:.52});
   const map=painted(256,64,()=>{});
   const clock=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffcb8e,roughness:.93});
-  wall(m.iron,937.27,938.73,3.528,3.956,a+.012,a+.095);
-  const face=new T.PlaneBufferGeometry(1.364,.348);face.translate(938,3.745,a+.098);addGeo(clock,face,false);
+  wall(m.iron,courtX(937.27),courtX(938.73),3.528,3.956,a+.012,a+.095);
+  const face=new T.PlaneBufferGeometry(1.364,.348);face.translate(courtX(938),3.745,a+.098);addGeo(clock,face,false);
   room={diffuser,clock};
  }
  function lighting(){
   if(!room)return;
-  const {clock,diffuser}=room,on=cityPowerAt(938,337);
+  const {clock,diffuser}=room,on=cityPowerAt(courtX(938),courtZ(337));
   const key=on?Math.floor(weather.hour*60):null;
   if(room.key===key)return;
   room.key=key;
@@ -596,64 +600,64 @@ globalThis.Fitness=(()=>{
   }
   clock.map.needsUpdate=true;
  }
- function destination(){return {name:'Seabright Court Fitness',kind:'store',x:935.625,z:371.6,yaw:pi};}
+ function destination(){return {name:'Seabright Court Fitness',kind:'store',x:courtX(935.625),z:courtZ(371.6),yaw:pi};}
  function install(block,r){
-  if(block.i!==14||block.j!==5||sites.length)return;
+  if((globalThis.CompactCity?block.i!==6||block.j!==3:block.i!==14||block.j!==5)||sites.length)return;
   const m=CITY_WORKS.m;
   const solid=(x,z,w,d,h,y=floor)=>block.bld.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,h:y+h});
   // Seabright Court maintains this free room for residents and visitors.
   // Leave both building doors, lift lobby, stairs and shop counter unchanged.
   const west=r.x1-17,north=r.z0+.42,east=r.x1-.42,south=r.z0+9.6;
   dressRoom(r,west,east,north,south);
-  for(const [a,b] of [[west,936.8],[939.2,east]]){
+  for(const [a,b] of [[west,courtX(936.8)],[courtX(939.2),east]]){
    worksSolid(worksRect(a,b,south-.07,south+.07),floor,2.56,m.panel);
    plainBox(m.iron,a,b,2.56,2.59,south-.082,south+.082);
   }
   const sign=text=>worksSign(text,'#20423e','#f4ebcf');
   const title=sign('SEABRIGHT COURT FITNESS');
-  worksPlacard(title,933.27,1.978,south+.075,4.54,.66);
-  worksPlacard(sign('FREE  ·  DAILY  06–22'),942.7,1.978,south+.075,4.44,.66);
+  worksPlacard(title,courtX(933.27),1.978,south+.075,4.54,.66);
+  worksPlacard(sign('FREE  ·  DAILY  06–22'),courtX(942.7),1.978,south+.075,4.44,.66);
   worksPlacard(sign('FITNESS  ·  06–22'),(r.x0+r.x1)/2+14.35,3.72,r.z1+.124,3.46,.48);
-  worksPlacard(sign('WIPE DOWN AFTER USE'),933.27,1.8,south-.075,3.36,.48,pi);
+  worksPlacard(sign('WIPE DOWN AFTER USE'),courtX(933.27),1.8,south-.075,3.36,.48,pi);
   const z=r.z0+3.37;
   function station(id,name,x,dx,dz,duration){
    sites.push({id,name,x,z,stance:{x:x+dx,z:z+dz},duration,elapsed:0,total:0,model:null});
   }
-  station('treadmill','WALK',932.3,0,1.48,20);
-  station('spin-bike','CYCLE',935.1,.81,.18,20);
-  station('press-bench','BENCH PRESS',942.1,0,1.34,12);
+  station('treadmill','WALK',courtX(932.3),0,1.48,20);
+  station('spin-bike','CYCLE',courtX(935.1),.81,.18,20);
+  station('press-bench','BENCH PRESS',courtX(942.1),0,1.34,12);
   // Athlete and moving mass stay inside the guard rail / handlebar envelopes.
-  solid(932.3,z,.9,2.05,.238);
-  solid(932.3,z-.481,.861,.339,1.48);
-  for(const s of sides)solid(932.3+s*.38,z-.09,.085,.6,.095,matTop+1.13);
-  solid(935.1,z,.44,.945,.91);
-  solid(935.1,z-.285,.532,.31,.3,matTop+.945);
-  solid(942.1,z+.095,.316,1.51,.49);
-  solid(942.1,z-.77,1.381,.094,.176);
+  solid(courtX(932.3),z,.9,2.05,.238);
+  solid(courtX(932.3),z-.481,.861,.339,1.48);
+  for(const s of sides)solid(courtX(932.3)+s*.38,z-.09,.085,.6,.095,matTop+1.13);
+  solid(courtX(935.1),z,.44,.945,.91);
+  solid(courtX(935.1),z-.285,.532,.31,.3,matTop+.945);
+  solid(courtX(942.1),z+.095,.316,1.51,.49);
+  solid(courtX(942.1),z-.77,1.381,.094,.176);
   for(const s of sides){
-   solid(942.1+s*.652,z-.154,.096,1.335,.148);
-   solid(942.1+s*.652,z-.736,.079,.085,1.651);
-   solid(942.1+s*.515,z+rackZ,.096,.096,1.61);
-   solid(942.1+s*.79,z+rackZ,.188,.416,.752,matTop+.639);
+   solid(courtX(942.1)+s*.652,z-.154,.096,1.335,.148);
+   solid(courtX(942.1)+s*.652,z-.736,.079,.085,1.651);
+   solid(courtX(942.1)+s*.515,z+rackZ,.096,.096,1.61);
+   solid(courtX(942.1)+s*.79,z+rackZ,.188,.416,.752,matTop+.639);
   }
-  solid(942.1,z+rackZ,1.95,.04,.36,matTop+.829);
+  solid(courtX(942.1),z+rackZ,1.95,.04,.36,matTop+.829);
   // Outlet and rubber flex stay on the wall side of the machine.
-  plainBox(m.enamel,932.215,932.385,.326,.478,r.z0+.26,r.z0+.31);
+  plainBox(m.enamel,courtX(932.215),courtX(932.385),.326,.478,r.z0+.26,r.z0+.31);
   if(globalThis.ExerciseRoom){
-   ExerciseRoom.flex(932.3,r.z0+.31,z-1.0195,matTop);
+   ExerciseRoom.flex(courtX(932.3),r.z0+.31,z-1.0195,matTop);
    ExerciseRoom.install(block,r,matTop,Part);
   }else{
-   const lead=[[932.3,.394,r.z0+.31],[932.3,.189,r.z0+.56],[932.322,.184,z-1.021],[932.322,.31,z-1.016]];
+   const lead=[[courtX(932.3),.394,r.z0+.31],[courtX(932.3),.189,r.z0+.56],[courtX(932.322),.184,z-1.021],[courtX(932.322),.31,z-1.016]];
    for(let i=1;i<lead.length;i++)worksBeam(INTERIORS.materials.rubber,lead[i-1],lead[i],.007);
   }
-  for(const x of [933.7,941.4]){
+  for(const x of [courtX(933.7),courtX(941.4)]){
    plainBox(m.iron,x-1.02,x+1.02,3.964,4.089,z-.09,z+.09);
    plainBox(room.diffuser,x-.987,x+.987,3.95,3.964,z-.08,z+.08);
    INTERIORS.emitters.push({x,y:3.5,z,floorY:floor,cool:true,colour:0xfff3de,intensity:1.64,reach:9.6});
   }
  }
  function stream(pos){
-  if(Math.abs(pos.x-938)<62&&Math.abs(pos.z-337)<57)lighting();
+  if(Math.abs(pos.x-courtX(938))<62&&Math.abs(pos.z-courtZ(337))<57)lighting();
   for(const site of sites){
    const d=Math.hypot(pos.x-site.x,pos.z-site.z,2*(pos.y-floor));
    const lod=d>52?null:d>21?2:d>9?1:0;

@@ -398,7 +398,7 @@ globalThis.FittedHomes=(()=>{
   return true;
  }
  function vinyl(B,unit,y,floor,k){
-  if(B.i!==15||B.j!==10||floor!==1||k!==1)return false;
+  if((globalThis.CompactCity?B.i!==6||B.j!==5:B.i!==15||B.j!==10)||floor!==1||k!==1)return false;
   const h=create('AH-R0069',y,B.bld);
   const x=unit.x1-2.50,z=unit.z1-2.0,deskX=unit.x0+4.89;
   mount(h,'bed',x,z,0,false);

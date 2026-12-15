@@ -3,6 +3,7 @@
  * unselected lots. All coordinates here are unmodified world metres.
  * A new run owns its renderer. Changing districts replaces the document. */
 globalThis.DistrictTest=(()=>{
+ if(globalThis.CompactCity)return CompactCity.district();
  if(!qp.has('district'))return null;
  const half=Math.PI/2;
  const sites={

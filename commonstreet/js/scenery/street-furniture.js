@@ -141,6 +141,13 @@ globalThis.StreetFurniture=(()=>{
  function addBikes(source) {
   const bicycle={id:'SB-C01',owner:'Seabreeze Market',keeper:null};
   const motorcycle={id:'CV-M01',plate:'CV M01',owner:'Coastal Vinyl',keeper:null};
+  if(globalThis.CompactFacilities){
+   for(const [type,record,ry,variant,options] of CompactFacilities.cycles()){
+    const bike=place(source,{type,site:record.id,record,ry,variant},options);
+    if(bike&&type==='motorcycle')bikeBays.push(bike);
+   }
+   return;
+  }
   place(source,{type:'bicycle',site:bicycle.id,record:bicycle,ry:0},
    [609,607,605,610].map(z=>[968.8,z]));
   const bay=place(source,{type:'motorcycle',site:motorcycle.id,record:motorcycle,ry:Math.PI},

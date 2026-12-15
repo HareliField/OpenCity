@@ -1,6 +1,7 @@
 /* A small boat harbor at the southern end of the boardwalk. */
 const HARBOR={
  name:'South Shore Harbor',
+ centerZ:971,
  basin:{x0:W+HALF+6,x1:4096,z0:880,z1:4096,bed:-2.42},
  yard:{x0:W-122,x1:W+HALF+6,z0:W+HALF,z1:W+HALF+182,streets:[W-CELL,W],cross:[W+CELL,W+2*CELL,W+HALF+170],buildings:[]},
  approach:{x0:W+HALF+6,x1:W+53,z0:965,z1:977,y:.25},
@@ -18,6 +19,18 @@ const HARBOR={
   {dock:2,side:-1,x:W+76,length:10.1,beam:3.05,type:'work',color:0x9a4234}
  ]
 };
+
+// Translate the full fixed installation together. The four boats use
+// their own dock edges, both visually and in the kinematic hull solver.
+if(globalThis.CompactCity){
+ const shift=W-1024;
+ HARBOR.centerZ+=shift;
+ HARBOR.basin.z0+=shift;
+ for(const deck of [HARBOR.approach,HARBOR.quay,...HARBOR.docks]){
+  deck.z0+=shift;deck.z1+=shift;
+ }
+ for(const point of HARBOR.breakwater)point[1]+=shift;
+}
 
 function inDockYard(x,z,r=0){
  const h=HARBOR.yard;return z>=h.z0&&x>=h.x0-r&&x<=h.x1+r;
@@ -132,7 +145,7 @@ function buildHarbor(){
   }
  }
 
- for(const z of [949,963,981,994]){
+ for(const z of [HARBOR.centerZ-22,HARBOR.centerZ-8,HARBOR.centerZ+10,HARBOR.centerZ+23]){
   STATIC.push({x0:quay.x1-.91,x1:quay.x1-.65,z0:z-.13,z1:z+.13,y0:.25,h:3.22,radius:.13});
   cyl(MAT.darkMetal,quay.x1-.78,.25,z,.075,.13,2.92,8);
   cyl(MAT.trim,quay.x1-.78,3.09,z,.16,.11,.13,8);
@@ -155,7 +168,7 @@ function buildHarbor(){
   g.textBaseline='middle';
   g.fillText(HARBOR.name.toUpperCase(),w/2,48,w-38);
   g.font='600 25px Inter, Arial, sans-serif';
-  g.fillText('PRIVATE MOORAGE',w/2,89);
+  g.fillText(globalThis.CoastTransit?'HARBOR LOOP   ·   MIDDLE DOCK':'PRIVATE MOORAGE',w/2,89,w-38);
  });
  const sx=approach.x0+1.45,sz=approach.z0+1.75;
  for(const z of [sz-1.04,sz+1.04]){

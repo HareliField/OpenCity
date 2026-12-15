@@ -16,6 +16,11 @@ globalThis.ShopShifts=(()=>{
    visit:[238.8,339.50],cameraOffset:.625,width:.49,depth:.46,eyes:1.53,
    inspect:station=>VerveStudio.inspectStation(station),view:[-Math.PI*.475,.098,.89],visitorAngle:-35,turnLimit:.92}
  ];
+ // Waterfront storefronts face each other across Studio Boulevard in
+ // the coastal edition. Shift the visitor marks with the two workstations.
+ if(globalThis.CompactCity)for(const row of records.slice(0,2)){
+  row.x-=9*64;row.z-=5*64;row.visit[0]-=9*64;row.visit[1]-=5*64;
+ }
  const directory=new Map(records.map(row=>[row.id,row]));
  const solids=[];
  let elapsed=0;

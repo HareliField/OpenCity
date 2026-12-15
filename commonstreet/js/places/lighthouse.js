@@ -1,5 +1,5 @@
 /* The stair, wall tapers and headroom use the same metric loops exported by Blender. */
-const COVE={x:W+35,z:838.8,layout:null,solids:[],floor:[],display:null,optic:null,lit:[],running:true,phase:0};
+const COVE={x:W+35,z:globalThis.CompactCity?W-185.2:838.8,layout:null,solids:[],floor:[],display:null,optic:null,lit:[],running:true,phase:0};
 // Keep the candidate out of ordinary play pending a walk and camera review.
 function coveBeaconReview(){
  return typeof qp!=='undefined'&&qp.get('beacon')==='review'&&

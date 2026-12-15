@@ -185,11 +185,18 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
   base.box(soot,x-.036,y+.843,z,.53,.133,.9,enamel,-.14);
   const centre=[x-.387,y+.866,z];
   fine.beam(steel,[x-.18,y+.82,z],centre,.048,alloy);
-  fine.add(rubber,new T.TorusGeometry(.19,.016,7,24).rotateY(pi/2).translate(...centre));
+  let ring=fine,hub=centre;
+  if(a.pilot){
+   const wheel=new T.Group();
+   wheel.name='Launch wheel';wheel.position.set(...centre);a.root.add(wheel);
+   a.pilot.wheel=wheel;ring=new Batch(wheel,wheel.name);hub=[0,0,0];
+  }
+  ring.add(rubber,new T.TorusGeometry(.19,.016,7,24).rotateY(pi/2).translate(...hub));
   for(let i=0;i<6;i++){
    const u=i*pi/3;
-   fine.beam(steel,centre,[centre[0],centre[1]+.186*Math.cos(u),z+.186*Math.sin(u)],.009,alloy);
+   ring.beam(steel,hub,[hub[0],hub[1]+.186*Math.cos(u),hub[2]+.186*Math.sin(u)],.009,alloy);
   }
+  if(a.pilot)ring.finish();
   for(const dz of [-.25,.23]){
    fine.box(rubber,x-.024,y+1.012,z+dz,.096,.22,.33,enamel,-.17);
    fine.box(0x405d62,x-.075,y+1.012,z+dz,.01,.178,.279,enamel,-.17);
@@ -197,9 +204,10 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
   }
   fine.beam(steel,[x-.21,y+.89,z+.362],[x-.31,y+1.048,z+.362],.013,alloy);
   fine.beam(rubber,[x-.31,y+1.048,z+.362],[x-.31,y+1.088,z+.362],.031);
-  base.beam(steel,[x-1,y,z],[x-1,y+.62,z],.059,alloy);
-  base.box(0x43433e,x-1,y+.655,z,.51,.116,.56);
-  base.box(0x43433e,x-1.248,y+.935,z,.094,.49,.56,enamel,.126);
+  const level=a.pilot?.seat.y??y+.713;
+  base.beam(steel,[x-1,y,z],[x-1,level-.093,z],.059,alloy);
+  base.box(0x43433e,x-1,level-.058,z,.51,.116,.56);
+  base.box(0x43433e,x-1.248,level+.222,z,.094,.49,.56,enamel,.126);
  }
  function wheelhouse(a){
   const {b,base,fine,cabin}=a,{start,end,w,floor,roof}=cabin;
@@ -369,13 +377,17 @@ if(globalThis.QuayReview)globalThis.QuayCraft=(()=>{
  }
  function launch(a){
   const {base,b}=a;
+  if(globalThis.CompactCity)a.pilot={seat:new V(-.458,.87,0),deck:.442};
   base.box(chalk,.912,.832,0,.691,.832,1.315);
   base.box(soot,.936,1.253,0,.746,.084,1.463);
   base.box(0x66868b,1.174,1.502,0,.024,.48,1.361,glazing,.37);
   for(const s of sides){
    base.beam(steel,[1.269,1.28,.683*s],[1.082,1.735,.683*s],.021,alloy);
-   base.box(chalk,-1.62,.612,s*.772,1.359,.341,.413);
-   base.box(teak,-1.62,.814,s*.772,1.372,.066,.425);
+   // The visiting crew steps through the starboard opening. Move that
+   // bench aft of the gap, keeping the transverse aisle clear.
+   const x=a.pilot&&s>0?-2.96:-1.62;
+   base.box(chalk,x,.612,s*.772,1.359,.341,.413);
+   base.box(teak,x,.814,s*.772,1.372,.066,.425);
   }
   base.beam(steel,[1.082,1.735,-.683],[1.082,1.735,.683],.021,alloy);
   helm(a,.542,.453,0);

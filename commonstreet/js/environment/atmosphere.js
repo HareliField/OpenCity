@@ -1,6 +1,8 @@
 // Sky and city lights use the same solar elevation, cloud cover and visibility.
 const todaysDate=new Date();
-const firstDay=1+Math.floor((Date.UTC(todaysDate.getFullYear(),todaysDate.getMonth(),todaysDate.getDate())-
+// The coastal edition opens on a summer market day. Its normal solar and
+// weather simulation advances from there, independently of the Mac clock.
+const firstDay=globalThis.CompactCity&&qp.get('season')!=='local'?262:1+Math.floor((Date.UTC(todaysDate.getFullYear(),todaysDate.getMonth(),todaysDate.getDate())-
                             Date.UTC(todaysDate.getFullYear(),0,1))/86400000);
 const requestedHour=qp.get('hour');
 const hasCustomHour=requestedHour!==null && requestedHour.trim()!=='' && Number(requestedHour)>=0 && Number(requestedHour)<24;
@@ -164,6 +166,31 @@ const skyMat=new THREE.ShaderMaterial({
     daylight+=uSunlight*(.19*pow(sd,11.)+.38*pow(sd,140.))+vec3(8.2,7.4,5.8)*sunDisc;
     col=mix(col,daylight,.91*coastalBlend);
    }
+   ${globalThis.CompactCity?`
+   // Broken altocumulus catches sunlight after the street is in shadow.
+   // Displace both layers in world space. The gilded fringe belongs to
+   // the cloud, so it moves with the front and reflects in glass and rain.
+   float afterLight=uDusk*smoothstep(-.19,-.028,uSun.y)*(1.-smoothstep(.23,.77,uCloud));
+   if(afterLight>.003&&d.y>-.007){
+    vec2 k=plane*vec2(1.76,1.04)-uDrift*.00042;
+    vec2 curl=vec2(lower-.51,fbm2(k*1.31)-.49);
+    float veil=fbm2(k*.94+curl*1.08)*.70+fbm2(k*4.47+curl*2.5)*.30;
+    float strands=.64*veil+.36*fbm2(k*vec2(2.2,5.4)+.85*curl);
+    float lobe=pow(facing,2.7);
+    float front=smoothstep(.425,.642,strands);
+    float lace=smoothstep(.381,.51,strands)*(1.-smoothstep(.505,.635,strands));
+    float copper=exp(-3.58*max(el-.06,0.))*lobe;
+    vec3 twilight=mix(vec3(.082,.161,.375),vec3(.31,.266,.442),exp(-2.1*el));
+    twilight+=vec3(1.78,.522,.151)*copper+vec3(1.37,.862,.35)*pow(sd,18.);
+    float shade=1.-.53*smoothstep(.475,.646,strands);
+    vec3 underside=(vec3(.32,.239,.394)+vec3(1.85,.608,.188)*copper)*shade;
+    vec3 layered=mix(twilight,underside,.89*front);
+    layered+=vec3(.994,.286,.127)*lace*lobe*(1.-smoothstep(.26,.644,el));
+    // Preserve the photographed horizon and actual disc, then mix the
+    // cold upper sky across an increasingly thin, wind-streaked bank.
+    col=mix(col,layered,afterLight*smoothstep(.014,.142,el)*.80*(1.-pow(sd,410.)));
+   }
+   `:''}
    col=mix(col,uHorizon,uMist*(.75-.5*height));
 
    vec2 boltDir=vec2(cos(uStrikeAngle),sin(uStrikeAngle));
@@ -274,6 +301,13 @@ function applyWeatherLight() {
  hemi.color.lerp(p.noonSun,.24*w.twilight*(1-stormShade));
  hemi.groundColor.setRGB(.16+.22*w.daylight,.15+.17*w.daylight,.19+.08*w.daylight);
  hemi.intensity=.095+.075*moonlight+w.daylight*(1.06-.38*stormShade)+u.uFlash.value*.65;
+ if(globalThis.CompactCity){
+  // The low western sky is still visible at the two ends of the lanes.
+  // Sky fill falls off at night and behind the rain front.
+  const bounce=w.twilight*(1-stormShade)*weatherRamp(-.11,.055,w.sun.y);
+  hemi.intensity+=.215*bounce;
+  hemi.groundColor.r+=.105*bounce;hemi.groundColor.g+=.054*bounce;
+ }
  if (w.sun.y>-.018) {
   keyDirection.copy(w.sun); sun.color.lerpColors(p.warmSun,p.noonSun,weatherRamp(.05,.51,w.sun.y));
   sun.intensity=2.03*w.direct;
@@ -293,7 +327,14 @@ function setCityEnvironment(hour,kind,opening=false) {
  if(hour!==undefined) weather.hour=hour;
  if(kind!==undefined) {
   weather.setFront(kind,true);
-  if(opening) weather.settleGround();
+  if(opening){
+   weather.settleGround();
+   // After the shower, exposed paving dries via the same evaporation
+   // and runoff model. A dry start remains available for comparisons.
+   if(globalThis.CompactCity&&(qp.get('shower')==='on'||qp.get('arrival')==='lane'&&qp.get('shower')!=='off')&&kind==='clear'){
+    weather.wetness=.867;weather.soilWater=.68;weather.shadedSoilWater=.76
+   }
+  }
  }
  weather.updateLight(); applyWeatherLight();
  if(player) {

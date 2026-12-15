@@ -17,6 +17,14 @@ globalThis.PlantingReview=(()=>{
   [1039.895,874.741,.979]
  ];
  function alignPalm(p){
+  if(globalThis.CompactFoliage){
+   // Street palms need an opening on a level pavement too. Never cast
+   // iron on the sand, plaza interiors, grade reserves or lawn.
+   const [x,z]=p,b=x<W&&blockOf(x,z);
+   if(b&&!b.omitted&&!b.park&&Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z)<SW-1)
+    fit(p,b,STREET.materials);
+   return;
+  }
   if(Math.abs(p[0]-1040)>.51)return;
   const slot=Math.round((p[1]-764)/12),row=cove[slot];
   if(!row||Math.abs(p[1]-764-12*slot)>3)return;
@@ -57,7 +65,7 @@ globalThis.PlantingReview=(()=>{
  // Streamed ribs must never fill a rejected cut or overlie a second frame.
  function fit(tree,block,materials){
   const [x,z,size,type]=tree;
-  if(Math.abs(Math.abs(x-256)-9.5)>.73||z<328||z>376)return false;
+  if(!globalThis.CompactFoliage&&(Math.abs(Math.abs(x-256)-9.5)>.73||z<328||z>376))return false;
   seats.set(tree,null);
   const r=.66+size*.17,outer=r+.024;
   const intersects=q=>x+outer>q.x0&&x-outer<q.x1&&z+outer>q.z0&&z-outer<q.z1;
@@ -67,10 +75,10 @@ globalThis.PlantingReview=(()=>{
   for(const dx of [-outer,0,outer])for(const dz of [-outer,0,outer]){
    if(blockOf(x+dx,z+dz)!==block||Math.abs(groundY(x+dx,z+dz)-y)>.0005)return true;
   }
-  // 315 mm is the maximum fluted radius measured on the near templates.
+  // Allow for the fluted profiles of the two close trunk templates.
   // Leave at least 24 mm of soil between the widest buttress and the iron.
   const width=size*(type==='golden'?1.24:1);
-  const required=(.315*width*1.08+.024)/r;
+  const required=((globalThis.CompactFoliage?.323:.315)*width*1.08+.024)/r;
   if(required>.52)return true;
   const variant=required>.485?2:1,base=y+.0016,top=y+.006;
   seats.set(tree,{r,base,variant});
@@ -88,6 +96,7 @@ globalThis.PlantingReview=(()=>{
  // fork and the whole pedestrian envelope remain fixed under the growth bias.
  const palmRow='abs(az.x-1040.)<.51&&az.z>=760.&&az.z<=880.';
  function growth(palm){
+  if(globalThis.CompactFoliage)return CompactFoliage.growth(palm);
   if(palm&&globalThis.PierReview)return '';
   const area=palm?palmRow:
    'abs(abs(az.x-256.)-9.5)<.73&&az.z>=328.&&az.z<=376.';
@@ -116,11 +125,11 @@ globalThis.PlantingReview=(()=>{
  // into a solid sheet. Leave a continuous spine, open swept gaps towards
  // the margins, then close subpixel gaps before they begin to sparkle.
  function pinnae(sh){
-  if(globalThis.PierReview)return;
+  if(globalThis.PierReview&&!globalThis.CompactFoliage)return;
   const common='#include <common>\nvarying vec2 vCoveFan;';
   sh.vertexShader=sh.vertexShader.replace('#include <common>',common)
    .replace('#include <project_vertex>',`#include <project_vertex>
-    vCoveFan=vec2(${palmRow}?1.:0.,position.y);`);
+    vCoveFan=vec2(${globalThis.CompactFoliage?'1.':palmRow+'?1.:0.'},position.y);`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',common)
    .replace('#include <alphatest_fragment>',`
     float span=abs(vUv.x-.5)*2.;

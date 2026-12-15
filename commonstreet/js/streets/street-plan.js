@@ -15,6 +15,7 @@ const STREET_NAMES = {
  ns:['Boundary Rd','Alder St','Juniper St','Union Ave','Verve St','Market St','Port Ave','Cypress St','Central Ave','King St','Palm St','Maple St','Grand Ave','Ridge Rd','Coastal Ave','Breakwater Way','Ocean Dr'],
  ew:['North Shore Rd','Cedar St','Ferry St','Broadway','Park St','Studio Blvd','Foundry St','Bay Ave','Ash St','Commerce St','Marina St','Harbor Way','Elm St','Terminal Ave','Dock St','Wharf St','Quay Rd']
 };
+if(globalThis.CompactCity)STREET_NAMES.ns[CompactCity.i1+1]='Ocean Dr';
 const CARDINAL = [[0,1],[-1,0],[0,-1],[1,0]];
 function streetSection(axis,line,block){
  if(axis==='ns' && line===15)return ROAD_SECTIONS.waterfront;
@@ -45,14 +46,20 @@ function approachWidth(section,dz){
 }
 function hasApproach(i,j,dx,dz){
  const a=i-dx,b=j-dz;
+ if(globalThis.CompactCity)return CompactCity.node(i,j)&&CompactCity.node(a,b);
  return a>=0 && a<=N && b>=0 && b<=N ||
   j===N && dz===-1 && (typeof freightGateAt==='function' && freightGateAt(i*CELL) ||
    typeof dockYardGateAt==='function' && dockYardGateAt(i*CELL));
 }
 function hasCrossing(i,j,dx,dz){
+ if(globalThis.CompactCity)return hasApproach(i,j,dx,dz)&&CompactCity.landing(i,j,dx);
  return hasApproach(i,j,dx,dz) && (dx ? j>0 && j<N : i>0 && i<N);
 }
 function junctionControl(i,j){
+ if(globalThis.CompactCity){
+  const boundary=CompactCity.junction(i,j);
+  if(boundary)return boundary;
+ }
  const ns=streetSection('ns',i,j===N?j-1:j);
  const ew=streetSection('ew',j,i===N?i-1:i);
  if((i===0 || i===N) && (j===0 || j===N))return 'bend';

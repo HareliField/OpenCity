@@ -50,11 +50,11 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
     // receding damp band supply the stronger absorption and sheen.
     .replace('vec3(.39,.43,.33),waterMark','vec3(.84,.86,.78),waterMark')
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-     float bay=clamp(floor((pilePoint.x-1064.)/6.+.5),0.,18.);
+     float bay=clamp(floor((pilePoint.x-${start}.)/6.+.5),0.,18.);
      ${sampled?`
-     float side=step(430.08,pilePoint.z);
+     float side=step(${z0.toFixed(2)},pilePoint.z);
      vec4 tide=pileTide[int(2.*bay+side)];
-     vec2 offset=pilePoint.xz-vec2(1064.+6.*bay,426.48+7.2*side);
+     vec2 offset=pilePoint.xz-vec2(${start}.+6.*bay,${(z0-3.6).toFixed(2)}+7.2*side);
      float skin=tide.x+dot(offset,tide.zw);
      vec2 contact=vec2(skin,max(skin,tide.y));`:`
      float now=tideAt(pilePoint.xz,pileClock);
@@ -183,9 +183,9 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   timber.onBeforeCompile=sh=>{
    wet(sh);
    sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    float lateral=abs(vWP.z-430.08);
-    if(vWP.x>1059.85 && vWP.x<1064. && lateral<2.31){
-     float board=mod(vWP.x-1059.86+.008,.46);
+    float lateral=abs(vWP.z-${z0.toFixed(2)});
+    if(vWP.x>${(start-4.15).toFixed(2)} && vWP.x<${start}. && lateral<2.31){
+     float board=mod(vWP.x-${(start-4.14).toFixed(2)}+.008,.46);
      float cut=smoothstep(2.285,2.30,lateral);
      float rub=1.-smoothstep(.35,1.62,lateral);
      float nose=1.-smoothstep(.010,.018,board);
@@ -305,7 +305,7 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
  // The same vertex transform is injected on both levels and their shadow
  // passes. Preserve roots and lower stem, only vary the upper growth.
  const growth=`
-    if(az.x>1039.49&&az.x<1040.51&&az.z<880.){
+    if(az.x>${(W+15.49).toFixed(2)}&&az.x<${(W+16.51).toFixed(2)}&&az.z<${globalThis.CompactCity?HARBOR.basin.z0:880}.){
      float bearing=az.z*.482+az.x*.63;
      float age=.5+.5*sin(bearing);
      float taper=smoothstep(2.55,10.24,position.y);

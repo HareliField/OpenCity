@@ -223,12 +223,19 @@ globalThis.Pavement=(()=>{
   return true;
  }
  function walk(p,dt,distance){
-  tryCrosswalk(p);
+  // An errand supplies the next point on this block. The ordinary path
+  // planner still owns every step and resumes crossings at the exit.
+  const stop=globalThis.CompactNeighbors?.target?.(p,dt);
+  if(!stop)tryCrosswalk(p);
   const {x,y,z}=p.pos,bodies=nearby(p);
   if(distance<32)glance(p,dt,bodies);
   else p.pavementLook=0;
   let stride=p.spd*dt,yaw;
-  if(p.cross){
+  if(stop){
+   if(!stop.pace){p.pavement=null;return;}
+   yaw=Math.atan2(stop.x-x,stop.z-z);
+   stride=Math.min(stride*stop.pace,stop.distance);
+  }else if(p.cross){
    // Signals, queue order and the far landing remain owned by city traffic.
    // If someone is standing on the exact wait mark, queue one pace farther
    // back on the pavement, keeping the original stripe and signal.
@@ -252,9 +259,11 @@ globalThis.Pavement=(()=>{
    p.pavement={route:p.R,cross:p.cross,heading:yaw,target:yaw,next:0,blocked:0,lastT:p.t};
   }
   const s=p.pavement;
-  if(blocked(p,s,bodies,dt))return;
+  if(stop!==s.stop){s.stop=stop;s.next=0;}
+  if(!stop&&blocked(p,s,bodies,dt))return;
   const c=p.cross;
-  const range=c?Math.min(1.9,Math.hypot((c.waiting?c.waitX:c.x)-x,(c.waiting?c.waitZ:c.z)-z)):1.9;
+  const range=stop?Math.min(1.9,stop.distance):
+   c?Math.min(1.9,Math.hypot((c.waiting?c.waitX:c.x)-x,(c.waiting?c.waitZ:c.z)-z)):1.9;
   if(range<.45){
    // Finish the last half-step directly. A smoothed heading would orbit a
    // point closer than the turning radius and never release the crossing.

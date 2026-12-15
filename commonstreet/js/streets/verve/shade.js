@@ -93,6 +93,7 @@ globalThis.VerveShade=(()=>{
    globalThis.VerveCrowd?.select(world,sh.camera);
    if(!r.clippingPlanes?.length&&!r.localClippingEnabled)
     globalThis.VerveRoofLight?.select(world,sh.camera,eye);
+   globalThis.CompactRender?.select?.(world,sh.camera,false,true);
    world.traverseVisible(o=>{
    if(!o.castShadow||!o.layers.test(eye.layers)||o===light)return;
    if(o.isLight){fallback=o.type;return;}
@@ -100,7 +101,7 @@ globalThis.VerveShade=(()=>{
    if(o.material.wireframe){fallback='wireframe';return;}
    if(o.material.visible||Array.isArray(o.material))accept(o);
    });
-  }finally{globalThis.VerveRoofLight?.restore();globalThis.VerveCrowd?.restore();}
+  }finally{globalThis.CompactRender?.restore?.();globalThis.VerveRoofLight?.restore();globalThis.VerveCrowd?.restore();}
   if(fallback){last=-Infinity;return false;}
   if(still.size!==seen.size)dirty=true;
   if(!base||base.width!==w||base.height!==h){

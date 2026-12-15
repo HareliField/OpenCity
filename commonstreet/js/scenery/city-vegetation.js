@@ -3,13 +3,24 @@ const CITY_FOREST={species:[],sectors:[],next:0,prototypes:new WeakMap()};
 function plantVergeGrasses(){
  const grass=CoastalGround.bladeMaterial();
  plantRoseBeds();
- CITY_FOREST.verge=CoastalGround.nearVerge();
+ const compact=globalThis.CompactFoliage,reserved=globalThis.LanternGardens?.reserved;
+ if(compact){
+  compact.plantBeds(blocks,TREES,PALMS);
+  compact.coatTurf(grass);
+ }
+ CITY_FOREST.verge=CoastalGround.nearVerge(undefined,compact?.turf(),reserved);
+ if(compact)compact.coatTurf(CITY_FOREST.verge.mesh.material);
  scene.add(CITY_FOREST.verge.mesh);
  for(const b of blocks){
   if(b.omitted)continue;
   const meadow=b.i===13&&b.j>=9&&b.j<=11;
   if(!meadow&&!b.park)continue;
+  if(b.i===4&&b.j===4)globalThis.LanternGardens?.plantPark?.(b,TREES,PROPSPOTS);
   const patch=CoastalGround.clumps(),half=(b.x1-b.x0)/2-SW-.72;
+  if(reserved&&b.i===4&&b.j===4){
+   const tuft=patch.tuft;
+   patch.tuft=(x,y,z,...rest)=>{if(!reserved(x,z,.34))tuft(x,y,z,...rest);};
+  }
   const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;
   let seed=7711+b.i*673+b.j*139;
   const sample=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -17,10 +28,13 @@ function plantVergeGrasses(){
    const dx=(2*sample()-1)*half,dz=(2*sample()-1)*half;
    if(!meadow&&(Math.abs(dx)<4||Math.abs(dz)<4||Math.abs(Math.abs(dx)-Math.abs(dz))<2.5||Math.hypot(dx,dz)<11))continue;
    const x=cx+dx,z=cz+dz,h=(meadow?.10:.056)*(1+sample()*1.7);
+   if(compact&&!CoastalGround.onVerge(b,x,z,.32))continue;
    patch.tuft(x,meadow?.16:.17,z,h,sample,meadow?1:.7);
   }
+  if(compact&&!meadow)compact.grassMargins(patch,b);
   const g=patch.build();
   if(!g)continue;
+  if(compact)compact.swaths(g);
   const mesh=new THREE.Mesh(g,grass);mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
  }
 }
@@ -130,6 +144,12 @@ function forestSurface(material,kind,studio=null,temporary=false){
     }`:''}`);
   }
   if(fan)fan.pinnae(sh);
+  if(streetTree&&!leaf&&material.map&&globalThis.CompactFoliage){
+   // Bark repeats around the seam. Vary the starting patch per trunk on
+   // both diffuse and bump samples, without changing the shared texture.
+   sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+    vUv+=fract(instanceMatrix[3].xz*vec2(.318,.717));`);
+  }
   if(rose&&material.map){
    // The rose atlas is only applied to laminae. Unmapped petal, grass and
    // stem vertices have zero UVs in both colour and cutout shadow passes.
@@ -182,6 +202,7 @@ function forestSurface(material,kind,studio=null,temporary=false){
     }`);
   if(leaf)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     float facing=.5+.5*dot(crownN,leafSun);
+    ${streetTree&&globalThis.CompactFoliage?CompactFoliage.crownLight:''}
     ${palm?'reflectedLight.directDiffuse*=.84;reflectedLight.indirectDiffuse*=.78;':''}
     float through=pow(max(0.,dot(normalize(vCanopy.xyz-cameraPosition),leafSun)),2.);
     reflectedLight.directSpecular*=.16;
@@ -191,6 +212,7 @@ function forestSurface(material,kind,studio=null,temporary=false){
  };
 }
 function forestPrototype(root,palm,distant,bark,studio=null,spray=null){
+ const compact=studio?null:globalThis.CompactFoliage;
  const cached=CITY_FOREST.prototypes.get(root);
  if(cached&&!studio)return cached;
  let timber;
@@ -199,12 +221,15 @@ function forestPrototype(root,palm,distant,bark,studio=null,spray=null){
  src.traverse(node=>{
   if(!node.isMesh)return;
   const transform=new THREE.Matrix4().multiplyMatrices(inverse,node.matrixWorld);
-  const geo=transform.equals(identity)?node.geometry:node.geometry.clone().applyMatrix4(transform);
+  let geo=transform.equals(identity)?node.geometry:node.geometry.clone().applyMatrix4(transform);
   const mat=node.material.clone();
   if(palm&&mat.alphaTest===0&&/palm (leaf|skirt)/.test(mat.name)){
    plumes.push({geo,mat});return;
   }
-  if(!palm&&!mat.alphaTest)timber=geo;
+  if(!palm&&!mat.alphaTest){
+   if(compact)geo=compact.wood(geo);
+   timber=geo;
+  }
   pieces.push({geo,mat});
  });
  if(plumes.length){
@@ -221,14 +246,14 @@ function forestPrototype(root,palm,distant,bark,studio=null,spray=null){
   if(foliage){
    if(!palm&&spray&&timber&&geo.attributes.position.count%5===0){
     mat.map=spray;mat.envMapIntensity=.24;mat.roughness=.93;
-    part.geo=UrbanPlanting.sprays(geo,distant,timber);
+    part.geo=UrbanPlanting.sprays(geo,distant,timber,compact);
     mat.vertexColors=true;
    }
    if(mat.alphaTest>0)mat.alphaTest=palm?.36:distant?.32:.5;
    depth.map=mat.map;depth.alphaTest=mat.alphaTest;
    forestWind(mat,palm,studio);forestWind(depth,palm,studio);
   }else{
-   part.geo=UrbanPlanting.trunk(geo,palm,!distant);
+   part.geo=UrbanPlanting.trunk(geo,palm,!distant,compact);
    mat.vertexColors=!!part.geo.attributes.color;
    mat.normalMap=null;mat.roughness=.94;mat.envMapIntensity=.39;
    if(bark){
@@ -237,6 +262,7 @@ function forestPrototype(root,palm,distant,bark,studio=null,spray=null){
    }
    forestSurface(mat,palm?'palm':'plane',studio);forestSurface(depth,palm?'palm':'plane',studio);
   }
+  if(compact&&(part.geo!==geo||part.foliage))compact.finish(part.geo,palm,foliage);
   if(!part.geo.boundingBox)part.geo.computeBoundingBox();
   part.depth=depth;
   part.far=part.geo;
@@ -310,7 +336,8 @@ function plantStand(kind,roots,levels,headland=false){
   if(!geo.boundingBox)geo.computeBoundingBox();
   local.union(geo.boundingBox);
  }
- const localSphere=local.expandByScalar(kind==='grate'?.03:kind==='roses'?.19:.82).getBoundingSphere(new THREE.Sphere());
+ const margin=kind==='grate'?.03:(kind==='roses'||kind==='understory'||kind==='mulch')?.19:globalThis.CompactFoliage?1.23:.82;
+ const localSphere=local.expandByScalar(margin).getBoundingSphere(new THREE.Sphere());
  for(const p of roots)p.sphere=localSphere.clone().applyMatrix4(p.matrix);
  const tiers=levels.map(parts=>forestBatch(parts,roots.length,kind==='palm'||kind==='sycamore'));
  forestView.quality=-1;
@@ -323,6 +350,7 @@ async function plantRoseBeds(){
   const roses=[];
   for(const p of beds)if(p.variant===variant){
    const {x,y,z,scale,angle}=p;
+   if(globalThis.LanternGardens?.reserved?.(x,z,.96))continue;
    const k=Math.sin(x*2+z);
    roses.push(forestRoot(x,y,z,angle,scale,scale,scale,new THREE.Color(1+.086*k,1+.05*k,1-.08*k)));
   }
@@ -373,8 +401,8 @@ function loadForestSpecies(species){
    root.limits=forestClearance(block,x,z,scale,palm);
    groups[Number(mature)].push(root);
    // Match finishStreetDetails exactly. No new pits on turf, slopes or sand.
-   if(!palm&&!headland&&block&&!block.park&&block.dist!=='suburb'){
-    const seat=globalThis.PlantingReview?.seats.get(point);
+   const seat=globalThis.PlantingReview?.seats.get(point);
+   if(seat||(!palm&&!headland&&block&&!block.park&&block.dist!=='suburb')){
     if(seat!==undefined){
      if(seat)fitted[mature?1:seat.variant-1].push(forestRoot(x,seat.base,z,Math.floor((v+1)*2)*Math.PI/2,
       seat.r,1,seat.r,new THREE.Color(1+.08*v,.98,.96)));
@@ -419,11 +447,15 @@ function forestShadowInView(p,frustum){
 }
 function collectForest(pos,frustum){
  const level=QUALITY.level,high=level===2;
- const far=level===0?90:high?195:130,skyline=level===0?142:high?296:207;
+ const ranges=globalThis.CompactFoliage?.ranges;
+ const nearTree=ranges?.tree[level]??(high?48:27);
+ const nearPalm=ranges?.palm[level]??(high?33:level===1?17:12);
+ const far=ranges?.far[level]??(level===0?90:high?195:130);
+ const skyline=level===0?142:high?296:207;
  for(const s of CITY_FOREST.sectors){
-  const {kind,tiers}=s,grate=kind==='grate',roses=kind==='roses',palm=kind==='palm';
+  const {kind,tiers}=s,grate=kind==='grate',roses=kind==='roses'||kind==='understory'||kind==='mulch',palm=kind==='palm';
   const reach=grate?(high?51:32):roses?(high?64:38):s.headland?1100:high?555:350;
-  const near=grate?(high?17:9):roses?(high?4.7:3.25):palm?(high?33:level===1?17:12):high?48:27;
+  const near=grate?(high?17:9):roses?(high?4.7:3.25):palm?nearPalm:nearTree;
   for(const t of tiers){t.count=0;t.nearest=Infinity;}
   for(const p of s.roots){
    const dy=roses||grate?Math.max(0,(pos.y??0)-p.sphere.center.y-p.sphere.radius):0;
@@ -431,7 +463,7 @@ function collectForest(pos,frustum){
    if(d>=reach*reach)continue;
    // The padded view retains the near shadow field. Long views keep the
    // existing species-specific distance reach, including headland trees.
-   if(frustum&&d>(roses||grate?4:16*16)&&!frustum.intersectsSphere(p.sphere)&&
+   if(frustum&&d>(roses||grate||ranges?4:16*16)&&!frustum.intersectsSphere(p.sphere)&&
       (grate||d>=83*83||!forestShadowInView(p,frustum)))continue;
    const index=d<near*near?0:roses?(d<(high?16:9)**2?1:2):d<far*far?1:d<skyline*skyline||palm?2:3;
    const batch=tiers[index],j=batch.count++;

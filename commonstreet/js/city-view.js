@@ -20,13 +20,16 @@ globalThis.CityView=(()=>{
   })));
  }
  const records=[],screens=[],panels=[];
+ // The compact city is much wider than one review street. In High, trim
+ // only after the current mirror or main projection and sun are known.
+ const bounded=!!globalThis.CompactCity&&(typeof qp==='undefined'||qp.get('batches')!=='off');
  const eye=new THREE.Vector3(Infinity,Infinity,Infinity),lastShadow=new THREE.Vector3(Infinity,Infinity,Infinity);
  const lastLight=new THREE.Vector3();
  let quality=-1,lastTime=-Infinity;
  const ranges=[
   [1150,238,114,56],
   [1450,348,172,96],
-  [2200,610,280,145]
+  bounded?[990,202,97,58]:[2200,610,280,145]
  ];
  function classify(g) {
   const b=g.boundingBox;
@@ -54,13 +57,16 @@ globalThis.CityView=(()=>{
    const i=counts.findIndex(n=>n>0),total=counts.reduce((sum,n)=>sum+n,0);
    counts.fill(0);counts[i]=total;
   }
-  const geometry=merge(glass?b.geos:group.flat());
+  const pieces=glass?b.geos:group.flat();
+  const geometry=merge(pieces);
   geometry.boundingBox=bounds;
   const mesh=new THREE.Mesh(geometry,b.mat);
   mesh.castShadow=b.shadow;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
   if(b.layer)mesh.layers.set(b.layer);
   for(let i=1;i<counts.length;i++)counts[i]+=counts[i-1];
-  records.push({mesh,counts,bounds,casts:b.shadow});
+  const row={mesh,counts,bounds,casts:b.shadow};
+  if(bounded)row.spans=pageBounds(pieces);
+  records.push(row);
   return mesh;
  }
  // Collapse repeated material submissions across the 256 m building strips.
@@ -109,8 +115,11 @@ globalThis.CityView=(()=>{
     mesh.layers.mask=first.layers.mask;
     scene.add(mesh);return mesh;
    }
-   clusters.push({rows,src,index:g.index,near:segment(true),far:segment(false)});
+   const cluster={rows,src,index:g.index,near:segment(true),far:segment(false)};
+   clusters.push(cluster);
+   if(bounded)for(const mesh of [cluster.near,cluster.far])eyeBatch(mesh,[]);
   }
+  if(bounded)for(const row of plain)eyeBatch(row.mesh,row.spans);
   records.length=0;records.push(...plain);
   quality=-1;
  }
@@ -134,7 +143,14 @@ globalThis.CityView=(()=>{
   let n=0;
   for(const mesh of [near,far]){
    const start=n;
+   const pages=bounded&&eyeBatches.get(mesh).pages;
+   if(pages)pages.length=0;
    for(const row of rows)if(row.count&&row.cast===mesh.castShadow){
+    if(pages)for(const page of row.spans){
+     if(page.from>=row.count)break;
+     page.first=n+page.from;page.last=n+Math.min(page.to,row.count);
+     pages.push(page);
+    }
     index.array.set(src.subarray(row.start,row.start+row.count),n);
     n+=row.count;
    }
@@ -145,6 +161,91 @@ globalThis.CityView=(()=>{
    index.updateRange.offset=0;index.updateRange.count=n;
    index.needsUpdate=true;
   }
+ }
+ // Each input geometry is already bounded in world metres. Small runs of
+ // adjacent parts keep all sides of a jamb or lamppost together. Retain
+ // original ordering and rank boundaries, including transparent batches.
+ function pageBounds(pieces){
+  const pages=[];
+  let current,start=0;
+  for(const g of pieces){
+   const b=g.boundingBox;
+   if(!current||start-current.from>=768){
+    current={box:b.clone(),from:start,first:start};pages.push(current);
+   }else current.box.union(b);
+   start+=(g.index||g.attributes.position).count;
+   current.to=current.last=start;
+  }
+  for(const p of pages)p.box.expandByScalar(.025);
+  return pages;
+ }
+ const eyeBatches=new Map(),changedEyes=[];
+ const identity=new THREE.Matrix4(),kept=[];
+ let bytes=0;
+ function eyeBatch(mesh,pages){
+  eyeBatches.set(mesh,{mesh,pages,geometry:mesh.geometry,views:new WeakMap()});
+ }
+ // Each view shares the city's vertices. Most short runs need only two
+ // offsets. Spend a bounded amount on sparse index copies for big gaps.
+ function pack(state,camera,size){
+  const g=state.geometry,src=g.index;
+  let v=state.views.get(camera);
+  if(!v){
+   const cost=src.array.byteLength;
+   if(bytes+cost>12*1024*1024)return;
+   bytes+=cost;
+   const view=geometryWithBounds(g,g.boundingSphere);
+   view.setIndex(new THREE.BufferAttribute(new src.array.constructor(src.count),1).setUsage(THREE.DynamicDrawUsage));
+   v={view,ranges:[],version:-1};state.views.set(camera,v);
+  }
+  const {view,ranges}=v;
+  let changed=v.version!==src.version||ranges.length!==kept.length;
+  if(!changed)for(let i=0;i<kept.length;i++)if(ranges[i]!==kept[i]){changed=true;break;}
+  if(changed){
+   let n=0;
+   for(let i=0;i<kept.length;i+=2){
+    const a=kept[i],b=kept[i+1];
+    ranges[i]=a;ranges[i+1]=b;
+    view.index.array.set(src.array.subarray(a,b),n);n+=b-a;
+   }
+   ranges.length=kept.length;v.version=src.version;
+   view.index.updateRange.offset=0;view.index.updateRange.count=size;
+   view.index.needsUpdate=true;view.setDrawRange(0,size);
+  }
+  state.mesh.geometry=view;
+ }
+ function selectEye(c,standardSun,outside){
+  if(!bounded||changedEyes.length)return;
+  for(const state of eyeBatches.values()){
+   const {mesh:m,geometry:g,pages}=state;
+   if(!m.visible||!m.layers.test(c.layers)||standardSun&&m.castShadow||!m.matrixWorld.equals(identity)||
+      m.geometry!==g||m.material.displacementMap||m.userData.displaced)continue;
+   const {start,count}=g.drawRange,end=start+count;
+   if(!count)continue;
+   kept.length=0;
+   let size=0;
+   for(const p of pages){
+    if(p.first>=end)break;
+    if(p.last<=start||outside(p.box))continue;
+    const a=Math.max(start,p.first),b=Math.min(end,p.last);
+    if(kept.length&&kept[kept.length-1]===a)kept[kept.length-1]=b;
+    else kept.push(a,b);
+    size+=b-a;
+   }
+   if(size===count)continue;
+   state.start=start;state.count=count;changedEyes.push(state);
+   if(!size){m.visible=false;continue;}
+   const first=kept[0],span=kept[kept.length-1]-first;
+   if(span-size>=3072&&!m.material.transparent)pack(state,c,size);
+   if(m.geometry===g)g.setDrawRange(first,span);
+  }
+ }
+ function restoreEye(){
+  for(const s of changedEyes){
+   s.mesh.visible=true;s.mesh.geometry=s.geometry;
+   s.geometry.setDrawRange(s.start,s.count);
+  }
+  changedEyes.length=0;
  }
  // Window jambs, stair rods and utility sleeves are instanced by material.
  // Cull small groups in world coordinates without touching the order of live
@@ -224,7 +325,7 @@ globalThis.CityView=(()=>{
    Math.abs(lastFov-camera.fov)>1||lastAspect!==camera.aspect);
   if(level===quality && eye.distanceToSquared(pos)<3**2&&!rotated)return;
   eye.copy(pos);quality=level;
-  const r=ranges[level],shadowReach=[61,83,116][level]**2;
+  const r=ranges[level],shadowReach=[61,83,bounded?78:116][level]**2;
   const x=pos.x,y=pos.y,z=pos.z;
   if(clusters.length||interiorBatches.size){
    look.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
@@ -315,5 +416,6 @@ globalThis.CityView=(()=>{
   renderer.shadowMap.needsUpdate=refresh;
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
-  batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore};
+  batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
+  bounded,selectEye,restoreEye};
 })();

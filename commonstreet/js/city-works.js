@@ -197,7 +197,8 @@ function worksWall(block,R,side,bottom,top,material,doors=[],windows=true){
  for(let i=0;i<breaks.length-1;i++){
   const l=breaks[i],r=breaks[i+1];
   if(i%2){
-   opaque(l,r,bottom+2.56,top);registerDoor(M,(l+r)/2,.04,bottom,1.63,2.49,'glass');continue;
+   const leaf=globalThis.CompactCity&&block.i===6&&block.j===3&&side==='S'&&bottom<1?1.58:1.63;
+   opaque(l,r,bottom+2.56,top);registerDoor(M,(l+r)/2,.04,bottom,leaf,2.49,'glass');continue;
   }
   if(!windows||r-l<2.4){opaque(l,r,bottom,top);continue;}
   const count=Math.max(1,Math.round((r-l)/3.3)),bay=(r-l)/count;

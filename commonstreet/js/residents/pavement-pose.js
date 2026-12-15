@@ -26,7 +26,7 @@ globalThis.PavementPose=(()=>{
   node.quaternion.premultiply(Q.setFromAxisAngle(axis,T.MathUtils.clamp(angle,-.32,.32)));
   node.updateWorldMatrix(false,true);
  }
- function carry(p,native){
+ function carry(p,native,load){
   const c=p.c,base=c.bones;
   const arm=native?.upperarm_r||base.RightArm,elbow=native?.lowerarm_r||base.RightForeArm;
   const wrist=native?.hand_r||base.RightHand,middle=native?.middle_01_r||base.RightKnuckle;
@@ -42,11 +42,11 @@ globalThis.PavementPose=(()=>{
   // A loaded arm has less swing. Preserve the walk's phase at the wrist.
   const swing=T.MathUtils.clamp(hand.clone().sub(shoulder).dot(forward)*.22,-.055,.055);
   const desired=shoulder.clone().addScaledVector(forward,.061+swing);
-  const spread=T.MathUtils.clamp(.36-shoulder.clone().sub(r.position).dot(right),.08,.20);
+  const spread=T.MathUtils.clamp((load?.width??.36)-shoulder.clone().sub(r.position).dot(right),.08,.20);
   desired.addScaledVector(right,spread);
   desired.y-=Math.sqrt(Math.max(.01,(length*.949)**2-spread**2));
   keep(arm);keep(elbow);keep(wrist);
-  reachDriverLimb(arm,elbow,wrist,desired,right.clone().multiplyScalar(.37).sub(forward));
+  reachDriverLimb(arm,elbow,wrist,desired,right.clone().multiplyScalar(load?.elbow??.37).sub(forward));
   pointBone(wrist,middle,new V(0,-1,0).addScaledVector(forward,.28));
   const grip=middle.getWorldPosition(new V());
   // The long side rests along the walking direction. The handle ridge of
@@ -69,9 +69,10 @@ globalThis.PavementPose=(()=>{
  function apply(p,native){
   const c=p.c;
   if(!c?.root.visible||p.dead||c.body||!['walk','stand'].includes(p.mode))return;
-  if(!p.bag&&!p.pavementLook)return;
+  if(!p.bag&&!p.pavementLook&&!globalThis.CompactNeighbors)return;
   const bones=native||globalThis.ResidentCast?.bones(c);
-  if(p.bag)carry(p,bones);
+  const load=globalThis.CompactNeighbors?.pose?.(p,bones,keep);
+  if(p.bag)carry(p,bones,load);
   if(!c.talk&&!c.residentTake)glance(bones?.head||c.bones.Head,p.pavementLook);
  }
  // The two shoes on this fit have only ankle and ball weights. Sample

@@ -7,7 +7,9 @@ const lerpA=(a,b,t)=>a+wrapA(b-a)*t;
 let SEED=1337;const srnd=()=>{SEED=(SEED*16807)%2147483647;return(SEED-1)/2147483646;};const srange=(a,b)=>a+srnd()*(b-a),spick=a=>a[Math.floor(srnd()*a.length)];
 const cityInteger=(min,max)=>Math.floor(srange(min,max+1));
 const V3=THREE.Vector3;const unitBox=new THREE.BoxGeometry(1,1,1);
-const ORIGINAL_GRID=8,N=16,CELL=64,HALF=8,W=N*CELL,S=W+16,LANE=4,SW=4;
+// Utility and parcel IDs keep the source grid. The bounded coastal city
+// ends at its own eastern road, with a real promenade between road and sea.
+const ORIGINAL_GRID=8,N=16,CELL=64,HALF=8,W=globalThis.CompactCity?.width??N*CELL,S=W+16,LANE=4,SW=4;
 const isMobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/.test(navigator.userAgent);
 const qp=new URLSearchParams(location.search);
 const GRAPHICS_LEVELS=['Low','Medium','High'];
@@ -79,10 +81,11 @@ function capturePlanar(rc,target,matrix,normal,point,windowFace){
  try{
   globalThis.VerveShells?.select(rc);globalThis.VerveOcclusion?.select(scene,rc);
   globalThis.VerveCrowd?.select(scene,rc);globalThis.VerveFittingView?.select(scene,rc);
+  globalThis.CompactRender?.select?.(scene,rc,false);
   renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);
   globalThis.VerveLens?.note(scene,windowFace?'glass':'wet');
  }
- finally{globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
+ finally{globalThis.CompactRender?.restore?.();globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
 }
 function renderReflection(t){
  if(!REFL.on)return;
@@ -228,6 +231,9 @@ function pass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);
 function blurTo(src,a,b){PP.blur.uniforms.t.value=src.texture;PP.blur.uniforms.d.value.set(1/a.width,0);pass(PP.blur,a);PP.blur.uniforms.t.value=a.texture;PP.blur.uniforms.d.value.set(0,1/a.height);pass(PP.blur,b);}
 function renderFrame(t){
  const mark=globalThis.commonstreetFrameProfile?.markPass;
+ const eyeActor=globalThis.CompactCity&&camera.userData.pedestrianEye&&player?.c?.root&&
+  !globalThis.VerveReview?.state().id&&Math.hypot(camera.position.x-player.pos.x,camera.position.z-player.pos.z)<.4?player.c.root:null;
+ const actorVisible=eyeActor?.visible;
  try{
   globalThis.VerveSunFilter?.prime(renderer,scene,sun);
   globalThis.VerveReview?.beforeDraw();
@@ -238,6 +244,7 @@ function renderFrame(t){
   renderReflection(t);mark?.('road');
   updateShopReflection(t);mark?.('glass');
   const standardSun=refresh&&!globalThis.VerveShade?.draw(t,renderer,scene,camera,sun,mark);
+  if(eyeActor)eyeActor.visible=false;
   CityView.beforeMain(standardSun);
   if(globalThis.VerveShells){
    if(standardSun){
@@ -249,6 +256,7 @@ function renderFrame(t){
    globalThis.VerveOcclusion?.select(scene,camera,standardSun);
    globalThis.VerveCrowd?.select(scene,camera,standardSun);
    globalThis.VerveFittingView?.select(scene,camera,standardSun);
+   globalThis.CompactRender?.select?.(scene,camera,standardSun);
   }
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
   if(!globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
@@ -257,8 +265,10 @@ function renderFrame(t){
   globalThis.VerveLens?.note(scene,'main');
   mark?.(standardSun?'mainAndSun':'main');
  }finally{
+  globalThis.CompactRender?.restore?.();
   globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();
   globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();CityView.restore();globalThis.VerveReview?.afterDraw();
+  if(eyeActor)eyeActor.visible=actorVisible;
  }
  const F=PP.final.uniforms;F.t.value=PP.main.texture;F.time.value=t%10;F.aoOn.value=PP.occlusion?1:0;
  if(PP.occlusion){

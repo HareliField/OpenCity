@@ -26,7 +26,9 @@ globalThis.VerveFrame=(()=>{
  function sunlight(t,elapsed){
   // Keep the previous complete shadow transform and map together. A camera
   // cut, time discontinuity, or sun move always wins in CityView.prepare.
-  return elapsed>=1/30-1e-5||elapsed<=0;
+  // The whole peninsula can have three overlapping views. Keep the
+  // sun transform fixed between complete maps, with motion invalidation.
+  return elapsed>=(globalThis.CompactCity?1/16:1/30)-1e-5||elapsed<=0;
  }
  function lighting(t,refresh){sunAt=refresh?t:-Infinity;}
  function usePrevious(r,c,t,limit,radius=.82){
@@ -40,6 +42,7 @@ globalThis.VerveFrame=(()=>{
   const steady=r.eye.distanceToSquared(c.position)<.009&&Math.abs(r.orientation.dot(c.quaternion))>.99995;
   const exposure=film<.12?.123:film<.33?.093:steady?.095:.069;
   const updateSun=sunAt===t;
+  if(globalThis.CompactCity&&usePrevious(r,c,t,updateSun?.161:film<.3?.136:steady?.114:.097,1.32))return false;
   if(usePrevious(r,c,t,exposure+(updateSun?.033:0),film<.33||updateSun?1.8:1.38))return false;
   wetAt=t;
   return true;
@@ -47,6 +50,7 @@ globalThis.VerveFrame=(()=>{
  function glass(r,c,t,f,moved){
   if(!matches(f,r.front)||t<=r.last)return true;
   const shared=wetAt===t||sunAt===t;
+  if(globalThis.CompactCity&&usePrevious(r,c,t,shared?.177:.116,1.37))return false;
   if(!moved&&c.aspect===r.cam.aspect&&Math.abs(c.fov-r.cam.fov)<.25)return t-r.last>(shared?.151:.101);
   // Prefer a pane on a frame without a road or sun refresh. A different
   // plane or turning past the rim still refreshes without delay.

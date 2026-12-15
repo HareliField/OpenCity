@@ -59,6 +59,11 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Held objects and constrained contact | `node tests/handling-test.js` |
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js`, `node tests/planting-review-test.js` |
 | Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js`, `node tests/suki-test.js` |
+| [Coastal city](engineering/coastal-city.md), parcel contacts, guide and visitors | `node tests/compact-plan-test.js`, `node tests/compact-fronts-test.js`, `node tests/compact-guide-test.js`, `node tests/compact-neighbors-test.js` |
+| Views, planting and distant terraces | `node tests/compact-foliage-test.js`, `node tests/compact-visibility-test.js`, `node tests/compact-render-test.js`, `node tests/outer-skyline-test.js` |
+| Shore, market, pier and launch | `node tests/compact-harbor-test.js`, `node tests/quay-market-test.js`, `node tests/pier-beach-test.js`, `node tests/market-street-test.js` |
+| Civic offices, park, florist and furnished courts | `node tests/public-reception-test.js`, `node tests/civic-fronts-test.js`, `node tests/park-pavilion-test.js`, `node tests/tide-florist-test.js`, `node tests/ferry-courts-test.js`, `node tests/bay-verandas-test.js` |
+| Separate lane study | `node tests/lantern-gardens-test.js`, `node tests/lantern-services-test.js` |
 | [Isolated streets](engineering/workshop.md#test-a-street), powered shopfronts, and sliding panes | `node tests/district-test.js`, `node tests/verve-studio-test.js`, `node tests/ferris-market-test.js`, `node tests/glazing-test.js` |
 | [Shop interruption and recovery](../Character%20Sources/Coastal%20Cast/README.md#silent-reaction-study) | `node tests/shop-recovery-test.js` |
 | [Vinyl lift and shop controls](engineering/verve-review.md#equipment-and-staff) | `node tests/vinyl-lift-test.js`, `node tests/shore-shops-test.js`, `node tests/ivy-test.js`, `node tests/juniper-tailor-test.js --street`, `node tests/verve-studio-test.js --street`, `node tests/suki-test.js` |

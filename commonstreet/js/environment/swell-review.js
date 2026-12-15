@@ -14,6 +14,8 @@ globalThis.CoastalSwellReview=(()=>{
   [ .26, -14,.038],[ .17,-162,.032]
  ];
  const n=x=>x.toFixed(6);
+ // The stand-alone optical comparison has no world grid.
+ const width=globalThis.CompactCity?W:1024,pierZ=(width*.42).toFixed(2);
  const waves=bands.map(([length,angle,slope],i)=>{
   const a=angle*Math.PI/180,k=2*Math.PI/length;
   const dir=`vec2(${n(Math.cos(a))},${n(Math.sin(a))})`;
@@ -42,15 +44,15 @@ globalThis.CoastalSwellReview=(()=>{
     detail*=1.-smoothstep(.025,.097,seaPixel);
     // The existing water mesh ends at the moving wet edge. Only its wet
     // fragments can form a contact rim. Never draw a second plane.
-    vec2 station=vec2(p.x-1064.,abs(p.y-430.08));
+    vec2 station=vec2(p.x-${width+40}.,abs(p.y-${pierZ}));
     vec2 outside=max(vec2(abs(station.x-55.)-55.,station.y-4.),0.);
     float pierCover=1.-smoothstep(.0,1.18,length(outside));
     float pileShade=0.;
     if(pierCover>.0){
      vec2 arm=station-vec2(6.*clamp(floor(station.x/6.+.5),0.,18.),3.6);
      float r=length(arm),gap=max(0.,r-.266);
-     float incident=.5+.5*dot(arm/max(.001,r),vec2(.99,.14*sign(p.y-430.08)));
-     float surgeHeight=smoothstep(-.1,.18,vSea.y+.24*smoothstep(1088.,1101.,p.x));
+     float incident=.5+.5*dot(arm/max(.001,r),vec2(.99,.14*sign(p.y-${pierZ})));
+     float surgeHeight=smoothstep(-.1,.18,vSea.y+.24*smoothstep(${width+64}.,${width+77}.,p.x));
      float skin=exp(-gap*9.)*smoothstep(.01,.42,d)*(.21+.79*incident);
      float fizz=skin*(.13+.66*surgeHeight)*smoothstep(.11,.77,lace+.25*broken);
      bubbles=max(bubbles,min(.77,fizz)*readable);

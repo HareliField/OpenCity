@@ -121,7 +121,7 @@ class CoastalWeather {
  }
  advance(dt) {
   this.elapsed+=dt;
-  this.hour+=dt/60;
+  this.hour+=dt/(globalThis.CompactCity?300:60);
   if (this.hour>=24) {this.day+=Math.floor(this.hour/24); this.hour%=24;}
   this.frontRemaining-=dt;
   if (this.frontRemaining<=0) this.nextFront();

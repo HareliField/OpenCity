@@ -9,6 +9,7 @@ A shop can have a story, a power connection, a door that swings into the street 
 | [Can I interrupt Ida while she works?](residents.md) | Input, animation, contact and dialogue at the Wash House | `node commonstreet/tests/resident-test.js` |
 | [Which stair is under my feet?](lighthouse.md) | A Blender export, four overlapping turns and a physical landing test | `node commonstreet/tests/lighthouse-test.js` |
 | [Does a roof change the stopping distance?](driving.md) | Weather, shader inputs, wheel contact and traffic paths | `node commonstreet/tests/physics-test.js` |
+| [How do I walk the coastal city?](coastal-city.md) | Travel between 30 connected blocks, the pier and the harbor | `python3 commonstreet/tools/compact_city.py` |
 | [How do I inspect the Verve test street?](verve-review.md) | Ground, drainage, Workshop controls and repeatable High runs | `python3 commonstreet/tools/verve_preview.py` |
 | [What happens after a slow frame?](runtime.md) | Simulation time, resource ownership and graphics quality | `node commonstreet/tests/frame-test.js` |
 | [How should a replacement reach the street?](renewal.md) | Site planning, multi-view references, assemblies, independent review and low-memory checks | [Verification matrix](../development.md#focused-game-checks) |

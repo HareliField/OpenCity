@@ -302,10 +302,14 @@ function neighbors(n){
 const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function physWorld(){
  for(const r of STREET.steps)if(r.y>.005&&!r.elevated&&r.soffit===undefined)physBox(r.x0,r.x1,.005,r.y,r.z0,r.z1);
- physBox(-HALF-1,W+60,0,2,-HALF-1.2,-HALF-.2);
- for(const [a,b] of southWallSpans())physBox(a,b,0,2,FREIGHT.z0+.2,FREIGHT.z0+1.2);
- physBox(FREIGHT.x0,FREIGHT.x1,-1,1.85,FREIGHT.z1,FREIGHT.z1+.85);
- physBox(-HALF-1.2,-HALF-.2,0,2,-HALF,W+HALF);
+ // The compact grid has a continuous retaining wall of its own. The
+ // southern freight entrance belongs to the original 16-by-16 grid.
+ if(!globalThis.CompactCity){
+  physBox(-HALF-1,W+60,0,2,-HALF-1.2,-HALF-.2);
+  for(const [a,b] of southWallSpans())physBox(a,b,0,2,FREIGHT.z0+.2,FREIGHT.z0+1.2);
+  physBox(FREIGHT.x0,FREIGHT.x1,-1,1.85,FREIGHT.z1,FREIGHT.z1+.85);
+  physBox(-HALF-1.2,-HALF-.2,0,2,-HALF,W+HALF);
+ }
  physBox(W+64,W+66,-2,3,-HALF,W*.42-4);
  physBox(W+64,W+66,-2,3,W*.42+4,HARBOR.basin.z0);
  const shore=[HARBOR.basin.z0,HARBOR.quay.z0,...HARBOR.docks.flatMap(d=>[d.z0,d.z1]),HARBOR.quay.z1,W+HALF];
@@ -847,7 +851,9 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
   const hit=carHitsBody(p.pos,.3,ox,oz);if(hit&&time>=(p.impactUntil||0)){const s=Math.hypot(hit.vel.x,hit.vel.z);p.impactUntil=time+.8;p.hp-=Math.max(4,(s-2)*5);if(p.hp<=0)killPed(p,hit.vel.x*1.1,2+s*.25,hit.vel.z*1.1,false);else{scare(p.pos.x,p.pos.z,3);const startX=p.pos.x,startZ=p.pos.z;p.pos.x+=hit.vel.x/s*.65;p.pos.z+=hit.vel.z/s*.65;collideWorld(p.pos,.3,{startX,startZ});}if(hit===player.car){reportTrafficDamage('pedestrian',p,p.pos,'Vehicle struck a pedestrian.');if(p.dead)registerIncident('Homicide',p.pos,{victim:p,vehicle:hit});scare(p.pos.x,p.pos.z,18);crime(p.dead?36:18,p.pos.x,p.pos.z,false,{kind:p.dead?'Homicide':'Hit and run'});shake=Math.max(shake,.3);}noise(.2,400,distVol(p.pos.x,p.pos.z,.6));if(p.dead)continue;}
   Pavement.carContact(p,ox,oz);
   const mx=p.pos.x-ox,mz=p.pos.z-oz,spd=Math.hypot(mx,mz)/Math.max(dt,1e-4);if(spd>.2&&p.mode!=='fight')c.yaw=lerpA(c.yaw,Math.atan2(mx,mz),1-Math.exp(-9*dt));
-  const gy=groundY(p.pos.x,p.pos.z,p.pos.y);p.pos.y=gy;const vis=updatePersonVisibility(c.root,p.pos,dP,125);c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,dt,vis);if(vis)poseStreetProps(p);}}
+  const gy=groundY(p.pos.x,p.pos.z,p.pos.y);p.pos.y=gy;
+  const vis=globalThis.CompactNeighbors?.visible?.(p,dP)??updatePersonVisibility(c.root,p.pos,dP,125);
+  c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,dt,vis);if(vis)poseStreetProps(p);}}
 /* ---- law, gang, guards ---- */
 function spawnUnit(kind,x,z,team,transfer=false,y=0,member=null){
  if((!team||team==='law')&&!transfer&&wanted>0&&!lawHasReserve())return null;

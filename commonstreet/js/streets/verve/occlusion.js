@@ -7,6 +7,107 @@ globalThis.VerveOcclusion=(()=>{
  const view=new T.Frustum(),world=new T.Frustum(),vp=new T.Matrix4(),inverse=new T.Matrix4(),relative=new T.Matrix4();
  const eye=new T.Vector3(),scratch=new T.Box3(),corner=new T.Vector3(),page=128*3;
  let camera,root,sun;
+ const cityWalls=[],cityEye=new T.Vector3();
+ // Use actual shop faces which have passed the opacity, depth, active
+ // range and clipping tests below. Only a cardinal, upright shop can use
+ // the same axis-aligned visibility tests in street coordinates.
+ function streetFace(face){
+  const e=root.matrixWorld.elements;
+  if(e[5]!==1||e[1]||e[4]||e[6]||e[9]||
+     !(Math.abs(e[0])+Math.abs(e[2])<1.00000001&&Math.abs(e[8])+Math.abs(e[10])<1.00000001&&
+       Math.abs(e[0]*e[10]-e[2]*e[8]-1)<1e-9))return;
+  const score=(face.r-face.l)*(face.t-face.b);
+  if(score<.003)return;
+  const f=face.street??={box:new T.Box3()};
+  const {min,max}=f.box.copy(face.box).applyMatrix4(root.matrixWorld);
+  const axis=f.axis=max.x-min.x<.00001?'x':'z',u=axis==='x'?'z':'x';
+  if(max[axis]-min[axis]>.00001)return;
+  const d=f.d=Math.abs(cityEye[axis]-min[axis]);
+  if(d<.12)return;
+  f.across=u;f.score=score;f.sign=cityEye[axis]>min[axis]?1:-1;
+  f.l=(min[u]+.025-cityEye[u])/d;f.r=(max[u]-.025-cityEye[u])/d;
+  f.b=(min.y+.025-cityEye.y)/d;f.t=(max.y-.025-cityEye.y)/d;
+  cityWalls.push(f);
+ }
+ // A posed vertex with normalized, nonnegative weights lies inside the
+ // union's bounding box of its joint transforms. Precompute each joint's
+ // contributing rest points once. This also encloses facial blend shapes
+ // for any combination of weights between -1 and 1, including blinks.
+ const skins=new WeakMap(),rigid=new WeakMap(),joint=new T.Matrix4(),bind=new T.Matrix4();
+ const actorBox=new T.Box3();
+ const staff=typeof qp==='undefined'||qp.get('staffView')!=='off';
+ function jointBounds(g){
+  const {skinIndex:i,skinWeight:w,position:p}=g.attributes;
+  if(!i||!w||p.itemSize!==3||i.itemSize!==4||w.itemSize!==4||
+     p.usage!==T.StaticDrawUsage||i.normalized||w.normalized||p.normalized||
+     i.isInterleavedBufferAttribute||w.isInterleavedBufferAttribute||p.isInterleavedBufferAttribute)return null;
+  const morph=g.morphAttributes.position||[],boxes=[];
+  if(morph.some(a=>a.itemSize!==3||a.isInterleavedBufferAttribute||a.normalized||a.usage!==T.StaticDrawUsage))return null;
+  const positions=p.array,joints=i.array,weights=w.array;
+  const relative=g.morphTargetsRelative;
+  for(let k=0;k<p.count;k++){
+   const a=3*k,x=positions[a],y=positions[a+1],z=positions[a+2];
+   let ex=0,ey=0,ez=0,total=0;
+   for(let m=0;m<morph.length;m++){
+    const shape=morph[m].array;
+    ex+=Math.abs(shape[a]-(relative?0:x));
+    ey+=Math.abs(shape[a+1]-(relative?0:y));
+    ez+=Math.abs(shape[a+2]-(relative?0:z));
+   }
+   for(let j=4*k;j<4*k+4;j++){
+    const influence=weights[j];if(!influence)continue;
+    if(influence<0)return null;
+    total+=influence;
+    const id=joints[j],box=boxes[id]??=new T.Box3(),lo=box.min,hi=box.max;
+    if(lo.x>x-ex)lo.x=x-ex;if(hi.x<x+ex)hi.x=x+ex;
+    if(lo.y>y-ey)lo.y=y-ey;if(hi.y<y+ey)hi.y=y+ey;
+    if(lo.z>z-ez)lo.z=z-ez;if(hi.z<z+ez)hi.z=z+ez;
+   }
+   if(Math.abs(total-1)>.00001)return null;
+  }
+  return {boxes,p:p.version,i:i.version,w:w.version,morph:morph.map(a=>a.version)};
+ }
+ function posed(m,g){
+  if(!skins.has(g))skins.set(g,jointBounds(g));
+  const s=skins.get(g),a=g.attributes;
+  if(!s||!m.skeleton||a.position.version!==s.p||a.skinIndex.version!==s.i||a.skinWeight.version!==s.w||
+     s.morph.some((version,k)=>version!==g.morphAttributes.position[k].version)||
+     m.morphTargetInfluences?.some(t=>Math.abs(t)>1))return false;
+  const {bones,boneInverses}=m.skeleton;
+  actorBox.makeEmpty();bind.multiplyMatrices(m.matrixWorld,m.bindMatrixInverse);
+  for(let i=0;i<s.boxes.length;i++){
+   const b=s.boxes[i];if(!b)continue;
+   if(!bones[i]||!boneInverses[i])return false;
+   joint.multiplyMatrices(bind,bones[i].matrixWorld).multiply(boneInverses[i]).multiply(m.bindMatrix);
+   actorBox.union(scratch.copy(b).applyMatrix4(joint));
+  }
+  return !actorBox.isEmpty();
+ }
+ function performer(m){
+  if(!m.isMesh||m.children.length||m.isInstancedMesh||!m.layers.test(camera.layers)||
+     Array.isArray(m.material)||m.material.displacementMap||m.material.isShaderMaterial)return;
+  const g=m.geometry,p=g.attributes.position;
+  if(m.isSkinnedMesh){
+   if(!posed(m,g))return;
+  }else{
+   if(g.morphAttributes.position||!p||p.normalized)return;
+   // A jacket or page may have an authored position track. Its current
+   // vertices are authoritative, including between mirror and street draws.
+   let b=rigid.get(p);
+   if(!b){b={box:new T.Box3()};rigid.set(p,b);}
+   if(b.version!==p.version){b.box.setFromBufferAttribute(p);b.version=p.version;}
+   actorBox.copy(b.box).applyMatrix4(m.matrixWorld);
+  }
+  if(outside(actorBox.expandByScalar(.08))){m.visible=false;hidden.push(m);}
+ }
+ function streetWorkers(scene){
+  // No simulation or skeleton nodes change visibility. A held book and
+  // every article of clothing are tested individually, including on return.
+  const visit=o=>{if(o?.parent===scene&&o.visible)o.traverseVisible(performer);};
+  for(const o of scene.children)if(o.userData.personId==='AH-R0001')visit(o);
+  if(typeof ShopShifts!=='undefined')for(const row of ShopShifts.records)visit(row.live?.actor?.root);
+  if(typeof departmentPeople!=='undefined')for(const u of departmentPeople)visit(u.c?.root);
+ }
 
  // ShopGeometry.add writes the two triangles of a box face as ABC, BDC.
  // Check the shared diagonal, exact coordinates and winding. Any other
@@ -90,6 +191,7 @@ globalThis.VerveOcclusion=(()=>{
    face.b=(box.min.y+.015-eye.y)/d;
    face.t=(box.max.y-.015-eye.y)/d;
    walls.push(face);
+   if(globalThis.CityView?.bounded)streetFace(face);
   }
  }
  // Linear half-space tests over the full box. Beyond the front face,
@@ -140,8 +242,9 @@ globalThis.VerveOcclusion=(()=>{
  // maps inside this render, pass true to leave all casters untouched.
  function select(scene,c,standardSun=false){
   if(!globalThis.VerveSite||QUALITY.level!==2||typeof SHOP_ROOMS==='undefined'||
-   !c.isPerspectiveCamera||scene.overrideMaterial||Math.abs(c.projectionMatrix.elements[14])<.10)return;
+   !c.isPerspectiveCamera||scene.overrideMaterial||Math.abs(c.projectionMatrix.elements[14])<(c.userData?.pedestrianEye?.08:.10))return;
   camera=c;sun=standardSun;
+  if(globalThis.CityView?.bounded)cityEye.setFromMatrixPosition(c.matrixWorld);
   if(!standardSun)globalThis.NightShift?.cull(scene,c,hidden);
   world.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   for(const room of SHOP_ROOMS){
@@ -159,12 +262,21 @@ globalThis.VerveOcclusion=(()=>{
    for(const parts of [d.chairs,d.leaves])if(parts)for(const node of parts)if(node.parent===scene)node.traverseVisible(test);
    if(d.chair?.parent===scene)d.chair.traverseVisible(test);
   }
+  if(globalThis.CityView?.bounded){
+   view.copy(world);eye.copy(cityEye);walls.length=0;
+   cityWalls.sort((a,b)=>b.score-a.score);
+   for(let i=0;i<Math.min(cityWalls.length,8);i++)walls.push(cityWalls[i]);
+   CityView.selectEye(c,standardSun,outside);
+   if(staff&&!standardSun)streetWorkers(scene);
+  }
  }
  function restore(){
+  if(globalThis.CityView?.bounded)CityView.restoreEye();
+  cityWalls.length=0;
   for(const m of hidden)m.visible=true;
   for(const m of trimmed)m.geometry=cache.get(m).source;
   hidden.length=trimmed.length=walls.length=0;
   root=camera=null;
  }
- return {select,restore};
+ return {select,restore,hiddenBox:(c,box)=>camera===c&&globalThis.CityView?.bounded&&!sun&&outside(box)};
 })();

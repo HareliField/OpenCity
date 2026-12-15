@@ -5,7 +5,7 @@
  * a manually counterbalanced vertical gate and a switched lighting circuit. */
 globalThis.RepairYard=(()=>{
  const review=globalThis.GarageReview;
- const T=THREE,V=T.Vector3,pi=Math.PI,half=pi/2,site=[402,.15,975],centre=[16.5,0,7.5];
+ const T=THREE,V=T.Vector3,pi=Math.PI,half=pi/2,site=globalThis.CompactCity?[338,.15,399]:[402,.15,975],centre=[16.5,0,7.5];
  const steel=0x494a46,iron=0x34363a,oxide=0x814b31,white=0xe7e1d1,ochre=0xf1bd43,
   sea=0x87a29a,blue=0x32555c,chrome=0xcac7bb,black=0x242425,red=0xb73724;
  const gate={name:'Counterweighted lift gate',kind:'shutter',x:11,z:.39,w:5.58,h:3.4,d:.124};
@@ -718,7 +718,9 @@ globalThis.RepairYard=(()=>{
   return ground;
  }
  function install(block,r){
-  if(block.i!==6||block.j!==15||r.x0!==396||r.x1!==436||r.z0!==972||r.z1!==991)return false;
+  if(globalThis.CompactCity){
+   if(block.i!==5||block.j!==6||r.x0!==332||r.x1!==372||r.z0!==396||r.z1!==415)return false;
+  }else if(block.i!==6||block.j!==15||r.x0!==396||r.x1!==436||r.z0!==972||r.z1!==991)return false;
   if(block.repairYard)return true;
   const [x,y,z]=site,root=build(true),d=root.userData;
   const world=b=>({...b,x0:x+b.x0,x1:x+b.x1,z0:z+b.z0,z1:z+b.z1});

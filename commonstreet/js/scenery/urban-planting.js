@@ -47,7 +47,7 @@ globalThis.UrbanPlanting=(()=>{
  // Reuse the exact exported lean, butt and fork centres. Each branch unwraps
  // from base to tip, with one copy of the seam. Measure actual length and girth
  // instead of stretching a single tile over every limb, including 10 m palms.
- function trunk(source,palm,near){
+ function trunk(source,palm,near,compact=null){
   const {uv,position:p}=source.attributes,sides=near?14:8;
   const stop=(palm?8:6)*(sides+1);
   if(!uv||!source.index||p.count<stop||uv.getX(sides)!==1||uv.getY(stop-1)!==0)return source;
@@ -97,7 +97,7 @@ globalThis.UrbanPlanting=(()=>{
   }
   geo.setAttribute('color',colours);
   if(!near){geo.computeBoundingBox();geo.computeBoundingSphere();return palm?geo:planeShape(geo);}
-  const m=builder(),rnd=random(palm?147:613),count=palm?20:28;
+  const m=builder(),rnd=random(palm?147:613),count=palm?20:compact?22:28;
   // The new palm skin is a single connected cylinder. Staggered angular
   // ledges interrupt the profile where old fronds were cut. No hoop meshes.
   const heights=palm?[-.046,.04,.15]:[-.048,.023,.064,.135,.218,.34,.52,.71,.97];
@@ -119,8 +119,10 @@ globalThis.UrbanPlanting=(()=>{
     const ripple=Math.cos(phase*5+y*16.6);
     const jitter=k===count?seam[row]:(rnd()-.5);
     if(k===0)seam.push(jitter);
+    const burl=compact&&!palm?T.MathUtils.smoothstep(y,.36,1.88)*
+     (.013+.012*fold+.012*Math.sin(y*5-4*phase)+.028*Math.max(0,Math.cos(phase*6+y*4.6))**5):0;
     const radius=palm?r*shift.width+(scar?.009+.011*ripple+.008*jitter:.003*fold):
-     r+.006*fold+.002*jitter+fade*fade*(.021+.027*fold)+.004*Math.sin(3*phase+y*5);
+     r+.006*fold+.002*jitter+fade*fade*(.021+.027*fold)+.004*Math.sin(3*phase+y*5)+burl;
     const rise=scar?.035*Math.sin(5*phase+y*10)+jitter*.026:0;
     const f=Math.min(1,.41+Math.max(0,y)*1.08)*(1+jitter*.075+(scar?.09*ripple:0))*
      (palm?.86-.32*T.MathUtils.smoothstep(y,8.12,10.57):1);
@@ -135,7 +137,8 @@ globalThis.UrbanPlanting=(()=>{
    // Preserve the authored hierarchy of forks, twigs and branch tips.
    const coords=geo.attributes.uv,wood=geo.attributes.position;
    for(let k=stop;k<p.count;k++)m.vertex(wood.getX(k),wood.getY(k),wood.getZ(k),0xffffff,1,coords.getX(k),coords.getY(k));
-   for(const k of source.index.array)if(k>=stop)m.indices.push(k-stop+offset);
+   if(!compact?.roundForks(source,geo,m,stop,offset))
+    for(const k of source.index.array)if(k>=stop)m.indices.push(k-stop+offset);
   }
   const g=m.finish(palm?'Date palm · cut leaf bases':'Plane · fluted butt and crown forks');
   const normal=g.attributes.normal;
@@ -149,7 +152,7 @@ globalThis.UrbanPlanting=(()=>{
  // Re-seat each photographed shoot on a real ring centre of the exported
  // branch hierarchy. Retain the number of sprays at each authored LOD, but
  // give the individually folded shoots a range of bearings and pigmentation.
- function sprays(source,distant,timber){
+ function sprays(source,distant,timber,compact=null){
   const g=source.clone(),p=g.attributes.position,uv=g.attributes.uv;
   const wood=timber.attributes.position,seam=timber.attributes.uv;
   const branches=[],root=new V(),centre=new V(),mid=new V(),along=new V(),across=new V();
@@ -188,6 +191,7 @@ globalThis.UrbanPlanting=(()=>{
    normal.crossVectors(across,axis).normalize();
    const bend=.088+.102*rnd(),curl=(rnd()-.5)*.31,twist=(rnd()-.5)*.32;
    const f=.77+rnd()*.38,gold=rnd()>.82;
+   if(compact)compact.shoot(root,along,across,j/5,distant);
    const count=near?9:5;
    for(let k=0;k<count;k++){
     const u=near?(k%3)*.5:uv.getX(j+k),t=near?Math.floor(k/3)*.5:1-uv.getY(j+k);
@@ -204,7 +208,10 @@ globalThis.UrbanPlanting=(()=>{
     }
    }
   }
-  if(near)return planeShape(near.finish('Plane · folded shoots'));
+  if(near){
+   compact?.branchlets(near,branches);
+   return planeShape(near.finish('Plane · folded shoots'));
+  }
   g.setAttribute('color',pigment);
   g.computeVertexNormals();return planeShape(g);
  }
@@ -382,7 +389,7 @@ globalThis.UrbanPlanting=(()=>{
   }
   return m.finish('Split cast iron · radial slots');
  }
- function undergrowth(variant=0){
+ function undergrowth(variant=0,compact=null){
   const m=builder(),rnd=random(288+variant*177);
   const throat=variant===2?.52:.485;
   litter(m,rnd,.92,variant?.0042:.0211,variant===2?18:14,56);
@@ -400,7 +407,8 @@ globalThis.UrbanPlanting=(()=>{
     for(let j=0;j<4;j++)m.indices.push(k,k+1+j,k+1+(j+1)%4);
    }
   }
-  for(let i=0;i<7;i++){
+  if(compact)compact.volunteers(m,rnd,throat);
+  else for(let i=0;i<7;i++){
    const a=tau*rnd(),r=variant?throat-.028+rnd()*.018:.39+rnd()*.06;
    const p=new V(r*Math.cos(a),-.002,r*Math.sin(a));
    for(let j=0;j<6;j++){
@@ -596,14 +604,15 @@ globalThis.UrbanPlanting=(()=>{
   const key=type+':'+variant+':'+detail+':'+Boolean(map);
   if(!studio&&templates.has(key))return templates.get(key);
   const iron=type==='grate',rose=type==='roses';
-  const geo=iron?grate(detail,variant):rose?roses(variant,detail,!!map):undergrowth(variant);
+  const weeds=!studio&&variant&&type==='litter'&&globalThis.CompactFoliage;
+  const geo=iron?grate(detail,variant):rose?roses(variant,detail,!!map):undergrowth(variant,weeds);
   const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
    roughness:iron?.79:.74,metalness:iron?.42:0,envMapIntensity:iron?.57:.26,
    map,alphaTest:map?.42:0});
   mat.name=geo.name;
-  forestSurface(mat,rose?'rose':iron?'iron':'pit',studio);
+  forestSurface(mat,rose||weeds?'rose':iron?'iron':'pit',studio);
   let depth=null;
-  if(rose){
+  if(rose||weeds){
    depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide,map,alphaTest:mat.alphaTest});
    forestSurface(depth,'rose',studio);
   }
@@ -721,5 +730,5 @@ globalThis.UrbanPlanting=(()=>{
    ['Bed',[.57,1.91,.25],[0,.4,0],49]
   ])
  };
- return {bark,cutout,sprays,trunk,fronds,piece,beds,layouts,advance};
+ return {bark,cutout,sprays,trunk,fronds,piece,beds,layouts,advance,builder,random,stem,leaf,litter};
 })();

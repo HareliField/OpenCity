@@ -33,6 +33,10 @@ Click the round radar to open the city map. Choose a landmark or a point on the 
 
 Touch devices show an on-screen stick, action controls, camera and HUD buttons. To sell or respray a car, open the garage shutter, stop on the marker inside, and press the action button.
 
+## Coastal city preview
+
+For a local 30-block walk from Verve Street to South Shore Harbor, follow the [coastal city guide](../docs/engineering/coastal-city.md). **M** opens the street guide, **C** uses the nearby object and **V** changes view. The original city stays available at the normal game entry point.
+
 ## Workshop
 
 Open the [character studio](player-studio.html?view=bones&pose=a&frame=portrait) for a silent inspection of the Coastal player. **Bones** and **Muscles** show illustrative anatomy inside the moving body. Pick a muscle group to isolate it and select a related joint. Choose **Back** to watch the shoulder blades, or **Side** to see forearm movement. See [shoulder mechanics](https://pmc.ncbi.nlm.nih.gov/articles/PMC2657311/) and [upper limb muscle attachments](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) for the anatomical references. Locations are estimates fitted to the external mesh. The current bone pose changes muscle length and the contour of exposed skin. The studio fits bone and muscle surfaces inside the posed mesh each frame and masks them against the same skin silhouette during playback and export. The model approximates contraction from attachment distance and does not estimate muscle force.

@@ -164,6 +164,7 @@
    case 'junctions': {
     const rows=[];
     for(let i=0;i<=N;i++) for(let j=0;j<=N;j++) {
+     if(globalThis.CompactCity&&!CompactCity.node(i,j))continue;
      const control=junctionControl(i,j);
      rows.push({id:i+','+j,position:{x:i*CELL,y:0,z:j*CELL},streets:[STREET_NAMES.ns[i],STREET_NAMES.ew[j]],
       control,signal:control==='signal'?phaseForGroup(signalGroup(i,j),time):null});
@@ -213,7 +214,7 @@
   const p=player,ride=globalThis.CycleRide?.current;
   return {...base,district:globalThis.DistrictTest?.describe(),handling:globalThis.Handling?.status(),cycle:ride?{site:ride.site,speed:ride.speed,steer:ride.steer,lean:ride.lean,skid:ride.skid,stopping:ride.stopping}:undefined,player:{position:point(p.car?.pos||p.pos),study:globalThis.PlayerStudy?.info(),yaw:p.car?.h??p.yaw,health:p.hp,armor:p.armor,cash:p.cash,
    weapon:p.weapon,owned:{...p.own},ammo:{...p.ammo},gloves:p.gloves,down:p.down,vehicle:p.car?id(p.car):null,speed:p.car?.speed??p.pace??0},
-   camera:{mode:caseCamera.enabled?'case':['follow','low','aerial','cockpit'][cameraMode],position:point(camera.position),yaw:camYaw+lookYaw,pitch:lookPitch},
+   camera:{mode:caseCamera.enabled?'case':globalThis.CompactCity&&camera?.userData?.pedestrianEye?'eye':['follow','low','aerial','cockpit'][cameraMode],position:point(camera.position),yaw:camYaw+lookYaw,pitch:lookPitch},
    hudVisible:!$('ui').classList.contains('cleanView'),objective:$('obj').textContent,interaction:actionCtx()?.label??null,
    law:{wanted,heat,seen:LAW.seen,evadeSeconds:evadeT,lastKnown:LAW.known?point(LAW.anchor):null,scene:LAW.scene?point(LAW.scene):null,
     checkedAreas:LAW.checked.size,reportedPlates:[...LAW.plates.keys()],

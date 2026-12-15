@@ -1,9 +1,9 @@
-/* Isolated local construction trial. The street still owns the routes and
- * playable boundary. Only the tied hulls move, never the pile-supported deck. */
+/* Local construction trial. The street owns the routes and playable
+ * boundary. Moving hulls never move the pile-supported deck. */
 globalThis.QuayReview=(()=>{
  const site=globalThis.location;
  if(!site||!['localhost','127.0.0.1','[::1]'].includes(site.hostname)||
-    new URLSearchParams(site.search).get('quay')!=='review')return null;
+    (!globalThis.CompactCity&&new URLSearchParams(site.search).get('quay')!=='review'))return null;
  const T=THREE,V=T.Vector3,fleet=[],sides=[-1,1],water={},point=new V();
  const oceanFrames=HARBOR.boats.map(()=>new T.Vector4()),normal=new V();
  const spacing=.336,mean=-.34;
@@ -55,8 +55,10 @@ globalThis.QuayReview=(()=>{
    for(const [k,l] of a.lines.entries()){
     const {dock,local,current,rest}=l;
     current.copy(local).applyQuaternion(a.root.quaternion).add(a.root.position);
+    const release=a.trip?.release||0;
+    if(release)current.lerp(dock,release);
     const d=current.distanceTo(dock);
-    l.slack=rest-d;
+    l.slack=rest*(1-release)-d;
     if(!mesh.visible)continue;
     const dx=current.x-dock.x,dz=current.z-dock.z,h=Math.hypot(dx,dz),dy=current.y-dock.y;
     // Match the length of the drawn parabola to the slack after each
@@ -111,6 +113,7 @@ globalThis.QuayReview=(()=>{
     const depth=clamp(gap,.188,dia);
     this.compression=dia-depth;
     group.quaternion.copy(a.root.quaternion).invert();
+    if(a.trip)group.quaternion.multiply(a.trip.heading);
     group.position.set(0,-.19,side*depth*.5).applyQuaternion(group.quaternion).add(fixed);
     group.scale.z=depth/dia;
     point.set(0,.337,0).applyQuaternion(group.quaternion).add(group.position);
@@ -156,6 +159,12 @@ globalThis.QuayReview=(()=>{
    }
   }else{
    box(.912,.868,0,.69,.863,1.32);box(-a.b.length*.5-.176,.49,0,.592,1.04,.556);
+   if(a.pilot){
+    const {seat}=a.pilot;
+    box(seat.x,seat.y-.058,0,.51,.116,.56);
+    box(seat.x-.248,seat.y+.222,0,.094,.49,.56);
+    for(const side of sides)box(side>0?-2.96:-1.62,.645,side*.772,1.37,.405,.425);
+   }
   }
   for(const f of a.fenders){
    f.index=body.shapes.length;box(f.fixed.x,.045,f.fixed.z,.28,.61,f.diameter);
@@ -178,31 +187,38 @@ globalThis.QuayReview=(()=>{
   pose(a);return a;
  }
  function pose(a){
-  const {root,origin,state:s,b,uniform}=a;
-  root.position.set(origin.x+s.along,s.heave,origin.z+s.across);
-  root.rotation.set(s.roll,s.yaw,s.pitch,'YXZ');
-  uniform.set(root.position.x,root.position.z,Math.cos(s.yaw),Math.sin(s.yaw));
+  const {root,origin,state:s,b,uniform,trip}=a;
+  const angle=s.yaw+(trip?.yaw||0);
+  root.position.set(origin.x+s.along+(trip?.x||0),s.heave,origin.z+s.across+(trip?.z||0));
+  root.rotation.set(s.roll,angle,s.pitch,'YXZ');
+  uniform.set(root.position.x,root.position.z,Math.cos(angle),Math.sin(angle));
+  if(trip)trip.heading.setFromAxisAngle(THREE.Object3D.DefaultUp,angle);
   a.clearance=Infinity;
   for(const f of a.fenders){
    point.copy(f.fixed).applyQuaternion(root.quaternion).add(root.position);
-   const gap=b.side*(point.z-a.edge);
+   const alongside=!trip?.free||point.x<HARBOR.docks[b.dock].x1&&uniform.z>.8;
+   const gap=alongside?b.side*(point.z-a.edge)/(trip?uniform.z:1):Infinity;
    f.pose(gap);a.clearance=Math.min(a.clearance,gap);
   }
-  a.updateLines();
+  if(!trip?.free)a.updateLines();
  }
  function integrate(a,dt,t,w){
-  const {b,root,state:s,velocity:v,mass}=a;
+  const {b,root,state:s,velocity:v,trip}=a;
+  const mass=a.mass+(trip?.load||0);
   const x=root.position.x,z=root.position.z,u=b.length*.27,k=b.beam*.358;
-  const front=height(x+u,z,t,w),back=height(x-u,z,t,w);
-  const south=height(x,z+k,t,w),north=height(x,z-k,t,w);
-  const heave=(front+back+south+north)*.25-mean;
+  // Rotate sample positions with a departing launch. The estimated waterplane
+  // is 70% of its length × beam, with an extra draft for its actual rider.
+  const cos=trip?Math.cos(trip.yaw):1,sin=trip?Math.sin(trip.yaw):0;
+  const front=height(x+u*cos,z-u*sin,t,w),back=height(x-u*cos,z+u*sin,t,w);
+  const south=height(x+k*sin,z+k*cos,t,w),north=height(x-k*sin,z-k*cos,t,w);
+  const heave=(front+back+south+north)*.25-mean-(trip?.load||0)/(1025*.7*b.length*b.beam);
   const windX=w.windX*Math.abs(w.windX),windZ=w.windZ*Math.abs(w.windZ);
   // Damped heave, roll and pitch about static displacement. In plane,
   // pressure on the exposed profile works against slack lines and rubber.
   const exposure=b.type==='launch'?.82:b.type==='sail'?1.04:1.36;
   let fx=.6*windX*b.beam*exposure,fz=.6*windZ*b.length*exposure;
   let torque=-fz*.057*b.length;
-  for(const l of a.lines){
+  if(!trip?.free)for(const l of a.lines){
    if(l.slack>=0)continue;
    const dx=l.dock.x-l.current.x,dz=l.dock.z-l.current.z;
    const pull=Math.min(.23,-l.slack)*54000/(l.rest-l.slack);
@@ -221,8 +237,9 @@ globalThis.QuayReview=(()=>{
    if(next!==s[key])v[key]=0;
   };
   move('heave',heave,5.9,.30);
-  move('pitch',(front-back)/(2*u),4.6,.067);
-  move('roll',(north-south)/(2*k)-windZ*.000038,3.9,.067);
+  move('pitch',(front-back)/(2*u)+(trip?.trim||0),4.6,.067);
+  move('roll',(north-south)/(2*k)-windZ*.000038+(trip?.bank||0),3.9,.067);
+  if(trip?.free)fx=fz=torque=0;
   move('along',0,.89,.213,fx/mass);
   move('across',0,1.13,.088,fz/mass);
   move('yaw',0,1.17,.016,torque/(mass*(b.length*b.length+b.beam*b.beam)/12));
@@ -247,7 +264,7 @@ globalThis.QuayReview=(()=>{
  function step(dt,t){
   if(!landing)return;
   const at=typeof camera!=='undefined'?camera.position:player.pos;
-  const distance=Math.hypot(at.x-W-83,at.z-971);
+  const distance=Math.hypot(at.x-W-83,at.z-HARBOR.centerZ);
   landing.root.visible=distance<305;
   landing.detail.visible=distance<(QUALITY.level===0?21:44);
   QuayCraft.rain.value=weather.wetness??weather.rain??0;
@@ -255,10 +272,13 @@ globalThis.QuayReview=(()=>{
   if(!landing.root.visible)return;
   for(const a of fleet){
    if(!a.body||a.body.world!==PH.w)a.body=hullBody(a);
-   const distance=Math.hypot(at.x-a.origin.x,at.z-a.origin.z);
+   if(a.trip)globalThis.CoastTransit.advance(a.trip,dt);
+   const atBoat=a.trip?a.root.position:a.origin;
+   const distance=Math.hypot(at.x-atBoat.x,at.z-atBoat.z);
    a.detail.visible=distance<(QUALITY.level===0?16:33);
-   a.warps.visible=distance<84;
+   a.warps.visible=distance<84&&!(a.trip?.release>.995);
    integrate(a,dt,t,weather);
+   if(a.trip)globalThis.CoastTransit.wake(a.trip,dt);
   }
  }
  // Keep the existing top board registrations and unbroken physical edge.
@@ -457,6 +477,7 @@ globalThis.QuayReview=(()=>{
  function finish(){
   for(const edge of landing.edges)fasteners(edge);
   for(const [i,b] of HARBOR.boats.entries())fleet.push(prepare(b,i));
+  globalThis.CoastTransit?.fitLanding(landing);
   landing.fixed.finish();landing.fine.finish();
   Object.assign(landing,trolley());
  }
@@ -473,13 +494,15 @@ globalThis.QuayReview=(()=>{
    float gap=max((abs(u)-.5)*${b.length.toFixed(3)},z-beam);
    occlusion=max(occlusion,1.-smoothstep(-.03,.58,gap));
   }`).join('\n');
+  const travel=globalThis.CoastTransit?25:0;
   sh.fragmentShader='uniform vec4 quayFrame[4];\n'+sh.fragmentShader.replace(
-   'float sunTrail=',`if(p.y>944.&&p.y<999.&&p.x>1085.&&p.x<1125.){
+   'float sunTrail=',`if(p.y>${HARBOR.quay.z0-1-travel}.&&p.y<${HARBOR.quay.z1+1}.&&p.x>${W+61}.&&p.x<${W+101+travel}.){
      float occlusion=0.;
      ${fields}
      gl_FragColor.rgb*=1.-.48*occlusion;
     }
     float sunTrail=`);
+  globalThis.CoastTransit?.waterContact(sh);
  }
  return {begin,edge,piles,finish,step,waterContact,fleet,get landing(){return landing;}};
 })();

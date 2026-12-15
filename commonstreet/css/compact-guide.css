@@ -1,0 +1,114 @@
+/* Local coastal edition. The same dialog owns travel and weather. */
+#cityMap.coastal-guide{
+ --paper:#faf5e9;--ink:#143639;--tide:#236665;--sub:#506563;--line:#cfcaba;--amber:#ffbf67;
+ background:var(--paper);color:var(--ink);color-scheme:light;
+ width:min(1120px,calc(100% - 22px));border:1px solid #f2eddc;border-radius:14px;
+ box-shadow:0 22px 70px #021c22aa;scrollbar-gutter:stable;
+}
+#cityMap.coastal-guide::backdrop{background:#081f25aa}
+.coastal-guide .city-map-header{padding:9px 17px 9px 21px;border:0;background:var(--ink);color:var(--paper)}
+.coastal-guide .city-map-header h2{font-size:21px;font-weight:800;letter-spacing:-.045em}
+.coastal-guide .guide-title{font-size:12px;font-weight:650;letter-spacing:.04em;border-left:1px solid #ffffff59;padding-left:13px;margin-left:15px}
+#cityMap.coastal-guide #mapClose{font-size:25px;background:none;color:inherit;border-color:#ffffff57;line-height:1}
+.coastal-guide .city-map-body{grid-template-columns:minmax(0,1fr) minmax(288px,30%);gap:16px;padding:16px 18px}
+.coastal-guide #mapFrame{border:1px solid #acb5aa;max-width:min(100%,calc((100dvh - 166px) * var(--map-ratio,1)));border-radius:8px}
+.coastal-guide .city-map-area{align-self:center}
+.coastal-guide #mapLegend{justify-content:flex-start;align-items:center;gap:6px 14px;margin-top:9px;color:var(--sub);min-height:24px}
+.coastal-guide #mapLegend .guide-here{font-weight:700;color:var(--ink);gap:7px}
+.coastal-guide .guide-here:before{content:"";width:9px;height:9px;border-radius:50%;background:#1d74ce;border:2px solid white;box-shadow:0 0 0 1px #165981;margin-left:2px}
+.coastal-guide #mapLegend [hidden]{display:none}
+#cityMap.coastal-guide button:focus-visible,.coastal-guide summary:focus-visible,#cityMap.coastal-guide input:focus-visible{outline:3px solid #c87323;outline-offset:1px}
+#cityMap.coastal-guide .guide-marker{
+ position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;
+ width:28px;height:28px;padding:0;pointer-events:auto;background:var(--ink);
+ border:2px solid var(--paper);border-radius:50%;color:white;
+ font:750 12px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ box-shadow:0 1px 4px #0d222a70;
+}
+#cityMap .guide-marker.multiple{box-shadow:0 0 0 1px var(--ink),0 0 0 3px #fff8e6a1,0 1px 6px #152a30b3}
+#cityMap .guide-marker.dim{opacity:.22}
+#cityMap .guide-marker:is(.nearby,:hover,:focus-visible,[aria-pressed=true],.chosen){
+ background:var(--amber);color:var(--ink);border-color:var(--ink);z-index:1;opacity:1
+}
+.coastal-guide #mapPin{z-index:3;width:34px;height:34px;border:3px solid #e4752a;box-shadow:0 0 0 1px white,0 0 0 6px #e4752a42;background:transparent}
+.coastal-guide #mapPlayer{z-index:2;width:15px;height:15px;background:#1d74ce;border:2px solid white;box-shadow:0 0 0 1px #165981,0 0 0 5px #3980ba49}
+.coastal-guide #mapPlayer.over-number{width:37px;height:37px;border:3px solid #1d74ce;background:none;box-shadow:0 0 0 1px white}
+.coastal-guide #mapPlayer:after{
+ content:"";position:absolute;inset:-12px;
+ background:#1d74ce;clip-path:polygon(50% 0,calc(50% - 6px) 8px,calc(50% + 6px) 8px);
+ transform:rotate(var(--heading,0))
+}
+.coastal-guide .city-map-controls{
+ padding:0;border:none;background:transparent;display:flex;flex-direction:column;
+ align-self:stretch;gap:8px;min-height:min(365px,60dvh)
+}
+.coastal-guide .guide-search{
+ display:block;width:100%;padding:12px;background:#fffdf6;
+ color:var(--ink);border:1px solid #bcbfb5;border-radius:7px;font:550 14px/1.3 Inter,system-ui,sans-serif;
+ -webkit-user-select:text;user-select:text;touch-action:manipulation;
+}
+.coastal-guide .guide-search::placeholder{color:#617473}
+.coastal-guide .guide-results{display:flex;align-items:center;justify-content:space-between;min-height:25px;font-weight:700;font-size:12px}
+#cityMap .guide-reset,#cityMap .guide-stop{padding:4px 6px;border:0;background:none;color:var(--tide);text-decoration:underline;font-weight:700}
+.coastal-guide .guide-list{
+ flex:1 1 0;height:0;min-height:90px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ border-block:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#92aaa5 transparent
+}
+#cityMap .guide-place{
+ display:grid;width:100%;grid-template-columns:25px 1fr auto;align-items:center;gap:9px;
+ text-align:left;padding:10px 6px 10px 2px;background:none;color:var(--ink);border:0;
+ font:680 13px/1.29 Inter,system-ui,sans-serif;
+}
+#cityMap .guide-place+.guide-place{border-top:1px solid #dbd6c9}
+#cityMap .guide-place b{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px}
+#cityMap .guide-place:is(:hover,:focus-visible,.chosen){background:#eee5cf;outline-offset:-3px}
+#cityMap .guide-place.chosen b{background:var(--amber);color:var(--ink)}
+.guide-place small{display:block;margin-top:3px;color:var(--sub);font-size:11.5px;font-weight:500}
+.guide-distance{color:var(--sub);font-weight:560;font-variant-numeric:tabular-nums;font-size:11px}
+.guide-empty{font-size:14px}
+.coastal-guide #mapConfirm{background:#eee5cf;border:0;border-radius:8px;margin:0;padding:12px}
+.coastal-guide #mapQuestion{font-size:15px;font-weight:780;margin:0}
+.coastal-guide .guide-detail{font-size:12px;line-height:1.35;margin:4px 0 10px}
+.coastal-guide #mapConfirm button{background:#fffaf0;color:var(--ink);border-color:var(--line);font-weight:700}
+.coastal-guide #mapConfirm #mapGo{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.coastal-guide #mapStatus{color:#8d351a;font-weight:600}
+.coastal-guide .guide-weather{font-size:13px}
+.coastal-guide summary{cursor:pointer;padding:10px 0;font-weight:700}
+.coastal-guide summary span{float:right;font-weight:550;font-size:12px;color:var(--tide)}
+.coastal-guide .guide-weather h3,.coastal-guide .map-sky{display:none}
+.coastal-guide #mapTime{accent-color:var(--tide)}
+.coastal-guide #mapClock,.coastal-guide #mapWeatherName{color:var(--ink)}
+.coastal-guide #mapWeather{grid-template-columns:repeat(5,minmax(0,1fr))}
+#cityMap.coastal-guide .map-weather-choice{background:#eee5cf;color:var(--ink);border-color:var(--line);font-size:20px}
+#cityMap.coastal-guide .map-weather-choice[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#mapOpen:has(.guide-key){position:relative}
+.guide-key,.guide-readout{font-weight:720;line-height:1.3;color:#fffbef;border-radius:5px;background:#102023e8;border:1px solid #fffae788;pointer-events:none}
+.guide-key{position:absolute;right:3%;bottom:3%;font-size:11px;padding:3px 5px}
+.guide-readout:not([hidden]){display:inline-block;margin-top:6px;font-size:12px;padding:6px 9px}
+.guide-bearing{position:absolute;inset:0;pointer-events:none}
+.guide-bearing::before{
+ content:"";position:absolute;top:-3px;left:50%;margin-left:-9px;width:18px;height:18px;
+ background:#ffbb53;clip-path:polygon(50% 0,100% 100%,50% 81%,0 100%)
+}
+@media(max-width:840px){
+ .coastal-guide .city-map-body{gap:10px;padding:10px;grid-template-columns:minmax(0,1fr) minmax(240px,36%)}
+ #cityMap.coastal-guide .guide-marker{width:23px;height:23px;font-size:11px}
+ .coastal-guide .guide-title{display:none}
+ .coastal-guide .guide-search{font-size:16px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .coastal-guide .city-map-body{grid-template-columns:1fr}
+ .coastal-guide .city-map-controls{min-height:min(320px,46dvh)}
+ .coastal-guide #mapFrame{max-width:100%}
+ .coastal-guide .guide-legend{font-size:11px}
+ .coastal-guide .city-map-header{padding:4px 10px}
+}
+@media(max-height:510px){
+ .coastal-guide .city-map-header{padding:3px 10px}
+ .coastal-guide .city-map-body{padding:8px;gap:9px}
+ .coastal-guide #mapFrame{max-width:min(100%,calc((100dvh - 118px) * var(--map-ratio,1)))}
+ .coastal-guide .city-map-controls{min-height:calc(100dvh - 93px);gap:4px}
+ #cityMap.coastal-guide .guide-marker{width:21px;height:21px;font-size:10px}
+ .coastal-guide #mapLegend .guide-legend{display:none}
+}
+@media(pointer:coarse){.guide-key{display:none}}

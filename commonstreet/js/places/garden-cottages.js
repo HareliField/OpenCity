@@ -67,7 +67,7 @@ function buildGardenCottages(B){
   const p=CottageFittings.plan(variant,col<0?'E':'W'),cz=lerp(R.z0+6.26,R.z1-6.26,row/2);
   const house=worksRect(cx-p.w,cx+p.w,cz-p.d,cz+p.d);
   Object.assign(house,{eave:p.eave,rise:p.rise,run:p.w+.23,depth:p.d*2+.42,cx,cz});
-  if(globalThis.FittedHomes&&B.i===11&&B.j===2&&col<0){p.address=row+1;p.study=row===1;}
+  if(globalThis.FittedHomes&&col<0&&(globalThis.CompactCity?B.i===2&&B.j===3:B.i===11&&B.j===2)){p.address=row+1;p.study=row===1;}
   gardenRoof(B,house);furnishCottage(B,house,p);
   // Planted strips along the outer wall leave the inward-facing gates and steps clear.
   const stripX=col<0?house.x0-.85:house.x1+.85;

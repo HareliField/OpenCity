@@ -7,19 +7,22 @@
  const legendLabels={store:'Shop',bank:'Bank',gunshop:'Gun shop',hospital:'Hospital',police:'Police',
   chop:'Salvage',spray:'Respray',harbor:'Harbor',port:'Port',lighthouse:'Lighthouse'};
  const area=globalThis.DistrictTest;
- if(area)legendLabels.site='Test stop';
+ const guide=area?.compact&&globalThis.CompactGuide;
+ let directory;
+ if(area)legendLabels.site=area.compact?'Destination':'Test stop';
  const icons={...MICON,site:['•','#e8b679'],harbor:['⚓','#abe1df'],port:['▥','#e6c57e'],lighthouse:['✦','#eedda9']};
  const weatherIcons={clear:'☀',clouds:'⛅',overcast:'☁',fog:'≋',drizzle:'☂',rain:'🌧',
   storm:'⛈',mix:'🌨',snow:'❄',blizzard:'❅'};
  let destination=null,returnFocus=null,initialized=false,previewFrame=0;
 
  const origin=area?area.bounds:{x0:-HALF,z0:-HALF};
- const scale=area?6:MAP_SCALE;
+ const scale=guide?3:area?6:MAP_SCALE;
  function mapPosition(element,x,z){
   element.style.left=100*(x-origin.x0)*scale/map.width+'%';
   element.style.top=100*(z-origin.z0)*scale/map.height+'%';
  }
  function streetPlan(){
+  if(area.compact&&globalThis.CompactGuide?.draw){CompactGuide.draw(map,area,scale);return}
   const {x0,x1,z0,z1}=area.bounds;
   map.width=(x1-x0)*scale;map.height=(z1-z0)*scale;
   $('cityMapTitle').textContent=area.name;
@@ -66,12 +69,24 @@
    map.getContext('2d').drawImage(MMB,0,0);
   }
   frame.style.setProperty('--map-ratio',String(map.width/map.height));
+  if(guide)directory=guide.setup(area,places.map(landmark),choose,clearSelection,mapPosition);
+  else addLandmarks();
+  for(const [key,front] of Object.entries(WEATHER_FRONTS)){
+   const button=document.createElement('button');
+   button.type='button';button.className='map-weather-choice';button.textContent=weatherIcons[key];
+   button.dataset.weather=key;button.title=front.label;button.setAttribute('aria-label',front.label);
+   button.addEventListener('click',()=>setConditions(undefined,key));
+   weatherChoices.append(button);
+  }
+  initialized=true;
+ }
+ function addLandmarks(){
   const destinations=places.map(landmark),legend=new Set();
   if(area){
    const stops=area.places();
    if(stops.length){
     const label=document.createElement('label'),list=document.createElement('select');
-    label.className='street-selector';label.append('Street test stops',list);
+    label.className='street-selector';label.append(area.compact?'Find a place':'Street test stops',list);
     list.add(new Option('Choose a destination',''));
     for(const p of stops)list.add(new Option(p.name,p.id));
     list.onchange=()=>{
@@ -108,14 +123,6 @@
    badge.textContent=icons[kind][0];badge.style.setProperty('--marker-color',icons[kind][1]);
    badge.setAttribute('aria-hidden','true');span.append(badge,label);$('mapLegend').append(span);
   }
-  for(const [key,front] of Object.entries(WEATHER_FRONTS)){
-   const button=document.createElement('button');
-   button.type='button';button.className='map-weather-choice';button.textContent=weatherIcons[key];
-   button.dataset.weather=key;button.title=front.label;button.setAttribute('aria-label',front.label);
-   button.addEventListener('click',()=>setConditions(undefined,key));
-   weatherChoices.append(button);
-  }
-  initialized=true;
  }
  function syncClimate(){
   const minutes=Math.min(1439,Math.floor(weather.hour*60+1e-6));
@@ -123,6 +130,7 @@
   clockLabel.textContent=weather.clockText;
   timeControl.setAttribute('aria-valuetext',weather.clockText);
   $('mapWeatherName').textContent=WEATHER_FRONTS[weather.kind].label;
+  directory?.climate();
   for(const button of weatherChoices.children)button.setAttribute('aria-pressed',String(button.dataset.weather===weather.kind));
  }
  function setConditions(hour,kind){
@@ -135,15 +143,18 @@
  }
  function clearSelection(){
   destination=null;pin.hidden=confirm.hidden=true;status.textContent='';
+  directory?.select(null);
  }
  function choose(target,source){
-  if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,1)){
-   clearSelection();status.textContent='Outside this street test. Pick a point further inside the map.';return;
+  const invalid=guide?!guide.dry(target.x,target.z,.38):area&&!area.inside(target.x,target.z,1);
+  if(invalid){
+   clearSelection();status.textContent=area?.compact?'Choose a street, walkway or dry landing.':'Outside this street test. Pick a point further inside the map.';return;
   }
-  destination=target;returnFocus=source;
+  destination=guide?{...target}:target;returnFocus=source;
   mapPosition(pin,target.x,target.z);
   question.textContent=target.name?'Travel to '+target.name+'?':'Travel to this location?';
   pin.hidden=confirm.hidden=false;status.textContent='';
+  directory?.select(target);
   $('mapCancel').focus({preventScroll:true});
   confirm.scrollIntoView({block:'nearest'});
  }
@@ -159,10 +170,24 @@
   // The dialog restores the previously focused element when it closes.
   canvas.focus({preventScroll:true});
   cityMap.showModal();
+  directory?.show();
   cityMap.scrollTop=0;
  }
  function landing(target){
   const car=player.car,radius=car?Math.hypot(car.spec.W,car.spec.L)/2:.36;
+  if(guide){
+   for(const spot of guide.candidates(target,car)){
+    const {x,z}=spot;
+    if(!guide.dry(x,z,radius+.02))continue;
+    const at=new V3(x,groundY(x,z),z);
+    if(!Number.isFinite(at.y)||at.y<-.1||collideWorld(at,radius))continue;
+    if(cars.some(other=>other!==car&&bodyInsideCar(other,at,radius)))continue;
+    if(peds.some(p=>!p.dead&&Math.abs(p.pos.y-at.y)<1.5&&dist2(p.pos,at)<radius+.7))continue;
+    if(car)target.yaw=spot.yaw;
+    return at;
+   }
+   return null;
+  }
   if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,radius+1))return null;
   if(target.x<MINX||target.z<MINZ||target.x>W+150||target.z>FREIGHT.z1)return null;
   // Clamp nothing to the shore. A point in the water should stay invalid.
@@ -184,6 +209,12 @@
   return null;
  }
  opener.addEventListener('click',open);
+ if(guide)addEventListener('keydown',e=>{
+  if(e.code!=='KeyM'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||
+     e.target.matches?.('input,textarea,select,[contenteditable]'))return;
+  if(cityMap.open)cityMap.close();
+  else if(!document.querySelector('dialog[open]'))open();
+ });
  $('mapClose').addEventListener('click',()=>cityMap.close());
  cityMap.addEventListener('close',()=>{
   clearSelection();clock.getDelta();resetGraphicsSample();
@@ -207,6 +238,7 @@
    return;
   }
   relocatePlayer(landed,destination.yaw??player.yaw);
+  directory?.arrived();
   hud();drawMap();renderFrame(time);
   globalThis.commonstreetAgentEvent?.('mapTravel',{destination:destination.name,position:{x:player.pos.x,y:player.pos.y,z:player.pos.z}});
   cityMap.close();

@@ -263,6 +263,16 @@ globalThis.CoastalGround=(()=>{
     float field=fbm2(p*.11)+.24*(fbm2(p*.73)-.5);
     grass*=mix(vec3(.24,.48,.28),vec3(.58,.81,.53),smoothstep(.29,.71,field+.38*(flecks-.5)));
     float patches=max(smoothstep(.51,.75,field)*.68,smoothstep(.53,.78,hollow)*.71);
+    #ifdef TENDED_GRASS
+     // Cut direction changes on adjacent passes. Keep exposed soil in the
+     // wet hollows and under real footsteps, with fewer isolated dry holes.
+     float cutDirection=sin(2.65*p.x+1.14*p.y+.18*flecks);
+     float tips=vnoise(p*vec2(35.,129.)+vec2(31.*flecks,9.*field));
+     float thatch=smoothstep(.31,.81,field+.14*cutDirection+.16*(1.-wet)-.27*soft);
+     grass*=mix(vec3(.93,1.14,1.05),vec3(1.48,1.21,.84),thatch);
+     grass*=.81+.071*cutDirection+.38*tips;
+     patches*=.32+.41*soft;
+    #endif
     float exposedSoil=max(patches,max(mud,press.b*(.17+.47*soft)));
     vec3 earth=mix(vec3(.45,.385,.31),vec3(.26,.192,.144),soft)*bare;
     diffuseColor.rgb*=mix(grass*(1.-.23*wet),earth,exposedSoil);
@@ -284,6 +294,7 @@ globalThis.CoastalGround=(()=>{
  }
  function substrate(mat,soil,shore,deck,ctx){
   const sand=!soil;
+  if(!sand&&!ctx.studio&&globalThis.CompactFoliage)mat.defines={...mat.defines,TENDED_GRASS:1};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,ctx.climate,ctx.marks.uniforms,ctx.mirror,{uGroundClock:ctx.clock,fieldSoil:{value:soil}});
    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround;')
@@ -390,7 +401,7 @@ globalThis.CoastalGround=(()=>{
    float farWake=.49*smoothstep(2.4,9.,coverHeight(p.xz-dir*13.)-p.y);
    return uWind*(1.-max(nearWake,farWake))*mix(.09,1.,step(coverHeight(p.xz)-.25,p.y));
   }`;
- function bladeMaterial(ctx=cityContext(),centre=null){
+ function bladeMaterial(ctx=cityContext(),centre=null,spacing=.2){
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,side:THREE.DoubleSide,envMapIntensity:.25});
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,ctx.climate,ctx.marks.uniforms,{uGroundClock:ctx.clock,vergeCentre:{value:centre}});
@@ -410,7 +421,7 @@ globalThis.CoastalGround=(()=>{
      vec2 heading=shoots/max(.002,length(shoots));
      transformed.y-=blade*.83*bend;
      transformed.xz+=blade*(breeze*(.022+.013*phase)*(1.-bend)+bend*heading*.55);
-     ${centre&&!ctx.studio?'transformed*=1.-smoothstep(2.16,3.45,length(root.xz-vergeCentre));':''}`);
+     ${centre&&!ctx.studio?`transformed*=1.-smoothstep(2.16,3.45,length(root.xz-vergeCentre)*${(.2/spacing).toFixed(5)});`:''}`);
   };
   mat.customProgramCacheKey=()=>centre?'close-verge-wind':'verge-wind';
   return mat;
@@ -442,13 +453,13 @@ globalThis.CoastalGround=(()=>{
 
  // A single reusable instance buffer. Quantize the window, never the roots:
  // each 20 cm cell has an independent seed even when its neighbours stream out.
- function nearVerge(ctx=cityContext()){
+ function nearVerge(ctx=cityContext(),turf=null,reserved=null){
   const centre=new THREE.Vector2(),patch=clumps();
   let seed=813;
   const sample=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  patch.tuft(0,0,0,.096,sample,.56,8);
-  const radius=ctx.studio?10:20;
-  const mesh=new THREE.InstancedMesh(patch.build(),bladeMaterial(ctx,centre),radius*radius*4);
+  if(!turf)patch.tuft(0,0,0,.096,sample,.56,8);
+  const radius=ctx.studio?10:20,spacing=turf?.userData.spacing??.2;
+  const mesh=new THREE.InstancedMesh(turf||patch.build(),bladeMaterial(ctx,centre,spacing),radius*radius*4);
   mesh.name='Rooted meadow grasses';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const m=new THREE.Matrix4(),scale=new THREE.Vector3();
@@ -462,11 +473,12 @@ globalThis.CoastalGround=(()=>{
    x0=cx;z0=cz;
    const y=ctx.studio?0:b.i===13?.16:.17;
    let count=0;
-   for(let i=cx*5-radius;i<cx*5+radius;i++)for(let j=cz*5-radius;j<cz*5+radius;j++){
+   const column=Math.round(cx/spacing),row=Math.round(cz/spacing);
+   for(let i=column-radius;i<column+radius;i++)for(let j=row-radius;j<row+radius;j++){
     seed=Math.imul(i+71,73856093)^Math.imul(j-11,19349663);
-    const x=(i+.03+.94*sample())*.2,z=(j+.03+.94*sample())*.2;
+    const x=(i+.03+.94*sample())*spacing,z=(j+.03+.94*sample())*spacing;
     if(ctx.studio?Math.max(Math.abs(x),Math.abs(z))>1.84:
-     ((x-cx)**2+(z-cz)**2>4.3**2||!onVerge(b,x,z,.19)))continue;
+     ((x-cx)**2+(z-cz)**2>(21.5*spacing)**2||!onVerge(b,x,z,.19)||reserved?.(x,z,.26)))continue;
     const low=hollow(x,z);
     if(low>.8||sample()<.12+.78*ramp(.43,.78,low))continue;
     const height=(.47+.97*sample())*(1-.35*ramp(.34,.68,low));
@@ -610,6 +622,6 @@ globalThis.CoastalGround=(()=>{
   return {root,update,dispose};
  }
  return {drain,stampDrains,air,shoreDistance,surface,ground,pace,wheel,step,
-  windGLSL,surfGLSL,bladeMaterial,clumps,nearVerge,fieldMaterial,beachMaterial,exhibit,
+  windGLSL,surfGLSL,bladeMaterial,clumps,nearVerge,onVerge,fieldMaterial,beachMaterial,exhibit,
   newImpressions:()=>new Impressions(),trackGLSL};
 })();
