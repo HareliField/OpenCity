@@ -78,6 +78,7 @@ globalThis.IvyKnight = (() => {
     });
     let at = 0, gaze = 0, interest = 0, elapsed = 0, attention = 10;
     let stopped = 0, visitor = false, requested = false, eyes = 0;
+    let glance=Infinity, glanceLimit=0,lookDown=0;
     const ease = (a,b,t) => {
       const u = Math.min(1,Math.max(0,(t-a)/(b-a)));
       return u*u*(3-2*u);
@@ -93,23 +94,32 @@ globalThis.IvyKnight = (() => {
       attention += dt;
       if (near && !visitor && attention>2.5) {
         requested = true;
+        glance=0;
+        glanceLimit=.62+.16*Math.abs(Number.isFinite(yaw)?Math.sin(yaw):0);
         attention = 0;
       }
-      if (!near) requested=false;
+      if (!near) {requested=false;glance=Infinity;}
       visitor = !!near;
       const follow = 1-Math.exp(-5.3*dt);
-      const targetYaw = Math.max(-.70,Math.min(.70,Number.isFinite(yaw) ? yaw : 0));
+      const limit=present ? .56 : .70;
+      const targetYaw = Math.max(-limit,Math.min(limit,Number.isFinite(yaw) ? yaw : 0));
       eyes += (targetYaw-eyes)*(1-Math.exp(-28*dt));
-      gaze += follow*(targetYaw-gaze);
+      // The guest leaving removes the look weight. Keep the last bearing
+      // during that fade so the two filters do not double the return speed.
+      if(!present||near)gaze += follow*(targetYaw-gaze);
       // Only pause after the bottom edge is supported by the wood.
       const waiting = present ? at/hz>5.65 || at/hz<.08 : at/hz>5.15 || at/hz<.36;
       if (waiting && requested) {
+        // A visitor who arrived halfway through the read gets a brief
+        // second look as the sleeve settles on the counter.
+        if(present&&attention>1.75){glance=0;glanceLimit=.43;}
         stopped = 1.75;
         requested = false;
       }
       stopped = Math.max(0,stopped-dt);
       if (!near) stopped = 0;
-      const focus = near ? Math.max(1-ease(1.15,2.3,attention),ease(.03,.47,stopped)) : 0;
+      const focus = present ? 1-ease(glanceLimit,glanceLimit+.39,glance) :
+        near ? Math.max(1-ease(1.15,2.3,attention),ease(.03,.47,stopped)) : 0;
       interest += (focus-interest)*follow;
       if (stopped===0) at = (at+dt*hz)%track.length;
       const f = Math.floor(at), k = (f+1)%track.length, a = at-f;
@@ -125,17 +135,30 @@ globalThis.IvyKnight = (() => {
         refs[i].rotation.set(sample(j),sample(j+1),sample(j+2));
       }
       present?.(at/hz);
-      const nod = ease(.21,.48,attention)*(1-ease(.48,.85,attention));
+      const nod = present?0:ease(.21,.48,attention)*(1-ease(.48,.85,attention));
       head.rotation.y += (gaze-head.rotation.y)*interest + .026*Math.sin(2.43*elapsed)*(1-interest);
       head.rotation.x += (.024-head.rotation.x)*interest + .081*nod;
       waves.rotation.z += .004*Math.sin(elapsed*4.3)*Math.max(-4,Math.min(4,Number.isFinite(wind)?wind:0));
-      const blink = 1-ease(.014,.104,Math.min(Math.abs(attention-.09),Math.abs(elapsed%3.72-2.91)));
+      // The eyes leave the guest before the chin. Keep the sleeve at
+      // rest while the clerk checks its face, independent of visitor yaw.
+      const release=present&&near?ease(glanceLimit-.11,glanceLimit+.11,glance)*ease(.15,.59,stopped):0;
+      lookDown+=(release-lookDown)*-Math.expm1(-10*dt);
+      const settle=present?Math.min(1,lookDown+.22*(1-interest)*ease(.18,.44,stopped)):0;
+      if(present){
+        head.rotation.x+=.167*settle+.008*Math.sin(1.93*elapsed)*(1-interest);
+        head.rotation.y=THREE.MathUtils.clamp(head.rotation.y,-.61,.61);
+      }
+      const shiftBlink=present?Math.abs(glance-glanceLimit-.04):Infinity;
+      const blink = 1-ease(.014,.104,Math.min(shiftBlink,present?Infinity:Math.abs(attention-.09),
+        Math.abs(elapsed%3.72-2.91)));
+      glance+=dt;
       const read = ease(.31,1.23,at/hz)*(1-ease(4.17,4.91,at/hz))*(1-interest);
       const scan = .62*ease(1.74,1.89,at/hz)-.29-.55*ease(2.48,2.63,at/hz);
-      const saccade = (eyes-gaze)*1.8 + .16*eyes + read*scan;
+      const saccade = ((eyes-gaze)*1.8 + .16*eyes)*(present?Math.max(focus,interest):1) +
+        read*scan - .14*lookDown;
       face.morphTargetInfluences[0] = blink;
       face.morphTargetInfluences[1] = interest*(.86+.14*nod);
-      face.morphTargetInfluences[2] = read*(1-blink);
+      face.morphTargetInfluences[2] = Math.max(read,.66*lookDown)*(1-blink);
       face.morphTargetInfluences[3] = Math.max(-1,Math.min(1,saccade))*(1-blink);
       const n = rest.length;
       for (let i=0;i<n;i++) coord.array[i]=rest[i]+mix(deltas[n*f+i],deltas[n*k+i])/units;

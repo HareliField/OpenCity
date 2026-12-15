@@ -215,6 +215,41 @@ async function exercise(hz,destination,interrupt=false) {
   samples.push({hz,interrupt,albumLowM:floor,albumHighM:raised,offerFrames:held,
     largestComponentStepM:step,maxSampledPadGapMM:gap*1000,activities:[...actions]});
 }
+async function visitorStudy(yaw,stay,hz){
+  const actor=ivy.acquire();await actor.ready;
+  const head=actor.root.getObjectByName('Head'),face=actor.root.getObjectByName('Ivy'),album=actor.album;
+  let maxTurn=0,minEye=1,maxEye=-1,blink=0,returnEye=0,peakPitch=0,last=head.rotation.y;
+  const onset=[];
+  for(let i=0;i<Math.round((stay+1.2)*hz);i++){
+    const t=i/hz,near=t<stay;
+    actor.update(1/hz,{near,yaw:near?yaw:0,wind:1.1});
+    actor.root.updateMatrixWorld(true);
+    assert.equal(actor.album,album);
+    assert(Math.abs(head.rotation.y)<=.61+1e-6);
+    assert(Math.abs(head.rotation.y-last)*hz<4.5,JSON.stringify({t,last,yaw,stay,hz,current:head.rotation.y}));
+    last=head.rotation.y;
+    const [closed,,down,eye]=face.morphTargetInfluences;
+    assert([closed,down,eye].every(Number.isFinite));
+    if(t<.24)onset.push({lead:Math.abs(eye),yaw:Math.abs(head.rotation.y)});
+    if(near&&t<.75)maxTurn=Math.max(maxTurn,Math.sign(yaw)*head.rotation.y);
+    if(t>.6&&t<1.04)blink=Math.max(blink,closed);
+    if(t>1.08&&t<1.45){
+      peakPitch=Math.max(peakPitch,head.rotation.x);
+      returnEye=Math.max(returnEye,down);
+      if(stay>=2)assert.equal(actor.activity,'offer');
+    }
+    if(actor.activity==='offer')assert(Math.abs(lowest(album)-.95)<1e-5);
+    minEye=Math.min(minEye,eye);maxEye=Math.max(maxEye,eye);
+  }
+  if(Math.abs(yaw)>.2){
+    assert(maxTurn>.26,'acknowledgment did not turn toward the visitor');
+    assert(onset[0].lead>onset[0].yaw,'eyes must lead the neck');
+  }
+  if(stay>=2)assert(blink>.88&&returnEye>.48&&peakPitch>.085,'no visible break in eye contact');
+  assert(maxEye<=1&&minEye>=-1);
+  actor.release();
+  assert.equal(ctx.ResidentAssets.resourceCount(),0);
+}
 (async()=>{
   await lifecycle();
   const dest=process.argv[2]==='--record' ? process.argv[3] : null;
@@ -222,6 +257,12 @@ async function exercise(hz,destination,interrupt=false) {
     ctx.location.search=review?'?vinyl=review':'';
     for(const hz of [24,30,60]) await exercise(hz,hz===24?dest:null);
     await exercise(24,dest?dest+'-interrupt':null,true);
+  }
+  if(!dest){
+    ctx.location.search='?vinyl=review';
+    for(const hz of [24,30,60])for(const yaw of [-.63,0,.63])for(const stay of [.5,2,6])
+      await visitorStudy(yaw,stay,hz);
+    console.log('Ivy • 27 passes across three visitor angles, stays and frame rates');
   }
   if (dest && process.argv[4]) {
     fs.writeFileSync(process.argv[4], JSON.stringify({id:ivy.id,samples},null,2)+'\n');
