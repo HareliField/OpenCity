@@ -13,6 +13,12 @@ function region(id,start,end){
  const s=read('js/'+id+'.js');
  run(s.slice(s.indexOf(start),s.indexOf(end)));
 }
+const hospitality=process.argv.includes('--hospitality');
+if(hospitality){
+ Object.assign(ctx,{location:{hostname:'localhost',search:'?hospitality=review'},URLSearchParams});
+ run(read('js/places/hospitality-review.js'));
+ assert(ctx.HospitalityReview);
+}
 run(read('lib/cannon.js'));
 run(`
  const CANNON=window.CANNON,V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,lin=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -190,7 +196,7 @@ run(`
   const d=root.userData,{x,y,z}=root.position,sector=serviceSector(x,z);
   const at=(u,v)=>root.localToWorld(new V3(u,-.006,v));
   for(const g of new Set(block.bld.filter(r=>r.compound).map(r=>r.compound)))staticPartsBody(g);
-  for(const [u,v,h] of [[.278,12.715,1.06],[2.31,12.585,.786],[13.184,14,.951],[15.022,1.54,.797]]){
+  for(const [u,v,h] of [[.278,12.715,1.06],[2.31,12.585,.786],[13.184,14,globalThis.HospitalityReview?.468:.951],[15.022,1.54,.797]]){
    const p=at(u,v),ray=new CANNON.RaycastResult();
    PH.w.raycastClosest(new CV(p.x,y+2,p.z),new CV(p.x,y,p.z),{},ray);
    assert(ray.hasHit&&near(ray.hitPointWorld.y,y+h,.001),'counter or seat '+[u,v,h]);
@@ -230,6 +236,17 @@ run(`
    assert(root.children.every(o=>!o.visible));
   }
   const action=CivicLobby.interaction,drink=at(13.7,6.95),ticket=at(14.9,6.95);
+  if(globalThis.HospitalityReview){
+   assert.equal(action(at(13.7,7.43)),null);
+   assert.equal(action(at(13.7,7.41)).label,'BUY DRINK · $2');
+   // Through the public approach from eye height to the keypad.
+   root.updateMatrixWorld(true);
+   for(const u of [13.42,13.7,14.12])for(const h of [1.5,1.61,1.74]){
+    const eye=at(u,7.18,y+h),target=at(14.106,6.212,y+1.346);
+    const ray=new THREE.Raycaster(eye,target.clone().sub(eye).normalize(),0,eye.distanceTo(target)-.012);
+    assert.equal(ray.intersectObject(root,true).length,0,'visitor sight to keypad');
+   }
+  }
   assert.equal(action(at(0,14.8)),null,'regular heal control');
   assert.equal(action(at(13.7,5.034)),null,'behind partition');
   assert.equal(action(drink.clone().setY(4.04)),null);

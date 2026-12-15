@@ -76,6 +76,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | [Verve measurements](engineering/verve-review.md) | `node tests/verve-evidence-test.js`, `node tests/verve-trials-test.js`, `node tests/verve-radiance-test.js` |
 | [Verve drawing book](../commonstreet/verve-plan.html#city) | `node tests/verve-book-test.js`, `node tests/verve-works-plan-test.js`, `node tests/verve-parcel-plan-test.js`, `node tests/verve-household-plan-test.js` |
 | Tailor, coffee and hospital | `node tests/juniper-tailor-test.js`, `node tests/mare-coffee-test.js`, `node tests/civic-lobby-test.js` |
+| Lobby seat contacts and table service | `node tests/hospitality-review-test.js`, `node tests/civic-lobby-test.js --hospitality` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |

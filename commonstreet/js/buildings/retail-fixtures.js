@@ -747,7 +747,17 @@ globalThis.RetailFixtures=(()=>{
    if(l<2)for(let i=0;i<4;i++)top.top([0,.706+i*.011,0],[1.125,.007,.768],.095,0xf7f1e7,chrome);
    top.top([0,.7505,0],[1.125,.009,.768],.095,[white,0xe1eae7,0xffebdc][v],stone);
    top.finish();
-   placeSetting(root,-.289,y,.123,0,v,true);placeSetting(root,.289,y,-.123,PI,(v+1)%3,true);
+   const mode=root.userData.service;
+   if(mode==='used'){
+    const a=new Part(root,'Used plate',.65,6,box([-.29,y+.014,.091],[.27,.028,.27]));
+    plate(a,-.29,y,.091,.143);
+    if(l<2)for(let j=0;j<8;j++)a.drum([-.29+.052*Math.cos(j),y+.014,.091+.047*Math.sin(2*j)],
+     .002+j*.0006,.004,.004,0xa7682b,glaze,[],6);
+    a.finish();
+   }else if(mode!=='wiped'){
+    placeSetting(root,-.289,y,.123,0,v,true);
+    if(mode!=='single')placeSetting(root,.289,y,-.123,PI,(v+1)%3,true);
+   }
   }else{
    const legs=new Part(root,'Cast iron claw base',13,287,box([0,.41,0],[.081,.60,.081]),box([0,.707,0],[.15,.04,.15]),
     ...sides.flatMap(s=>sides.flatMap(t=>[
@@ -1039,12 +1049,14 @@ globalThis.RetailFixtures=(()=>{
   if(![0,1,2].includes(lod)||!Number.isInteger(variant))throw new RangeError('Invalid detail level or variant');
   const bay=id==='bookcase'&&variant>=100&&variant<104&&typeof qp!=='undefined'&&qp.get('staff')==='trial'?
    variant-100:undefined;
-  const v=bay===undefined?(variant%3+3)%3:bay%3,key=id+'/'+lod+'/'+(bay===undefined?v:variant);
+  const service=id==='diner-table'&&globalThis.HospitalityReview?.tableMode(variant);
+  const v=bay===undefined?(variant%3+3)%3:bay%3,key=id+'/'+lod+'/'+(bay===undefined&&!service?v:variant);
   if(!cache.has(key)){
    materials();
    const root=new T.Group();
    root.name=items[id].title;root.userData={id,lod,variant:v};
    if(bay!==undefined)root.userData.passageBay=bay;
+   if(service)root.userData.service=service;
    models[id](root,lod,v,bay);
    cache.set(key,root);
   }

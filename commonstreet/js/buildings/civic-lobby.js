@@ -5,6 +5,7 @@
  * The task chairs and tables use the ordinary loose-prop solver.
  */
 globalThis.CivicLobby=(()=>{
+ const review=globalThis.HospitalityReview;
  const T=THREE,pi=Math.PI,H=pi/2,sides=[-1,1],title='St. Mary Hospital';
  const white=0xfffdf5,cream=0xf3eee2,steel=0xafb5b5,graphite=0x373e42,ink=0x22272a,
   oak=0xd7ae7f,honey=0xb9814c,green=0x163637,blue=0x345b68,sage=0x89a599,mustard=0xd69842;
@@ -15,6 +16,7 @@ globalThis.CivicLobby=(()=>{
  const {batch:makeBatch,grid,random,cube,plane,rod}=ShopGeometry.create({blank,stone,width:2048});
  const signs=['↑   Admissions         ↑   Central stair','←   Waiting             Visitor services   →',
   'Admissions','Patient accounts','Staff office','Visitor services','Reception','Exit   ↑','Drinks   ·   $2','Check in'];
+ if(review)signs[1]='←   Waiting        Drinks & check-in   →';
  const signUV=i=>[1028+i%2*512,518+Math.floor(i/2)*100,504,88];
  // Small rails and stems have captured ends. Eliminate their invisible
  // caps and share an open tube for the bends of each brushed steel arm.
@@ -157,6 +159,16 @@ globalThis.CivicLobby=(()=>{
    // reception. The city supplies three movable point lights for highlights.
    mat.onBeforeCompile=sh=>{
     sh.uniforms.lobbySupply=feed;
+    if(review&&name==='Honed terrazzo'){
+     // Vary polish at individual slab boundaries. A mild polished path
+     // follows the brass inlay between reception and visitor services.
+     sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      vec2 slab=floor(hall.xz/1.75);
+      float scatter=fract(52.982*fract(dot(slab,vec2(.06711,.00584))));
+      float worn=1.-smoothstep(.18,1.04,min(abs(abs(hall.x)-5.),abs(hall.z-8.)));
+      roughnessFactor=.42+.11*scatter-.085*worn;`);
+    }
     sh.vertexShader='varying vec3 hall;\n'+sh.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nhall=position;');
     sh.fragmentShader='varying vec3 hall;uniform float lobbySupply;\n'+sh.fragmentShader.replace('#include <aomap_fragment>',`
@@ -185,6 +197,9 @@ globalThis.CivicLobby=(()=>{
      vec2 delta=worldRay.xz*3.68/max(.05,worldRay.y);
      vec2 cells=mod(hall.xz+delta+vec2(2.355,2.045),vec2(4.71,4.89))-vec2(2.355,2.445);
      float b=1.-smoothstep(.04,.43,abs(cells.y));
+     ${review?`b*=(1.-smoothstep(20.1,20.83,abs(hall.x+delta.x)))*
+       (1.-smoothstep(16.6,17.35,abs(hall.z+delta.y)))*smoothstep(.08,.21,worldRay.y)*
+       (.72-.27*scatter+.12*worn);`:''}
      reflectedLight.indirectSpecular+=lobbySupply*b*(1.-smoothstep(.82,1.31,abs(cells.x)))*vec3(.143,.126,.096);`:''}
      #include <aomap_fragment>`);
    };
@@ -195,7 +210,7 @@ globalThis.CivicLobby=(()=>{
   const m={feed,
    wood:finish('Quarter-sawn oak and printed wayfinding',.57,.02,{map}),
    enamel:finish('Solid surface, plaster and ceramics',.32,.04,textured),
-   floor:finish('Honed terrazzo',.26,.115,textured),
+   floor:finish('Honed terrazzo',review?.46:.26,review?.032:.115,textured),
    metal:finish('Brushed stainless and aluminium',.31,.57),
    fabric:finish('Woven upholstery and mesh',.83,0,textured),
    leaves:finish('Waxy foliage',.46,.045,{map,alphaTest:.35}),
@@ -339,6 +354,12 @@ globalThis.CivicLobby=(()=>{
      if(k%32===0)d.lamps.push([x+dx,3.24,z]);
     }else b.box(oak,x+dx,3.428,z,.057,.098,len,wood);
    }
+  }
+  if(review){
+   // Reinforce the turn at the end of the uninterrupted aisle. Both
+   // suspension rods terminate on the slab outside the oak rafts.
+   for(const u of [4.64,6.36])b.line(ink,[u,3.718,8.81],[u,2.993,8.81],.011);
+   panel(b,1,5.5,2.83,8.81,2.32,.36);
   }
   for(const x of [-4.53,4.53]){
    for(const s of sides)b.line(ink,[x+s*1.09,3.728,12.11],[x+s*1.09,3.019,12.11],.011);
@@ -499,7 +520,15 @@ globalThis.CivicLobby=(()=>{
  }
  function linked(b,c,d,x,z,sign,offset,count=3){
   const w=count*.61,paint=[blue,blue,blue,sage,sage,sage,blue,'accent',sage];
-  solid(d,'linked seats',x,z,w+.047,.951,.63);
+  if(review){
+   // Seat and rear incline occupy adjacent strips. The narrow arm ends
+   // stop a loose item falling between adjacent upholstered seats.
+   solid(d,'seat backs',x,z-.232*sign,w+.047,.951,.166);
+   for(let j=0;j<count;j++)
+    solid(d,'seat cushion',x+(j-(count-1)/2)*.61,z+.072*sign,.57,.468,.442);
+   for(let j=0;j<=count;j++)
+    solid(d,'arm end',x-w*.5+j*.61,z+.045*sign,.040,.677,.388);
+  }else solid(d,'linked seats',x,z,w+.047,.951,.63);
   pad(b,x,z,w*1.84,1.52);
   for(const t of sides)b.metal(steel,x,.301,z+.182*t,w+.021,.059,.041);
   for(let j=0;j<count;j++){
@@ -514,12 +543,23 @@ globalThis.CivicLobby=(()=>{
    for(const s of sides){
     const end=j===0||j===count;
     b.line(steel,[u,end?.01:.289,z+.222*s],[u,.604,z+.222*s],.018);
-    if(end)b.add(rod,'metal',steel,u,.006,z+.222*s,.035,.012,.035);
-    c.add(tube,'metal',graphite,u,.302,z+.241*s,.01,.008,.01,blank,[H,0,0]);
+    if(end)b.add(rod,'metal',review?graphite:steel,u,.006,z+.222*s,review?.023:.035,.012,review?.023:.035);
+    if(!review||!end)c.add(tube,'metal',graphite,u,.302,z+.241*s,.01,.008,.01,blank,[H,0,0]);
     const p=t=>[u,.604+.051*Math.sin(t),z+s*(.171+.051*Math.cos(t))];
     for(let i=0;i<3;i++)b.line(steel,p(i*H/3),p((i+1)*H/3),.018);
    }
    b.line(steel,[u,.655,z-.171],[u,.655,z+.171],.018);
+   if(review){
+    const tint=(offset+j)%3===0?0xa89981:0x626664;
+    b.metal(tint,u,.672,z+.021*sign,.032,.01,.211);
+    if(j===0||j===count)for(const s of sides){
+     // Washer and bolt head at the outboard rail splice, with a
+     // powder-coated isolation pad around each exposed foot.
+     const side=j===0?-1:1;
+     b.metal(graphite,u+side*.015,.304,z+s*.206,.007,.044,.042);
+     c.metal(steel,u+side*.021,.304,z+s*.206,.005,.019,.019);
+    }
+   }
   }
  }
  function lounges(b,c,d){
@@ -530,7 +570,15 @@ globalThis.CivicLobby=(()=>{
    }
    table(d,s*14.86,13.86);
    for(const [x,z] of [[18.56,13.695],[8.74,10.898],[11.66,13.95]])palm(b,c,d,s*x,z,Math.round(x*100));
-   picture(b,s*20.761,1.851,11.19,3.875,1.391,-s*H);
+   if(review){
+    // The tall harbor panorama is visible behind the dispenser. Hang
+    // smaller companion prints on the return so the same image never
+    // meets itself across a corner. Keep their ink at its native aspect.
+    for(const k of [-1,1]){
+     const print=(s>0?1:3)+(k>0?1:0);
+     picture(b,s*20.761,1.706,11.19+k*.979,1.794,.755,-s*H,print);
+    }
+   }else picture(b,s*20.761,1.851,11.19,3.875,1.391,-s*H);
    for(const z of [1.91,-3.702,-7.216]){
     linked(b,c,d,s*7.162,z,1,6,2);
     palm(b,c,d,s*7.188,z-.836,Math.floor(100*z));

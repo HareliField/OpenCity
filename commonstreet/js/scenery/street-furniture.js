@@ -47,6 +47,13 @@ globalThis.StreetFurniture=(()=>{
    p.scale=new THREE.Vector3(...spot.dimensions).divide(new THREE.Vector3(...item.size));
    p.P.mass=p.mass=item.mass*p.scale.x*p.scale.y*p.scale.z;
   }
+  // The Palm review can clear a used place once. Reserve its clean
+  // instance before the first batch is allocated at any distance.
+  const review=globalThis.HospitalityReview;
+  if(review&&t==='diner-table'&&variant===review.used){
+   const clean=t+'/'+review.wiped;
+   capacity.set(clean,(capacity.get(clean)||0)+1);
+  }
   const key=t+'/'+variant;
   capacity.set(key,(capacity.get(key)||0)+1);
   if(p.room){
@@ -317,6 +324,19 @@ globalThis.StreetFurniture=(()=>{
   }
   p.visible=null;
  }
+ // A plate and its collision shape leave in the same simulation turn.
+ // Never rebuild a displaced assembly or bypass the damage queue.
+ function clearPlace(p){
+  const review=globalThis.HospitalityReview;
+  if(!review||!active.has(p)||!p.body||p.t!=='diner-table'||p.variant!==review.used||
+     p.moved||p.broken||p.loose.length||p.rig.main.pending||p.body.sleepState!==CANNON.Body.SLEEPING)return false;
+  suspend(p);
+  if(p.body)return false;
+  retire(p);
+  p.variant=review.wiped;p.mass=p.P.mass=38;
+  activate(p);next=0;
+  return true;
+ }
  // A mounted bicycle has one motion owner. Retain the assembly and its
  // fasteners, but take the parked compound out of both contact indexes.
  function claim(p) {
@@ -403,5 +423,6 @@ globalThis.StreetFurniture=(()=>{
   }
   return {counts,rooms:{...roomCounts},nearbyRooms:nearby.size,landmarks,active:active.size,batched:{visible,draws,triangles}};
  }
- return {install,tick,register,sites,batches,active,reservedBay,survey,furnish,claim,release,nearbyRooms:()=>[...nearby]};
+ return {install,tick,register,sites,batches,active,reservedBay,survey,furnish,claim,release,
+  ...(globalThis.HospitalityReview?{clearPlace}:{}),nearbyRooms:()=>[...nearby]};
 })();
