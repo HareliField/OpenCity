@@ -153,8 +153,8 @@
       "bytes": 3059
     },
     "manifest.py": {
-      "sha256": "aa8e40cf864c57e3323f3484547089feb0e1690f7e3f331052ba63dc3b2f621a",
-      "bytes": 2942
+      "sha256": "0fed9259025382b502c6cf15d1320ca4f5a9130f487b483646cba6606d411f37",
+      "bytes": 3244
     },
     "master-check.json": {
       "sha256": "b88a3163ca595c25d351b02ec74688aac4e4c3eba693883ef55d19b912474a7d",
@@ -184,6 +184,14 @@
       "sha256": "63c3a11dcdd202a2db9001dd0092fdaba5efecc8329d2187013fd0af1245fc67",
       "bytes": 7346
     },
+    "recovery.json": {
+      "sha256": "bb856cb088e9e1991d1f1e4c0d1075a63203f87b7456b12bf5bb1a80a5da48a6",
+      "bytes": 1751
+    },
+    "recovery.py": {
+      "sha256": "81951dc4a88aa4827e82a289a2fec18e0e3b77d223fbe431c167cd908793e713",
+      "bytes": 6375
+    },
     "review_film.py": {
       "sha256": "5d88b6b918c966f34824f158187161284f118a0b572de9cb5a4f0808c3be982e",
       "bytes": 3308
@@ -211,6 +219,10 @@
     "study/jacket.bin": {
       "sha256": "66c55805bb34f650e3978fa1d3a30f8cc6cd52420550633f91007a88c2c56002",
       "bytes": 3071380
+    },
+    "study/recovery.bin": {
+      "sha256": "2458c6ba9d1f6a72c76ac922c6d17aa316644a3e2718dbfe57eabfe46dceadba",
+      "bytes": 743296
     },
     "study_ida.py": {
       "sha256": "ed93830b8ee25c5dddbd94a01abd7a99c229d9e0988ca0d72d3984246c52d248",

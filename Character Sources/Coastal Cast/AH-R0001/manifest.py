@@ -10,7 +10,7 @@ SOLVER=ROOT.parents[1]/'Character Build Test/Field Jacket'
 paths=[
     *(p for p in ROOT.iterdir() if p.suffix in {'.py','.json','.glb','.jpg','.mp4','.blend'} and p.name!='manifest.json'),
     *(ROOT/'References').glob('*'),
-    ROOT/'study/ida.glb',ROOT/'study/jacket.bin',
+    ROOT/'study/ida.glb',ROOT/'study/jacket.bin',ROOT/'study/recovery.bin',
     *(ROOT.parent/'tools'/name for name in ['cast.py','fabric.py','studio.py']),
     ROOT.parent/'AH-R0101/serial.hpp',
     *(ROOT.parent/'AH-R0384'/name for name in ['performance.py','fitting.py','cutting.py']),
@@ -37,6 +37,11 @@ def create():
     assert sha('study/ida.glb')==receipt('audit.json')['glb']==receipt('jacket-delivery.json')['glb']==receipt('landmarks.json')['glb']
     assert sha('study/ida.glb')==receipt('held.json')['glb'] and receipt('held.json')['passed']
     assert sha('study/jacket.bin')==receipt('jacket-delivery.json')['cache']
+    correction=receipt('recovery.json')
+    assert correction['passed'] and correction['trim']['passed']
+    assert sha('study/ida.glb')==correction['glb']
+    assert sha('study/jacket.bin')==correction['jacket']
+    assert sha('study/recovery.bin')==correction['correction']
     assert sha('wash-house.mp4')==receipt('film-check.json')['sha256']
     assert sha('visitor.mp4')==receipt('attention.json')['sha256']
     assert sha('study/ida.glb')==receipt('attention.json')['lids']['glb'] and not receipt('attention.json')['lids']['unresolved']

@@ -1,0 +1,110 @@
+{
+  "surface": {
+    "vertices": 2271,
+    "faces": 4352,
+    "edges": 6624,
+    "euler": -1,
+    "boundaries": {
+      "boundary1": 128,
+      "boundary2": 32,
+      "boundary3": 32
+    },
+    "lowerAreaBoundMM2": 30.148127597889673
+  },
+  "frames": 169,
+  "minDirectionalLengthBound": 0.869889301127504,
+  "maxStretchPercent": 5.684531683074345,
+  "marginMM": 1.0,
+  "unclearedBodyPairs": 0,
+  "unclearedSelfPairs": 0,
+  "passed": true,
+  "placketProjectedMinMedianMaxMM": {
+    "hem": [
+      36.53,
+      69.07,
+      168.54
+    ],
+    "waist": [
+      46.03,
+      57.75,
+      134.84
+    ],
+    "chest": [
+      1.7,
+      9.71,
+      120.25
+    ]
+  },
+  "axisThrough": 336,
+  "minCuffRadiusMM": 22.43176864013116,
+  "cuffAlongAxisMM": [
+    -82.124,
+    -61.734,
+    34.914
+  ],
+  "loopStepMM": 0.019719379022717476,
+  "trim": {
+    "triangles": 1042,
+    "intervals": 168,
+    "marginMM": 0.001,
+    "lining": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "shell": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "self": {
+      "unclearedPairs": 0,
+      "examples": []
+    },
+    "passed": true
+  },
+  "glb": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f",
+  "jacket": "66c55805bb34f650e3978fa1d3a30f8cc6cd52420550633f91007a88c2c56002",
+  "correction": "2458c6ba9d1f6a72c76ac922c6d17aa316644a3e2718dbfe57eabfe46dceadba",
+  "bytes": 743296,
+  "framesChanged": [
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+  ]
+}

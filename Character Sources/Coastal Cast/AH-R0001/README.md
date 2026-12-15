@@ -8,7 +8,23 @@
 
 Run `python3 commonstreet/tools/serve.py` from the repository root. Open [Ida in the Workshop](http://127.0.0.1:8765/workshop.html?item=AH-R0001) in its own Codex in-app browser tab. The isolated Workshop starts without sound or a city session. The item is available on loopback only. The regular Wash House and roster stay unchanged.
 
-The [review loader](../../../commonstreet/js/residents/ida-study.js) reads the [runtime GLB](../../../commonstreet/assets/residents/coastal-cast/AH-R0001/ida.glb) and [runtime packet](../../../commonstreet/assets/residents/coastal-cast/AH-R0001/jacket.bin). Both match the local study files byte for byte. Use them together. The workstation simulation and full street still require independent acceptance before any ordinary placement.
+The [review loader](../../../commonstreet/js/residents/ida-study.js) reads the [runtime GLB](../../../commonstreet/assets/residents/coastal-cast/AH-R0001/ida.glb) and [runtime packet](../../../commonstreet/assets/residents/coastal-cast/AH-R0001/jacket.bin). A [recovery correction](../../../commonstreet/assets/residents/coastal-cast/AH-R0001/recovery.bin) completes the set. All three match the local study files byte for byte. Use them together. The workstation simulation and full street still require independent acceptance before any ordinary placement.
+
+### Wrist and interruption review
+
+In the [side view](http://127.0.0.1:8765/workshop.html?item=AH-R0001&view=side) use **¼ speed** around grip closure and release. Compare the [front view](http://127.0.0.1:8765/workshop.html?item=AH-R0001&view=front) with **Visitor nearby** checked. Set the visitor angle to −34° and trigger **Door closes** during **Hold**. Ida blinks, glances toward the cue and steadies the basket. Both hands stay attached until the load is back on the trolley.
+
+The loader's `fitWrist` rounds and bends the heel of each palm and both copies of the sewn rim once before playback. The bend tapers to zero 30 mm forward of the wrist pivot. The recorded GLB, native master, studio films and original reports below describe the base fitting. Use the loader to see the revised contour. Check both sides again after any change to the hand bind pose or sleeve pattern.
+
+A rising `startle` cue accepts `sourceYaw` in radians and defaults to the visitor angle. A single cue adds 378 ms to the take. The arms, padded grips, basket and recorded jacket slow and resume together. The head stays on its authored path. The [runtime fixture](../../../commonstreet/tests/ida-study-test.js) checks the seam, two material points on the grips, wrist targets and the return to the tray through interruptions during grip, hold and lowering, including a stalled update.
+
+### Rest and recovery
+
+Omit `work` in the update cue for the Workshop loop. For a task-driven shift send an explicit boolean on every update. Start with `work:false`. A false-to-true change starts one transfer. The basket returns safely even if the signal clears during the lift. A held request cannot start another lift. At rest the basket is seated, the hands relax asymmetrically and the visitor and door cues remain active. The phase stays at zero until the next request. The shop owns the work signal.
+
+The [recovery builder](recovery.py) uses the drape at frame 154 in chest coordinates to guide the upper front panels. It runs the original native contact projector after each small adjustment, then damps and projects again across the loop boundary. It rebuilds the trim from that solved sheet. Separate empty-hand keys roll the left wrist first, curl the fingers by different amounts and ease off before regripping. The [decoded jacket check](recovery.json) covers the entire cycle at the original strain and contact thresholds. Peak opening at chest row 16 changed from 233.93 mm to 120.25 mm. The gap still varies across the take.
+
+The [additional packet](study/recovery.bin) contains 40 records for frames 151–167 and 0–22. Its four little-endian 32-bit header values are the IDA1 magic, original jacket tag, record length in shorts and FNV-1a checksum of the payload. Each record stores 9,141 signed 16-bit jacket coordinate corrections at the original 124,000 units per metre, then 150 signed rotation corrections in track order at 50,000 units per radian. The decoder adds them once before playback. Frames 23 through 150 retain the original cloth and joint tracks. The base film and native master omit these runtime corrections.
 
 ## Casting, scan and fitted rig
 
@@ -71,6 +87,7 @@ export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python3 windbreaker.py
 python3 build.py
 python3 windbreaker.py --verify > jacket-delivery.json
+python3 recovery.py
 python3 neutral.py
 python3 landmarks.py
 python3 support.py
@@ -94,6 +111,7 @@ For an unchanged checkout, compare the output to the installed review pair from 
 runtime=../../../commonstreet/assets/residents/coastal-cast/AH-R0001
 cmp study/ida.glb "$runtime/ida.glb"
 cmp study/jacket.bin "$runtime/jacket.bin"
+cmp study/recovery.bin "$runtime/recovery.bin"
 ```
 
-The [manifest](manifest.json) identifies this fitting by its source and delivered hashes. Regenerating a cache or video may produce new hashes. Recheck the rebuilt pair before replacing an existing candidate.
+The [manifest](manifest.json) identifies this fitting by its source and delivered hashes. Regenerating a cache or video may produce new hashes. Recheck the rebuilt files before replacing an existing candidate.

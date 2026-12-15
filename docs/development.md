@@ -67,6 +67,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | [Verve elevations and service passage](engineering/verve-review.md#upper-floors-and-the-service-passage) | `node tests/verve-elevations-test.js`, `node tests/verve-passage-test.js` |
 | [Homes and water on the road](engineering/verve-review.md#homes-and-road-contact) | `node tests/fitted-homes-test.js`, `node tests/cottage-galley-test.js`, `node tests/verve-tread-film-test.js` |
 | [Quay and freight studies](engineering/verve-review.md#harbor-and-freight) | `node tests/quay-review-test.js`, `node tests/freight-review-test.js` |
+| [Ida in the Wash House](engineering/verve-review.md#basket-shift) | `node tests/wash-fitting-test.js` |
 | [Ida basket fitting](../Character%20Sources/Coastal%20Cast/AH-R0001/README.md) | `node tests/ida-study-test.js` |
 | [Pier contact and lighthouse lighting](engineering/verve-review.md#pier-and-cove) | `node tests/pier-review-test.js`, `node tests/swell-review-test.js`, `node tests/lighthouse-test.js`, `node tests/fitted-homes-test.js` |
 | [Coastal camera visibility](engineering/verve-review.md#pier-and-cove) | `node tests/coastal-view-test.js` |

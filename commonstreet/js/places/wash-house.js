@@ -794,5 +794,6 @@ globalThis.WashHouse = (() => {
   return [{id,personId:id,name:'Ida Mercer',team:'civilian',kind:'Laundromat operator',position:{x,y,z},
    yaw:actor.root.rotation.y,activity:actor.mode,animationTime:actor.action.time,clip:actor.action.getClip().name,basketHeld:!!actor.held,colliders:actor.volumes.length}];
  }
+ if(globalThis.WashFitting)return WashFitting({isShop,shelfStock,lightResident,hit,contactTrace,interaction,portrait});
  return {isShop,shelfStock,register,destination,prime:load,get root(){return actor?.root;},tick,push,movementClearance,ray,hit,contactTrace,interaction,portrait,record,get error(){return loadingError;}};
 })();
