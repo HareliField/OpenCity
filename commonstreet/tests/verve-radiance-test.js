@@ -89,59 +89,79 @@ for(const flags of [{tint:1,road:true},{road:true,paint:true},{paving:true},{}])
  assert(f.includes('groundDrain(')&&f.includes('uSnowCover')&&f.includes('uSeconds'));
  assert.equal(f.split('float pool=').length,2);assert.equal(f.split('float big=').length,2);
 }
-// The water district loads the decoder alongside the image. Run the real
+// The two district studies load the decoder alongside the image. Run the real
 // loopback gate and startup path with independently completed requests.
 const atmosphere=read('environment/atmosphere');
 const loadSky=atmosphere.slice(atmosphere.indexOf('async function loadSky()'),atmosphere.indexOf('const skyPalette='));
-async function market(mode){
- const qp=new URLSearchParams('district=water&supply=review&probe=linear&q=2');
- if(['district','supply','probe'].includes(mode))qp.delete(mode);
+async function study(district,mode){
+ const cape=district==='cape',gate=cape?'home':'supply';
+ const qp=new URLSearchParams({district,[gate]:'review',probe:'linear',q:'2'});
+ if(['district','probe'].includes(mode))qp.delete(mode);
+ if(mode==='ordinary')qp.delete(gate);
+ if(mode==='mismatch')qp.set('district',cape?'water':'cape');
+ if(mode==='packed')qp.set('probe','packed');
  const location={hostname:mode==='remote'?'example.org':'localhost',search:'?'+qp};
- const selected=['imageFirst','scriptFirst','missing','incomplete','failed'].includes(mode);
+ const selected=['imageFirst','scriptFirst','missing','blocked','incomplete','failed','layout','encoding'].includes(mode);
  const converted=mode==='imageFirst'||mode==='scriptFirst';
- const rt=new T.WebGLRenderTarget(768,768);
- rt.texture.mapping=T.CubeUVReflectionMapping;rt.texture.encoding=T.RGBEEncoding;
- let release,script,disposed=0,dropped=0,passes=0,target=null;
+ const rt=new T.WebGLRenderTarget(mode==='layout'?512:768,768);
+ rt.texture.mapping=T.CubeUVReflectionMapping;rt.texture.encoding=mode==='encoding'?T.LinearEncoding:T.RGBEEncoding;
+ const prior=new T.WebGLRenderTarget(2,2);
+ let release,script,disposed=0,dropped=0,passes=0,target=prior,allocated=0,materials=0,released=0;
+ const events=[];
  rt.addEventListener('dispose',()=>disposed++);
  const gl={FRAMEBUFFER:1,FRAMEBUFFER_COMPLETE:2,checkFramebufferStatus:()=>mode==='incomplete'?0:2};
  const scene={},quad={material:'prior'},chunks={...T.ShaderChunk};
  const ctx=vm.createContext({qp,location,URLSearchParams,scene,GL2:true,POST:mode!=='unsupported',
   QUALITY:{level:mode==='medium'?1:2},DistrictTest:qp.has('district')?{key:qp.get('district')}:null,
   ShopGeometry:{create:()=>({})},PP:{quad},skyMat:{uniforms:new Proxy({},{get:()=>({})})},
-  console:{warn(){}},document:{createElement:()=>({}),head:{append(s){assert(!script);script=s;}}},
-  THREE:{...T,ShaderChunk:chunks,TextureLoader:class{async loadAsync(){return {};}},
+  CottageFittings:{joinery:{}},commonstreetAgentEvent:(type,data)=>events.push({type,...data}),
+  console:{warn(){}},document:{createElement:()=>({}),head:{append(s){
+   assert(!script);script=s;if(mode==='blocked')throw Error('blocked');
+  }}},
+  THREE:{...T,ShaderChunk:chunks,WebGLRenderTarget:class extends T.WebGLRenderTarget{
+    constructor(...args){super(...args);allocated++;}
+   },TextureLoader:class{async loadAsync(){return {};}},
    ImageLoader:class{loadAsync(){return new Promise(done=>{release=done;});}},
    PMREMGenerator:class{fromEquirectangular(){return rt;}dispose(){}}},
   cvs:(width,height)=>[{width,height},{drawImage(){},getImageData:()=>({data:new Uint8Array(4)})}],
   renderer:{getRenderTarget:()=>target,getContext:()=>gl,setRenderTarget(t){
-   target=t;if(t)t.addEventListener('dispose',()=>dropped++);
+   target=t;if(t!==prior)t.addEventListener('dispose',()=>dropped++);
   }},
-  fsq:(f,u)=>new T.ShaderMaterial({fragmentShader:f,uniforms:u}),
+  fsq(f,u){
+   const m=new T.ShaderMaterial({fragmentShader:f,uniforms:u});materials++;
+   m.addEventListener('dispose',()=>released++);return m;
+  },
   pass(m,t){quad.material=m;passes++;assert.equal(target,t);if(mode==='failed')throw Error('decode');}
  });
  vm.runInContext(read('places/supply-review'),ctx);
+ vm.runInContext(read('buildings/fitted-homes'),ctx);
  const pending=vm.runInContext(loadSky+'\nloadSky()',ctx);
  assert.equal(!!script,selected);assert(release);
  if(selected)assert.equal(script.src,'js/streets/verve/radiance.js');
  const image=()=>release({width:1,height:1});
  const helper=()=>{
-  if(!script)return;
+  if(!script||mode==='blocked')return;
   if(mode==='missing')return script.onerror();
   vm.runInContext(source,ctx);script.onload();
  };
  (mode==='scriptFirst'?helper:image)();
  await new Promise(setImmediate);
- if(selected)assert.equal(scene.environment,undefined);
+ if(selected&&mode!=='blocked')assert.equal(scene.environment,undefined);
  (mode==='scriptFirst'?image:helper)();
  await pending;
- assert.equal(target,null);assert.equal(quad.material,'prior');
+ assert.equal(target,prior);assert.equal(quad.material,'prior');
+ assert.equal(allocated,Number(converted||mode==='incomplete'||mode==='failed'));
+ assert.equal(materials,allocated);assert.equal(released,materials);
  assert.equal(disposed,Number(converted));
  assert.equal(dropped,Number(mode==='incomplete'||mode==='failed'));
  assert.equal(passes,Number(converted||mode==='failed'));
  assert.equal(chunks.cube_uv_reflection_fragment,converted?sampled:src);
  assert.equal(chunks.lights_fragment_begin,T.ShaderChunk.lights_fragment_begin);
+ assert.deepEqual(events,cape&&selected?[{type:'sky-atlas',linear:converted,name:scene.environment.name}]:[]);
  if(converted){
+  assert.equal(scene.environment.name,(cape?'Cove':'Market')+' • linear sky atlas');
   assert.equal(scene.environment.type,T.HalfFloatType);assert.equal(scene.environment.minFilter,T.LinearFilter);
+  assert.equal(scene.environment.magFilter,T.LinearFilter);assert.equal(scene.environment.generateMipmaps,false);
   assert.equal(scene.environment.mapping,T.CubeUVReflectionMapping);
   const wet={uniforms:{},fragmentShader:'float vnoise(vec2 p){return 0.;} float fbm2(vec2 p){return 0.;}'};
   ctx.VerveRadiance.noise(wet);
@@ -151,7 +171,8 @@ async function market(mode){
  }else assert.equal(scene.environment,rt.texture);
 }
 (async()=>{
- for(const mode of ['district','supply','probe','remote','medium','unsupported',
-  'imageFirst','scriptFirst','missing','incomplete','failed'])await market(mode);
- console.log('Verve sky atlas,',cases,'face and mip coordinates, lights, moisture, market load and fallback checks passed.');
+ for(const district of ['water','cape'])for(const mode of ['district','ordinary','mismatch','probe','packed',
+  'remote','medium','unsupported','imageFirst','scriptFirst','missing','blocked','incomplete','failed',
+  'layout','encoding'])await study(district,mode);
+ console.log('Verve sky atlas,',cases,'face and mip coordinates, lights, moisture, market and Cape load and fallback checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -192,18 +192,17 @@ async function loadSky() {
  const panorama=loadPanorama('tex/sky-daylight.jpg',skyMat.uniforms.tSky);
  const clouds=loadPanorama('tex/coastal-clouds.webp',skyMat.uniforms.tCoastalClouds).then(()=>{skyMat.uniforms.coastalCloudsReady.value=1;});
  const evening=loadPanorama('tex/sky-coastal-evening.jpg',skyMat.uniforms.tEvening).then(()=>{skyMat.uniforms.eveningReady.value=1;});
- // SupplyReview is loopback-only. Start the optional decoder alongside the
- // image. The general district loader runs concurrently with loadSky.
+ // Start the optional decoder alongside the image. The general district
+ // loader runs concurrently with loadSky.
  const image=imageLoader.loadAsync('tex/env-daylight.jpg');
- const market=globalThis.SupplyReview&&globalThis.DistrictTest?.key==='water'&&
-  qp.get('probe')==='linear'&&QUALITY.level===2&&POST;
- const ready=market?new Promise(resolve=>{
+ const atlas=linearSkyDistrict();
+ const ready=atlas?new Promise(resolve=>{
   const script=document.createElement('script');
   script.src='js/streets/verve/radiance.js';
   script.onload=resolve;
-  script.onerror=()=>{console.warn('Using packed market sky atlas');resolve();};
+  script.onerror=()=>{console.warn('Using packed '+atlas+' sky atlas');resolve();};
   document.head.append(script);
- }):null;
+ }).catch(error=>console.warn('Using packed '+atlas+' sky atlas',error)):null;
  const probe=(ready?Promise.all([image,ready]).then(([im])=>im):image).then(im=>{
   const [c,g]=cvs(im.width,im.height); g.drawImage(im,0,0);
   const bytes=g.getImageData(0,0,c.width,c.height).data,linear=new Float32Array(bytes.length);
@@ -218,10 +217,24 @@ async function loadSky() {
   try {
    const generated=pm.fromEquirectangular(t);
    scene.environment=globalThis.VerveRadiance?.linear(generated,renderer)??generated.texture;
+   if(atlas==='Cove')globalThis.commonstreetAgentEvent?.('sky-atlas',{
+    linear:scene.environment!==generated.texture,name:scene.environment.name
+   });
   }
   finally {pm.dispose();t.dispose();}
  });
  for(const result of await Promise.allSettled([panorama,clouds,evening,probe])) if(result.status==='rejected') console.warn(result.reason);
+}
+
+// Both studies already require loopback. Share the gate between the loader
+// and the optional helper so other districts keep their normal shader path.
+function linearSkyDistrict(){
+ if(globalThis.DistrictTest?.key==='water'&&globalThis.SupplyReview||
+    globalThis.DistrictTest?.key==='cape'&&globalThis.FittedHomes){
+  if(qp.get('probe')==='linear'&&QUALITY.level===2&&POST)
+   return DistrictTest.key==='cape'?'Cove':'Market';
+ }
+ return null;
 }
 
 const skyPalette={

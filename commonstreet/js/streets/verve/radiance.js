@@ -4,8 +4,7 @@
  * Hardware now interpolates linear radiance in one fetch instead of
  * decoding four individual RGBE samples at every roughness level. */
 globalThis.VerveRadiance=(()=>{
- const atlasOnly=!globalThis.VerveSite&&globalThis.SupplyReview&&globalThis.DistrictTest?.key==='water'&&
-  qp.get('probe')==='linear'&&QUALITY.level===2&&POST;
+ const atlasOnly=!globalThis.VerveSite&&typeof linearSkyDistrict==='function'&&linearSkyDistrict();
  if(!atlasOnly&&(!globalThis.VerveSite||qp.get('probe')==='packed'))return null;
  const T=THREE;
  let converted=false,table=null,film=null;
@@ -93,7 +92,7 @@ globalThis.VerveRadiance=(()=>{
      throw Error('Incomplete linear sky target');
    }
    pass(mat,rt);
-   rt.texture.name=atlasOnly?'Market • linear sky atlas':'Verve • linear sky atlas';
+   rt.texture.name=(atlasOnly||'Verve')+' • linear sky atlas';
    rt.texture.mapping=source.texture.mapping;
    if(atlasOnly){
     // Keep the original material light loops, mip selection and weather.
@@ -110,7 +109,7 @@ globalThis.VerveRadiance=(()=>{
    return rt.texture;
   }catch(error){
    if(!atlasOnly||converted)throw error;
-   rt.dispose();console.warn('Using packed market sky atlas',error);
+   rt.dispose();console.warn('Using packed '+atlasOnly+' sky atlas',error);
    return source.texture;
   }finally{renderer.setRenderTarget(last);PP.quad.material=prior;mat.dispose();}
  }
