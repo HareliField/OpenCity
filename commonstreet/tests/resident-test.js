@@ -55,7 +55,7 @@ async function exercise(review) {
  `);
  run(text('js/residents/resident-secondary.js'));
  if(review){
-  Object.assign(context,{URLSearchParams,location:{search:'?district=verve&laundry=trial'}});
+  Object.assign(context,{URLSearchParams,location:{hostname:'localhost',search:'?district=verve&laundry=trial'}});
   run(text('js/places/wash-trial.js'));
  }
  run(text('js/places/wash-house.js'));

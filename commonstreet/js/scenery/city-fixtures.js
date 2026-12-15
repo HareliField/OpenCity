@@ -63,7 +63,8 @@ function advanceLaundry(m,dt){
   m.water+=Math.max(0,supplied);
   m.remaining=Math.max(32,m.remaining-dt*pressure);
  }else{
-  m.phase+=dt*(m.remaining>12?3.7:16.5)*(m.remaining>12&&Math.floor(m.remaining/4)%2===0?-1:1);
+  const rate=(m.remaining>12?3.7:16.5)*(m.remaining>12&&Math.floor(m.remaining/4)%2===0?-1:1);
+  m.phase+=dt*(m.laundry?.driveRate?.(rate,dt)??rate);
   if(m.remaining<=12){
    const drain=Math.min(m.water,dt*1.6);
    m.water-=drain;m.discharge=dt>0?drain/dt:0;

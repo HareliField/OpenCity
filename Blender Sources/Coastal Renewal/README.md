@@ -41,6 +41,7 @@ These original, generated photographic studies were made with OpenAI image gener
 | [Seabreeze](References/seabreeze.png) and [Coastal Vinyl](References/vinyl.png) | [Coastal market and music shop](../../commonstreet/js/places/shore-shops.js) |
 | [Hospital reception](References/st-mary-reception.png) and [waiting room](References/st-mary-waiting.png) | [St. Mary lobby, seats and kiosks](../../commonstreet/js/buildings/civic-lobby.js) |
 | [Juniper](References/juniper-tailor.png) and [Maré](References/mare-coffee.png) | [Tailoring and sewing](../../commonstreet/js/buildings/juniper-tailor.js) and [coffee and pastry service](../../commonstreet/js/buildings/mare-coffee.js) |
+| [Wash House drum, towels and hems](References/washer-drum.png) | [Terry folds, wash liquor and spin](../../commonstreet/js/places/wash-trial.js) |
 | [Slider](References/coastal-glazing.png) and [wet glass](References/glazing-weather.png) | [Window mechanisms, condition and material](../../commonstreet/js/buildings/glazing.js) |
 | [Verve Nail Studio](References/verve-studio.png) and [Ferris Market](References/verve-market.png) | [Salon](../../commonstreet/js/buildings/verve-studio.js), [grocer](../../commonstreet/js/buildings/ferris-market.js) and [mesh builder](../../commonstreet/js/buildings/shop-geometry.js) |
 | [Paper & Pine](References/bookshop-front.png) | [Shopfront and display](../../commonstreet/js/buildings/bookseller.js) |
