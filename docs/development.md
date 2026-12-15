@@ -93,6 +93,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | [Awning cover at Marina Arcade](engineering/verve-review.md#narrow-awnings) | `node tests/weather-cover-test.js` |
 | Stock suit hair, shared rig and motion | `node tests/suit-hair-test.js` |
 | [Seabright exercise fit](engineering/workshop.md#exercise-contact) | `node tests/exercise-fit-test.js`, `node tests/exercise-room-test.js` |
+| [Tile registration, fallback and room lighting](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/quarry-floor-test.js` |
 | Working market aisle, prep benches and routes | `node tests/market-floor-test.js` |
 | South displays, brackets, cabinet support and approach | `node tests/market-frontage-test.js` |
 | [Market Flats and Tidewater service routes](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/supply-review-test.js` |

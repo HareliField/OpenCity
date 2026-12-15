@@ -59,7 +59,8 @@ function buildInterior(room){
  };
  const tile=row===RETAIL.laundry||row===RETAIL.barber||row===RETAIL.donuts;
  const passageWindow=row===RETAIL.books&&block.i===3&&block.j===5;
- textured(tile?m.tile:m.wood,u0,u1,.148,.174,back,.19);
+ const finish=row===RETAIL.laundry&&block.i===3&&block.j===5?globalThis.QuarryFloor?.laundry:null;
+ textured(finish||(tile?m.tile:m.wood),u0,u1,.148,.174,back,.19);
  // A ground floor can be higher than its outside paving. Use the same
  // measured finish for soles and the loose contents in the room.
  if(block&&typeof lrect==='function'){

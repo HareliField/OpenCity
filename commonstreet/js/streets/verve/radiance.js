@@ -4,7 +4,9 @@
  * Hardware now interpolates linear radiance in one fetch instead of
  * decoding four individual RGBE samples at every roughness level. */
 globalThis.VerveRadiance=(()=>{
- if(!globalThis.VerveSite||qp.get('probe')==='packed')return null;
+ const atlasOnly=!globalThis.VerveSite&&globalThis.SupplyReview&&globalThis.DistrictTest?.key==='water'&&
+  qp.get('probe')==='linear'&&QUALITY.level===2&&POST;
+ if(!atlasOnly&&(!globalThis.VerveSite||qp.get('probe')==='packed'))return null;
  const T=THREE;
  let converted=false,table=null,film=null;
  function chunk(original){
@@ -73,6 +75,7 @@ globalThis.VerveRadiance=(()=>{
   const shader=chunk(T.ShaderChunk.cube_uv_reflection_fragment);
   if(!POST||!shader||converted||source.texture.mapping!==T.CubeUVReflectionMapping||
      source.texture.encoding!==T.RGBEEncoding)return source.texture;
+  if(atlasOnly&&(T.REVISION!=='128'||source.width!==768||source.height!==768))return source.texture;
   const rt=new T.WebGLRenderTarget(source.width,source.height,{minFilter:T.LinearFilter,
    magFilter:T.LinearFilter,type:T.HalfFloatType,depthBuffer:false,stencilBuffer:false});
   const mat=fsq(`uniform sampler2D radiance;
@@ -83,16 +86,32 @@ globalThis.VerveRadiance=(()=>{
    }`,{radiance:{value:source.texture}});
   const last=renderer.getRenderTarget(),prior=PP.quad.material;
   try{
-   pass(mat,rt);
-   rt.texture.name='Verve • linear sky atlas';rt.texture.mapping=source.texture.mapping;
-   T.ShaderChunk.cube_uv_reflection_fragment=qp.get('rough')==='full'?shader:roughProbe(shader);
-   if(qp.get('lamps')!=='separate'){
-    T.ShaderChunk.lights_fragment_begin=lampLoop(T.ShaderChunk.lights_fragment_begin);
+   if(atlasOnly){
+    renderer.setRenderTarget(rt);
+    const gl=renderer.getContext();
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+     throw Error('Incomplete linear sky target');
    }
-   if(typeof skyMat!=='undefined')noise(skyMat);
-   if(qp.get('filmMap')!=='0')film=bakePores();
+   pass(mat,rt);
+   rt.texture.name=atlasOnly?'Market • linear sky atlas':'Verve • linear sky atlas';
+   rt.texture.mapping=source.texture.mapping;
+   if(atlasOnly){
+    // Keep the original material light loops, mip selection and weather.
+    T.ShaderChunk.cube_uv_reflection_fragment=shader;
+   }else{
+    T.ShaderChunk.cube_uv_reflection_fragment=qp.get('rough')==='full'?shader:roughProbe(shader);
+    if(qp.get('lamps')!=='separate'){
+     T.ShaderChunk.lights_fragment_begin=lampLoop(T.ShaderChunk.lights_fragment_begin);
+    }
+    if(typeof skyMat!=='undefined')noise(skyMat);
+    if(qp.get('filmMap')!=='0')film=bakePores();
+   }
    converted=true;source.dispose();
    return rt.texture;
+  }catch(error){
+   if(!atlasOnly||converted)throw error;
+   rt.dispose();console.warn('Using packed market sky atlas',error);
+   return source.texture;
   }finally{renderer.setRenderTarget(last);PP.quad.material=prior;mat.dispose();}
  }
  // Mirror hash21's 32-bit operations, including the periodic lattice.
@@ -157,7 +176,7 @@ globalThis.VerveRadiance=(()=>{
     `+weather;
  }
  function noise(sh){
-  if(!GL2||qp.get('octaves')==='math')return;
+  if(atlasOnly||!GL2||qp.get('octaves')==='math')return;
   const s=sh.fragmentShader,a=s.indexOf('float vnoise(vec2 p){'),b=s.indexOf('float fbm2(vec2 p)',a);
   if(a<0||b<=a)return;
   table??=lattice();

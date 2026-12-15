@@ -192,7 +192,19 @@ async function loadSky() {
  const panorama=loadPanorama('tex/sky-daylight.jpg',skyMat.uniforms.tSky);
  const clouds=loadPanorama('tex/coastal-clouds.webp',skyMat.uniforms.tCoastalClouds).then(()=>{skyMat.uniforms.coastalCloudsReady.value=1;});
  const evening=loadPanorama('tex/sky-coastal-evening.jpg',skyMat.uniforms.tEvening).then(()=>{skyMat.uniforms.eveningReady.value=1;});
- const probe=imageLoader.loadAsync('tex/env-daylight.jpg').then(im=>{
+ // SupplyReview is loopback-only. Start the optional decoder alongside the
+ // image. The general district loader runs concurrently with loadSky.
+ const image=imageLoader.loadAsync('tex/env-daylight.jpg');
+ const market=globalThis.SupplyReview&&globalThis.DistrictTest?.key==='water'&&
+  qp.get('probe')==='linear'&&QUALITY.level===2&&POST;
+ const ready=market?new Promise(resolve=>{
+  const script=document.createElement('script');
+  script.src='js/streets/verve/radiance.js';
+  script.onload=resolve;
+  script.onerror=()=>{console.warn('Using packed market sky atlas');resolve();};
+  document.head.append(script);
+ }):null;
+ const probe=(ready?Promise.all([image,ready]).then(([im])=>im):image).then(im=>{
   const [c,g]=cvs(im.width,im.height); g.drawImage(im,0,0);
   const bytes=g.getImageData(0,0,c.width,c.height).data,linear=new Float32Array(bytes.length);
   for(let i=0;i<bytes.length;i+=4){

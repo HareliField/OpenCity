@@ -177,7 +177,7 @@ function initWorksMaterials(){
   lamp:new THREE.MeshStandardMaterial({color:0xe1d8c7,emissive:0xffe2bb,emissiveIntensity:1.1}),
   channel:new THREE.MeshStandardMaterial({color:lin(0x566355),roughness:.23,metalness:.25,transparent:true,opacity:.88})
  };
- CITY_WORKS.m.marketFloor=pbr('market-floor',.76,{rough:.61,ns:.35,env:.27});
+ CITY_WORKS.m.marketFloor=globalThis.QuarryFloor?.market??pbr('market-floor',.76,{rough:.61,ns:.35,env:.27});
  CITY_WORKS.m.soffit=pbr('plaster',2.6,{rough:.93,ns:.29,color:0xcec6b8});
  const ink='#ece3ce';
  CITY_WORKS.signs={market:worksSign('TIDELINE MARKET','#2f493e',ink),baker:worksSign('HARBOUR BAKERY','#643e37',ink),
