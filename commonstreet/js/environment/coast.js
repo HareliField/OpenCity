@@ -243,7 +243,11 @@ function buildCoastalWater(){
    }
    #include <tonemapping_fragment>`)
    .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor, fogFactor*mix(.76,1.,uMist)'));
-  if(review)sh.fragmentShader='uniform vec3 uMoon;uniform float uMoonLight;\n'+sh.fragmentShader;
+  if(review){
+   // Graphics can change without rebuilding the water material.
+   sh.uniforms.uSeaRim={get value(){return QUALITY.level===2?.004:0;}};
+   sh.fragmentShader='uniform vec3 uMoon;uniform float uMoonLight,uSeaRim;\n'+sh.fragmentShader;
+  }
   globalThis.QuayReview?.waterContact(sh);
  };
  m.customProgramCacheKey=()=>review?'cove-crossing-swell':'cove-moving-swash';

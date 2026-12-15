@@ -96,16 +96,29 @@ globalThis.CoastalSwellReview=(()=>{
     diffuseColor.rgb*=mix(vec3(1.),vec3(.59,.55,.48),deposits);
     diffuseColor.rgb*=1.+(1.-wet)*fine*(.18+.081*corrugation);
     `;
- // The planar capture uses a projective divide. Fade out before the
- // distorted sample leaves the valid rectangle, including behind the eye.
+ // The road and sea share this capture. On High, ease an escaping ripple
+ // back to the undistorted ray on that axis. Clamping every escaping ripple
+ // to one texel would stretch a bright pane. Fade only when neither ray
+ // reaches the map, e.g. a displaced crest or an older camera pose.
  const reflection=`
-    vec4 uv=vMirror;
-    vec3 perturbed=(viewMatrix*vec4(seaNormal-vec3(0.,1.,0.),0.)).xyz;
-    uv.xy+=perturbed.xy*.046*uv.w;
-    vec2 inFrame=uv.xy/max(.0001,uv.w);
-    vec2 margin=min(inFrame,1.-inFrame);
-    float capture=smoothstep(.003,.049,min(margin.x,margin.y))*step(.001,uv.w);
-    if(reflOn>.5&&capture>.0)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2DProj(tRefl,uv).rgb,fres*.89*(1.-bubbles)*capture);
+    if(reflOn>.5&&vMirror.w>=.001){
+     vec4 uv=vMirror;
+     vec3 perturbed=(viewMatrix*vec4(seaNormal-vec3(0.,1.,0.),0.)).xyz;
+     uv.xy+=perturbed.xy*.046*uv.w;
+     vec2 inFrame=uv.xy/uv.w;
+     vec2 margin=min(inFrame,1.-inFrame);
+     float edge=min(margin.x,margin.y),capture=1.;
+     if(uSeaRim>0.){
+      if(edge<0.){
+       vec2 anchor=vMirror.xy/uv.w;
+       vec2 ripple=smoothstep(vec2(-uSeaRim),vec2(0.),margin);
+       uv.xy=clamp(mix(anchor,inFrame,ripple),0.,1.)*uv.w;
+       vec2 room=max(margin,min(anchor,1.-anchor));
+       capture=smoothstep(-.04,-.005,min(room.x,room.y));
+      }
+     }else capture=smoothstep(.003,.049,edge);
+     if(capture>.0)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2DProj(tRefl,uv).rgb,fres*.89*(1.-bubbles)*capture);
+    }
     `;
  // Filter the reflected ray, preserving the same solar and lunar bearings
  // and cloud-filtered radiance used by the sky. Keep the quay shadow hook.

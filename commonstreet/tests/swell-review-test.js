@@ -23,7 +23,8 @@ function coastScene(level,search){
  run(`
  const W=1024,HALF=8,CELL=64,COVE={z:838.8},QUALITY={level},clamp=THREE.MathUtils.clamp;
  const scene=new THREE.Scene(),WATERT={value:0},climateUniforms={};
- const STREET={materials:{}},REFL={uniforms:{},hide:[],waterBounds:[]},COVER_SHADER='';
+ const mirror={reflMat:{value:new THREE.Matrix4()},reflOn:{value:1},tRefl:{value:new THREE.Texture()}};
+ const STREET={materials:{}},REFL={uniforms:mirror,hide:[],waterBounds:[]},COVER_SHADER='';
  const TLD={load:()=>new THREE.Texture()},lin=x=>new THREE.Color(x),pbr=()=>new THREE.MeshStandardMaterial();
  function northBeachSpit(){}
  `);
@@ -40,20 +41,34 @@ function coastScene(level,search){
   assert(!sh.fragmentShader.includes('undefined'));
   return sh;
  }
- return {geometry:water.geometry,water:shader(water.material),sand:shader(run('beachMaterial()')),
+ return {quality:run('QUALITY'),mirror:run('mirror'),geometry:water.geometry,water:shader(water.material),sand:shader(run('beachMaterial()')),
   sea:ctx.CoastalSea,ground:ctx.CoastalGround};
 }
 for(const level of [0,2]){
  const base=coastScene(level,''),test=coastScene(level,'?swell=review');
  for(const name of ['water','sand']){
   assert.equal(test[name].vertexShader,base[name].vertexShader);
-  assert.deepEqual(Object.keys(test[name].uniforms),Object.keys(base[name].uniforms));
+  const expected=Object.keys(base[name].uniforms);
+  if(name==='water')expected.push('uSeaRim');
+  assert.deepEqual(Object.keys(test[name].uniforms),expected);
   assert(!base[name].fragmentShader.includes('fwidth('));
   assert(test[name].fragmentShader.includes('fwidth('));
  }
+ const rim=test.water.uniforms.uSeaRim;
+ assert(!base.water.fragmentShader.includes('uSeaRim'));
+ assert(!test.sand.fragmentShader.includes('uSeaRim'));
+ assert(test.water.fragmentShader.includes('if(uSeaRim>0.)'));
+ assert.equal(test.water.fragmentShader.split('texture2DProj(tRefl,uv)').length-1,1);
+ assert(!('uSeaRim' in test.mirror));
+ for(const key of ['reflMat','reflOn','tRefl'])assert.equal(test.water.uniforms[key],test.mirror[key]);
+ assert.equal(rim.value,level===2?.004:0);
+ for(const next of [2,1,0,2,level]){
+  test.quality.level=next;
+  assert.equal(rim.value,next===2?.004:0);
+ }
  assert.deepEqual(test.geometry.index.array,base.geometry.index.array);
  assert.deepEqual(test.geometry.attributes.position.array,base.geometry.attributes.position.array);
- for(const fragment of ['rippleSlope(p,uTime)','foamEdge(p,d,uTime,lace)','texture2DProj(tRefl,uv)'])
+ for(const fragment of ['rippleSlope(p,uTime)','foamEdge(p,d,uTime,lace)'])
   assert(test.water.fragmentShader.includes(fragment));
  assert(test.sand.fragmentShader.includes('pressureAt(printPoint)'));
  let checked=0;
