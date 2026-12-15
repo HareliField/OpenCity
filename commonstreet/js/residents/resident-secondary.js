@@ -125,7 +125,7 @@ globalThis.ResidentSecondary = (() => {
  }
 
  function bind(model, bones, walk) {
-  const coat=walk && canvasCoat(model,walk);
+  const coat=walk ? canvasCoat(model,walk) : undefined;
   const groups = {Groom:[], Hood:[], Hem:[]};
   const sleeves = {l:[], r:[]};
   model.traverse(mesh => {

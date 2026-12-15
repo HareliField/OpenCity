@@ -33,6 +33,12 @@ const groom=surface(['Groom side','Groom drag']);
 const hood=surface(['Hood side','Hood drag']);
 const jacket=surface(['Hem side','Hem drag','Sleeve fold l','Sleeve fold r']);
 model.updateMatrixWorld(true);
+// Uniformed actors explicitly disable the rain walker in ResidentRig.
+// Their hair and sleeve followers must still animate on the first frame.
+const uniform=context.ResidentSecondary.bind(model,bones,false);
+assert.equal(uniform.dispose,undefined);
+uniform.update(0);
+uniform.update(1/30);
 const motion=context.ResidentSecondary.bind(model,bones);
 function tick(n) { for(let i=0;i<n;i++){model.updateMatrixWorld(true);motion.update(1/60);} }
 tick(30);
