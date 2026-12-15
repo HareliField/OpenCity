@@ -36,7 +36,8 @@ run(`
    const bodies=view.children.filter(o=>Array.isArray(o.material));
    const positions=bodies.map(b=>new V3().setFromMatrixPosition(b.matrixWorld));
    assert(!view.children.includes(chair)&&!view.children.includes(oversized));
-   exposures.push({target,view,eye:eye.clone(),positions,viewport:target.viewport.toArray([]),scissor:target.scissorTest&&target.scissor.toArray([]),street:view.children.includes(pavement),wall:view.children.includes(wall)});
+   const streetNodes=view.children.filter(o=>o.isMesh&&o!==sky&&!Array.isArray(o.material)&&o.material!==wheelTire.material);
+   exposures.push({target,view,eye:eye.clone(),positions,streetNodes,viewport:target.viewport.toArray([]),scissor:target.scissorTest&&target.scissor.toArray([]),street:view.children.includes(pavement),wall:view.children.includes(wall)});
   }
  };
 `);
@@ -113,16 +114,17 @@ run(`
  const study=CoastalCoupe.mount(observer,scene);
  observer.seatedDriver={};
  const draw=t=>{exposures.length=0;RoadMirrors.update(t,observer,true);return exposures;};
- const [left,right,centre]=draw(1);
- assert.deepEqual(left.viewport,[0,0,120,160]);assert.deepEqual(right.viewport,[360,0,120,160]);
+ // Car +X is driver left, sampled from the rightmost quarter of the texture.
+ const [right,left,centre]=draw(1);
+ assert.deepEqual(right.viewport,[0,0,120,160]);assert.deepEqual(left.viewport,[360,0,120,160]);
  assert.deepEqual(centre.viewport,[120,0,240,160]);
  for(const e of exposures)assert.deepEqual(e.scissor,e.viewport);
- assert.equal(left.eye.position.x,-.985);assert.equal(right.eye.position.x,.985);
+ assert.equal(right.eye.position.x,-.985);assert.equal(left.eye.position.x,.985);
  assert.equal(centre.eye.position.y,1.116);
  const inView=(e,p)=>Math.abs(p.clone().project(e.eye).x)<1;
- assert(inView(centre,passing.mesh.position)&&!inView(left,passing.mesh.position)&&!inView(right,passing.mesh.position));
+ assert(inView(centre,passing.mesh.position)&&!inView(right,passing.mesh.position)&&!inView(left,passing.mesh.position));
  for(const s of [-1,1]){
-  const side=s<0?left:right,other=s<0?right:left;
+  const side=s<0?right:left,other=s<0?left:right;
   passing.mesh.position.set(s*3.6,0,-4.5);
   assert(inView(side,passing.mesh.position)&&!inView(centre,passing.mesh.position)&&!inView(other,passing.mesh.position));
   const a=passing.mesh.position.clone().project(side.eye).x;
@@ -141,9 +143,69 @@ run(`
  assert.equal(draw(4).length,2);
  assert.deepEqual(study.coastal.mirrors.rearLive.value.toArray([]),[1,1,0]);
  fail=true;assert.throws(()=>draw(5),/interrupted/);fail=false;
- assert.equal(target,prior);assert(!left.target.scissorTest);
- assert.deepEqual(left.target.viewport.toArray([]),[0,0,480,160]);
+ assert.equal(target,prior);assert(!right.target.scissorTest);
+ assert.deepEqual(right.target.viewport.toArray([]),[0,0,480,160]);
  RoadMirrors.update(6,observer,false);assert(!study.coastal.mirrors.rearStreet.value);
+ // At Verve the approach markings used to consume every draw on both
+ // door eyes before the nested asphalt, leaving only a floating kerb.
+ scene.remove(pavement);
+ const p={asphalt:MAT.asphalt.clone(),warning:MAT.asphalt.clone()};
+ VervePaving.materials=()=>p;
+ function block(parent,mat,x,y,z,w,h,d){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+ }
+ for(let i=0;i<60;i++)block(scene,p.warning,0,.01,-24-i*.1,30,.01,.03);
+ const street=new THREE.Group(),horizon=new THREE.Group();
+ horizon.name='Verve • beyond the crossings';
+ scene.add(street,horizon);
+ const surface=block(street,p.asphalt,0,-.02,-12,16,.04,32);
+ VerveSite.roadMeshes=()=>[surface];
+ const farWall=block(horizon,MAT.fac.panels=facade.clone(),0,9,-117,28,18,1);
+ const trunks=new THREE.InstancedMesh(new THREE.BoxGeometry(),coat,2672);
+ trunks.frustumCulled=false;trunks.name='Street fittings';horizon.add(trunks);
+ const crowns=block(horizon,coat,6,5,-61,2,2,2);
+ const shops=[];
+ globalThis.SHOP_ROOMS=[-1,1].map(sign=>{
+  const root=new THREE.Group(),shell=new THREE.Group();
+  scene.add(root);root.add(shell);root.position.set(sign*12,0,-18);
+  shops.push(block(shell,coat,0,2,0,.3,4,8));
+  return {juniper:root};
+ });
+ observer.components.joints.get('DoorFrontR').state.phase=0;
+ observer.mesh.rotation.y=0;observer.mesh.position.set(0,.135,0);
+ cars.length=1;
+ scene.updateMatrixWorld(true);
+ function cast(e,y){
+  const ray=new THREE.Raycaster();ray.setFromCamera({x:0,y},e.eye);
+  ray.far=e.eye.far;
+  return ray.intersectObjects(e.streetNodes.filter(m=>!m.isInstancedMesh),false)[0]?.object;
+ }
+ for(const level of [0,1,2]){
+  QUALITY.level=level;
+  const frames=draw(7+level);
+  assert.equal(frames.length,3);
+  frames.forEach((e,i)=>{
+   const share=i===2?.5:.25,nodes=e.streetNodes;
+   assert.equal(e.target.width,[288,384,480][level]);
+   assert(nodes.length<=Math.floor([30,42,56][level]*share));
+   assert.equal(new Set(nodes).size,nodes.length);
+   const triangles=nodes.reduce((sum,m)=>sum+Math.min(m.geometry.drawRange.count,m.geometry.index.count)/3*(m.isInstancedMesh?m.count:1),0);
+   assert(triangles<=[55000,78000,108000][level]*share);
+   assert.equal(nodes.includes(trunks),i===2&&level>0);
+   assert.equal(nodes.includes(crowns),nodes.includes(trunks));
+   assert(cast(e,-.75)===surface,'the lower glass sees pavement');
+   assert(cast(e,.33)===(i===2?farWall:shops[i]),'correct side of the street above the road');
+   if(i!==2)assert(!nodes.includes(shops[1-i]));
+  });
+ }
+ SHOP_ROOMS[0].juniper.visible=false;
+ surface.geometry.setDrawRange(0,0);
+ const masked=draw(10);
+ assert(!masked[0].streetNodes.includes(shops[0]));
+ assert(masked.every(e=>!e.streetNodes.includes(surface)));
+ assert(!SHOP_ROOMS[0].juniper.visible&&surface.parent===street&&farWall.parent===horizon);
+ RoadMirrors.update(11,observer,false);
  CoastalCoupe.dispose(observer);
  console.log('Rear glass orientation, traffic, cadence, capture limits, door damage, repairs and cleanup passed.');
 `);

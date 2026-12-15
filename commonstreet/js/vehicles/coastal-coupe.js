@@ -16,7 +16,7 @@ globalThis.CoastalCoupe=(()=>{
  // One indexed mesh per finish and moving part. Preserve crease normals at a
  // separate patch boundary, share vertices along a continuous stamped surface.
  function surfaces(){
-  const xyz=[],rgb=[],uv=[],idx=[],color=new T.Color();
+  const xyz=[],rgb=[],uv=[],idx=[],caps=[],color=new T.Color();
   function grid(us,vs,point,ink=0xffffff){
    const start=xyz.length/3,w=us.length;
    color.setHex(ink).convertSRGBToLinear();
@@ -34,6 +34,13 @@ globalThis.CoastalCoupe=(()=>{
   function band(points,ink){
    grid(axis(points[0].length-1,0,points[0].length-1),axis(points.length-1,0,points.length-1),
     (i,j)=>points[Math.round(j)][Math.round(i)],ink);
+  }
+  function silverFace(rings,ink){
+   band(rings,ink);
+   // Fan across the convex 1 mm inner rim. Omit its repeated seam
+   // vertex and follow the loop opposite the band's inner edges.
+   const seam=xyz.length/3-1,first=seam+1-rings[0].length;
+   for(let i=first+1;i+1<seam;i++)caps.push(first,i,i+1);
   }
   function box(x,y,z,w,h,d,ink){
    const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2;
@@ -59,13 +66,15 @@ globalThis.CoastalCoupe=(()=>{
    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
    geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingBox();
+   // Keep every original vertex normal, UV and breakaway index span.
+   if(caps.length)geo.setIndex(idx.concat(caps));
    const node=new T.Mesh(geo,material);
    node.name=name;node.castShadow=node.receiveShadow=!material.transparent;
    node.userData.coachwork=dent;
    if(material.userData.lacquer)node.userData.lacquer=true;
    parent.add(node);return node;
   }
-  return {grid,band,box,bead,mesh,get count(){return xyz.length/3;}};
+  return {grid,band,silverFace,box,bead,mesh,get count(){return xyz.length/3;}};
  }
  function group(parent,name){
   const node=new T.Group();node.name=name;parent.add(node);return node;
@@ -192,7 +201,7 @@ globalThis.CoastalCoupe=(()=>{
    outer.band([mirror(.477,.091,.056),mirror(.506,.093,.062),mirror(.551,.083,.057),mirror(.586,.051,.044),mirror(.603,.002,.002)]);
    card.band([mirror(.477,.092,.057),mirror(.47,.093,.056),mirror(.469,.082,.047)],black);
    card.silver=card.count;
-   card.band([mirror(.47,.084,.049,true),mirror(.462,.061,.034,true),mirror(.46,.001,.001,true)],0x8c989c);
+   card.silverFace([mirror(.47,.084,.049,true),mirror(.462,.061,.034,true),mirror(.46,.001,.001,true)],0x8c989c);
    card.bead(axis(8,.13,2.83).map(t=>[side*(.985+.077*Math.cos(t)),.915+.043*Math.sin(t),.468-.013*Math.cos(t)]),.0019,nickel,4);
    outer.mesh(door,'Pressed door and mirror',m.paint,true).userData.mirror=[skinStart,outer.count];
    card.mirror=[trimStart,card.count];
@@ -605,7 +614,7 @@ globalThis.CoastalCoupe=(()=>{
    return p;
   });
   vinyl.band([mirror(.091,.029,.061),mirror(.117,.036,.045),mirror(.115,.036,.023),mirror(.108,.03,.023)],seal);
-  vinyl.band([mirror(.109,.031,.024,true),mirror(.079,.021,.02,true),mirror(.001,.001,.019,true)],0x787f80);
+  vinyl.silverFace([mirror(.109,.031,.024,true),mirror(.079,.021,.02,true),mirror(.001,.001,.019,true)],0x787f80);
   for(const x of [.308,.402,.522])vinyl.box(x,.361,x<.4?.671:.633,.051,.087,.012,black);
   // Hooded cluster and twin clocks with scale, minor ticks and individual hands.
   vinyl.box(.414,.77,.361,.442,.134,.16,seal);

@@ -60,6 +60,46 @@ globalThis.RoadMirrors=(()=>{
   // A crush may push the mounting in even below its breakaway threshold.
   return !source||Math.abs(source.attributes.position.getX(i)-card.geometry.attributes.position.getX(i))<.012;
  }
+ // The separate door eyes only have 7–14 street draws each. In scene
+ // order, distant markings and warning tiles can exhaust those before
+ // the wearing course under the car. Collect the review street once,
+ // in support order. Keep the actual meshes and their live draw ranges.
+ function reviewStreet(streets){
+  const p=VervePaving.materials(),road=VerveSite.roadMeshes();
+  const margins=scene.children.find(m=>m.name==='Verve • beyond the crossings');
+  const buildings=[],trim=[],upper=[],backing=new Set(),finishes=new Set();
+  // Same fixed shop shells as VerveOcclusion. Their first batch carries
+  // the piers, sills and enclosure. Skip displays, counters and fittings.
+  if(typeof SHOP_ROOMS!=='undefined')for(const room of SHOP_ROOMS){
+   const root=room.verve||room.bookseller||room.ferris||room.juniper||room.mare;
+   const shell=root?.children[0];
+   if(!shell)continue;
+   for(const m of shell.children)if(m.isMesh){
+    if(m===shell.children[0])buildings.push(m);
+    else trim.push(m);
+   }
+  }
+  // Paper & Pine and Wash House use separately batched room walls.
+  if(typeof ROOM_LIGHT_MATERIALS!=='undefined'&&typeof INTERIORS!=='undefined'){
+   const {brick,plaster}=INTERIORS.materials;
+   for(const mat of [brick,plaster])for(const variant of ROOM_LIGHT_MATERIALS.get(mat)?.values()||[])backing.add(variant);
+  }
+  for(const lot of globalThis.VerveElevations?.lots.values()||[])finishes.add(lot.s.levels[0].tier.finish);
+  for(const m of scene.children)if(m.isMesh&&!m.isInstancedMesh){
+   if(backing.has(m.material))buildings.push(m);
+   else if(finishes.has(CONSTRUCTION.tintMaterials.get(m.material)))upper.push(m);
+  }
+  const by=mat=>streets.filter(m=>m.material===mat);
+  const beyond=mat=>margins?.children.filter(m=>m.material===mat)||[];
+  const main=[...new Set([
+   ...road,...by(p.sidewalk),...by(p.curb),...by(p.paint),
+   ...buildings,...by(MAT.asphalt),...beyond(MAT.asphalt),...beyond(MAT.fac.brick_tan),
+   ...upper,...beyond(MAT.fac.panels),...beyond(MAT.sidewalk),...by(PAVING.paint),...beyond(PAVING.paint)
+  ])];
+  const fittings=margins?.getObjectByName('Street fittings');
+  const context=margins?.children.filter(m=>m!==fittings&&!main.includes(m));
+  return {main,fittings,context,detail:[...trim,...streets.filter(m=>!main.includes(m))]};
+ }
  function open(uniforms,level){
   const view=new T.Scene(),rear=new T.PerspectiveCamera(35,3,.15,84);
   view.autoUpdate=false;rear.layers.enable(2);
@@ -79,11 +119,13 @@ globalThis.RoadMirrors=(()=>{
     else if(walls.has(o.material)||o.material===CONSTRUCTION.paneMaterial)fronts.push(o);
    }
   }
-  if(globalThis.VerveSite)for(const o of VerveSite.roadMeshes())if(roads.has(o.material))streets.push(o);
+  const separate=trial();
+  if(globalThis.VerveSite&&!separate)for(const o of VerveSite.roadMeshes())if(roads.has(o.material))streets.push(o);
   const capacity=[4,6,8][level];
   const tyres=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,10).rotateZ(Math.PI/2),wheelTire.material,4*capacity);
   tyres.frustumCulled=false;
-  return {view,rear,target,uniforms,level,streets,fronts,lights,capacity,tyres,walls,finishes,separate:trial(),
+  return {view,rear,target,uniforms,level,streets,fronts,lights,capacity,tyres,walls,finishes,separate,
+   street:separate?reviewStreet(streets):null,
    last:-Infinity,traffic:[],bodies:[],frustum:new T.Frustum(),matrix:new T.Matrix4(),sphere:new T.Sphere(),blockBox:new T.Box3()};
  }
  function release(uniforms){
@@ -128,12 +170,32 @@ globalThis.RoadMirrors=(()=>{
   function submit(node){
    if(!draws||!node.visible||node.frustumCulled&&!frustum.intersectsObject(node))return;
    const geo=node.geometry;
+   if(s.separate){
+    if(!node.material.visible||!node.layers.test(s.rear.layers))return;
+    for(let a=node.parent;a&&a!==scene;a=a.parent)if(!a.visible)return;
+    // A long strip's sphere can touch both views even when its entire
+    // pavement lies on the other side. Test the actual world bounds.
+    if(!node.isInstancedMesh){
+     if(!geo.boundingBox)geo.computeBoundingBox();
+     if(!frustum.intersectsBox(s.blockBox.copy(geo.boundingBox).applyMatrix4(node.matrixWorld)))return;
+    }
+   }
    const triangles=Math.min(geo.drawRange.count,(geo.index||geo.attributes.position).count)/3*
     (node.isInstancedMesh?node.count:1);
    if(!triangles||triangles>remaining)return;
-   view.children.push(node);remaining-=triangles;draws--;
+   view.children.push(node);remaining-=triangles;draws--;return true;
   }
-  for(const road of s.streets)submit(road);
+  if(s.street){
+   const {main,fittings,context,detail}=s.street;
+   for(const m of main)submit(m);
+   // In VerveSightlines the trunks and parked wheels share one batch.
+   // Only submit the crowns and car bodies if their supports fit too.
+   if(fittings&&submit(fittings))for(const m of context)submit(m);
+   for(const m of detail)submit(m);
+  }else{
+   for(const road of s.streets)submit(road);
+  }
+  if(!draws)return;
   // When a building streams in, its facade proxy has been hidden. Use the
   // actual wall batches and glass but leave the rooms and fittings out.
   for(const wall of s.walls){
@@ -152,6 +214,9 @@ globalThis.RoadMirrors=(()=>{
   if(s.separate){
    if(side)rear.position.set(side*.985,.915,.463);
    else rear.position.set(.045,1.116,.023);
+   // The far side of the park is 117 m behind the centre of Verve.
+   // Keep the next block in the glass from both ends of the street.
+   rear.far=180;
    rear.fov=side?30:17;rear.aspect=side?1.71:3.15;rear.updateProjectionMatrix();
   }else rear.position.set(0,1.105,-.42);
   rear.position.applyQuaternion(mesh.quaternion).add(mesh.position);

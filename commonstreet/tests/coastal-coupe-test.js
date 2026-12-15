@@ -30,6 +30,35 @@ run('CoastalCoupe.prepare()').then(()=>run(`
   const a=mesh.geometry.attributes.position;
   for(let i=0;i<a.count;i++)fn(point.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld));
  }
+ function checkSilver(mesh,side,loose=false){
+  const {attributes:{position,uv},index}=mesh.geometry;
+  const n=side?16:20,u=4.5+2*side;
+  // Existing UV islands identify the silver even after detachment.
+  let first=0;
+  while(first<uv.count&&Math.abs(uv.getX(first)-u)>.501)first++;
+  assert(first<uv.count);
+  const rim=first+2*(n+1),end=rim+n;
+  const a=new V3(),b=new V3(),c=new V3();
+  for(let k=index.count-3*(n-2);k<index.count;k+=3){
+   for(let j=0;j<3;j++)assert(index.getX(k+j)>=rim&&index.getX(k+j)<end);
+   a.fromBufferAttribute(position,index.getX(k));
+   b.fromBufferAttribute(position,index.getX(k+1));
+   c.fromBufferAttribute(position,index.getX(k+2));
+   assert(b.sub(a).cross(c.sub(a)).z*(side||1)>1e-10,'nondegenerate cap with matching winding');
+  }
+  // Cast in the part's local frame so that the door swing and loose
+  // body's orientation do not affect the 1 mm centre coverage check.
+  const local=new THREE.Mesh(mesh.geometry,mesh.material),ray=new THREE.Raycaster();
+  const x=loose?0:side?side*.985:.045,y=loose?0:side?.915:1.116;
+  for(const radius of [0,.00085,.0011,.015])for(let i=0;i<(radius?8:1);i++){
+   const angle=.133+i*Math.PI/4,dx=radius*Math.cos(angle),dy=radius*Math.sin(angle);
+   ray.set(new V3(x+dx,y+dy,-1),new V3(0,0,1));
+   const hit=ray.intersectObject(local).find(h=>h.face.a>=first&&h.face.a<=end+1);
+   assert(hit,'uncovered glass at '+[side,dx,dy]);
+   close(hit.uv.x,u+dx/(side?.168:.218));
+   close(hit.uv.y,.5+dy/(side?.098:.062));
+  }
+ }
  const tints=new Set(),counts=[];
  for(const variant of [0,1,2]){
   const root=layout.build({variant});
@@ -130,6 +159,7 @@ run('CoastalCoupe.prepare()').then(()=>run(`
   const c=vehicle(),hero=c.hero,v=c.components;
   const {mirrors}=hero.coastal;
   assert(mirrors&&!mirrors.rearStreet.value);
+  checkSilver(hero.coastal.cluster.node,0);
   for(const sign of [-1,1]){
    const door=v.joints.get(sign>0?'DoorFrontR':'DoorFrontL').part;
    const card=door.children.find(n=>n.userData.silver!==undefined);
@@ -138,6 +168,7 @@ run('CoastalCoupe.prepare()').then(()=>run(`
    const west=position.getX(first)>position.getX(first+8)?first:first+8,east=west===first?first+8:first;
    close(uv.getX(west),5+2*sign);close(uv.getX(east),4+2*sign);
    assert(uv.getY(first+4)>uv.getY(first+12));
+   checkSilver(card,sign);
   }
   wheelTiles=new THREE.InstancedBufferAttribute(new Float32Array(4),1);
   [wheelTire,wheelRim,contactShadows]=[0,1,2].map(()=>new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),5));
@@ -202,12 +233,25 @@ run('CoastalCoupe.prepare()').then(()=>run(`
   assert.equal(hero.coastal.loose.size,1);assert.equal(PH.w.bodies.length,bodies+1);
   const loose=hero.coastal.loose.get(1);
   assert.notDeepEqual(indices,mirror.geometry.index.array);
+  const card=v.joints.get('DoorFrontR').part.children.find(n=>n.userData.silver!==undefined);
+  const piece=loose.root.children.find(n=>n.material===card.material);
+  const [start,end]=card.userData.mirror,originalIds=card.userData.undented.index.array;
+  let next=0;
+  for(let i=0;i<originalIds.length;i++){
+   const id=originalIds[i],inside=id>=start&&id<end;
+   assert.equal(card.geometry.index.getX(i),inside?0:id);
+   if(inside)assert.equal(piece.geometry.index.getX(next++),id-start);
+  }
+  assert.equal(piece.geometry.index.count,next);
+  checkSilver(piece,1,true);
   close(c.body.mass+loose.body.mass,totalMass);
   for(let k=0;k<155;k++)physStep(step(k));
   close(loose.root.position.y,.062,.006);
   assert.equal(loose.body.sleepState,CANNON.Body.SLEEPING);
   repairCar(c,0x711b29);assert.equal(c.body.mass,totalMass);assert.equal(PH.w.bodies.length,bodies);
   assert.equal(indices,mirror.geometry.index.array);assert(!hero.coastal.loose.size);
+  assert(card.geometry.index.array===originalIds);
+  checkSilver(card,1);
   // Ground contact at rest and on an elevated deck with real suspension rays.
   c.driver='player';c.body.wakeUp();
   physBox(4,14,0,.16,-6,24,PH.mat.concrete);
