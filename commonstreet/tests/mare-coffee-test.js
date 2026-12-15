@@ -286,11 +286,17 @@ run(`
   }
   tick(15);assert.equal(worksAction(pay).label,'COLLECT COFFEE');
   power(false);worksAction(pay).fn();
-  assert.equal(player.cash,8);assert.equal(player.hp,93);assert(!d.pump.crema.children[0].visible);
+  assert.equal(player.cash,8);assert.equal(player.hp,93);assert.equal(d.pump.crema.children[0].visible,review);
   power(true);assert.equal(PALM_CORNER.receipts.length,receipts+1);
   if(review){
    const cup=d.pump.customer.children[0];
-   assert.equal(worksAction(pay).label,'CHANGING CUP');assert(!cup.visible);
+   assert.equal(worksAction(pay).label,'CHANGING CUP');assert(cup.visible);
+   const start=cup.position.clone();
+   MareCoffee.update(.1);assert(cup.position.y>start.y&&cup.position.z===start.z);
+   MareCoffee.update(.3);assert(cup.position.z>start.z&&cup.visible);
+   const surface=d.pump.crema.children[0].geometry.attributes.position;
+   assert(near(surface.getZ(0)+d.pump.crema.position.z,-3.51+cup.position.z-start.z));
+   MareCoffee.update(.44);assert(!cup.visible);
    worksAction(pay).fn();assert.equal(player.cash,8);assert.equal(player.hp,93);
    assert.equal(PALM_CORNER.receipts.length,receipts+1);
    power(false);tick(1);power(true);

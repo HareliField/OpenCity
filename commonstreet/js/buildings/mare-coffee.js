@@ -949,11 +949,28 @@ globalThis.MareCoffee=(()=>{
   const dose=t=>ramp(start,prime,t)-ramp(release,cut,t);
   const travel=t=>t*(.322+4.905*t);
   const total=dose(cut),last=cut+.105,hit=last+Math.sqrt(2*.047/9.81);
-  let lastTime,lastPower,lastReady;
-  function pour(t,powered,ready){
-   if(t===lastTime&&powered===lastPower&&lastReady===ready)return;
+  // Lift clear of the lip before moving the paid cup into the guest space.
+  const handoff=customer.userData.handoff=new T.Vector3(0,.28,.57);
+  bounds.boundingBox.union(bounds.boundingBox.clone().translate(handoff));
+  bounds.boundingBox.getBoundingSphere(bounds.boundingSphere);
+  const shift=new T.Vector3();
+  let lastTime,lastPower,lastReady,lastReset;
+  function pour(t,powered,ready,reset=0){
+   const carry=reset>.10;
+   ready=ready||carry;
+   if(t===lastTime&&powered===lastPower&&lastReady===ready&&lastReset===reset)return;
+   lastReset=reset;
    lastTime=t;lastPower=powered;lastReady=ready;
-   if(ready)cupMesh.position.copy(swap);
+   if(ready){
+    shift.copy(swap);
+    if(carry){
+     const age=.9-reset;
+     const ease=k=>k*k*(3-2*k);
+     shift.y+=handoff.y*ease(clamp(age/.68));
+     shift.z+=handoff.z*ease(clamp((age-.13)/.67));
+    }
+    cupMesh.position.copy(shift);
+   }
    else cupMesh.position.set(0,0,0);
    const level=ready?1:clamp(dose(t-.1)/total)*(t<hit?.9995:1);
    // Inner porcelain wall rises from radius .040 to .044 over .044 m.
@@ -972,7 +989,7 @@ globalThis.MareCoffee=(()=>{
     const wave=.00045*(strength+splash)*Math.sin(26*u-32*t+.15*Math.sin(swirl))*Math.sin(pi*u);
     const y=.0011*u**15-dent*Math.exp(-65*u*u)+wave;
     const served=ready&&s<0;
-    p.setXYZ(k,.204*s+r*Math.sin(a)+(served?swap.x:0),y+(served?swap.y:0),r*Math.cos(a)+(served?swap.z:0));
+    p.setXYZ(k,.204*s+r*Math.sin(a)+(served?shift.x:0),y+(served?shift.y:0),r*Math.cos(a)+(served?shift.z:0));
     const vein=Math.sin(swirl+Math.sin(a*5+u*24)+3*level)*Math.sin(a*4+u*31);
     const toast=.71+.28*vein*u-.4*u**12-.47*strength*Math.exp(-15*u*u);
     col.setXYZ(k,.78*toast,.34*toast**2,.079*toast**2);
@@ -1125,8 +1142,8 @@ globalThis.MareCoffee=(()=>{
   const pressure=d.powered?pumpPressure(t):0;
   for(const node of needles)node.rotation.z=d.powered?-.86+pressure*2.12:-2.16;
   if(d.pump.pour){
-   d.pump.customer.children[0].visible=!d.pump.reset;
-   return d.pump.pour(t,d.powered,d.pump.ready);
+   d.pump.customer.children[0].visible=!d.pump.reset||d.pump.reset>.10;
+   return d.pump.pour(t,d.powered,d.pump.ready,d.pump.reset);
   }
   const level=d.pump.ready?1:T.MathUtils.clamp((t-.481)/2.45,0,1);
   crema.children[0].visible=level>0;crema.position.y=bar+.18+.031*level;
@@ -1139,7 +1156,7 @@ globalThis.MareCoffee=(()=>{
   // Collection and setting a clean cup on the rack need no power.
   if(pump.reset){
    pump.reset=Math.max(0,pump.reset-Math.max(0,dt));
-   if(!pump.reset){pumpState(active);active=null;}
+   pumpState(active);if(!pump.reset)active=null;
    return;
   }
   if(!active.powered)return;
@@ -1251,7 +1268,9 @@ globalThis.MareCoffee=(()=>{
    const box=new T.Box3().setFromObject(node);
    if(node.userData.travel){
     const offset=node.userData.travel.clone().applyQuaternion(root.quaternion);
-    box.union(box.clone().translate(offset));
+    const resting=box.clone().translate(offset);
+    box.union(resting);
+    if(node.userData.handoff)box.union(resting.translate(node.userData.handoff.clone().applyQuaternion(root.quaternion)));
    }
    globalThis.CityView?.screen(node,box,node.userData.range);
   }
