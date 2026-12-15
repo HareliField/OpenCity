@@ -40,6 +40,23 @@ globalThis.CoastalSwellReview=(()=>{
     bubbles=max(edgeFoam,bubbles*mix(1.,froth,smoothstep(.43,3.6,d)));
     bubbles=min(1.,bubbles)*readable;
     detail*=1.-smoothstep(.025,.097,seaPixel);
+    // The existing water mesh ends at the moving wet edge. Only its wet
+    // fragments can form a contact rim. Never draw a second plane.
+    vec2 station=vec2(p.x-1064.,abs(p.y-430.08));
+    vec2 outside=max(vec2(abs(station.x-55.)-55.,station.y-4.),0.);
+    float pierCover=1.-smoothstep(.0,1.18,length(outside));
+    float pileShade=0.;
+    if(pierCover>.0){
+     vec2 arm=station-vec2(6.*clamp(floor(station.x/6.+.5),0.,18.),3.6);
+     float r=length(arm),gap=max(0.,r-.266);
+     float incident=.5+.5*dot(arm/max(.001,r),vec2(.99,.14*sign(p.y-430.08)));
+     float surgeHeight=smoothstep(-.1,.18,vSea.y+.24*smoothstep(1088.,1101.,p.x));
+     float skin=exp(-gap*9.)*smoothstep(.01,.42,d)*(.21+.79*incident);
+     float fizz=skin*(.13+.66*surgeHeight)*smoothstep(.11,.77,lace+.25*broken);
+     bubbles=max(bubbles,min(.77,fizz)*readable);
+     pileShade=exp(-gap*3.);
+    }
+
     `;
  const slopes=`
     vec2 breeze=uWind/max(.1,length(uWind));
@@ -79,5 +96,28 @@ globalThis.CoastalSwellReview=(()=>{
     diffuseColor.rgb*=mix(vec3(1.),vec3(.59,.55,.48),deposits);
     diffuseColor.rgb*=1.+(1.-wet)*fine*(.18+.081*corrugation);
     `;
- return {foam,slopes,sand};
+ // The planar capture uses a projective divide. Fade out before the
+ // distorted sample leaves the valid rectangle, including behind the eye.
+ const reflection=`
+    vec4 uv=vMirror;
+    vec3 perturbed=(viewMatrix*vec4(seaNormal-vec3(0.,1.,0.),0.)).xyz;
+    uv.xy+=perturbed.xy*.046*uv.w;
+    vec2 inFrame=uv.xy/max(.0001,uv.w);
+    vec2 margin=min(inFrame,1.-inFrame);
+    float capture=smoothstep(.003,.049,min(margin.x,margin.y))*step(.001,uv.w);
+    if(reflOn>.5&&capture>.0)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2DProj(tRefl,uv).rgb,fres*.89*(1.-bubbles)*capture);
+    `;
+ // Filter the reflected ray, preserving the same solar and lunar bearings
+ // and cloud-filtered radiance used by the sky. Keep the quay shadow hook.
+ const glint=`
+    vec3 rayToSky=reflect(-eye,seaNormal);
+    float blur=clamp(length(fwidth(rayToSky))*1.7,0.,1.);
+    float spread=mix(206.,64.,blur);
+    float sunTrail=pow(max(dot(rayToSky,uSun),0.),spread)*smoothstep(-.012,.075,uSun.y);
+    float moonTrail=pow(max(dot(rayToSky,uMoon),0.),spread*.75);
+    vec3 shine=uSunlight*sunTrail*1.62+vec3(.19,.25,.35)*moonTrail*uMoonLight*(1.-uDay);
+    gl_FragColor.rgb+=shine*(1.-bubbles)*(1.-.73*uMist)*(spread/206.);
+    gl_FragColor.rgb*=1.-.39*pierCover-.15*pileShade;
+    `;
+ return {foam,slopes,sand,reflection,glint};
 })();

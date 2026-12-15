@@ -367,10 +367,12 @@ globalThis.Glazing=(()=>{
   const reach=[4.5,6,9][level],panes=[];
   function consider(holder){
    if(!holder.parts||holder.h<viewY-reach||holder.y0>viewY+reach||rectDistance(holder.rect||holder,pos.x,pos.z)>reach)return;
+   const inside=!!holder.bedside&&pos.z>holder.bedside.partition&&
+    withinRect(holder.rect,pos.x,pos.z)&&viewY>holder.y0&&viewY<holder.h;
    for(const p of holder.parts){
     if(!p.paneKey)continue;
     const d=Math.hypot(rectDistance(p,pos.x,pos.z),Math.max(0,p.y0-viewY,viewY-p.h));
-    if(d<=reach)panes.push({p,d});
+    if(d<=reach)panes.push({p,d,inside});
    }
   }
   for(const block of CONSTRUCTION.near){
@@ -384,13 +386,16 @@ globalThis.Glazing=(()=>{
   if(level!==2)return;
   // Only nominate a face for the existing shared shop capture. Keep the
   // clipping plane ahead of both tracks so the second pane cannot reflect itself.
-  for(const {p,d} of panes){
+  for(const {p,d,inside} of panes){
    if(reflectors.length===6||d>6)break;
    if(p.damage?.missing||p.mat!==CONSTRUCTION.nearPane)continue;
    const a=span(p),sign=p.side==='N'||p.side==='W'?-1:1;
    const normal=new T.Vector3(a==='z'?sign:0,0,a==='x'?sign:0);
    const center=new T.Vector3((p.x0+p.x1)/2,(p.y0+p.h)/2,(p.z0+p.z1)/2);
-   if(p.paneKey.endsWith('a'))center.addScaledVector(normal,.066);
+   // At the occupied corner, nominate the room side when looking out.
+   // Clip just beyond the nearer track, whichever leaf is visible.
+   if(inside)normal.negate();
+   if(p.paneKey.endsWith(inside?'b':'a'))center.addScaledVector(normal,.066);
    reflectors.push({center,normal,half:(p[a+'1']-p[a+'0'])/2,y0:p.y0,h:p.h});
   }
  }

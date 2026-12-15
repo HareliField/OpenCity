@@ -347,6 +347,7 @@ function storeyParts(l){
    }
   }
  }
+ if(l.bedside)FittedHomes.receivers(l,parts);
  l.parts=parts;return parts;
 }
 function groundGlazing(block,M,from,to,sill,top,print=null){
@@ -450,6 +451,7 @@ function constructionMeshes(x,z){
    releaseStoreyParts(l);
   }
  }
+ globalThis.FittedHomes?.elevation(x,z,next);
  for(const b of next)if(!CONSTRUCTION.near.has(b)){
   const all=[...(b.escapeParts||[])];
   for(const g of b.lightsGlazing||[])all.push(...g.parts);
@@ -462,7 +464,7 @@ function constructionMeshes(x,z){
  CONSTRUCTION.near=next;globalThis.Glazing?.invalidate();
 }
 function releaseStoreyParts(l){
- if(l.body||l.owner.block.partMeshes||l.sashes?.some(s=>CONSTRUCTION.moving.has(s)))return;
+ if(l.body||l.lookoutMeshes||l.owner.block.partMeshes||l.sashes?.some(s=>CONSTRUCTION.moving.has(s)))return;
  l.parts=null;l.sashes=null;
 }
 function physicalParts(holder){

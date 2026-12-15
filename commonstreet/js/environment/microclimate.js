@@ -53,7 +53,7 @@ globalThis.CoastalGround=(()=>{
  }
  function ground(p,wheelSand){
   const {x,y,z}=p;
-  if(x>W+13&&x<=W+64&&z<HARBOR.basin.z0&&wheelSand!==false&&
+  if(x>W+13&&x<=W+64&&z<HARBOR.basin.z0&&wheelSand!==false&&!globalThis.PierReview?.onDeck(x,z)&&
     Math.abs(y-coastalSandHeight(x,z))<.035)return surface(p,true);
   if(y<.12||y>.18||x<0||x>=W||z<0||z>=W)return null;
   return onVerge(blockOf(x,z),x,z)?surface(p,false):null;
@@ -138,14 +138,19 @@ globalThis.CoastalGround=(()=>{
     }
    }
   }
-  update(p,dt,rain,wash){
+  update(p,dt,rain,wash,wind=0){
    if(!this.marks.length&&!this.dirty)return;
    this.age+=dt;
    if(this.age>=.22){
     let n=0;
     for(const m of this.marks){
      m.depth-=this.age*((m.sand?.022:.032)+(m.exposed?rain*.072:0));
-     if(m.sand&&wash)m.depth-=this.age*3*ramp(-.16,.08,wash(m.x,m.z));
+     if(m.sand&&wash){
+      const edge=wash(m.x,m.z);
+      m.depth-=this.age*3*ramp(-.16,.08,edge);
+      // Airborne grains fill a dry exposed impression faster than a damp one.
+      if(m.exposed&&wind>0)m.depth-=this.age*.047*ramp(3,18,wind)*(1-ramp(-5,-.4,edge))*(1-rain);
+     }
      if(m.depth>0)this.marks[n++]=m;
     }
     this.marks.length=n;this.age=0;this.dirty=true;
@@ -207,7 +212,8 @@ globalThis.CoastalGround=(()=>{
     }
    }
   }
-  tracks?.update(p,dt,weather.rain,(x,z)=>shoreDistance(x,z,WATERT.value,weather.gust));
+  globalThis.PierReview?.tide(dt,weather,WATERT.value,p);
+  tracks?.update(p,dt,weather.rain,(x,z)=>shoreDistance(x,z,WATERT.value,weather.gust),globalThis.PierReview?weather.gust:0);
  }
 
  const trackGLSL=`

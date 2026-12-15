@@ -128,6 +128,7 @@ function drawServiceNetwork(){
 }
 function setFeederPower(sector,power){
  sector.power=power;
+ if(typeof COVE!=='undefined'&&COVE.fitting&&serviceSector(COVE.x,COVE.z)===sector)updateCoveBeacon(0);
  if(PROPS.glow){
   for(const p of PROPS.list){
    if(!p.P.glow||p.moved||serviceSector(p.x,p.z)!==sector)continue;

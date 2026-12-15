@@ -109,6 +109,7 @@ function forestSurface(material,kind,studio=null,temporary=false){
     vec2 localWind=vec2(dot(breeze,normalize(instanceMatrix[0].xz)),dot(breeze,normalize(instanceMatrix[2].xz)));
     float sway=${rose?'.0045':palm?'.016':'.011'}*(.65+.32*sin(phase)+.20*sin(1.77*phase+position.y*.21));
     transformed.xz+=localWind*sway*weight;
+    ${palm&&!studio?globalThis.PierReview?.growth??'':''}
     ${green?`float armReach=length(position.xz-${reach});
     float flutter=sin(phase*2.53+dot(position,vec3(2.94,1.41,1.68)))*${flex};
     transformed.xz+=localWind*flutter*${rose?'.0017':'.0046'};

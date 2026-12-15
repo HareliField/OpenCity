@@ -10,7 +10,9 @@ run(`const CANNON=window.CANNON,CV=CANNON.Vec3,V3=THREE.Vector3,W=1024,HALF=8,CE
  const weather=new CoastalWeather(172,12,'clear');
  const PH={mat:{concrete:new CANNON.Material()},w:new CANNON.World({gravity:new CV(0,-9.81,0)})};
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
- const supply={power:true},cityPowerAt=()=>supply.power;`);
+ const PROPS={},CITY_WORKS={fixtures:[]},CITY_MACHINES={washers:[]},CIVIC={cisterns:[]};`);
+run(read('js/city-services.js'));
+run("const supply=serviceSector(1059,838.8);assert.equal(supply.name,'Southeast');");
 run(read('js/places/lighthouse.js'));
 run(read('js/places/garden-cottages.js'));
 const game=read('js/game.js');
@@ -131,7 +133,7 @@ async function checkBeacon(){
  assert.equal(COVE.optic.children.length,1);
  assert.equal(COVE.optic.children[0].name,'Fresnel drum');
  assert(!COVE.display.getObjectByName('Frame').children.some(o=>o.material.name==='Beacon filament'));
- assert.equal(COVE.lit.length,2);
+ assert.equal(COVE.lit.length,1);
  assert.equal(COVE.solids.length,layout.solids.length+2);
  assert.equal(coveBody().shapes.length,COVE.solids.length);
  const active=on=>{
@@ -181,7 +183,31 @@ async function checkBeacon(){
   }
  }
  updateCoveBeacon(0);
- const glass=COVE.lit.find(m=>m.name==='Pressed lamp prisms');
+ const glass=COVE.fitting.glass;
+ const lensShader={...THREE.ShaderLib.standard};
+ glass.onBeforeCompile(lensShader);
+ assert(lensShader.fragmentShader.includes('gl_FragColor.a+=.48*edge*edge*edge'));
+ assert.equal(glass.emissive.getHex(),0);
+ for(const [hour,front] of [[startingHour('sunrise',172),'clear'],[23,'clear'],[14,'storm'],[12,'clear']]){
+  weather.hour=hour;weather.setFront(front,true);weather.updateLight();
+  updateCoveBeacon(.2);
+  const intensity=COVE.lit[0].emissiveIntensity;
+  assert(intensity>=1.34&&intensity<=4.101);
+  for(let cycle=0;cycle<2;cycle++){
+   const before=COVE.phase;
+   setFeederPower(supply,false);active(false);
+   assert.equal(rocker.rotation.x,selected);
+   updateCoveBeacon(.37);assert.equal(COVE.phase,before);
+   setFeederPower(supply,true);active(true);
+   assert.equal(COVE.phase,before);
+   panel.use();active(false);assert.equal(rocker.rotation.x,-selected);
+   updateCoveBeacon(.8);assert.equal(COVE.phase,before);
+   panel.use();active(true);
+   updateCoveBeacon(.1);assert(Math.abs(COVE.phase-(before+.051)%(2*Math.PI))<1e-10);
+   assert.equal(glass.emissiveIntensity,0);
+  }
+  console.log('Beacon',hour.toFixed(2),front,'emission',intensity.toFixed(3),pilot.emissiveIntensity.toFixed(3),glass.emissiveIntensity);
+ }
  assert(glass.transparent&&!glass.depthWrite&&glass.opacity<.2);
  const drum=COVE.optic.children[0],point=new V3();
  let triangles=0,radius=0;

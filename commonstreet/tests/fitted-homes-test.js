@@ -11,6 +11,7 @@ function section(id,a,b){const src=load(id);run(src.slice(src.indexOf(a),src.ind
 run(read('lib/cannon.js'));run('const CANNON=window.CANNON');
 section('core','const clamp=','const isMobile=');
 section('core','function mergeGeos(','function flushBuckets(');
+section('world','function setAttrs(','function plainBox(');
 section('world','const SIDEANG=','const PASTEL=');
 section('game','function traceBox(','const los=');
 section('game','function blockOf(','function groundY(');
@@ -18,16 +19,18 @@ for(const id of ['vehicles/phys','scenery/assemblies','scenery/street-furniture'
  'city-services','buildings/interiors','buildings/building-construction','buildings/suite-interiors',
  'buildings/domestic-fittings','buildings/room-furniture','buildings/cottage-fittings'])run(load(id),id);
 section('places/palm-corner','function cornerFlatWall(','function finishPalmCorner(');
+run(load('buildings/glazing'));
+run(load('buildings/shop-architecture'));
 const review=load('buildings/fitted-homes');
 run(review);assert.equal(ctx.FittedHomes,null);
 location.hostname='127.0.0.1';location.search='';run(review);assert.equal(ctx.FittedHomes,null);
 location.search='?home=review';run(review);
 run(`
  const scene=new THREE.Scene(),blocks=[],traceCove=()=>1,toast=()=>{},PROPS={list:[],active:new Set()};
- const STATIC=[],SHOP_ROOMS=[],GROUND_LIGHTS={uniforms:{districtFeed:{value:new THREE.Vector4()}}};
+ const STATIC=[];
  const material=new THREE.MeshStandardMaterial(),MAT={fac:{},darkMetal:material,metal:material,trim:material,roof:material};
  const lin=c=>new THREE.Color(c).convertSRGBToLinear(),QUALITY={level:2},LOWSHADOW=false;
- for(const id of ['glass','wood','plaster','wallTile','tile','ceiling','darkWood'])INTERIORS.materials[id]=material;
+ for(const id of ['glass','wood','plaster','wallTile','tile','ceiling','darkWood'])INTERIORS.materials[id]=material.clone();
  INTERIORS.lights=[0,1,2].map(()=>new THREE.PointLight(0xffffff,0,10,2));
  function block(j){
   return blocks[15*N+j]={i:15,j,x0:968,x1:1016,z0:j*64+8,z1:j*64+56,bld:[],residual:[],dist:'beach'};
@@ -37,7 +40,9 @@ run(`
  // Fourth lot in the southeast beach block at the current world seed.
  const rect={x0:988.716636,x1:1011.7237985,z0:804.234596,z1:819.596287};
  const building=createStoreys(cape,rect,.15,4.4,[{mat:material,rect,h:17.2,style:4,bay:3.2,fh:3.2}]);
+ facadeBox(material,rect.x0,rect.x1,4.4,17.2,rect.z0,rect.z1,{style:4,fh:3.2,bay:3.2,seed:.2,block:cape});
  planUpperRooms(cape);
+ finishBuildingProxies(true);
  const level=building.levels[4],unit=level.rooms[1];
  assert.equal(level.fittings.filter(f=>f.id==='apartment-bed').length,1);
  assert.equal(level.fittings.filter(f=>f.id==='bedside-lamp').length,1);
@@ -88,6 +93,19 @@ run(`
  }
  const nearLight=(f)=>INTERIORS.lights.find(q=>q.intensity&&Math.abs(q.position.x-f.light.x)<.001&&Math.abs(q.position.z-f.light.z)<.001);
  const feed=serviceSector(1008,818);
+ const buildShader=mat=>{
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  mat.onBeforeCompile(shader);return shader;
+ };
+ const receiver=p=>!!p.mat&&buildShader(p.mat).uniforms.bedsideBulb===level.bedside.source;
+ const receivers=storeyParts(level).filter(receiver);
+ assert(receivers.length>1&&receivers.some(p=>p.h<14.01));
+ assert(receivers.some(p=>p.z0>819.3&&p.h>14.7));
+ assert(receivers.every(p=>p.role==='trim'&&p.z0>unit.partition-.001&&p.z1<rect.z1-.19&&p.h<level.h));
+ assert(!storeyParts(building.levels[3]).some(receiver));
+ assert(!INTERIORS.emitters.includes(stand.light));
+ releaseStoreyParts(level);
+ assert.equal(storeyParts(level).filter(receiver).length,receivers.length);
  let triangles=0,draws=0;
  for(const home of homes)for(const f of home.items){
   if(!f.light)continue;
@@ -96,12 +114,29 @@ run(`
   tick();
   const check=()=>{
    const on=f.on&&feed.power,actual=nearLight(f);
-   assert.equal(!!actual,on);
+   if(home===a){
+    assert(!actual,'room-local light must never enter the scene point lights');
+    const s=buildShader(f.mesh.material);
+    assert.equal(s.uniforms.bedsideBulb,level.bedside.source);
+    assert.equal(s.uniforms.bedsideBulb.value.w>0,on);
+    assert.equal(buildShader(f.rocker.material).uniforms.bedsideBulb,level.bedside.source);
+    assert(s.fragmentShader.includes('RE_Direct(readingLight'));
+    assert(buildShader(f.diffuser.material).fragmentShader.includes('ringDistance'));
+    assert.equal(f.diffuser.material.emissiveMap,f.diffuser.material.map);
+   }else assert.equal(!!actual,on);
    assert.equal(f.diffuser.material.emissiveIntensity>0,on);
    assert.equal(f.rocker.rotation.x<0,f.on);
-   if(on){near(actual.position.y,f.light.y);near(actual.distance,f.light.reach);assert.equal(actual.decay,2);}
+   if(on&&home!==a){near(actual.position.y,f.light.y);near(actual.distance,f.light.reach);assert.equal(actual.decay,2);}
   };
-  check();assert.equal(FittedHomes.interaction(new V3(x,home.y+3,z-.51)),null);
+  check();
+  if(home===a){
+   // Walk down a floor and to the street, keeping the lit room in view.
+   for(const [x,y,z] of [[1007,10.8,818],[1022,.15,827],[1006,14,813]]){
+    updateInteriors(.31,x,z,y);check();
+   }
+   tick();
+  }
+  assert.equal(FittedHomes.interaction(new V3(x,home.y+3,z-.51)),null);
   assert.equal(FittedHomes.interaction(new V3(x,home.y,z-1)),null);
   assert.equal(FittedHomes.interaction(new V3(x,home.y,z+.45)),null);
   const wall={x0:x-.46,x1:x+.46,z0:z-.343,z1:z-.332,y0:home.y,h:home.y+2};
@@ -124,6 +159,39 @@ run(`
    for(const a of Object.values(n.geometry.attributes))assert(a.array.every(Number.isFinite));
   });
  }
+ const sector=cape.proxies[0].sector,fa=sector.mesh.geometry.attributes;
+ const originalPos=fa.position.array.slice(),originalUV=fa.uv.array.slice();
+ const transition=(x,z)=>constructionMeshes(x,z);
+ const faceHeight=()=>Math.max(...Array.from({length:fa.position.count},(_,i)=>fa.position.getY(i)));
+ transition(1054.52,838.79);
+ const count=level.lookoutMeshes.reduce((n,m)=>n+m.count*m.geometry.index.count/3,0);
+ assert(count<7000);near(faceHeight(),14);assert(!cape.partMeshes);
+ const pane=level.parts.find(p=>p.paneKey==='pane4E4a');
+ assert(pane&&!pane.sash&&pane.draw.batch.visible);
+ near(pane.x1-pane.x0,.012);
+ const oldCorner=level.lookoutMeshes;
+ transition(1019,818);assert(cape.partMeshes&&!level.lookoutMeshes);
+ assert(oldCorner.every(mesh=>!mesh.parent));
+ assert(cape.proxies[0].hidden);
+ const sight=new V3(1009.32,14.024,817.45);
+ Glazing.step(sight);
+ let eyes=Glazing.reflectors.filter(q=>q.normal.x===-1);
+ assert(eyes.length);for(const panel of eyes)near(panel.center.x,rect.x1-.114);
+ Glazing.step(new V3(1013.5,14.024,817.45));
+ eyes=Glazing.reflectors.filter(q=>q.normal.x===1);
+ assert(eyes.length);for(const panel of eyes)near(panel.center.x,rect.x1-.048);
+ const transparent=buildShader(CONSTRUCTION.nearPane);
+ assert(transparent.fragmentShader.includes('texture2D(shopMirror'));
+ assert.equal(transparent.uniforms.bedsideBulb,undefined);
+ const sliding=level.parts.find(p=>p.paneKey==='pane4S3a');assert(sliding.sash);
+ level.modified.set(sliding.sash.key,1);
+ transition(1057,838.8);assert(!cape.partMeshes&&level.lookoutMeshes);
+ assert(!cape.proxies[0].hidden);
+ const moved=level.parts.find(p=>p.paneKey===sliding.paneKey);
+ near(moved.x0,sliding.origin+sliding.sash.travel);
+ transition(920,600);assert(!level.lookoutMeshes);
+ assert.deepEqual(fa.position.array,originalPos);assert.deepEqual(fa.uv.array,originalUV);
+ console.log('Cove intermediate level',count,'triangles; window grid, pane state and original proxy restored');
  const chair=b.chair;
  const shoreRoute=[...b.solids,...b.loose.map(site=>{
   const [w,,d]=site.source.items[site.t].size;

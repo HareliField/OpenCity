@@ -126,7 +126,7 @@ function sweepWalk(pos,r,motion,probe=false){
   }
   function rect(p){
    if(p.role==='floor'||p.leaf||p.walkIgnore||p.x1<x0||p.x0>x1||p.z1<z0||p.z0>z1||
-    (p.y0??0)>y+1.67||(p.h??12)<y+.15)return;
+    (p.y0??0)>y+1.67||(p.h??12)<y+(p.walkRise??.15))return;
    if(p.construction||p.glazing){forConstructionParts(p,y+.15,y+1.67,rect);return;}
    const cx=(p.x0+p.x1)/2,cz=(p.z0+p.z1)/2;
    if(p.radius)test(cx,cz,0,0,0,p.radius);
@@ -187,7 +187,7 @@ function collideWorld(p,r,motion=null){
       const top=R.obb.p.y+(R.obb.h*.5-R.normal.x*(p.x-R.obb.p.x)-R.normal.z*(p.z-R.obb.p.z))/R.normal.y;
       if(top<y+.18||top-R.obb.h/R.normal.y>y+1.67)continue;
      }
-     if((R.y0||0)>y+1.67||(R.h||12)<y+.15)continue;
+     if((R.y0||0)>y+1.67||(R.h||12)<y+(R.walkRise??.15))continue;
      if(R.x1<p.x-r||R.x0>p.x+r||R.z1<p.z-r||R.z0>p.z+r)continue;
      if(R.construction||R.glazing){
       forConstructionParts(R,y+.15,y+1.67,part=>{

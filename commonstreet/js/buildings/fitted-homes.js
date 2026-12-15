@@ -27,7 +27,7 @@ globalThis.FittedHomes=(()=>{
  function nightstand(b,near,wall){
   // A fixed open shelf with four tapered feet and a back chase.
   for(const s of sides){
-   for(const z of sides)b.rod([.225*s,0,z*.146],[.207*s,.31,z*.134],.016,wood,oak,near?12:6,.026);
+   for(const z of sides)b.rod([.225*s,0,z*.146],[.207*s,.318,z*.134],.016,wood,oak,near?12:6,.026);
    b.box(s*.239,.439,0,.023,.242,.34,wood,oak);
   }
   b.box(0,.329,0,.456,.022,.34,edge,oak);
@@ -37,10 +37,16 @@ globalThis.FittedHomes=(()=>{
   book(b,-.109,.34,.044,0x67372a);
   // Lamp base, neck and shade carrier. Local rocker is a separate pivot.
   const x=.098,z=-.026;
-  b.rod([x,.59,z],[x,.631,z],.076,brass,steel,near?24:10,.070);
+  b.rod([x,.59,z],[x,.631,z],.076,brass,steel,near?36:12,.070);
+  if(near){
+   for(const h of [.594,.628])b.add(new T.TorusGeometry(h<.6?.075:.07,.002,5,32),x,h,z,brass,steel,turn(pi/2,0,0));
+   b.box(x,.613,.049,.057,.031,.012,brass,steel);
+   for(const s of sides)b.rod([x+s*.024,.613,.055],[x+s*.024,.613,.056],.002,ink,0,6);
+  }
   b.box(x,.613,.049,.043,.026,.014,ink);
-  lathe(b,x,.631,z,[[.058,0],[.073,.019],[.077,.058],[.07,.091],[.059,.11],
-   [.027,.141],[.021,.17],[.019,.18],[.008,.18]],0x728469,glaze,near?24:10);
+  lathe(b,x,.631,z,[[.058,0],[.069,.011],[.073,.019],[.076,.036],[.077,.058],[.075,.077],
+   [.07,.091],[.059,.11],[.042,.126],[.027,.141],[.022,.155],[.021,.17],[.019,.18],[.008,.18]],
+   0x89a077,glaze,near?36:12);
   b.rod([x,.808,z],[x,.893,z],.013,brass,steel,12);
   if(!near)return;
   for(const s of sides){
@@ -51,13 +57,20 @@ globalThis.FittedHomes=(()=>{
   // Cup and pressed flowers.
   b.rod([-.083,.59,.069],[-.083,.596,.069],.055,edge,oak,18);
   lathe(b,-.083,.596,.069,[[.031,0],[.039,.01],[.042,.079],[.039,.079],[.035,.014],[.001,.01]],paper,glaze,20);
-  b.add(new T.TorusGeometry(.024,.005,6,14),-.04,.637,.069,paper,glaze);
+  b.add(new T.TorusGeometry(.024,.005,6,18),-.04,.637,.069,paper,glaze);
+  b.add(new T.TorusGeometry(.0405,.0017,5,24),-.083,.675,.069,paper,glaze,turn(pi/2,0,0));
+  b.rod([-.083,.65,.069],[-.083,.652,.069],.0368,0x633724,glaze,24);
   lathe(b,-.161,.59,-.073,[[.026,0],[.034,.012],[.018,.085],[.019,.098],[.015,.098]],0x927757,glaze,14);
   for(let j=0;j<9;j++){
    const dx=.06*Math.cos(j*2.4),dz=.046*Math.sin(j*2.4),top=.762+.035*Math.sin(2*j);
    const tip=[-.161+dx,top,-.073+dz];
    b.rod([-.161,.678,-.073],tip,.0014,0x70804c,oak,4);
-   b.add(new T.SphereGeometry(.009,5,3),...tip,j%2?0xb87564:paper,linen);
+   for(let k=0;k<4;k++){
+    const angle=k*pi/2+j*1.7;
+    b.add(new T.SphereGeometry(.0045,5,3),tip[0]+.005*Math.sin(angle),tip[1]-.002,tip[2]+.005*Math.cos(angle),
+     j%2?0xcd897b:paper,linen,turn(.4,angle,0),[.93,1.45,.78]);
+   }
+   b.add(new T.SphereGeometry(.004,5,3),...tip,0xcb8b43,linen);
   }
   for(const h of [.823,.996])b.add(new T.TorusGeometry(h===.823?.125:.097,.0024,5,28),x,h,z,brass,steel,turn(pi/2,0,0));
   for(let i=0;i<3;i++)b.rod([x,.851,z],[x+.125*Math.cos(i*2*pi/3),.823,z+.125*Math.sin(i*2*pi/3)],.0016,brass);
@@ -233,10 +246,142 @@ globalThis.FittedHomes=(()=>{
   const p=point(f,...(task?[.274,1.133,-.043]:[.098,.898,-.026]));
   f.light={x:p.x,y:p.y,z:p.z,floorY:home.y,colour:task?0xffe8b9:0xffce8b,
    reach:task?3.4:4.25,intensity:task?1.08:1.27,disabled:!f.on};
-  INTERIORS.emitters.push(f.light);
+  if(home.localLight)home.field=bedsideField(p);
+  else INTERIORS.emitters.push(f.light);
  }
  function create(personId,y,destination){
   const home={personId,y,destination,items:[],solids:[]};homes.push(home);return home;
+ }
+ // One lamp, one light path. The near-room pass uses normal Three physical
+ // shading on selected receivers. No scene point light or cube shadow map.
+ // Dimensions follow the shade, neck, ceramic shoulder, mug and tabletop
+ // above. Occluders are fixed to this stand, not a shadow for moving people.
+ function bedsideField(origin){
+  const source={value:new T.Vector4(origin.x,origin.y,origin.z,0)},finishes=new Map();
+  function receive(mat){
+   if(finishes.has(mat))return finishes.get(mat);
+   const local=mat.clone();
+   local.customProgramCacheKey=()=>mat.customProgramCacheKey()+'-cove-reading-light';
+   local.onBeforeCompile=(s,renderer)=>{
+    mat.onBeforeCompile.call(local,s,renderer);
+    s.uniforms.bedsideBulb=source;
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+     uniform vec4 bedsideBulb;
+     float bedsideTransmission(vec3 delta){
+      float drop=-delta.y;
+      float radius=length(delta.xz);
+      // Diffusion through the linen and the two clear ends of the shade.
+      float lower=smoothstep(.44,.78,drop/max(radius,.001));
+      float upper=smoothstep(.73,1.32,-drop/max(radius,.001));
+      float light=.33+.55*lower+.43*upper;
+      if(drop>.05){
+       // Project the neck and shoulders onto the receiver. The finite
+       // bulb softens the edge with increasing distance from each part.
+       float stem=smoothstep(.013,.043,radius*.073/drop);
+       float shoulder=smoothstep(.044,.091,radius*.177/drop);
+       light*=mix(1.,.12+.88*stem,smoothstep(.07,.116,drop));
+       light*=mix(1.,.14+.86*shoulder,smoothstep(.176,.213,drop));
+       vec2 atRim=delta.xz*(.223/drop);
+       float cup=smoothstep(.031,.057,distance(atRim,vec2(.181,-.095)));
+       light*=mix(1.,.15+.85*cup,smoothstep(.223,.254,drop));
+       // The 30 mm slab intercepts downward rays to the shelf and boards.
+       vec2 overTop=abs(delta.xz*(.308/drop)-vec2(.098,-.026));
+       float edge=max(overTop.x-.27,overTop.y-.19);
+       light*=mix(1.,.125+.875*smoothstep(-.054,.07,edge),smoothstep(.308,.34,drop));
+      }
+      if(drop>.874){
+       // The carpet-side edge of the bed masks the floor below its footprint.
+       vec2 frame=abs(delta.xz-vec2(1.224,-1.181))-vec2(.99,.69);
+       light*=.06+.94*smoothstep(-.037,.071,max(frame.x,frame.y));
+      }
+      return light;
+     }`).replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
+     vec3 bedsideDelta=(cameraPosition-bedsideBulb.xyz)-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+     float bedsideR2=dot(bedsideDelta,bedsideDelta);
+     if(bedsideBulb.w>0. && bedsideR2<7.29){
+      float cutoff=1.-smoothstep(1.12,2.7,sqrt(bedsideR2));
+      float illumination=bedsideBulb.w*cutoff*bedsideTransmission(bedsideDelta)/(.19+bedsideR2);
+      IncidentLight readingLight;
+      readingLight.direction=normalize(mat3(viewMatrix)*(-bedsideDelta));
+      readingLight.color=vec3(1.,.57,.26)*illumination;
+      readingLight.visible=true;
+      RE_Direct(readingLight,geometry,material,reflectedLight);
+      // A little diffuse return from the lit wood on the switch and pot.
+      float bounce=(1.-smoothstep(.10,.25,length(bedsideDelta.xz)))*
+       smoothstep(.09,.19,-bedsideDelta.y)*(1.-smoothstep(.292,.32,-bedsideDelta.y));
+      reflectedLight.indirectDiffuse+=bedsideBulb.w*bounce*vec3(.255,.174,.088)*diffuseColor.rgb*
+       (.54+.46*dot(geometry.normal,mat3(viewMatrix)*vec3(-.51,-.42,-.75)));
+     }`);
+   };
+   finishes.set(mat,local);return local;
+  }
+  return {source,receive};
+ }
+ function receivers(l,parts){
+  const m=INTERIORS.materials,field=l.bedside;
+  const plaster=constructionFinish(m.plaster),boards=constructionFinish(m.wood);
+  for(const p of parts){
+   // The liner and floor finish stop at this flat. Never shade the slab
+   // below it, the facing facade, an exterior pane or a neighbour's wall.
+   if(p.role!=='trim'||p.mat!==plaster&&p.mat!==boards)continue;
+   if(rectDistance(p,field.source.value.x,field.source.value.z)>2.7)continue;
+   p.mat=field.receive(p.mat);
+  }
+ }
+ function linenShade(mat){
+  mat.emissive.setHex(0xff751e);
+  mat.emissiveMap=mat.map;
+  mat.customProgramCacheKey=()=>'bedside-linen';
+  mat.onBeforeCompile=s=>{
+   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 shadeLocal;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nshadeLocal=position-vec3(.098,.898,-.026);');
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 shadeLocal;')
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+     float ringDistance=min(shadeLocal.y+.075,.098-shadeLocal.y);
+     float rim=smoothstep(.001,.011,ringDistance);
+     float glow=1./(1.+154.*shadeLocal.y*shadeLocal.y);
+     float transmission=mix(.56,1.,rim)*(.46+.76*glow);
+     totalEmissiveRadiance*=length(shadeLocal.xz)<.04?1.7:transmission;`);
+  };
+ }
+ // The roof-level flat is visible from the lighthouse after the block
+ // drops to its painted proxy. Retain one actual storey out to the cove.
+ // Keep the four original facade vertices per face so a release restores
+ // the exact original seed, material and window grid without shifting the retained courses.
+ let lookout;
+ function findElevation(l){
+  if(l!==l.owner.levels.at(-1))return;
+  const r=l.rect,faces=[];
+  for(const g of l.owner.block.proxyGeometries?.get(l.tier.mat)||[]){
+   const {position:p,fac}=g.attributes;
+   if(!fac||p.count!==4||g.aperture)continue;
+   const {min,max}=new T.Box3().setFromBufferAttribute(p);
+   if(Math.abs(max.y-l.h)>.001||min.y>=l.y0)continue;
+   const match=(a,b)=>Math.abs(min[a]-r[a+'0'])<.001&&Math.abs(max[a]-r[a+'1'])<.001&&
+    (Math.abs(max[b]-r[b+'0'])<.001||Math.abs(min[b]-r[b+'1'])<.001);
+   if(match('x','z')||match('z','x'))faces.push(g);
+  }
+  if(faces.length!==4)return;
+  lookout={l,panels:faces.map(g=>g.aperture={})};
+ }
+ function elevation(x,z,next){
+  if(!lookout)return;
+  const {l,panels}=lookout;
+  const active=!next.has(l.owner.block)&&rectDistance(l.rect,x,z)<(l.lookoutMeshes?84:76);
+  if(active===!!l.lookoutMeshes||panels.some(p=>!p.sector?.mesh))return;
+  for(const {sector,vertex} of panels){
+   const {position,uv}=sector.mesh.geometry.attributes;
+   for(let i=vertex;i<vertex+4;i++)if(position.getY(i)>l.y0-.01){
+    position.setY(i,active?l.y0:l.h);uv.setY(i,active?l.y0:l.h);
+   }
+   position.needsUpdate=uv.needsUpdate=true;
+  }
+  if(active)l.lookoutMeshes=buildPartBatches(storeyParts(l));
+  else{
+   disposePartBatches(l.lookoutMeshes);l.lookoutMeshes=null;
+   for(const p of l.parts)p.draw=null;
+   releaseStoreyParts(l);
+  }
  }
  function cove(l,r){
   const {block,core}=l.owner;
@@ -244,8 +389,11 @@ globalThis.FittedHomes=(()=>{
    r.v1<1011||r.edge<819||r.breadth<4.9||r.v1-r.v0<20)return false;
   const h=r.fittedHome=create('AH-R0020',l.y0+.003,l.fittedSolids=[]);
   const x=r.v1-2.91,z=r.edge-.61;
+  h.localLight=true;
   mount(h,'bed',x+1.126,z-1.155,-pi/2,true);
   mount(h,'nightstand',x,z,pi,.6275);
+  l.bedside=h.field;l.bedside.partition=r.partition;findElevation(l);
+  for(const item of h.items)item.field=h.field;
   mount(h,'press',x-1.42,r.partition+.338,0);
   return true;
  }
@@ -280,13 +428,17 @@ globalThis.FittedHomes=(()=>{
    const base=CottageFittings.finishes().finish;
    const shade=base.clone();
    shade.side=T.DoubleSide;shade.emissive.setHex(0xffba60);
+   if(f.field)linenShade(shade);
    const b=new Batch();
    if(!task)b.rod([.098,.823,-.026],[.098,.996,-.026],.125,0xffeaca,linen,32,.097,true);
    b.add(new T.SphereGeometry(task?.029:.032,12,8),...(task?[.274,1.137,-.043]:[.098,.897,-.026]),paper,glaze);
    f.diffuser=new T.Mesh(b.geometry(),shade);f.diffuser.name='Bulb and shade';group.add(f.diffuser);
    const rocker=new Batch();rocker.box(0,0,0,.038,.019,.017,brass,steel);
-   rocker.box(0,.004,.009,.019,.003,.002,ink);
-   f.rocker=new T.Mesh(rocker.geometry(),base);f.rocker.name='Brass rocker';
+   if(f.field){
+    rocker.box(0,.0046,.0089,.0016,.0055,.001,paper);
+    rocker.add(new T.TorusGeometry(.0029,.00071,5,16),0,-.004,.0089,paper);
+   }else rocker.box(0,.004,.009,.019,.003,.002,ink);
+   f.rocker=new T.Mesh(rocker.geometry(),f.field?f.field.receive(base):base);f.rocker.name='Brass rocker';
    f.rocker.position.fromArray(f.switchAt);group.add(f.rocker);
   }
   return group;
@@ -294,8 +446,10 @@ globalThis.FittedHomes=(()=>{
  function refresh(x,y,z){
   for(const h of homes)for(const f of h.items){
    const d=(x-f.x)**2+(y-f.y)**2+(z-f.z)**2;
-   if(f.light)f.light.disabled=!f.on;
-   if(d>68**2){
+   const lit=f.light&&f.on&&cityPowerAt(f.light.x,f.light.z);
+   if(f.light)f.light.disabled=!lit;
+   if(f.light&&f.field)f.field.source.value.w=lit?.71:0;
+   if(d>(f.field&&lookout?.l.lookoutMeshes?115:68)**2){
     if(f.group?.parent)scene.remove(f.group);
     continue;
    }
@@ -303,12 +457,13 @@ globalThis.FittedHomes=(()=>{
    const near=d<((f.near?14:11)**2);
    if(near!==f.near){
     if(f.mesh)f.group.remove(f.mesh);
-    f.near=near;f.mesh=meshFor(f.id,near,f.parameter);f.group.add(f.mesh);
+    f.near=near;f.mesh=meshFor(f.id,near,f.parameter);
+    if(f.field)f.mesh.material=f.field.receive(f.mesh.material);
+    f.group.add(f.mesh);
    }
    if(!f.group.parent)scene.add(f.group);
    if(f.light){
-    const lit=f.on&&cityPowerAt(f.light.x,f.light.z);
-    f.diffuser.material.emissiveIntensity=lit?1.04:0;
+    f.diffuser.material.emissiveIntensity=lit?(f.field?1.86:1.04):0;
     f.rocker.rotation.x=f.on?-.39:.39;
    }
   }
@@ -334,5 +489,5 @@ globalThis.FittedHomes=(()=>{
   }
   return null;
  }
- return {cove,vinyl,cottage,interaction,refresh,homes};
+ return {cove,vinyl,cottage,receivers,elevation,interaction,refresh,homes};
 })();

@@ -68,6 +68,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | [Homes and water on the road](engineering/verve-review.md#homes-and-road-contact) | `node tests/fitted-homes-test.js`, `node tests/cottage-galley-test.js`, `node tests/verve-tread-film-test.js` |
 | [Quay and freight studies](engineering/verve-review.md#harbor-and-freight) | `node tests/quay-review-test.js`, `node tests/freight-review-test.js` |
 | [Ida basket fitting](../Character%20Sources/Coastal%20Cast/AH-R0001/README.md) | `node tests/ida-study-test.js` |
+| [Pier contact and lighthouse lighting](engineering/verve-review.md#pier-and-cove) | `node tests/pier-review-test.js`, `node tests/swell-review-test.js`, `node tests/lighthouse-test.js`, `node tests/fitted-homes-test.js` |
 | [Verve ground and live contact](engineering/verve-review.md) | `node tests/verve-site-test.js`, `node tests/verve-roadbed-test.js`, `node tests/verve-paving-test.js`, `node tests/verve-clay-finish-test.js`, `node tests/verve-dig-motion-test.js`, `node tests/verve-soil-contact-test.js`, `node tests/verve-recovery-test.js` |
 | [Fracture and wheel loads](engineering/verve-review.md) | `node tests/verve-fragments-test.js`, `node tests/verve-scar-finish-test.js`, `node tests/verve-tyre-contact-test.js` |
 | [Verve installation and drainage](engineering/verve-review.md) | `node tests/verve-lab-test.js`, `node tests/verve-ironwork-test.js`, `node tests/verve-barriers-test.js`, `node tests/verve-runoff-test.js`, `node tests/verve-contact-test.js` |

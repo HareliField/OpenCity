@@ -750,7 +750,8 @@ function beach(){const x0=W+HALF;buildCoastalWater();
  /* boardwalk + pier */
  const saltTimber=makeWet(pbr('pier-timber',1,{rough:.90,ns:.54,env:.37}),{wet:.46});
  const galvanized=new THREE.MeshStandardMaterial({color:lin(0xa3a59c),metalness:.59,roughness:.51});
- const pile=pierPileMaterial();
+ const pile=pierPileMaterial(),trial=globalThis.PierReview;
+ trial?.pile(pile);
  const boardwalk={x0:x0+.5,x1:x0+6,z0:-HALF,z1:HARBOR.basin.z0,y:.25,soffit:.177};
  topQuad(saltTimber,boardwalk.x0,boardwalk.x1,boardwalk.y-.009,boardwalk.z0,boardwalk.z1,2.7,null,false);
  registerDeckBoards(boardwalk,true);STREET.steps.push(boardwalk);
@@ -777,7 +778,9 @@ function beach(){const x0=W+HALF;buildCoastalWater();
   plainBox(saltTimber,x,x+going,top-.072,top-.005,tread.z0,tread.z1,{uvm:2.7});
   for(const face of [x+.030,x+.072])
    plainBox(saltTimber,face,face+.034,top-rise-.009,top-.073,tread.z0+.077,tread.z1-.077,{uvm:2.7});
-  registerDeckBoards(tread,false);STREET.steps.push(tread);
+  // Let a walking capsule reach the next tread before treating the
+  // vertical edge as a wall. This changes neither deck nor rigid bodies.
+  registerDeckBoards(tread,false,trial?rise+.005:undefined);STREET.steps.push(tread);
  }
  for(const z of [pz-2.24,pz,pz+2.24]){
   const h=Math.hypot(going*9,rise*9),angle=Math.atan2(rise,going);
@@ -786,7 +789,8 @@ function beach(){const x0=W+HALF;buildCoastalWater();
   STATIC.push({x0:stairLo-.03,x1:W+40.03,y0:-.14,h:1.61,z0:z-.054,z1:z+.054,walkIgnore:true,obb:{p:point,q,w:h,h:.156,d:.107}});
  }
  const pierDeck={x0:W+40,x1:W+150,z0:pz-4,z1:pz+4,y:1.6,soffit:1.527};
- registerDeckBoards(pierDeck,false);STREET.steps.push(pierDeck);
+ if(trial)trial.boards(pierDeck);else registerDeckBoards(pierDeck,false);
+ STREET.steps.push(pierDeck);
  const pierRail=(x0,z0,x1,z1)=>{
   const length=Math.hypot(x1-x0,z1-z0),posts=Math.ceil(length/2.76);
   for(const [h,radius] of [[2.05,.023],[2.62,.032]]){
@@ -807,22 +811,24 @@ function beach(){const x0=W+HALF;buildCoastalWater();
   STATIC.push({x0:x-.14,x1:x+.14,z0:z-.14,z1:z+.14,y0:-.22,h:top,radius:.14});
  }
  topQuad(saltTimber,W+40,W+150,1.591,pz-4,pz+4,2.7,null,true);
+ const fascia=trial?.111:.024,joist=trial?.095:.066;
  for(const z of [pz-3.984,pz+3.984]){
-  plainBox(saltTimber,W+40,W+150,1.37,1.53,z-.024,z+.024,{uvm:2.7});
-  STATIC.push({x0:W+40,x1:W+150,y0:1.37,h:1.53,z0:z-.024,z1:z+.024});
+  plainBox(saltTimber,W+40,W+150,1.37,1.53,z-fascia,z+fascia,{uvm:2.7});
+  STATIC.push({x0:W+40,x1:W+150,y0:1.37,h:1.53,z0:z-fascia,z1:z+fascia});
  }
  for(const z of [pz-3.6,pz-1.8,pz,pz+1.8,pz+3.6]){
-  plainBox(MAT.wood,W+40,W+150,1.33,1.527,z-.066,z+.066,{uvm:2.5});
-  STATIC.push({x0:W+40,x1:W+150,y0:1.33,h:1.527,z0:z-.066,z1:z+.066});
+  plainBox(MAT.wood,W+40,W+150,1.33,1.527,z-joist,z+joist,{uvm:2.5});
+  STATIC.push({x0:W+40,x1:W+150,y0:1.33,h:1.527,z0:z-joist,z1:z+joist});
  }
  for(let x=W+40;x<W+150;x+=6){
   plainBox(MAT.wood,x-.094,x+.094,1.12,1.33,pz-4,pz+4,{uvm:2.5});
   STATIC.push({x0:x-.094,x1:x+.094,y0:1.12,h:1.33,z0:pz-4,z1:pz+4});
   for(const s of[-1,1]){
-   const z=pz+s*3.6;cyl(pile,x,-2,z,.256,.284,3.12,20);
+   const z=pz+s*3.6,bottom=trial?Math.min(-2,coastalSandHeight(x,z)-.36):-2;
+   cyl(pile,x,bottom,z,.256,.284,1.12-bottom,20);
    plainBox(saltTimber,x-.32,x+.32,.98,1.12,z-.31,z+.31,{uvm:1.1});
    STATIC.push({x0:x-.32,x1:x+.32,z0:z-.31,z1:z+.31,y0:.98,h:1.12});
-   STATIC.push({x0:x-.284,x1:x+.284,y0:-2,h:1.12,z0:z-.284,z1:z+.284,radius:.284});
+   STATIC.push({x0:x-.284,x1:x+.284,y0:bottom,h:1.12,z0:z-.284,z1:z+.284,radius:.284});
   }
  }
  /* lifeguard towers, umbrellas */
@@ -840,9 +846,11 @@ function beach(){const x0=W+HALF;buildCoastalWater();
   if(k%3===0)beachChair(x-.94,z+.65,umbrella,k%2?0:Math.PI);
  }
  beachAreas(pz);
+ trial?.build(pierDeck,saltTimber);
  buildHarbor();
  for(let z=-40;z<HARBOR.basin.z0-4;z+=12){
   const palm=[W+HALF+8+srange(-.5,.5),z+srange(-3,3),srange(.9,1.25)];
+  trial?.planting(palm);
   if(palm[1]<HARBOR.approach.z0-1||palm[1]>HARBOR.approach.z1+1)PALMS.push(palm);
  }
  offshoreCruiser();

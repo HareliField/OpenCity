@@ -141,8 +141,8 @@ function collectPaving(pos,select){
   }
  }
 }
-function registerDeckBoards(rect,acrossX){
- if(rect.soffit!==undefined)STATIC.push({x0:rect.x0,x1:rect.x1,z0:rect.z0,z1:rect.z1,y0:rect.soffit,h:rect.y});
+function registerDeckBoards(rect,acrossX,walkRise){
+ if(rect.soffit!==undefined)STATIC.push({x0:rect.x0,x1:rect.x1,z0:rect.z0,z1:rect.z1,y0:rect.soffit,h:rect.y,...(walkRise?{walkRise}:null)});
  const from=acrossX?rect.z0:rect.x0,to=acrossX?rect.z1:rect.x1;
  const lo=acrossX?rect.x0:rect.z0,hi=acrossX?rect.x1:rect.z1;
  const rows=Math.ceil((to-from)/.158),width=(to-from)/rows;

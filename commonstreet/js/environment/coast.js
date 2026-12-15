@@ -93,9 +93,9 @@ function beachUmbrella(x,z,color){
  cyl(MAT.whiteMetal,x,y,z,.014,.014,2.25,6);
  registerStreetFitting('canvas-beach-parasol',x,y,z,[2*r,h,2*r],-yaw,{farModel,tint:color,tintMaterial:'Tinted sailcloth',reach:54});
 }
-function beachChair(x,z,color,yaw){
+function beachChair(x,z,color,yaw,farModel=null){
  const y=coastalSandHeight(x,z),sign=Math.cos(yaw);
- registerStreetFitting('canvas-deckchair',x,y,z,[.66,1.057,.84],yaw,{tint:color,tintMaterial:'Tinted sailcloth'});
+ registerStreetFitting('canvas-deckchair',x,y,z,[.66,1.057,.84],yaw,{tint:color,tintMaterial:'Tinted sailcloth',...(farModel?{farModel}:null)});
  const support=(x0,x1,z0,z1,b,t)=>{
   const a=z+sign*z0,c=z+sign*z1;STATIC.push({x0:x+x0,x1:x+x1,z0:Math.min(a,c),z1:Math.max(a,c),y0:y+b,h:y+t});
  };
@@ -229,12 +229,12 @@ function buildCoastalWater(){
    .replace('#include <tonemapping_fragment>',`{
     vec3 eye=normalize(cameraPosition-vSea);float fres=.035+.93*pow(1.-max(dot(eye,seaNormal),0.),4.2);
     gl_FragColor.rgb*=mix(vec3(.47,.54,.58),vec3(.83,.86,.85),fres);
-    vec4 uv=vMirror;uv.xy+=seaNormal.xz*.037*uv.w;
-    if(reflOn>.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2DProj(tRefl,uv).rgb,fres*.89*(1.-bubbles));
+    ${review?.reflection??`vec4 uv=vMirror;uv.xy+=seaNormal.xz*.037*uv.w;
+    if(reflOn>.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2DProj(tRefl,uv).rgb,fres*.89*(1.-bubbles));`}
     vec3 foamLight=vec3(.87,.91,.90)*(.032+.98*uDay+.58*uFlash);
     gl_FragColor.rgb=mix(gl_FragColor.rgb,foamLight,bubbles*.96);
-    float sunTrail=pow(max(dot(reflect(-eye,seaNormal),uSun),0.),180.);
-    gl_FragColor.rgb+=sunTrail*uSunlight*1.85*(1.-bubbles);
+    ${review?.glint??`float sunTrail=pow(max(dot(reflect(-eye,seaNormal),uSun),0.),180.);
+    gl_FragColor.rgb+=sunTrail*uSunlight*1.85*(1.-bubbles);`}
     float finger=.32+fbm2(p*vec2(1.8,.93))*.85+sin(p.y*2.9+uTime*.41)*.09;
     float shallow=smoothstep(finger*.44,3.45+finger,d);
     float waterFilm=mix(.07,.93,shallow)+.20*lace*smoothstep(.13,.72,d)*(1.-shallow);
@@ -243,6 +243,7 @@ function buildCoastalWater(){
    }
    #include <tonemapping_fragment>`)
    .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor, fogFactor*mix(.76,1.,uMist)'));
+  if(review)sh.fragmentShader='uniform vec3 uMoon;uniform float uMoonLight;\n'+sh.fragmentShader;
   globalThis.QuayReview?.waterContact(sh);
  };
  m.customProgramCacheKey=()=>review?'cove-crossing-swell':'cove-moving-swash';

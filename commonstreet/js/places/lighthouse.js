@@ -148,8 +148,8 @@ function fitCoveBeacon(display,optic){
   metal:make('Turned brass and iron',.31,.67),
   enamel:make('Keeper enamel and Bakelite',.27,.11),
   pilot:make('Beacon supply indicator',.16,.16,{emissive:0x62efaa}),
-  core:make('Beacon filament',.33,.07),
-  glass:make('Pressed lamp prisms',.095,.2,{transparent:true,opacity:.106,depthWrite:false,envMapIntensity:1.4})
+  core:make('Beacon filament',.39,.07,{color:0x88796a,envMapIntensity:.41}),
+  glass:make('Pressed lamp prisms',.095,.2,{emissiveIntensity:0,transparent:true,opacity:.106,depthWrite:false,envMapIntensity:1.4})
  };
  // A thin green tint straight through the prism, stronger reflections
  // on grazing facets. No full-screen transmission pass for one fixture.
@@ -226,7 +226,7 @@ function fitCoveBeacon(display,optic){
  // Keep the original GLB intact outside the local trial.
  frame.remove(fuses);
  for(const old of optic.children.slice())if(old!==cage.node)optic.remove(old);
- return {rocker:rocker.node,pilot:m.pilot};
+ return {rocker:rocker.node,pilot:m.pilot,glass:m.glass};
 }
 // Keeper house review. All dimensions follow the shipped west doorway and
 // the 24 sectors per turn. The ironwork fits below the original walking tops.
@@ -467,7 +467,9 @@ function lighthouse(){
   COVE.display.traverse(mesh=>{
    if(!mesh.isMesh)return;
    mesh.castShadow=!mesh.material.transparent;mesh.receiveShadow=true;
-   if(mesh.material.name==='Beacon filament'||mesh.material.name==='Pressed lamp prisms')COVE.lit.push(mesh.material);
+   // The fitted glass only transmits and reflects. Keep emission on the
+   // actual filament. The original model still has its own lighting path.
+   if(mesh.material.name==='Beacon filament'||(!COVE.fitting&&mesh.material.name==='Pressed lamp prisms'))COVE.lit.push(mesh.material);
   });
   scene.add(COVE.display);scene.remove(preview);preview.geometry.dispose();preview.material.dispose();
   updateCoveBeacon(0);
@@ -479,12 +481,13 @@ function updateCoveBeacon(dt){
  const on=COVE.running&&cityPowerAt(COVE.x,COVE.z);
  if(COVE.fitting){
   COVE.fitting.rocker.rotation.x=COVE.running?-.26:.26;
-  COVE.fitting.pilot.emissiveIntensity=on?1.4:0;
+  COVE.fitting.pilot.emissiveIntensity=on?1.4+.55*weather.daylight:0;
   if(!Number.isFinite(dt)||dt<0)dt=0;
  }
  if(on){COVE.phase=(COVE.phase+dt*.51)%(Math.PI*2);COVE.optic.rotation.y=COVE.phase;}
  for(const m of COVE.lit){
   m.emissive.setHex(0xffdf9a);
-  m.emissiveIntensity=on?(m.name==='Beacon filament'?.68+3.42*weather.lamps:.035+.245*weather.lamps):0;
+  const day=COVE.fitting?1.34:.68;
+  m.emissiveIntensity=on?(m.name==='Beacon filament'?day+(4.10-day)*weather.lamps:.035+.245*weather.lamps):0;
  }
 }
