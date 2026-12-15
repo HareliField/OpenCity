@@ -14,6 +14,7 @@ globalThis.DistrictTest=(()=>{
   civic:['Hospital frontage',6,6,12,12,431.63,783.435,-half],
   bank:['Bank of the Coast',4,4,3,3,288,246,Math.PI],
   water:['Waterworks and market',5,5,4,5,340.34,281.6,0],
+  ridge:['Coast Ridge Road',13,13,9,11,833.7,583.5,.5],
   court:['Seabright Court',14,14,5,5,935.625,371.6,Math.PI],
   wharf:['Wharf garage',6,6,15,15,413,974,0],
   diner:['Palm Street and Marina Arcade',9,10,9,9,660.7,627.12,Math.PI]
@@ -100,6 +101,10 @@ globalThis.DistrictTest=(()=>{
    paintCar(c,estate?0x0d4a30:0x711b29);c.keep=true;c.heroWanted=!estate;
    if(!estate)globalThis.CoastalCoupe?.mount(c,scene);
   }
+  if(key==='ridge'){
+   const c=spawnCar('sport',832.5,588.3,.49,null);
+   paintCar(c,0x375551);c.keep=true;
+  }
   const local=lots();
   for(let k=0;k<walkers;k++){
    const b=local[k%local.length],r=perim(b),span=2*(r.x1-r.x0+r.z1-r.z0);
@@ -141,6 +146,8 @@ globalThis.DistrictTest=(()=>{
    ['drinks','Drinks machine',420.5,786.3,-half],['checkin','Check-in desk',420.5,785.1,-half]],
   water:[['pump','Tidewater pump',340.34,281.6,0],['fruit','Fresh fruit',342.8,362.1,Math.PI]],
   wharf:[['bay','Gate at Wharf 02',413,974,0],['workshop','Workshop breaker',420.7,979.56,0]],
+  ridge:[['ramp','Ridge approach',833.7,583.5,.5],['below','Under the Ridge',865.7,699.2,half],
+   ['return','Ridge return',891.5,757.6,-2.64]],
   court:[['cycle','Exercise bike',935.91,337.55,-half],['treadmill','Treadmill',932.3,338.85,Math.PI],
    ['bench','Guided press',942.1,338.71,Math.PI]],
   diner:[['marina','Marina Arcade',604.315,625.18,Math.PI],['tables','Palm Street Rooms',660.7,627.12,Math.PI]]

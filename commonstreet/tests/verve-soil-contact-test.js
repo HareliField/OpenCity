@@ -319,7 +319,7 @@ function repairBed(){
     const at=c.root.position;
     at.set(p.pos.x,at.y+(p.pos.y-at.y)*Math.min(1,dt*12),350);
     ctx.updChar(c,p.spd,dt,true);
-    if(Math.abs(p.pos.x-250.75)<1.92)recovery.ground(p);
+    recovery.ground(p,clay.box);
     soil.step(dt,p,b);grid.flush();
    }
    const r=soil.report(p),marks=b.prints.filter(o=>grid.contains(o.x,o.z));

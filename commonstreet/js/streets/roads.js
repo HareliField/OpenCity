@@ -28,16 +28,20 @@ function reserveGradeBlock(block){
 const TREE_RESERVE=[];
 
 function buildGradeRoads(){
+ const review=globalThis.RoadReview;
  const asphalt=makeWet(pbr('asphalt',6.3,{rough:.78,rmap:1,ns:1.02,env:.86,color:0x938f89}),{wet:.78});
  const solidRail=pbr('concrete',2.7,{color:0xb8a99a,rough:.79,env:.6,ns:.54});
  const paint=makeWet(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.57,polygonOffset:true,polygonOffsetFactor:-2}),{wet:.72});
  const rib=new THREE.MeshStandardMaterial({color:lin(0x706b63),metalness:.48,roughness:.47});
  const reflectors=new THREE.MeshBasicMaterial({color:new THREE.Color(1.15,.54,.12)});
  for(const data of GRADE_PROFILES){
+  // Only the north-south crossing has both exits in the three lots.
+  if(globalThis.DistrictTest?.key==='ridge'&&data.axis!=='ns')continue;
   const curve=new THREE.CatmullRomCurve3(data.points.map(p=>new V3(...p)));
   const route={name:data.name,curve,width:data.width,axis:data.axis,ends:data.ends,sections:[]};
   GRADE_ROADS.routes.push(route);
-  const pieces=Math.ceil(curve.getLength()/3.7),points=curve.getSpacedPoints(pieces);
+  const points=curve.getSpacedPoints(Math.ceil(curve.getLength()/3.7));
+  const bays=review?.refine(data,curve,points),pieces=points.length-1;
   for(const p of points)p.y=Math.max(.025,p.y);
   const rows=points.map((p,i)=>{
    const f=points[Math.min(pieces,i+1)].clone().sub(points[Math.max(0,i-1)]).normalize();
@@ -45,7 +49,8 @@ function buildGradeRoads(){
    const up=new V3().crossVectors(f,side).normalize();
    return{p,side,up};
   });
-  buildRoadStrips(rows,data.width,asphalt,paint);
+  buildRoadStrips(rows,data.width,asphalt,paint,review);
+  const trial=review?.build(rows,bays,data,solidRail,rib,reflectors);
   for(let i=0;i<pieces;i++){
    const a=points[i],b=points[i+1],step=b.clone().sub(a),length=step.length(),forward=step.clone().divideScalar(length);
    const side=new V3(forward.z,0,-forward.x).normalize(),up=new V3().crossVectors(forward,side).normalize();
@@ -56,6 +61,7 @@ function buildGradeRoads(){
    const section={a,b,side,up,half,dx:b.x-a.x,dz:b.z-a.z,hasRails,name:data.name};
    route.sections.push(section);
    addGradeSection(section);
+   if(trial){trial(section,i,middle,q);continue;}
    const base=middle.clone().addScaledVector(up,-.23);
    const depth=i===0||i===pieces-1?.43:.46;
    orientedRoadBox(solidRail,base,q,data.width+.24,depth,length+.057,{road:true,visual:true,omitTop:true});
@@ -125,7 +131,7 @@ function roadsideSign(data){
  }
 }
 
-function buildRoadStrips(rows,width,asphalt,paint){
+function buildRoadStrips(rows,width,asphalt,paint,review){
  const surface=[],surfaceUV=[],surfaceIndex=[],mark=[],markColors=[],markIndex=[];
  function append(vertices,indices,points){
   const k=vertices.length/3;
@@ -136,6 +142,7 @@ function buildRoadStrips(rows,width,asphalt,paint){
   return row.p.clone().addScaledVector(row.side,d).addScaledVector(row.up,h);
  }
  function marking(a,b,u,v,c){
+  if(review)return review.stripe(a,b,u,v,c,mark,markIndex,markColors,width);
   append(mark,markIndex,[edge(a,u,.022),edge(a,v,.022),edge(b,u,.022),edge(b,v,.022)]);
   for(let i=0;i<4;i++)markColors.push(...c);
  }
@@ -143,7 +150,8 @@ function buildRoadStrips(rows,width,asphalt,paint){
  for(let i=0;i+1<rows.length;i++){
   const a=rows[i],b=rows[i+1],half=width/2,next=d+a.p.distanceTo(b.p);
   const rim=half+.122;
-  append(surface,surfaceIndex,[edge(a,-rim,.014),edge(a,rim,.014),edge(b,-rim,.014),edge(b,rim,.014)]);
+  const rise=review?0:.014;
+  append(surface,surfaceIndex,[edge(a,-rim,rise),edge(a,rim,rise),edge(b,-rim,rise),edge(b,rim,rise)]);
   surfaceUV.push(0,d,width,d,0,next,width,next);
   const atCrossing=a.p.y<.39 && b.p.y<.39 &&
    Math.abs(a.p.x-Math.round(a.p.x/CELL)*CELL)<16 && Math.abs(a.p.z-Math.round(a.p.z/CELL)*CELL)<16;
@@ -215,6 +223,7 @@ function sampleGrade(x,z,referenceY,margin=0){
  let closest=null,score=Infinity;
  for(const s of GRADE_ROADS.grid.get(cellKey(x,z))||[]){
   const q=gradeCoordinates(s,x,z);
+  if(s.deck&&!RoadReview.support(s,q,x,z,margin))continue;
   if(q.along<-.17||q.along>1.17||q.range>s.half+margin)continue;
   if(referenceY!==null&&(q.height-referenceY>.34||q.height-referenceY<-.62))continue;
   const cost=q.range+(referenceY===null?0:.65*Math.abs(q.height-referenceY));
@@ -227,6 +236,7 @@ function sampleGrade(x,z,referenceY,margin=0){
 }
 
 function collideGradeRails(p,r,y){
+ if(globalThis.RoadReview)return RoadReview.railContact(p,r,y);
  // Use the locally closest centreline so joints between straight collision sections don't catch the avatar.
  let closest=null,best=Infinity;
  for(const s of GRADE_ROADS.grid.get(cellKey(p.x,p.z))||[]){

@@ -83,6 +83,9 @@ globalThis.StreetFurniture=(()=>{
  function place(source,s,search) {
   const size=source.items[s.type].size;
   for(const [x,z] of search) {
+   // A shop vehicle is registered from an address even when no props
+   // were requested by the block. Skip candidates outside the test map.
+   if(globalThis.DistrictTest&&!DistrictTest.inside(x,z))continue;
    const y=s.y??groundY(x,z);
    const {w,d,h}=footprint(x,z,s.ry||0,size);
    if(!free(x,z,w+.06,d+.06,y,h))continue;

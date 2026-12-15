@@ -91,6 +91,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
 | [Character studio](../commonstreet/player-studio.html), anatomical controls, mirrored adjustments and extra joints | `node tests/player-studio-test.js`, `node tests/player-anatomy-test.js`, `node tests/player-shoulders-test.js`, `node tests/player-mirror-test.js`, `node tests/player-atlas-test.js` |
 | Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |
+| [Road deck and kerb contact](engineering/verve-review.md#grades-and-tyre-support) | `node tests/road-review-test.js`, `node tests/kerb-review-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js`, `node tests/traffic-flow-test.js`, `node tests/traffic-conflict-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js`, `node tests/road-mirrors-test.js` |
 | Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |

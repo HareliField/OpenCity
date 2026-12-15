@@ -146,7 +146,7 @@ globalThis.VerveGround=(()=>{
    if(active&&(!free(p)||Math.hypot(active.actorX-p.pos.x,active.actorZ-p.pos.z)>.17))cancel();
    if(recovery.busy&&p.down<=0)recovery.cancel();
    if(!recovery.busy){
-    if(free(p)&&Math.abs(p.pos.x-250.75)<1.92&&Math.abs(p.pos.z-350)<1.18)recovery.ground(p);
+    if(free(p))recovery.ground(p,soil);
     const goal=active||aim(p);
     tool.setReady(p,!!goal,goal);tool.step(dt,p,events);
     if(!tool.busy&&active){clay.tip();active=null;}

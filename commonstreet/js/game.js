@@ -184,6 +184,7 @@ function collideWorld(p,r,motion=null){
     for(const R of list){
      if(R.walkIgnore){
       if(!R.asphalt||R.x1<p.x-r||R.x0>p.x+r||R.z1<p.z-r||R.z0>p.z+r)continue;
+      if(R.convex&&globalThis.RoadReview){hit=RoadReview.headroom(p,r,y,R)||hit;continue;}
       const top=R.obb.p.y+(R.obb.h*.5-R.normal.x*(p.x-R.obb.p.x)-R.normal.z*(p.z-R.obb.p.z))/R.normal.y;
       if(top<y+.18||top-R.obb.h/R.normal.y>y+1.67)continue;
      }
@@ -344,7 +345,7 @@ function refreshPhysicalWorld(x,z){
   let body;
   if(r.convex){
    const {verts,hull,center}=r.convex;
-   body=new CANNON.Body({mass:0,material:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
+   body=new CANNON.Body({mass:0,material:r.asphalt?PH.mat.ground:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
    body.addShape(new CANNON.ConvexPolyhedron({vertices:verts.map(p=>new CV(p.x-center.x,p.y-center.y,p.z-center.z)),faces:hull}));
    body.position.set(center.x,center.y,center.z);PH.w.addBody(body);
   }else if(r.obb){

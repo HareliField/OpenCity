@@ -37,6 +37,32 @@ async function verify(){
   c.model.traverse(o=>pose.push(...o.position.toArray(),...o.quaternion.toArray()));
   return pose;
  };
+ // Approach across the crown, turn while planted and step back. Check
+ // both shoes at the old correction boundary and on adjoining slabs.
+ const feet=skin(c,height,true);
+ for(const hz of [24,60])for(const angle of [0,30,60]){
+  const yaw=-Math.PI/2+angle*Math.PI/180,dx=Math.sin(yaw),dz=Math.cos(yaw);
+  clay.reset();soil.clear(p);
+  place(250.75-2*dx,350-2*dz,yaw,0,.12);
+  for(let i=1;i<=hz*5;i++){
+   const t=i/hz,d=t<2?-2+1.6*t:t<3?1.2:1.2-1.6*(t-3);
+   const x=250.75+d*dx,z=350+d*dz;
+   action.unpose();
+   p.pos.set(x,height(x,z),z);
+   p.spd=p.pace=t>2&&t<=3?0:1.6;
+   p.yaw=c.yaw=yaw+Math.PI*THREE.MathUtils.clamp(t-2,0,1);
+   const at=c.root.position;
+   at.set(x,at.y+(p.pos.y-at.y)*12/hz,z);
+   ctx.updChar(c,p.spd,1/hz,true);action.ground(p,clay.box);
+   const {L_Foot,R_Foot}=feet();
+   assert(Math.min(L_Foot,R_Foot)>-.004,'shoe clipped at '+[hz,angle,x,z,L_Foot,R_Foot]);
+   soil.step(1/hz,p,bed);grid.flush();
+  }
+ }
+ place(255,350,0,0,0);action.unpose();
+ const distant=capture();
+ action.ground(p,clay.box);
+ assert.deepEqual(capture(),distant);
  let deep=0,cycles=0,largestStep=0;
  for(const fps of [24,30,60]){
   for(const [x,z,yaw,speed,start,stalls] of [
@@ -132,7 +158,7 @@ async function verify(){
 }
 // Independent shader-equivalent skinning of every vertex, including the
 // quantized head and fingers. Check the surface directly below each sample.
-function skin(c,height){
+function skin(c,height,feetOnly=false){
  const points=[],update=[],v=new V(),term=new V();
  c.model.traverse(o=>{
   if(!o.isSkinnedMesh)return;
@@ -149,7 +175,7 @@ function skin(c,height){
     if(weight)parts.push([matrices[k],weight/255]);
    }
    name=name.replace(/Finger\d+/,'Hand').replace('Toe0','Foot').replace(/^Spine.*$/,'Spine2');
-   points.push({name,base,parts});
+   if(!feetOnly||name.endsWith('_Foot'))points.push({name,base,parts});
   }
  });
  return ()=>{

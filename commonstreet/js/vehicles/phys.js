@@ -293,6 +293,7 @@ function physStep(dt){
   // at the same final pose used for the wheels and their shadows.
   const road=globalThis.VerveSite?.ground?.road;
   if(road)globalThis.VerveTyreContact?.finish(road,PH.cars,PHYS_DT);
+  globalThis.RoadReview?.Kerb?.finish();
   PH.accumulator=Math.max(0,PH.accumulator-PHYS_DT);
  }
 }
@@ -308,6 +309,10 @@ class StreetVehicle extends CANNON.RaycastVehicle{
   const road=globalThis.VerveSite?.ground?.road;
   const tread=road&&globalThis.VerveTyreContact?.solve(road,this,wheel,0);
   if(tread!=null)return tread;
+  if(!globalThis.VerveSite&&globalThis.RoadReview?.Kerb){
+   const support=RoadReview.Kerb.cast(this,wheel);
+   if(support!=null)return support;
+  }
   // A slightly tilted centre ray can also graze the vertical wall of a
   // slot below the tread. That wall cannot carry the suspension load.
   if(!globalThis.VerveSite||depth>=0&&wheel.raycastResult.hitNormalWorld.y>0)return depth;

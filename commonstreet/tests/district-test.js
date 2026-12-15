@@ -8,7 +8,9 @@ const main=read('js/main.js'),street=read('js/streets/street-surface.js'),game=r
 const district=read('js/ui/district-test.js');
 const menu=read('workshop.html').match(/<select name="district">([\s\S]+?)<\/select>/)[1];
 const choices=Array.from(menu.matchAll(/value="([a-z]+)"/g),m=>m[1]);
-assert.equal(new Set(choices).size,11);
+assert(choices.includes('ridge'));
+assert.equal(new Set(choices).size,choices.length);
+for(const key of ['verve','shore','cape','pier','bank','water','civic','cottages','court','diner','wharf'])assert(choices.includes(key),key);
 function slice(source,start,end){
  const a=source.indexOf(start),b=source.indexOf(end,a);
  assert(a>=0&&b>a);
@@ -22,9 +24,27 @@ function slice(source,start,end){
  const keeper=read('js/places/lighthouse.js');
  vm.runInContext(slice(keeper,'const COVE=','function coveBeaconReview'),g);
  vm.runInContext(slice(main,'function locationLabel','function hud('),g);
+ g.sampleGrade=(x,z,y)=>y>4&&y<6?{section:{name:'Coast Ridge Road'}}:null;
+ assert.equal(g.locationLabel(876,712,'Harbor Way',5.1),'Coast Ridge Road');
+ assert.equal(g.locationLabel(876,712,'Harbor Way',0),'Harbor Way');
  for(const [x,z,expected] of [[1032,838,'Street'],[1035,838.8,'Lighthouse Cove'],[1061,839,'Lighthouse Cove'],
   [1070,430,'Pier Beach'],[1087,971,'South Shore Harbor'],[1020,1090,'South Shore Harbor'],[384,1090,'Port of Asphalt']])
   assert.equal(g.locationLabel(x,z,'Street'),expected);
+}
+// The two shore vehicles used to float beyond the three-block road
+// test because their home sites were outside the loaded street network.
+{
+ const furniture=read('js/scenery/street-furniture.js');
+ const placed=[],source={items:{bicycle:{size:[1,1,1]},motorcycle:{size:[1,1,1]}}};
+ const g=vm.createContext({qp:new URLSearchParams('district=ridge'),document:{getElementById:()=>null},
+  W:1024,CELL:64,HALF:8,groundY:()=>0,footprint:()=>({w:.3,d:.8,h:1}),free:()=>true,
+  nearDriveway:()=>false,register:(src,spot)=>{placed.push(spot.site);return spot;},bikeBays:[]});
+ vm.runInContext(district,g);
+ vm.runInContext(slice(furniture,' function place(source,',' function roadside(')+
+  slice(furniture,' function addBikes(source)',' function install(spots)'),g);
+ g.addBikes(source);assert.deepEqual(placed,[]);
+ g.qp.set('district','shore');vm.runInContext(district,g);
+ g.addBikes(source);assert.deepEqual(placed,['SB-C01','CV-M01']);
 }
 async function simulate(query){
  const hits={};
@@ -94,7 +114,8 @@ async function simulate(query){
  assert.equal(hits.ground,area.roadBounds);
  assert.equal(!!hits.loadCoveLayout,area.key==='cape');
  assert.equal(!!hits.buildWorksGallery,area.key==='water');
- for(const omitted of ['buildCityDetail','buildGradeRoads','installCityServices',
+ assert.equal(!!hits.buildGradeRoads,area.key==='ridge');
+ for(const omitted of ['buildCityDetail','installCityServices',
   'beach','skyline','buildFreightTerminal','buildDockYard','installDecorations'])assert(!hits[omitted],omitted);
  const nodes=new Set(hits.intersectionMarkings.map(a=>a.join(',')));
  const roads=hits.buildCarriageway;
@@ -107,8 +128,8 @@ async function simulate(query){
   assert(next.length>=2,'traffic must be able to exit a junction');
   for(const q of next)assert(nodes.has(q.join(',')));
  }
- assert.equal(nodes.size,count===1?4:count===2?6:9);
- assert.equal(roads.length,count===1?4:count===2?7:12);
+ assert.equal(nodes.size,count===1?4:count===2?6:count===3?8:9);
+ assert.equal(roads.length,count===1?4:count===2?7:count===3?10:12);
  return area;
 }
 (async()=>{

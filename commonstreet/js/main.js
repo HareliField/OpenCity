@@ -224,8 +224,12 @@ function buildMinimapBase(){const g=MMB.getContext('2d'),k=MAP_SCALE;g.fillStyle
    g.strokeStyle='#9da58b';g.lineWidth=1.65;g.stroke();
   }
  }
- if(globalThis.DistrictTest)return;
+ if(globalThis.DistrictTest){
+  if(DistrictTest.key==='ridge')drawGradeRoads(g,k);
+  if(DistrictTest.key!=='pier')return;
+ }
  g.fillStyle='#b99670';g.fillRect((W+37+HALF)*k,(W*.42-4+HALF)*k,113*k,8*k);
+ if(globalThis.DistrictTest)return;
  drawGradeRoads(g,k);
  drawFreightMap(g,k);
  drawHarborMap(g,k);drawDockYardMap(g,k);
@@ -291,7 +295,11 @@ function relocatePlayer(at,yaw){
 }
 /* ================= HUD ================= */
 let hudCache={};const starEls=[...$('stars').children];
-function locationLabel(sx,sz,street){
+function locationLabel(sx,sz,street,height=0){
+ if(height>.35){
+  const deck=sampleGrade(sx,sz,height);
+  if(deck?.section.name)return deck.section.name;
+ }
  if(sz>W+HALF)return inDockYard(sx,sz)?HARBOR.name:'Port of Asphalt';
  if(sx<=W+HALF)return street;
  if(sz>=HARBOR.basin.z0)return HARBOR.name;
@@ -304,7 +312,7 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
   v=>$('ui').classList.toggle('equipment',v));
  const sx=player.pos.x,sz=player.pos.z,i=clamp(Math.round(sx/CELL),0,N),j=clamp(Math.round(sz/CELL),0,N);
  const street=Math.abs(sx-i*CELL)<Math.abs(sz-j*CELL)?STREET_NAMES.ns[i]:STREET_NAMES.ew[j];
- const location=locationLabel(sx,sz,street);
+ const location=locationLabel(sx,sz,street,player.pos.y);
  set('street',location,v=>$('streetName').textContent=v);
  set('cash',player.cash,v=>$('cash').textContent='$'+v.toLocaleString());set('hp',Math.max(0,Math.round(player.hp)),v=>$('hp').style.width=v+'%');
  set('ar',Math.round(player.armor),v=>{$('arbar').style.display=v>0?'block':'none';$('ar').style.width=v+'%';});
@@ -820,7 +828,7 @@ async function buildCityRest(decorationsReady,district=null){
   beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);
  }
  finishCityDetail();
- if(!district)buildGradeRoads();
+ if(!district||district.key==='ridge')buildGradeRoads();
  buildStreetNetwork(district);
  if(globalThis.VerveSite)VerveSightlines.install(district);
  finishStreetDetails();flushBuckets();

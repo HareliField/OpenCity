@@ -112,6 +112,14 @@ Use the ordinary loopback server for these separate review settings. Leave sound
 
 With `freight=review` inspect the [crane study](../../commonstreet/js/places/freight-review.js) and compare the controls at (452.9, 1222) with the transfer pad at (463, 1221). Stop the mechanism during a move. Watch the load and compare contact, stack clearance, lamp pools and cab appearance at night. [Source studies](../../Blender%20Sources/Coastal%20Renewal/README.md) use approximate industrial proportions. These local studies require independent gameplay and frame-time review.
 
+## Grades and tyre support
+
+Compare [Coast Ridge Road](http://127.0.0.1:8765/index.html?district=ridge&activity=quiet&q=2) with the [local road study](http://127.0.0.1:8765/index.html?district=ridge&activity=quiet&q=2&road=review). The test builds the north–south grade in three blocks, an approach car and the street below. The full city also builds Harbor Viaduct. The review divides the sharpest part of the descent into shorter chords of the existing curve. The deck, camber, parapets and underpass use the same section boundaries for rendering, walking and wheel contact.
+
+For a single front wheel and then a full axle, check the [kerb study](../../commonstreet/tests/kerb-review-test.js) against a 150 mm step, empty and loaded, in both directions. Outside the separate Verve works simulation, `road=review` checks the steered tyre profile against nearby horizontal kerb tops from 120 to 180 mm above datum. The ordinary suspension remains responsible for sloping surfaces. Compare wheel travel, spring compression and rebound. A supported wheel can still exceed its arch travel under a severe impact. The [Ridge check](../../commonstreet/tests/road-review-test.js) also tests the deck from below and on the crest.
+
+In the Verve ground study the shoe still receives a contact correction as it steps off the service cut. The influence fades from 1.3 to 2 metres outside the patch. Check the toe and heel through a pivot and a step back onto intact paving.
+
 ## Pier and Cove
 
 At sunrise on the High swell study, compare the left and right ends of the horizon while walking and turning. The [sea material](../../commonstreet/js/environment/swell-review.js) retains the planar sample while it lies inside the capture. If a ripple pushes it out on one axis, that axis eases back to the original ray. The guard does not invent scenery beyond the capture. A crest outside both projections still blends into the sky. The camera, texture size, wet pavement and window mirrors stay unchanged. Recheck a bright object at the edge, at water level and from the fourth floor.

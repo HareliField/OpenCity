@@ -188,9 +188,18 @@ globalThis.VerveRecovery=(()=>{
    if(s){s.p.down=0;s=null;}
    rig?.c.root.updateMatrixWorld(true);
   }
-  function ground(p){
+  function ground(p,cut){
    if(s||!valid(p))return;
    unpose();
+   // Keep both ends of the shoe supported through the first full
+   // stride off the repair. Fade the adjustment on intact pavement.
+   let weight=1;
+   if(cut){
+    const {x,z}=p.pos;
+    const distance=Math.hypot(Math.max(cut.x0-x,x-cut.x1,0),Math.max(cut.z0-z,z-cut.z1,0));
+    weight=1-ramp(1.3,2,distance);
+    if(!weight)return;
+   }
    if(p.c!==rig?.c)rig=fit(p.c);
    const {B,c}=rig;
    c.root.updateMatrixWorld(true);
@@ -200,7 +209,7 @@ globalThis.VerveRecovery=(()=>{
     const gap=low(side[0]+'_Foot').gap;
     if(gap>.035&&p.spd>.1)continue;
     const target=world(f),q=rot(f),pole=world(b).sub(world(a));
-    target.y+=Math.min(.14,.001-gap);
+    target.y+=weight*Math.min(.14,.001-gap);
     limb(a,b,f,target,pole);orient(f,q);
    }
    finish(rig);
