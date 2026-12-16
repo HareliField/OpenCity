@@ -102,6 +102,10 @@ Repeated opaque stock and display cases use shared geometry. [Room placement](..
 
 [Uniform fitting](../../commonstreet/js/residents/chars.js) reuses the posed source surface while sampling multiple locations on the same garment. A microtask releases temporary coordinates. The [fit check](../../commonstreet/tests/uniform-surface-test.js) compares front, back, fallback and shared templates.
 
+The regular lift gates and cabin panels share [box draws](../../commonstreet/js/city-view.js) during rendering. Their original nodes, landing contacts and individual lamps stay with the lifts. The [fixture check](../../commonstreet/tests/city-fixtures-test.js) covers simultaneous movement, a hidden cabin, and individually fitted lifts.
+
+The full city supplies an optional integration list to the [local Cannon build](../../commonstreet/lib/cannon.js). Sleeping fixed bodies stay available to the broadphase, suspension, contact events and public world queries. A changed pose or pending bounds update includes the body on the next step. Every dynamic and kinematic body stays on the list. Run the [paired physics check](../../commonstreet/tests/compact-physics-test.js) before replacing the engine or changing the [selection rules](../../commonstreet/js/vehicles/phys.js).
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.

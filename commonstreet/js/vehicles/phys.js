@@ -287,9 +287,31 @@ class CompactContactSolver extends CANNON.GSSolver {
  }
 }
 
+// Sleeping fixtures still participate in collision queries and remain in
+// world.bodies. The integration list includes any relocated fixture and
+// every dynamic body, even one woken midway through contact resolution.
+function streetSteppingList(){
+ const work=[];
+ const {STATIC,SLEEPING}=CANNON.Body;
+ return function(bodies){
+  if(!this.allowSleep||this.subsystems.length)return bodies;
+  let n=0;
+  for(const b of bodies){
+   if(b.type===STATIC&&b.sleepState===SLEEPING&&!b.aabbNeedsUpdate&&!b.wakeUpAfterNarrowphase&&
+      b.position.x===b.previousPosition.x&&b.position.y===b.previousPosition.y&&b.position.z===b.previousPosition.z&&
+      b.quaternion.x===b.previousQuaternion.x&&b.quaternion.y===b.previousQuaternion.y&&
+      b.quaternion.z===b.previousQuaternion.z&&b.quaternion.w===b.previousQuaternion.w)continue;
+   work[n++]=b;
+  }
+  work.length=n;
+  return work;
+ };
+}
+
 function physInit(){
  const solver=globalThis.CompactCity||globalThis.CityView?.full?new CompactContactSolver():undefined;
  const w=PH.w=new CANNON.World({broadphase:new StreetBroadphase(),solver});
+ if(globalThis.CityView?.full)w.steppingList=streetSteppingList();
  w.gravity.set(0,-9.81,0);
  // Track actual contacts so streamed city geometry doesn't require clearing two dense matrices.
  w.collisionMatrix=new CANNON.ObjectCollisionMatrix();

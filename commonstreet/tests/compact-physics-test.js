@@ -80,3 +80,53 @@ ordinary.trace.forEach((sample,i)=>assert.equal(compact.trace[i],sample,'fixed s
 assert(compact.preparations<ordinary.preparations/10);
 console.log('Compact physics, matched 141 fixed steps.',{bodies:compact.bodies,
  ordinaryPreparations:ordinary.preparations,compactPreparations:compact.preparations});
+
+// Keep query order, contacts, previous positions, wakeups and force clearing
+// identical when the fixed-step work list no longer contains sleeping walls.
+function idleStreet(full){
+ const ctx=vm.createContext({window:{},assert,CityView:{full}});
+ const run=s=>vm.runInContext(s,ctx);
+ run(read('lib/cannon')+'\nconst CANNON=window.CANNON;');
+ run(read('js/vehicles/phys'));
+ return run(`
+  physInit();
+  const w=PH.w,trace=[],walls=[];
+  for(let i=0;i<200;i++)walls.push(physBox(i+30,i+30.9,0,3,0,1));
+  const door=physBox(-2.45,-2.35,.01,2,-1,1);
+  door.type=CANNON.Body.KINEMATIC;door.allowSleep=false;
+  const crate=physDyn(new CANNON.Box(new CV(.3,.3,.3)),6,0,.32,0);
+  const floor=walls[5],box=new CANNON.AABB({lowerBound:new CV(-2,-1,-2),upperBound:new CV(3,3,3)});
+  let doorBounds=0,integrations=0,sleeping=0;
+  const frame=door.updateAABB.bind(door);
+  door.updateAABB=function(){doorBounds++;return frame();};
+  const previous=CANNON.Body.prototype.integrate;
+  CANNON.Body.prototype.integrate=function(...args){integrations++;return previous.apply(this,args);};
+  const pose=b=>[b.id,b.position,b.previousPosition,b.quaternion,b.previousQuaternion,b.velocity,b.angularVelocity,b.sleepState];
+  for(let i=0;i<310;i++){
+   if(i===125){
+    sleeping=walls.filter(b=>b.sleepState===CANNON.Body.SLEEPING).length;
+    floor.force.set(1,2,3);floor.torque.set(.1,.3,.4);
+    door.velocity.x=3;
+   }
+   if(i===190){door.velocity.setZero();door.angularVelocity.y=.19;}
+   if(i===213){door.angularVelocity.setZero();door.quaternion.setFromEuler(0,.31,0);door.aabbNeedsUpdate=true;}
+   if(i===234){floor.position.set(2.45,1.5,.55);floor.aabbNeedsUpdate=true;}
+   if(i===244){floor.wakeUp();}
+   if(i===263)physRemove(walls[9]);
+   if(i===268)w.addBody(walls[9]);
+   physStep(PHYS_DT);
+   const nearby=w.broadphase.aabbQuery(w,box).map(b=>b.id);
+   trace.push(JSON.stringify([pose(door),pose(floor),pose(crate),w.bodies.length,nearby,
+    w.contacts.map(c=>[c.bi.id,c.bj.id,c.multiplier]),floor.force,floor.torque,w.hasActiveBodies]));
+  }
+  ({trace,integrations,doorBounds,sleeping});
+ `);
+}
+const unfiltered=idleStreet(false),filtered=idleStreet(true);
+assert.equal(filtered.sleeping,200);
+assert.equal(filtered.trace.length,310);
+filtered.trace.forEach((frame,i)=>assert.equal(frame,unfiltered.trace[i],'idle street tick '+i));
+assert(filtered.integrations<unfiltered.integrations/2);
+assert(filtered.doorBounds<unfiltered.doorBounds/2);
+console.log('Idle street matched for 310 ticks.',{all:unfiltered.integrations,active:filtered.integrations,
+ doorBounds:[unfiltered.doorBounds,filtered.doorBounds]});

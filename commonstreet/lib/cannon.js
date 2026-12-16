@@ -3890,6 +3890,11 @@ class Body extends EventTarget {
 
 
   integrate(dt, quatNormalize, quatNormalizeFast) {
+    const canKeepBounds = this.type === Body.KINEMATIC && this.world && this.world.steppingList &&
+        !this.aabbNeedsUpdate && this.position.x === this.previousPosition.x &&
+        this.position.y === this.previousPosition.y && this.position.z === this.previousPosition.z &&
+        this.quaternion.x === this.previousQuaternion.x && this.quaternion.y === this.previousQuaternion.y &&
+        this.quaternion.z === this.previousQuaternion.z && this.quaternion.w === this.previousQuaternion.w;
     // Save previous position
     this.previousPosition.copy(this.position);
     this.previousQuaternion.copy(this.quaternion);
@@ -3934,6 +3939,12 @@ class Body extends EventTarget {
       }
     }
 
+    // A resting kinematic panel keeps exactly the same bounds. Do not
+    // clear a pending rebuild requested by a shape or placement change.
+    if (canKeepBounds &&
+        pos.x === this.previousPosition.x && pos.y === this.previousPosition.y && pos.z === this.previousPosition.z &&
+        quat.x === this.previousQuaternion.x && quat.y === this.previousQuaternion.y &&
+        quat.z === this.previousQuaternion.z && quat.w === this.previousQuaternion.w) return;
     this.aabbNeedsUpdate = true; // Update world inertia
 
     this.updateInertiaWorld();
@@ -12558,8 +12569,10 @@ class World extends EventTarget {
     const contacts = this.contacts;
     const p1 = World_step_p1;
     const p2 = World_step_p2;
-    const N = this.bodies.length;
-    const bodies = this.bodies;
+    // A street may keep many thousands of motionless structures available
+    // for queries. The world, broadphase and contact events retain all bodies.
+    const bodies = this.steppingList ? this.steppingList(this.bodies) : this.bodies;
+    const N = bodies.length;
     const solver = this.solver;
     const gravity = this.gravity;
     const doProfiling = this.doProfiling;

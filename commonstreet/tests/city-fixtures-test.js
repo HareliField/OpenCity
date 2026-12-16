@@ -63,3 +63,53 @@ wide.setAttribute('color',new THREE.BufferAttribute(colours.slice().fill(1.5),3)
 view.packSurface(wide,custom);
 assert.equal(wide.attributes.uv,uv);assert.equal(wide.attributes.color.getX(0),1.5);
 console.log('Shared stock, placement, reverse view, return, glass and static vertex data passed.');
+
+// Landing gates and cabin parts share the unit mesh, but have independent
+// poses, shadows, visibility and lights. Fitted review lifts stay separate.
+{
+ const scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),mat=new THREE.MeshStandardMaterial();
+ const lifts=[];
+ for(let i=0;i<4;i++){
+  const cab=new THREE.Group(),gate=new THREE.Mesh(unitBox,mat),sliding=new THREE.Mesh(unitBox,mat);
+  const light=mat.clone(),panel=new THREE.Mesh(unitBox,light);
+  gate.position.set(20*i,1.2,-10);gate.scale.set(1.2,2.4,.072);gate.castShadow=true;
+  cab.position.set(20*i,0,-11);sliding.scale.set(1.1,2.38,.064);
+  cab.add(sliding,panel);scene.add(gate,cab);
+  lifts.push({cab,light,sliding,panel,gates:[{node:gate}],syncPanels:i===3?()=>{}:null});
+ }
+ const test=vm.createContext({scene,THREE,unitBox,CityView:null,QUALITY:{level:2},
+  CITY_WORKS:{lifts},qp:new URLSearchParams('q=2'),sun:new THREE.DirectionalLight(),
+  renderer:{shadowMap:{}},camera:new THREE.PerspectiveCamera()});
+ vm.runInContext(read('city-view'),test);
+ const city=test.CityView;
+ city.indexCity();
+ const groups=scene.children.filter(o=>o.isInstancedMesh);
+ assert.equal(groups.length,2);
+ const panels=groups.find(o=>!o.castShadow),gates=groups.find(o=>o.castShadow);
+ function sample(t){
+  city.prepare(t);
+  try{
+   const matrix=new THREE.Matrix4();
+   for(const [i,l] of lifts.entries()){
+    assert.equal(l.panel.visible,true);
+    assert.equal(l.sliding.visible,i===3);assert.equal(l.gates[0].node.visible,i===3);
+    if(i===3)continue;
+    for(const [source,group]of [[l.sliding,panels],[l.gates[0].node,gates]]){
+     group.getMatrixAt(i,matrix);
+     assert.deepEqual(matrix.elements,source.matrixWorld.elements.map(Math.fround));
+     assert.equal(group.count,3);
+    }
+   }
+  }finally{city.restore();}
+  assert(lifts.every(l=>l.sliding.visible&&l.gates[0].node.visible));assert(groups.every(o=>!o.visible));
+ }
+ sample(1);
+ const old=gates.instanceMatrix.version;sample(2);assert.equal(gates.instanceMatrix.version,old);
+ lifts[0].cab.position.y=6.341;lifts[0].sliding.position.x=1.18;
+ lifts[2].gates[0].node.position.x+=.39;sample(3);
+ assert(gates.instanceMatrix.version>old);
+ lifts[0].cab.visible=false;lifts[1].gates[0].node.visible=false;
+ city.prepare(4);assert.equal(panels.count,2);assert.equal(gates.count,2);
+ city.restore();assert(!lifts[1].gates[0].node.visible);assert(!lifts[0].cab.visible);
+ console.log('Moving cabin, independent gates, lighting, masks and review lift passed.');
+}

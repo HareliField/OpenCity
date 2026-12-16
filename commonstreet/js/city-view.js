@@ -196,7 +196,64 @@ globalThis.CityView=(()=>{
   for(let i=0;i<src.length;i++)packed[i]=Math.round(src[i]*65535);
   g.setAttribute('color',new THREE.BufferAttribute(packed,3,true));
  }
+ // The regular lifts reuse one box for the gates and cabin panels. Keep
+ // the original nodes attached for the lift, lighting and physics systems.
+ // Only the render passes see the combined, current world transforms.
+ const liftGroups=[];
+ function indexLifts(){
+  if(!full||typeof CITY_WORKS==='undefined'||typeof unitBox==='undefined'||liftGroups.length)return;
+  const sets=new Map();
+  function add(node){
+   if(node?.geometry!==unitBox||!node.material?.isMeshStandardMaterial||node.material.transparent||
+      node.customDepthMaterial||node.material.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile||
+      node.children.length||node.renderOrder!==0||node.layers.mask!==1)return;
+   const key=node.material.id+'/'+node.castShadow+'/'+node.receiveShadow;
+   if(!sets.has(key))sets.set(key,[]);
+   sets.get(key).push(node);
+  }
+  for(const lift of CITY_WORKS.lifts||[]){
+   if(lift.syncPanels||!lift.cab)continue;
+   for(const gate of lift.gates)add(gate.node);
+   for(const part of lift.cab.children)if(part.material!==lift.light)add(part);
+  }
+  for(const nodes of sets.values()){
+   if(nodes.length<3)continue;
+   const source=nodes[0],mesh=new THREE.InstancedMesh(unitBox,source.material,nodes.length);
+   mesh.name='Lift panels';mesh.castShadow=source.castShadow;mesh.receiveShadow=source.receiveShadow;
+   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;
+   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+   liftGroups.push({mesh,nodes,used:[]});scene.add(mesh);
+  }
+ }
+ function showLifts(){
+  for(const {mesh,nodes,used} of liftGroups){
+   let n=0,changed=false;
+   const out=mesh.instanceMatrix.array;
+   for(const node of nodes){
+    const p=node.parent;
+    if(!node.visible||!p||p!==scene&&(p.parent!==scene||!p.visible)||node.layers.mask!==1||
+       node.geometry!==unitBox||node.material!==mesh.material||node.castShadow!==mesh.castShadow||
+       node.receiveShadow!==mesh.receiveShadow)continue;
+    const matrix=node.matrixWorld.elements;
+    for(let k=0;k<16;k++){
+     const i=n*16+k,v=Math.fround(matrix[k]);
+     if(out[i]!==v){out[i]=v;changed=true;}
+    }
+    used[n++]=node;node.visible=false;
+   }
+   mesh.visible=n>0;mesh.count=n;
+   if(changed)mesh.instanceMatrix.needsUpdate=true;
+  }
+ }
+ function restoreLifts(){
+  for(const {mesh,used} of liftGroups){
+   mesh.visible=false;
+   for(const node of used)node.visible=true;
+   used.length=0;
+  }
+ }
  function indexCity(merge) {
+  indexLifts();
   globalThis.CityTextures?.trim?.();
   installStock();
   const byMaterial=new Map(),plain=[];
@@ -544,6 +601,7 @@ globalThis.CityView=(()=>{
   for(const c of cars)if(c.mesh)actor(c.mesh,c,Math.max(4,c.spec.L*.8));
  }
  function restore() {
+  restoreLifts();
   for(const object of excluded)object.visible=true;
   excluded.length=0;
  }
@@ -557,6 +615,7 @@ globalThis.CityView=(()=>{
   // level groups are updated again before they can re-enter the renderer.
   scene.autoUpdate=false;
   for(const object of scene.children)if(object.visible)object.updateMatrixWorld();
+  showLifts();
   const interval=level===0?1/16:level===1?1/26:0;
   const change=t-lastTime;
   // A paused agent can redraw at the same simulation time after travel or a
