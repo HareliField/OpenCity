@@ -113,3 +113,65 @@ console.log('Shared stock, placement, reverse view, return, glass and static ver
  city.restore();assert(!lifts[1].gates[0].node.visible);assert(!lifts[0].cab.visible);
  console.log('Moving cabin, independent gates, lighting, masks and review lift passed.');
 }
+
+// Both container lengths keep the liner, deck contacts, winding, tint
+// and per-face UVs. Check placements on either side of a sector boundary.
+{
+ const scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),m=new THREE.MeshStandardMaterial({vertexColors:true});
+ const cases=[[126.473,643.291,.15,0x8a5940,6.06],[132.233,641.217,2.75,0x536c78,6.06],
+  [711.833,1040.19,.15,0x667799,12.16],[724.1,1037.56,5.35,0x7f7755,12.16]];
+ const reference=[],ctx=vm.createContext({scene,THREE,unitBox,Float32Array,camera,MAT:{container:m},QUALITY:{level:2},
+  qp:new URLSearchParams('q=2'),freightMarkings(){},plainBox(){},lin:h=>new THREE.Color(h).convertSRGBToLinear()});
+ const run=s=>vm.runInContext(s,ctx);
+ const world=read('world');
+ run(world.slice(world.indexOf('function buildCargoContainer('),world.indexOf('/* ---- landmarks')));
+ ctx.addGeo=(mat,g)=>reference.push(g);
+ const contacts=[];
+ for(const [x,z,y,c,l] of cases){
+  const b={bld:[]};ctx.buildCargoContainer(b,x,z,y,c,null,false,l);
+  contacts.push(JSON.stringify([b.bld,b.cargoDecks]));
+ }
+ assert.equal(reference.length,8);
+ run(read('city-view'));
+ run(core.slice(core.indexOf('const buckets=new Map()')));
+ for(const [i,[x,z,y,c,l]] of cases.entries()){
+  const b={bld:[]};ctx.buildCargoContainer(b,x,z,y,c,null,false,l);
+  assert.equal(JSON.stringify([b.bld,b.cargoDecks]),contacts[i]);
+ }
+ // All four prototypes pass through the same bucket owner as normal geometry.
+ run('flushBuckets()');
+ const meshes=scene.children.filter(o=>o.name==='Corrugated steel');
+ const sources=new Set(),matched=new Set();
+ let deviation=0,normalError=0;
+ for(const mesh of meshes){
+  const g=mesh.geometry;
+  sources.add(g.attributes.position);
+  assert.equal(mesh.material,m);assert(mesh.receiveShadow&&mesh.castShadow);
+  for(let j=0;j<mesh.count;j++){
+   const matrix=new THREE.Matrix4(),tint=new THREE.Color();mesh.getMatrixAt(j,matrix);mesh.getColorAt(j,tint);
+   const p=g.attributes.position;
+   const pt=new THREE.Vector3().fromBufferAttribute(p,0).applyMatrix4(matrix);
+   const old=reference.find(candidate=>new THREE.Vector3().fromBufferAttribute(candidate.attributes.position,0).distanceTo(pt)<.0002);
+   assert(old&&!matched.has(old));matched.add(old);
+   assert.deepEqual(g.index.array,old.index.array);
+   const uv=g.attributes.uv.array;
+   for(let i=0;i<uv.length;i++)assert(Math.abs(uv[i]-old.attributes.uv.array[i])<1e-6);
+   for(let i=0;i<p.count;i++){
+    const a=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix);
+    const b=new THREE.Vector3().fromBufferAttribute(old.attributes.position,i);
+    deviation=Math.max(deviation,a.distanceTo(b));
+    const na=new THREE.Vector3().fromBufferAttribute(g.attributes.normal,i);
+    const nb=new THREE.Vector3().fromBufferAttribute(old.attributes.normal,i);
+    normalError=Math.max(normalError,na.distanceTo(nb));
+    const paint=new THREE.Color().fromBufferAttribute(g.attributes.color,i).multiply(tint);
+    assert(paint.equals(new THREE.Color().fromBufferAttribute(old.attributes.color,i)));
+    assert(g.boundingSphere.containsPoint(a));
+   }
+  }
+ }
+ assert.equal(matched.size,reference.length);assert.equal(sources.size,4);
+ assert(deviation<.0002&&normalError<.0035);
+ ctx.CityView.collect(new THREE.Vector3(-100,3,-100),2);assert(!meshes.some(o=>o.visible));
+ ctx.CityView.collect(new THREE.Vector3(131,3,646),2);assert(meshes.some(o=>o.visible&&o.castShadow));
+ console.log('Container geometry, contact records and shared buffers passed.',{deviation,normalError});
+}

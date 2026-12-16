@@ -106,6 +106,10 @@ The regular lift gates and cabin panels share [box draws](../../commonstreet/js/
 
 The full city supplies an optional integration list to the [local Cannon build](../../commonstreet/lib/cannon.js). Sleeping fixed bodies stay available to the broadphase, suspension, contact events and public world queries. A changed pose or pending bounds update includes the body on the next step. Every dynamic and kinematic body stays on the list. Run the [paired physics check](../../commonstreet/tests/compact-physics-test.js) before replacing the engine or changing the [selection rules](../../commonstreet/js/vehicles/phys.js).
 
+The ordinary city retains the pose and tint of each folded cargo side while sharing its geometry with panels of matching length and orientation. The original sector still owns the distance and shadow limits. See [panel placement](../../commonstreet/js/world.js) and [geometry checks](../../commonstreet/tests/city-fixtures-test.js).
+
+After 12 seconds in a hidden browser tab, the full city releases intermediate colour, depth, bloom, mirror and shadow buffers. The renderer allocates them again at the selected resolution when the view resumes. An unfocused game beside another window continues to draw. The [visibility checks](../../commonstreet/tests/compact-render-test.js) cover brief switches and interrupted graphics.
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.
@@ -115,6 +119,8 @@ Low disables this reflection pass. On Medium, a sufficiently small change in vie
 In the full city, High shares [camera checks](../../commonstreet/js/streets/verve/render-budget.js) and [visibility tests](../../commonstreet/js/city-view.js) with the street previews. Each eye has its own projection. A shadow refresh keeps offscreen casters and uses the original shadow resolution. A stationary camera can reuse a recent wet-road capture, while rapid turns and travel invalidate it. The temporary spotlight keeps its shader slot between appearances. The contact solver prepares only bodies involved in equations and retains the same 90 Hz step. Run `node commonstreet/tests/full-city-test.js` and `node commonstreet/tests/compact-physics-test.js` to check these paths.
 
 The [Coastal Coupe mirrors](../../commonstreet/js/vehicles/road-mirrors.js) share one rear image only while the fitted driver view is active. Low, Medium and High allocate 288 × 96, 384 × 128 and 480 × 160 respectively. The renderer targets 12, 16 or 20 rear updates per second, with additional refreshes for a quick turn or relocation. Each level limits street submissions to 30, 42 or 56 and selects up to four, six or eight traffic bodies. The rear view borrows materials and transforms from existing geometry. It cannot show details omitted from this list. Test the difference at a crossing by letting another car pass and observing both its direction and apparent size over time.
+
+On a dry street far from shore, [the reflection crop](../../commonstreet/js/streets/verve/render-budget.js) bounds the water and shoreline samples around the reflected horizon. Pixel spacing and refresh timing stay unchanged. Rain, a nearby shore or a steep camera uses the normal reflection window. The [full-city check](../../commonstreet/tests/full-city-test.js) exercises projected samples across view angles and aspect ratios.
 
 ## Test a slow frame without a slow computer
 

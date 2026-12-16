@@ -301,9 +301,12 @@ function geometryWithBounds(source,sphere){
 }
 function addGeo(mat,geo,shadow=true,layer){geo.computeBoundingBox();const a=geo.boundingBox;
  if(mat.userData.planarWater)REFL.waterBounds.push(a.clone().expandByScalar(1));
+ geometryBucket(mat,shadow,layer,a).geos.push(geo);
+}
+function geometryBucket(mat,shadow,layer,a){
  const wide=a.max.x-a.min.x>150||a.max.z-a.min.z>150;
  const sector=wide?'wide':Math.floor((a.min.x+a.max.x)/256)+':'+Math.floor((a.min.z+a.max.z)/256);
- const k=mat.uuid+(shadow?'s':'n')+(layer||0)+sector;let b=buckets.get(k);if(!b){b={mat,geos:[],shadow,layer};buckets.set(k,b);}b.geos.push(geo);}
+ const k=mat.uuid+(shadow?'s':'n')+(layer||0)+sector;let b=buckets.get(k);if(!b){b={mat,geos:[],shadow,layer};buckets.set(k,b);}return b;}
 function mergeGeos(geos,attrs){attrs=attrs||['position','normal','uv'];const extra=Object.keys(geos[0].attributes).filter(a=>!attrs.includes(a)&&geos.every(g=>g.attributes[a]));const all=attrs.concat(extra);let nv=0,ni=0;for(const g of geos){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
  const arr={};for(const a of all){const it=a==='uv'?2:(geos[0].attributes[a]?geos[0].attributes[a].itemSize:3);arr[a]={it,d:new Float32Array(nv*it)};}const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let ov=0,oi=0;
  for(const g of geos){const c=g.attributes.position.count;for(const a of all){const A=g.attributes[a];if(A)arr[a].d.set(A.array.length===c*arr[a].it?A.array:A.array.slice(0,c*arr[a].it),ov*arr[a].it);}

@@ -201,3 +201,39 @@ console.log('Compact renderer: main, clipped mirror, reverse, sun, source restor
  test(JSON.parse(JSON.stringify(manifest)),true);test(manifest,false);
  console.log('Graphics reset, repeated interruption, restored view and real embedded Ida sampler bindings passed.');
 }
+
+// An unfocused but visible game keeps all targets. Only an uninterrupted
+// hidden interval can release temporary buffers, leaving the live world alone.
+{
+ const canvasEvents={},tabs={},timers=new Map(),released=[];
+ let started=0,clockReads=0,lost=false;
+ const target=name=>({name,width:1907,height:1181,dispose(){released.push(name)}});
+ const PP={};
+ for(const key of ['main','occlusion','b0','b1a','b1b','b2a','b2b','b3a','b3b'])PP[key]=target(key);
+ const session={CityView:{full:true},canvas:{addEventListener(k,handler){canvasEvents[k]=handler}},
+  document:{hidden:false,addEventListener(k,handler){tabs[k]=handler}},
+  state:'play',PP,clock:{getDelta(){clockReads++;}},player:{cash:99},time:52,
+  renderer:{getRenderTarget:()=>null,getContext:()=>({isContextLost:()=>lost})},
+  sun:{shadow:{map:target('sun')}},
+  REFL:{rt:target('road'),last:4,uniforms:{reflOn:{value:1}}},
+  SHOP_REFLECTION:{rt:target('glass'),front:{},last:4,uniforms:{shopMirrorOn:{value:1},shopMirror:{value:{}}}},
+  setTimeout(fn,ms){assert.equal(ms,12000);timers.set(++started,fn);return started;},
+  clearTimeout(id){timers.delete(id);}
+ };
+ const code=fs.readFileSync(path.join(__dirname,'../js/streets/compact-render.js'),'utf8');
+ vm.runInNewContext(code.slice(code.indexOf('globalThis.CoastalDisplay=')),session);
+ const hide=()=>{session.document.hidden=true;tabs.visibilitychange();};
+ const show=()=>{session.document.hidden=false;tabs.visibilitychange();};
+ const elapse=()=>{const copy=[...timers.values()];timers.clear();for(const fn of copy)fn();};
+ const main=PP.main;
+ hide();show();elapse();assert.equal(released.length,0);
+ lost=true;hide();elapse();assert.equal(released.length,0);lost=false;show();
+ hide();elapse();hide();elapse();
+ assert.equal(released.length,12);assert.equal(new Set(released).size,12);
+ assert.equal(session.sun.shadow.map,null);assert.equal(session.SHOP_REFLECTION.front,null);
+ assert.equal(session.REFL.last,-Infinity);assert.equal(session.SHOP_REFLECTION.last,-Infinity);
+ assert.equal(session.REFL.uniforms.reflOn.value,0);assert.equal(session.SHOP_REFLECTION.uniforms.shopMirrorOn.value,0);
+ show();assert.equal(clockReads,3);assert.equal(PP.main,main);
+ assert.equal(session.player.cash,99);assert.equal(session.time,52);
+ console.log('Fast tab switches, hidden buffers, retained state and refresh clocks passed.');
+}

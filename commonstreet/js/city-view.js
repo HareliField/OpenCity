@@ -116,6 +116,41 @@ globalThis.CityView=(()=>{
    drawStock(state);
   }
  }
+ // Each container side has the same corrugations for a given length
+ // and winding. A white local mesh receives the original per-box tint.
+ // Sector distance and shadow cutoffs still use the source bucket.
+ const steelSheets=new Map();
+ function foldedSheet(mat,length,height,side,x,y,z,tint,build){
+  const key=length+'/'+Math.fround(height)+'/'+side;
+  let g=steelSheets.get(key);
+  if(!g){
+   g=build(0,0,0,height,new THREE.Color(1,1,1));
+   g.computeBoundingBox();steelSheets.set(key,g);
+  }
+  const offset=new THREE.Vector3(x,y,z);
+  const box=g.boundingBox.clone().translate(offset);
+  const group=geometryBucket(mat,true,0,box);
+  const cells=group.sheets??=new Map();
+  const cell=key+'/'+Math.floor(x/32)+'/'+Math.floor(z/32);
+  if(!cells.has(cell))cells.set(cell,{g,box:new THREE.Box3(),rows:[]});
+  const batch=cells.get(cell);
+  batch.box.union(box);batch.rows.push({offset,tint});
+ }
+ function installSheets(b,bounds){
+  for(const part of b.sheets.values())bounds.union(part.box);
+  const matrix=new THREE.Matrix4();
+  for(const {g,box,rows} of b.sheets.values()){
+   const sphere=box.getBoundingSphere(new THREE.Sphere());sphere.radius+=.002;
+   const mesh=new THREE.InstancedMesh(geometryWithBounds(g,sphere),b.mat,rows.length);
+   mesh.name='Corrugated steel';mesh.frustumCulled=true;mesh.matrixAutoUpdate=false;
+   mesh.castShadow=mesh.receiveShadow=true;
+   for(let i=0;i<rows.length;i++){
+    mesh.setMatrixAt(i,matrix.setPosition(rows[i].offset));
+    mesh.setColorAt(i,rows[i].tint);
+   }
+   scene.add(mesh);screen(mesh,bounds,3);
+  }
+ }
  function batch(b,merge) {
   if(fixtureBatch(b))return null;
   const group=[[],[],[],[]],counts=[0,0,0,0],bounds=new THREE.Box3();
@@ -124,6 +159,10 @@ globalThis.CityView=(()=>{
    group[rank].push(g);
    counts[rank]+=(g.index||g.attributes.position).count;
    bounds.union(g.boundingBox);
+  }
+  if(b.sheets){
+   installSheets(b,bounds);
+   if(!b.geos.length)return null;
   }
   // Preserve the order of transparent surfaces. Only hide the whole batch
   // when its most prominent feature is out of reach.
@@ -668,6 +707,6 @@ globalThis.CityView=(()=>{
   renderer.shadowMap.needsUpdate=refresh;
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
-  batch,placeFixture,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
+  batch,foldedSheet,placeFixture,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
   full,bounded,packSurface,warmStreet,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
 })();

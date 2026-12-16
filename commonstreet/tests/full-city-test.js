@@ -206,3 +206,39 @@ passes().catch(e=>{console.error(e);process.exitCode=1;});
  const cut=new T.BoxGeometry();cut.attributes.position.setX(17,4);
  assert.equal(local.frameMatrices([cut]),null);
 }
+
+// The wet strand uses a full-density reflection even on a dry day.
+// Exercise pitched and banked cameras and the full allowed wave offsets.
+{
+ const sea=new T.Box3(new T.Vector3(-2100,-8,-1800),new T.Vector3(2100,8,-680));
+ const waters={waterBounds:[sea]};
+ const c=new T.PerspectiveCamera(56,1.6,.12,2600);
+ c.position.set(0,2.2,0);
+ const band=frame.waterReach(waters,c,0);assert.equal(band.distance,672);
+ assert.equal(frame.waterReach(waters,c,.00001),null);
+ c.position.z=-601;assert.equal(frame.waterReach(waters,c,0),null);
+ c.position.z=0;
+ let tested=0,clipped=0;
+ const point=new T.Vector3(),r=c.clone(),h=590;
+ for(const width of [.7,1.6,2.1])for(const height of [.3,2.2,15,38])for(const pitch of [-.24,-.07,.04,.22]){
+  c.aspect=width;c.position.y=height;c.rotation.set(pitch,.16,.035,'YXZ');
+  c.updateMatrixWorld();c.updateProjectionMatrix();
+  const normal=new T.Vector3(0,1,0);
+  r.copy(c);r.position.y=.032-c.position.y;
+  r.up.set(0,1,0).applyQuaternion(c.quaternion).reflect(normal);
+  r.lookAt(point.set(0,0,-1).applyQuaternion(c.quaternion).reflect(normal).add(r.position));
+  r.updateMatrixWorld();
+  const crop=frame.distantRows(r,h,frame.waterReach(waters,c,0));
+  if(!crop)continue;
+  clipped++;
+  for(let z=-1800;z<=-680;z+=40)for(let x=-1900;x<=1900;x+=41)for(const y of [-8,.5,8]){
+   point.set(x,y,z).project(c);
+   if(Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1)continue;
+   const line=(point.set(x,y,z).project(r).y*.5+.5)*h;
+   assert(crop.b<=Math.max(0,line-.06*h)&&crop.b+crop.h>=Math.min(h,line+.06*h));
+   tested++;
+  }
+ }
+ assert(clipped>=30&&tested>30000);
+ console.log('Distant sea reflects every sampled row and wave offset.',{clipped,tested});
+}

@@ -509,21 +509,27 @@ function buildCargoContainer(B,x,z,base,tint,face,opening,length=6.06){
  const box=R.x1-x-.152,folds=Math.round(box/.249);
  for(const side of [-1,1]){
   const outer=side<0?z:R.z1,top=roof-.072;
-  const pos=[],uv=[],idx=[],color=[];
-  const profile=[0,.17,.32,.65,.80,1],inset=[.065,.065,.018,.018,.065,.065],col=lin(tint);
-  for(let k=0;k<folds;k++)for(let m=0;m<profile.length-1;m++){
-   const a=x+.076+box*(k+profile[m])/folds,b=x+.076+box*(k+profile[m+1])/folds;
-   const c=outer-side*inset[m],d=outer-side*inset[m+1],i=pos.length/3;
-   pos.push(a,floor,c,b,floor,d,b,top,d,a,top,c);
-   uv.push((a-x)/2,0,(b-x)/2,0,(b-x)/2,1.2,(a-x)/2,1.2);
-   for(let n=0;n<4;n++)color.push(col.r,col.g,col.b);
-   if(side>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2);
+  function buildSheet(x,floor,outer,top,col){
+   const pos=[],uv=[],idx=[],color=[];
+   const profile=[0,.17,.32,.65,.80,1],inset=[.065,.065,.018,.018,.065,.065];
+   for(let k=0;k<folds;k++)for(let m=0;m<profile.length-1;m++){
+    const a=x+.076+box*(k+profile[m])/folds,b=x+.076+box*(k+profile[m+1])/folds;
+    const c=outer-side*inset[m],d=outer-side*inset[m+1],i=pos.length/3;
+    pos.push(a,floor,c,b,floor,d,b,top,d,a,top,c);
+    uv.push((a-x)/2,0,(b-x)/2,0,(b-x)/2,1.2,(a-x)/2,1.2);
+    for(let n=0;n<4;n++)color.push(col.r,col.g,col.b);
+    if(side>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2);
+   }
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+   g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();
+   g.userData.nearDetail=true;return g;
   }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();
   // The flat liner underneath stays visible beyond the folded steel detail.
-  g.userData.nearDetail=true;addGeo(MAT.container,g,true);
+  const colour=lin(tint);
+  if(globalThis.CityView?.full&&typeof geometryBucket==='function')
+   CityView.foldedSheet(MAT.container,length,top-floor,side,x,floor,outer,colour,buildSheet);
+  else addGeo(MAT.container,buildSheet(x,floor,outer,top,colour),true);
   const a=side<0?outer+.066:outer-.074,b=a+.008;
   fix(MAT.container,x+.074,R.x1-.074,floor,top,a,b,tint);
   for(const xx of [x,R.x1-.09])fix(MAT.container,xx,xx+.09,base,roof,side<0?z:R.z1-.09,side<0?z+.09:R.z1,tint);

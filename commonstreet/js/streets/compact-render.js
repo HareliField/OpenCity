@@ -285,6 +285,7 @@ globalThis.CoastalDisplay=(()=>{
  function interrupted(e){
   e.preventDefault();
   if(phase==='lost')return;
+  clearTimeout(releaseTimer);releaseTimer=null;released=false;
   phase='lost';generation++;lostAt=now();
   globalThis.commonstreetFrameProfile?.pause?.();
   status('Graphics interrupted. Restoring the city…');
@@ -356,6 +357,36 @@ globalThis.CoastalDisplay=(()=>{
   });
   parent.append(test)
  }
+ // Only the browser's hidden state qualifies. An unfocused window may
+ // still be visible beside another application and must keep drawing.
+ let releaseTimer=null,released=false;
+ function releaseFrames(){
+  releaseTimer=null;
+  if(!document.hidden||phase!=='ready'||(state!=='play'&&state!=='dead')||
+     !PP.main||renderer.getRenderTarget()||renderer.getContext().isContextLost())return;
+  // r128 recreates these targets on the next setRenderTarget call. Leave
+  // the descriptors, current camera, assets, program cache and all gameplay
+  // alone. Invalidate mirrors and the sun so no empty result can be sampled.
+  for(const name of ['main','occlusion','b0','b1a','b1b','b2a','b2b','b3a','b3b'])PP[name]?.dispose();
+  REFL.rt?.dispose();REFL.last=-Infinity;REFL.uniforms.reflOn.value=0;
+  SHOP_REFLECTION.rt?.dispose();SHOP_REFLECTION.last=-Infinity;SHOP_REFLECTION.front=null;
+  SHOP_REFLECTION.uniforms.shopMirrorOn.value=0;SHOP_REFLECTION.uniforms.shopMirror.value=null;
+  sun.shadow.map?.dispose();sun.shadow.map=null;
+  released=true;
+ }
+ function visibility(){
+  clearTimeout(releaseTimer);releaseTimer=null;
+  if(document.hidden){
+   if(!released)releaseTimer=setTimeout(releaseFrames,12000);
+   return;
+  }
+  if(phase!=='ready')return;
+  // Do not turn time spent working in another tab into a physics backlog.
+  clock.getDelta();
+  released=false;
+ }
+ if(globalThis.CityView?.full&&typeof document!=='undefined'&&document.addEventListener)
+  document.addEventListener('visibilitychange',visibility);
  canvas.addEventListener('webglcontextlost',interrupted,false);
  canvas.addEventListener('webglcontextrestored',restored,false);
  return {diagnostic,get blocked(){return phase!=='ready'},get lost(){return phase==='lost'||phase==='failed'},get phase(){return phase}};

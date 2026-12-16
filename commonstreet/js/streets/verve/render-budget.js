@@ -45,6 +45,38 @@ globalThis.VerveFrame=(()=>{
  function uptodate(r,c,t,limit,radius,film){
   return Math.abs(film-r.film)<.025&&usePrevious(r,c,t,limit,radius);
  }
+ // For dry ground, only water and the wet strand can sample this texture.
+ // Bound their reflection rows analytically, keeping the original viewport
+ // and texel density. Near shore, in rain and for steep views use the
+ // ordinary horizon window.
+ function waterReach(r,c,film){
+  if(film!==0||!r?.waterBounds?.length)return null;
+  let distance=Infinity,rise=0;
+  for(const b of r.waterBounds){
+   // Include a margin for the wet sand just inland of the water bounds.
+   distance=Math.min(distance,b.distanceToPoint(c.position)-8);
+   rise=Math.max(rise,Math.abs(b.min.y),Math.abs(b.max.y));
+  }
+  if(!Number.isFinite(distance)||distance<96)return null;
+  return {distance,rise:rise+2};
+ }
+ function distantRows(rc,h,band){
+  const e=rc.matrixWorld.elements,p=rc.projectionMatrix.elements;
+  if(!band||Math.abs(e[5])<.5||p[0]<=0||p[5]<=0)return null;
+  // For every point visible to the main eye, the ratio of distance
+  // to forward depth is bounded by the most oblique viewport corner.
+  // Mirroring the receiver can shift it by at most twice its elevation.
+  const {distance:d,rise}=band;
+  const slope=Math.hypot(1,(1+Math.abs(p[8]))/p[0],(1+Math.abs(p[9]))/p[5]);
+  const near=d/slope-2*rise;
+  if(near<=1)return null;
+  const k=.5*p[5]/e[5],mid=.5-.5*p[9]+k*e[9];
+  // The largest shader offset is 0.06 of the full image. Allow
+  // additional room for filtering and motion between captures.
+  const span=Math.abs(k)*(rise+Math.abs(rc.position.y)+Math.abs(e[1])*(d+2*rise))/near+.086;
+  const b=Math.max(0,Math.floor((mid-span)*h)-4),top=Math.min(h,Math.ceil((mid+span)*h)+4);
+  return top>b+4&&top-b<h?{b,h:top-b}:null;
+ }
  function wet(r,c,t){
   // A thin, broken film is dominated by the diffuse aggregate. Retain
   // the world-projected exposure longer until continuous puddles form.
@@ -120,7 +152,9 @@ globalThis.VerveFrame=(()=>{
  }
  function fit(rc,rt,m,f){
   const W=rt.width,H=rt.height;
-  const box=f?windowFor(f,m,W,H):roadWindow(rc,W,H);
+  const rows=full&&!f&&QUALITY.level===2&&typeof REFL!=='undefined'&&
+   distantRows(rc,H,waterReach(REFL,camera,climateUniforms.uWetness.value));
+  const box=f?windowFor(f,m,W,H):rows?{l:0,w:W,...rows}:roadWindow(rc,W,H);
   if(!box)return;
   const {l,b,w,h}=box;
   crop.set(W/w,0,0,(W-2*l-w)/w,0,H/h,0,(H-2*b-h)/h,0,0,1,0,0,0,0,1);
@@ -132,5 +166,5 @@ globalThis.VerveFrame=(()=>{
   rt.viewport.set(l,b,w,h);
   return ()=>rt.viewport.copy(viewport);
  }
- return {begin,collect,matches,sunlight,lighting,wet,glass,windowFor,roadWindow,fit};
+ return {begin,collect,matches,sunlight,lighting,wet,glass,windowFor,roadWindow,waterReach,distantRows,fit};
 })();
