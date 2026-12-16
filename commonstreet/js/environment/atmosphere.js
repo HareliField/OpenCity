@@ -254,7 +254,7 @@ async function loadSky() {
    }
    finally {pm.dispose();t.dispose();}
   }
-  if(globalThis.CompactCity)replayCitySky=project;
+  if(globalThis.CompactCity||globalThis.CityView?.full)replayCitySky=project;
   project();
  });
  for(const result of await Promise.allSettled([panorama,clouds,evening,probe])) if(result.status==='rejected') console.warn(result.reason);

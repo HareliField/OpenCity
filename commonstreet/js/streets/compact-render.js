@@ -262,7 +262,7 @@ globalThis.CompactRender=(()=>{
  * program cache, while the renderer-independent scene, actors and clocks
  * are still live. Refill generated targets before revealing another frame. */
 globalThis.CoastalDisplay=(()=>{
- if(!globalThis.CompactCity||typeof canvas==='undefined'||!canvas.addEventListener)return null;
+ if((!globalThis.CompactCity&&!globalThis.CityView?.full)||typeof canvas==='undefined'||!canvas.addEventListener)return null;
  let phase='ready',generation=0,lostAt=0,notice=null,allowRestart=0,test=null;
  const now=()=>performance.now();
  function status(text,error=false){
@@ -314,8 +314,18 @@ globalThis.CoastalDisplay=(()=>{
    phase='priming';
    // Yield to the renderer's restore callbacks. A paused controller may
    // otherwise never paint the repaired image until its next command.
-   requestAnimationFrame(()=>{
+   let offeredRestart=false;
+   requestAnimationFrame(function prime(){
     if(current!==generation||phase!=='priming')return;
+    // The full city may have discarded CPU copies of uploaded ASTC
+    // mipmaps. No material may use them until every refill is complete.
+    if(globalThis.CityTextures?.blocked){
+     if(now()-lostAt>20000&&!offeredRestart){
+      status('The city is waiting for its textures. This visit is paused.',true);
+      offeredRestart=true;
+     }
+     requestAnimationFrame(prime);return;
+    }
     try{
      if(typeof player!=='undefined'&&player&&state!=='building'&&state!=='loading')renderFrame(time);
      if(current!==generation||renderer.getContext().isContextLost())return;

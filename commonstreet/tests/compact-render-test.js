@@ -169,6 +169,18 @@ console.log('Compact renderer: main, clipped mirror, reverse, sun, source restor
  assert.equal(d.phase,'ready');assert.equal(draws,1);assert.equal(removed,1);
  assert.equal(imageRebuilds,2);assert.deepEqual(log,['lost','lost','restored']);
  assert.equal(context.player,scenePlayer);assert.equal(context.player.cash,57);
+ // The full city uses the same recovery path, with a potentially
+ // asynchronous texture refill and the same live actor and simulation.
+ delete context.CompactCity;
+ context.CityView={full:true};
+ context.CityTextures={blocked:true};
+ vm.runInNewContext(code.slice(code.indexOf('globalThis.CoastalDisplay=')),context);
+ const full=context.CoastalDisplay;
+ callbacks.webglcontextlost(e);callbacks.webglcontextrestored();pending.shift()();
+ assert.equal(full.phase,'priming');assert.equal(full.blocked,true);assert.equal(draws,1);
+ context.CityTextures.blocked=false;pending.shift()();
+ assert.equal(full.phase,'ready');assert.equal(full.blocked,false);
+ assert.equal(draws,2);assert.equal(context.player,scenePlayer);assert.equal(imageRebuilds,3);
  // Resolve the measured Ida maps before decoding. Images stay embedded.
  const wash=js('places/wash-house'),a=wash.indexOf('function reuseClothMaps(');
  const plugin=vm.runInNewContext('('+wash.slice(a,wash.indexOf(' function load(){',a))+')');

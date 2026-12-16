@@ -924,6 +924,7 @@ function applyPerformance(actor, v, dt, strength) {
   }
   async function preview({url=playerURL, animation='models/anim_x.json',native=true,allowUnsupported=false}={}) {
     const loader = new THREE.GLTFLoader();
+    globalThis.CityTextures?.attach(loader);
     const file=new THREE.FileLoader().setResponseType('arraybuffer');
     const [buffer,motion]=await Promise.all([file.loadAsync(url),loader.loadAsync(animation)]);
     const asset=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));

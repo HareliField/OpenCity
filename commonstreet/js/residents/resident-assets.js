@@ -95,6 +95,7 @@ globalThis.ResidentAssets = (() => {
   async function load(url) {
     const owner = new Set(),
       loader = new THREE.GLTFLoader();
+    globalThis.CityTextures?.attach(loader);
     loader.register((parser) => hooks(parser, url, owner));
     try {
       const gltf = await loader.loadAsync(url);

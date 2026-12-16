@@ -17,8 +17,16 @@ OUT = GAME / 'tex/astc'
 
 
 def sources():
-    for path in [GAME / 'assets/residents/ida-mercer.glb',
+    people = GAME / 'assets/residents'
+    # These files use the same glTF sampler and encoding as local scenery.
+    # Include only packages present in this checkout.
+    for path in [people / 'ida-mercer.glb', people / 'coastal-player/player.glb',
+                 *sorted((people / 'coastal-cast').glob('*/*.glb')),
                  *sorted((GAME / 'models/scenery').glob('*.glb'))]:
+        if not path.is_file():
+            continue
+        fitted = (path.parent.parent == people / 'coastal-cast' or
+                  path.parent == people / 'coastal-player')
         data = path.read_bytes()
         length, = struct.unpack_from('<I', data, 12)
         doc = json.loads(data[20:20 + length])
@@ -26,9 +34,9 @@ def sources():
             if 'bufferView' in image:
                 view = doc['bufferViews'][image['bufferView']]
                 start = 28 + length + view.get('byteOffset', 0)
-                yield data[start:start + view['byteLength']]
+                yield data[start:start + view['byteLength']], fitted
     for path in sorted((GAME / 'models/ctex').glob('*.webp')):
-        yield path.read_bytes()
+        yield path.read_bytes(), False
 
 
 def encode(ctx, image):
@@ -53,9 +61,11 @@ def encode(ctx, image):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     ctx = ASTCContext(ASTCConfig(ASTCProfile.LDR, 4, 4, quality=45), threads=2)
+    # Spend a little more offline search on faces, hair and woven fabrics.
+    cast = ASTCContext(ASTCConfig(ASTCProfile.LDR, 4, 4, quality=72), threads=2)
     entries = {}
     seen = set()
-    for raw in sources():
+    for raw, fitted in sources():
         key = hashlib.sha256(raw).hexdigest()
         if key in seen:
             continue
@@ -66,7 +76,7 @@ def main():
         image = image.convert('RGBA')
         if image.getextrema()[3] != (255, 255):
             continue
-        blocks = encode(ctx, image)
+        blocks = encode(cast if fitted else ctx, image)
         if not blocks:
             continue
         digest = hashlib.sha256(blocks).hexdigest()

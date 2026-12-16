@@ -112,5 +112,3 @@
  .coastal-guide #mapLegend .guide-legend{display:none}
 }
 @media(pointer:coarse){.guide-key{display:none}}
-.coastal-recovery{position:fixed;inset:0;z-index:21000;display:grid;place-content:center;justify-items:center;gap:1.2rem;background:#142424ed;color:#fbf8ed;text-align:center;padding:2rem;font:600 18px/1.45 system-ui,sans-serif}
-.coastal-recovery button{color:#142424;background:#f3e7ca;padding:.82em 1.2em;border:0;border-radius:6px;cursor:pointer;font:inherit}
