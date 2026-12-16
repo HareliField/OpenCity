@@ -87,7 +87,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Lobby seat contacts and table service | `node tests/hospitality-review-test.js`, `node tests/civic-lobby-test.js --hospitality` |
 | [Maré handoff](engineering/verve-review.md#additional-local-trials) | `node tests/coffee-pickup-test.js`, `node tests/handling-test.js` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |
-| Full-city High reflections, visibility, light reuse and compressed texture fallback | `node tests/full-city-test.js` |
+| Full-city High reflections, visibility, light reuse and compressed texture fallback | `node tests/full-city-test.js`, `node tests/street-layer-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |

@@ -143,8 +143,11 @@ async function passes(){
   script.onload();
  }}};
  vm.runInContext(code('city-view'),test);
+ const home=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert(home.includes('src="js/streets/opaque-layer.js"')&&home.indexOf('js/city-view.js')<home.indexOf('js/streets/opaque-layer.js'));
+ vm.runInContext(code('streets/opaque-layer'),test);
  await test.CityView.prepareReview(null);
- for(const name of ['VerveFrame','VerveCrowd','CompactRender','VerveBounds','VerveShells','VerveFittingView','VerveOcclusion'])
+ for(const name of ['VerveFrame','VerveCrowd','CompactRender','VerveBounds','VerveShells','VerveFittingView','VerveOcclusion','StreetLayer'])
   assert(test[name],name);
  const actor=new T.Group();
  actor.position.set(0,0,18);
@@ -160,7 +163,7 @@ async function passes(){
   test.VerveOcclusion.restore();test.VerveShells.restore();
   assert(actor.visible);
  }
- console.log('All seven drawing modules loaded, selected and restored.');
+ console.log('All eight drawing modules loaded, selected and restored.');
 }
 passes().catch(e=>{console.error(e);process.exitCode=1;});
 

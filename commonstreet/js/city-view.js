@@ -539,20 +539,27 @@ globalThis.CityView=(()=>{
   const matrix=mesh.instanceMatrix;
   matrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor?.setUsage(THREE.DynamicDrawUsage);
-  const first=plan.prefix;
-  const store={...plan,matrices:matrix.array.slice(first*16),colors:mesh.instanceColor?.array.slice(first*3)};
+  // High selects its own camera-specific spans. Retain a second
+  // copy of the fixed tail only while a lower preset needs it.
+  const store={...plan,matrices:null,colors:null};
   interiorBatches.set(mesh,store);
   mesh.addEventListener('dispose',()=>interiorBatches.delete(mesh));
   quality=-1;
  }
  function selectParts(mesh,data,level,pos){
-  let change=false;
+  if(level===2&&!data.matrices)return;
+  let change=false,all=true;
   for(const r of data.ranges){
    const d2=distanceSquared(r.bounds,pos.x,pos.y,pos.z);
    const visible=level===2||d2<17*17||frustum.intersectsBox(r.bounds);
+   if(!visible)all=false;
    if(visible!==r.visible){r.visible=visible;change=true;}
   }
-  if(!change)return;
+  if(!change||all&&!data.matrices)return;
+  if(!data.matrices){
+   data.matrices=mesh.instanceMatrix.array.slice(data.prefix*16);
+   data.colors=mesh.instanceColor?.array.slice(data.prefix*3);
+  }
   const {prefix,ranges,matrices,colors}=data;
   let count=prefix;
   for(const r of ranges)if(r.visible){
@@ -562,6 +569,7 @@ globalThis.CityView=(()=>{
    count+=r.count;
   }
   mesh.count=count;mesh.visible=count>0;
+  if(all)data.matrices=data.colors=null;
   // Use a full upload. A sash on the other end of the building may change in
   // the same tick and cannot share a restricted updateRange.
   mesh.instanceMatrix.needsUpdate=true;

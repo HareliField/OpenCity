@@ -124,6 +124,8 @@ The [Coastal Coupe mirrors](../../commonstreet/js/vehicles/road-mirrors.js) shar
 
 On a dry street far from shore, [the reflection crop](../../commonstreet/js/streets/verve/render-budget.js) bounds the water and shoreline samples around the reflected horizon. Pixel spacing and refresh timing stay unchanged. Rain, a nearby shore or a steep camera uses the normal reflection window. The [full-city check](../../commonstreet/tests/full-city-test.js) exercises projected samples across view angles and aspect ratios.
 
+The [stationary layer](../../commonstreet/js/streets/opaque-layer.js) keeps one full-size opaque HDR colour buffer for the main High camera. Between shadow updates, it can reuse those colours for at most 105 ms of simulation. It still draws the real depth geometry with four coverage samples, then shades people, traffic, moving parts, cutouts and transparent objects. Resolution, camera projection, local lights, materials, movement and a new shadow pass invalidate reuse. A camera move immediately returns to an ordinary draw. The layer depends on the r128 render list and framebuffer layout. Check the [layer tests](../../commonstreet/tests/street-layer-test.js), dynamic silhouettes and a visibility change when modifying those hooks.
+
 ## Test a slow frame without a slow computer
 
 Run `node commonstreet/tests/frame-test.js`. The [test](../../commonstreet/tests/frame-test.js) substitutes a clock, controls and a render recorder around the shipped frame loop. It measures decisions, not GPU performance.

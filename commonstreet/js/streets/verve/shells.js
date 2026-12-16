@@ -136,10 +136,27 @@ globalThis.VerveShells=(()=>{
   const source=mesh.geometry;
   if(!source.boundingBox)source.computeBoundingBox();
   const spans=[];
+  const {min,max}=source.boundingBox,matrices=mesh.instanceMatrix.array;
+  const sx=(min.x+max.x)*.5,sy=(min.y+max.y)*.5,sz=(min.z+max.z)*.5;
+  const ex=(max.x-min.x)*.5,ey=(max.y-min.y)*.5,ez=(max.z-min.z)*.5;
   let span;
   for(let i=0;i<mesh.count;i++){
-   mesh.getMatrixAt(i,pose);
-   part.copy(source.boundingBox).applyMatrix4(pose);
+   // For an affine instance, project the centre and its three half
+   // axes. Their absolute extents give the same enclosure as projecting
+   // all eight corners, including rotated and sloping rail segments.
+   const m=matrices,j=i*16;
+   if(m[j+3]===0&&m[j+7]===0&&m[j+11]===0&&m[j+15]===1){
+    const x=m[j]*sx+m[j+4]*sy+m[j+8]*sz+m[j+12];
+    const y=m[j+1]*sx+m[j+5]*sy+m[j+9]*sz+m[j+13];
+    const z=m[j+2]*sx+m[j+6]*sy+m[j+10]*sz+m[j+14];
+    const dx=Math.abs(m[j])*ex+Math.abs(m[j+4])*ey+Math.abs(m[j+8])*ez;
+    const dy=Math.abs(m[j+1])*ex+Math.abs(m[j+5])*ey+Math.abs(m[j+9])*ez;
+    const dz=Math.abs(m[j+2])*ex+Math.abs(m[j+6])*ey+Math.abs(m[j+10])*ez;
+    part.min.set(x-dx,y-dy,z-dz);part.max.set(x+dx,y+dy,z+dz);
+   }else{
+    mesh.getMatrixAt(i,pose);
+    part.copy(source.boundingBox).applyMatrix4(pose);
+   }
    const p=rows[i];
    if(p.sash){
     const a=p.sash.axis;

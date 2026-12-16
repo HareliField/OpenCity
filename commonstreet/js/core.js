@@ -265,7 +265,8 @@ function renderFrame(t){
   }
   CityView.selectFull?.(camera,standardSun);
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
-  if(!globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
+  if(!globalThis.StreetLayer?.draw(renderer,scene,camera,PP.main,t)&&
+     !globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
    renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
   }
   globalThis.VerveLens?.note(scene,'main');
