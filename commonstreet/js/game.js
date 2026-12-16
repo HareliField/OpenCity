@@ -96,11 +96,13 @@ function groupStaticParts(){
 }
 function staticPartsBody(group){
  const body=new CANNON.Body({mass:0,material:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
+ const streamed=!!globalThis.CityView?.full;
+ body.deferShapeBounds=streamed;
  body.position.set(group.x,group.y,group.z);
  for(const r of group.staticParts){
   const base=r.y0||0,top=Math.min(r.h??12,157);
   const shape=r.radius?new CANNON.Cylinder(r.radius,r.radius,top-base,12):
-   new CANNON.Box(new CV((r.x1-r.x0)/2,(top-base)/2,(r.z1-r.z0)/2));
+   new CANNON.Box(new CV((r.x1-r.x0)/2,(top-base)/2,(r.z1-r.z0)/2),streamed);
   body.addShape(shape,new CV((r.x0+r.x1)/2-group.x,(top+base)/2-group.y,(r.z0+r.z1)/2-group.z));
  }
  PH.w.addBody(body);return body;

@@ -110,6 +110,8 @@ The ordinary city retains the pose and tint of each folded cargo side while shar
 
 After 12 seconds in a hidden browser tab, the full city releases intermediate colour, depth, bloom, mirror and shadow buffers. The renderer allocates them again at the selected resolution when the view resumes. An unfocused game beside another window continues to draw. The [visibility checks](../../commonstreet/tests/compact-render-test.js) cover brief switches and interrupted graphics.
 
+Streamed building components, grouped street fixtures and terrain tiles finish their compound bounds once, immediately before the [physics world](../../commonstreet/lib/cannon.js) publishes the new body. Simple extents are sufficient for most queries. The first precise contact or ray can materialize an individual box hull. Reserve its usual shape ID at creation to keep later IDs and contact records stable. The [comparison test](../../commonstreet/tests/compact-physics-test.js) covers lazy and eager hulls, resizing, re-entry and raycast order.
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.

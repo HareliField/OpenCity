@@ -1984,6 +1984,9 @@ const SHAPE_TYPES = {
  * ShapeType
  */
 
+// A deferred hull reserves its ID in the same order as an eager one.
+const reservedBoxId = Symbol('reserved box hull');
+
 /**
  * Base class for shapes
  */
@@ -2029,7 +2032,7 @@ class Shape {
       options = {};
     }
 
-    this.id = Shape.idCounter++;
+    this.id = options[reservedBoxId] ?? Shape.idCounter++;
     this.type = options.type || 0;
     this.boundingSphereRadius = 0;
     this.collisionResponse = options.collisionResponse ? options.collisionResponse : true;
@@ -2251,7 +2254,8 @@ class ConvexPolyhedron extends Shape {
       boundingSphereRadius
     } = props;
     super({
-      type: Shape.types.CONVEXPOLYHEDRON
+      type: Shape.types.CONVEXPOLYHEDRON,
+      [reservedBoxId]: props[reservedBoxId]
     });
     this.vertices = vertices;
     this.faces = faces;
@@ -3073,21 +3077,33 @@ class Box extends Shape {
   /**
    * Used by the contact generator to make contacts with other convex polyhedra for example.
    */
-  constructor(halfExtents) {
+  constructor(halfExtents, deferHull = false) {
     super({
       type: Shape.types.BOX
     });
     this.halfExtents = halfExtents;
-    this.convexPolyhedronRepresentation = null;
-    this.updateConvexPolyhedronRepresentation();
+    // Bounds and sweeps need only the extents. For a stationary
+    // compound, reserve the hull's usual shape ID now and allocate
+    // vertices, normals and edges only if an exact contact needs them.
+    this._hull = null;
+    this._hullId = deferHull ? Shape.idCounter++ : undefined;
+    if (!deferHull) this.updateConvexPolyhedronRepresentation();
     this.updateBoundingSphereRadius();
+  }
+
+  get convexPolyhedronRepresentation() {
+    if (!this._hull) this.updateConvexPolyhedronRepresentation(reservedBoxId);
+    return this._hull;
+  }
+  set convexPolyhedronRepresentation(shape) {
+    this._hull = shape;
   }
   /**
    * Updates the local convex polyhedron representation used for some collisions.
    */
 
 
-  updateConvexPolyhedronRepresentation() {
+  updateConvexPolyhedronRepresentation(initial) {
     const sx = this.halfExtents.x;
     const sy = this.halfExtents.y;
     const sz = this.halfExtents.z;
@@ -3104,8 +3120,11 @@ class Box extends Shape {
     const h = new ConvexPolyhedron({
       vertices,
       faces,
-      axes
+      axes,
+      // An explicit rebuild after a resize still consumes a fresh ID.
+      [reservedBoxId]: initial === reservedBoxId ? this._hullId : undefined
     });
+    this._hullId = undefined;
     this.convexPolyhedronRepresentation = h;
     h.material = this.material;
   }
@@ -3606,8 +3625,10 @@ class Body extends EventTarget {
     this.shapes.push(shape);
     this.shapeOffsets.push(offset);
     this.shapeOrientations.push(orientation);
-    this.updateMassProperties();
-    this.updateBoundingRadius();
+    if (!this.deferShapeBounds || this.world) {
+      this.updateMassProperties();
+      this.updateBoundingRadius();
+    }
     this.aabbNeedsUpdate = true;
     shape.body = this;
     return this;
@@ -12377,6 +12398,12 @@ class World extends EventTarget {
       return;
     }
 
+    if (body.deferShapeBounds) {
+      body.deferShapeBounds = false;
+      body.updateMassProperties();
+      body.updateBoundingRadius();
+      body.aabbNeedsUpdate = true;
+    }
     body.index = this.bodies.length;
     this.bodies.push(body);
     body.world = this;
@@ -12403,13 +12430,14 @@ class World extends EventTarget {
     body.world = null;
     const n = this.bodies.length - 1;
     const bodies = this.bodies;
-    const idx = bodies.indexOf(body);
+    const idx = bodies[body.index] === body ? body.index : bodies.indexOf(body);
 
     if (idx !== -1) {
       bodies.splice(idx, 1); // Todo: should use a garbage free method
       // Recompute index
 
-      for (let i = 0; i !== bodies.length; i++) {
+      // Indices before the removed slot are unchanged.
+      for (let i = idx; i !== bodies.length; i++) {
         bodies[i].index = i;
       }
 

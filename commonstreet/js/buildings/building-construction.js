@@ -454,8 +454,8 @@ function groundGlazing(block,M,from,to,sill,top,print=null){
 function moveSashPart(p,phase){
  const key=p.sash.axis,lo=p.origin+p.sash.travel*phase;p[key+'0']=lo;p[key+'1']=lo+p.width;
 }
-function partMatrix(p){
- const m=new THREE.Matrix4(),x=(p.x0+p.x1)/2,y=(p.y0+p.h)/2,z=(p.z0+p.z1)/2;
+function partMatrix(p,m=new THREE.Matrix4()){
+ const x=(p.x0+p.x1)/2,y=(p.y0+p.h)/2,z=(p.z0+p.z1)/2;
  if(p.beam){
   const {axis,length,slope}=p.beam;
   if(axis==='x')m.makeRotationZ(slope).scale(new V3(length,.054,.058));
@@ -471,10 +471,10 @@ function instancedTintMaterial(source){
  }return tinted;
 }
 function buildPartBatches(parts){
- const groups=new Map(),result=[];
+ const groups=new Map(),result=[],pose=new THREE.Matrix4(),paints=new Map();
  for(const p of parts){
   if(!p.mat)continue;
-  const key=p.mat.uuid+(p.round?'-tube':'-box');
+  const key=2*p.mat.id+(p.round?1:0);
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);
  }
  for(const group of groups.values()){
@@ -484,8 +484,12 @@ function buildPartBatches(parts){
   const batch=new THREE.InstancedMesh(geom,colored?instancedTintMaterial(mat):mat,group.length);
   batch.castShadow=!mat.transparent;batch.receiveShadow=true;batch.frustumCulled=false;
   for(let i=0;i<group.length;i++){
-   const p=group[i];batch.setMatrixAt(i,partMatrix(p));
-   if(colored)batch.setColorAt(i,lin(p.tint||0xffffff));
+   const p=group[i];batch.setMatrixAt(i,partMatrix(p,pose));
+   if(colored){
+    const tint=p.tint||0xffffff;
+    if(!paints.has(tint))paints.set(tint,lin(tint));
+    batch.setColorAt(i,paints.get(tint));
+   }
    if(p.sash||p.role==='glass')p.draw={batch,i};
   }
   if(group[0].role==='glass'){
@@ -541,15 +545,17 @@ function releaseStoreyParts(l){
 function physicalParts(holder){
  const parts=holder.glazing?holder.parts:storeyParts(holder),r=holder.rect||holder;
  const body=new CANNON.Body({mass:0,material:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
+ const streamed=!!globalThis.CityView?.full;
+ body.deferShapeBounds=streamed;
  body.position.set((r.x0+r.x1)/2,(holder.y0+holder.h)/2,(r.z0+r.z1)/2);
  for(const p of parts){
   if(p.role==='trim'||p.damage?.missing)continue;
   const offset=new CV((p.x1+p.x0)/2-body.position.x,(p.h+p.y0)/2-body.position.y,(p.z1+p.z0)/2-body.position.z);
   if(p.obb){
    const {w,h,d,q}=p.obb;
-   body.addShape(new CANNON.Box(new CV(w/2,h/2,d/2)),offset,new CANNON.Quaternion(q.x,q.y,q.z,q.w));
+   body.addShape(new CANNON.Box(new CV(w/2,h/2,d/2),streamed),offset,new CANNON.Quaternion(q.x,q.y,q.z,q.w));
    p.shapeIndex=body.shapeOffsets.length-1;
-  }else body.addShape(new CANNON.Box(new CV((p.x1-p.x0)/2,(p.h-p.y0)/2,(p.z1-p.z0)/2)),offset);
+  }else body.addShape(new CANNON.Box(new CV((p.x1-p.x0)/2,(p.h-p.y0)/2,(p.z1-p.z0)/2),streamed),offset);
   if(p.sash)p.shapeOffset=body.shapeOffsets[body.shapeOffsets.length-1];
   if(p.role==='glass')globalThis.Glazing?.bind(PH.w,body.shapes[body.shapes.length-1],holder,p);
  }

@@ -130,3 +130,66 @@ assert(filtered.integrations<unfiltered.integrations/2);
 assert(filtered.doorBounds<unfiltered.doorBounds/2);
 console.log('Idle street matched for 310 ticks.',{all:unfiltered.integrations,active:filtered.integrations,
  doorBounds:[unfiltered.doorBounds,filtered.doorBounds]});
+
+// Build a streamed facade twice. Deferred children have the same IDs
+// and owner, and publish complete bounds before any add-body observer.
+function facade(deferred){
+ const ctx=vm.createContext({window:{},deferred,assert,console});
+ vm.runInContext(read('lib/cannon'),ctx);
+ return vm.runInContext(`
+  const C=window.CANNON,V=C.Vec3;
+  const w=new C.World({broadphase:new C.SAPBroadphase()});
+  const wall=new C.Body({mass:0}),marks=[],events=[];
+  w.addEventListener('addBody',e=>{
+   const b=e.body;
+   events.push([b.id,b.aabb.lowerBound.toString(),b.aabb.upperBound.toString(),b.boundingRadius]);
+  });
+  wall.deferShapeBounds=deferred;
+  wall.position.set(81,1,33);
+  const mass=wall.updateMassProperties;let rebuilds=0;
+  wall.updateMassProperties=function(){rebuilds++;return mass.call(this);};
+  for(let i=0;i<96;i++){
+   const q=new C.Quaternion();q.setFromEuler(0,(i%7)*.075,0);
+   const s=new C.Box(new V(.42,1,.085),deferred);
+   wall.addShape(s,new V(i%12,0,(i/12|0)*2),q);assert.equal(s.body,wall);
+  }
+  w.addBody(wall);
+  assert(!wall.deferShapeBounds);
+  assert.equal(rebuilds,deferred?1:96);
+  assert.equal(wall.shapes.filter(b=>b._hull).length,deferred?0:96);
+  const sample=()=>{
+   for(const i of [73,0,17,76,58,33,3,42,95]){
+    const r=new C.RaycastResult(),x=81+i%12,z=33+(i/12|0)*2;
+    w.raycastClosest(new V(x,3,z),new V(x,-1,z),{},r);
+    assert(r.hasHit);marks.push([r.body.id,r.shape.id,r.distance,r.hitNormalWorld.toString()]);
+   }
+  };
+  sample();
+  const partial=wall.shapes.filter(b=>b._hull).length;
+  if(deferred)assert(partial>0&&partial<96);
+  const before=C.Shape.idCounter;
+  for(const j of [73,0,95,43,24]){
+   const b=wall.shapes[j],h=b.convexPolyhedronRepresentation;
+   assert.equal(b.convexPolyhedronRepresentation,h);
+   marks.push([b.id,h.id,h.vertices.map(v=>v.toString()),h.faceNormals.map(v=>v.toString())]);
+  }
+  assert.equal(C.Shape.idCounter,before);
+  const piece=new C.Body({mass:1,shape:new C.Box(new V(.1,.2,.11))});
+  piece.position.set(81,2.14,33);piece.velocity.set(0,-1.7,0);w.addBody(piece);
+  for(let i=0;i<18;i++){
+   w.step(1/90);
+   marks.push([piece.position.toString(),piece.velocity.toString(),w.contacts.map(c=>[c.si.id,c.sj.id,c.multiplier])]);
+  }
+  const original=wall.shapes[5];
+  original.halfExtents.y=.6;original.updateConvexPolyhedronRepresentation();wall.aabbNeedsUpdate=true;
+  marks.push([original.convexPolyhedronRepresentation.id,C.Shape.idCounter]);
+  w.removeBody(wall);assert.equal(piece.index,0);
+  w.addBody(wall);assert.equal(wall.index,1);
+  const extra=new C.Box(new V(.1,.2,.3),deferred);
+  wall.addShape(extra,new V(14,0,0));assert(wall.boundingRadius>=14);
+  marks.push([wall.boundingRadius,w.bodies.map(b=>[b.id,b.index])]);
+  JSON.stringify({marks,events})
+ `,ctx);
+}
+assert.equal(facade(true),facade(false));
+console.log('Deferred hulls preserve ordered IDs, bounds, raycasts, contact impulses and resizing.');

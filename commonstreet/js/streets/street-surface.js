@@ -129,6 +129,8 @@ function terrainBody(tile){
  if(tile.buildFieldBody)return tile.buildFieldBody();
  const body=new CANNON.Body({mass:0,material:tile.concrete?PH.mat.concrete:PH.mat.ground,
   collisionFilterGroup:PHYS_GROUP.world});
+ const streamed=!!globalThis.CityView?.full;
+ body.deferShapeBounds=streamed;
  body.position.set((tile.x0+tile.x1)/2,0,(tile.z0+tile.z1)/2);
  for(const face of tile.faces){
   const n=face.length,x=face.reduce((sum,p)=>sum+p[0],0)/n,z=face.reduce((sum,p)=>sum+p[2],0)/n;
@@ -137,7 +139,7 @@ function terrainBody(tile){
   const offset=new CV(x-body.position.x,y,z-body.position.z);
   if(n===4 && face.every(p=>p[1]===top) && face.every((p,k)=>p[0]===face[(k+1)%4][0] || p[2]===face[(k+1)%4][2])){
    const w=Math.max(...face.map(p=>Math.abs(p[0]-x))),d=Math.max(...face.map(p=>Math.abs(p[2]-z)));
-   body.addShape(new CANNON.Box(new CV(w,(top-bottom)/2,d)),offset);continue;
+   body.addShape(new CANNON.Box(new CV(w,(top-bottom)/2,d),streamed),offset);continue;
   }
   const vertices=face.map(p=>new CV(p[0]-x,p[1]-y,p[2]-z));
   for(const p of face)vertices.push(new CV(p[0]-x,bottom-y,p[2]-z));
