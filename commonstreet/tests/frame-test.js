@@ -14,7 +14,7 @@ function playback(mode = 'auto') {
   let elapsed = 0;
   const quality = { level: 1, scale: 1, shadow: 512 };
   const context = vm.createContext({
-    state: 'play', time: 0, mmT: 0, graphicsMode: mode, QUALITY: quality,
+    choice: null, state: 'play', time: 0, mmT: 0, graphicsMode: mode, QUALITY: quality,
     GRAPHICS_LEVELS: ['Low', 'Medium', 'High'],
     sun: { shadow: { mapSize: { x: quality.shadow } } },
     applyQuality() {},

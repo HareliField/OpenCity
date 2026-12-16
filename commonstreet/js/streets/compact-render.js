@@ -2,7 +2,7 @@
  * selectors. Each call reads the current projection, including the oblique
  * near plane of a cropped mirror. The simulation owns every source buffer. */
 globalThis.CompactRender=(()=>{
- if(!globalThis.CompactCity||typeof qp!=='undefined'&&qp.get('compactRender')==='off')return null;
+ if((!globalThis.CompactCity&&!globalThis.CityView?.full)||typeof qp!=='undefined'&&qp.get('compactRender')==='off')return null;
  const T=THREE,view=new T.Frustum(),projection=new T.Matrix4(),identity=new T.Matrix4();
  const eye=new T.Vector3(),ray=new T.Vector3(),box=new T.Box3(),pose=new T.Matrix4();
  const hidden=[],shortened=[],saved=[],slabs=[],reports={},localBounds=new WeakMap(),storage=new WeakMap();

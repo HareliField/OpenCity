@@ -378,7 +378,8 @@ globalThis.WashHouse = (() => {
   if(loading||actor||!site||performance.now()<retryAt)return;
   loading=true;
   const loader=new THREE.GLTFLoader();
-  if(globalThis.CompactCity)loader.register(reuseClothMaps);
+  loader.register(reuseClothMaps);
+  globalThis.CityTextures?.attach(loader);
   return new Promise((resolve,reject)=>loader.load('assets/residents/ida-mercer.glb',resolve,undefined,reject)).then(install).catch(e=>{
    retryAt=performance.now()+10000;loadingError=String(e);console.warn('Wash House resident',e);
   }).finally(()=>{loading=false;});

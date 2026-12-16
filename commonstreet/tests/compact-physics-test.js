@@ -4,9 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8');
 
-function drive(compact){
+function drive(compact,full=false){
  const location={hostname:'127.0.0.1',search:compact?'?city=compact':''};
- const context=vm.createContext({window:{},location,URLSearchParams,assert,Math});
+ const context=vm.createContext({window:{},location,URLSearchParams,assert,Math,CityView:{full}});
  const run=source=>vm.runInContext(source,context);
  run(read('lib/cannon')+'\nconst CANNON=window.CANNON;');
  for(const name of ['streets/compact-plan','environment/weather','environment/weather-cover','vehicles/phys'])run(read('js/'+name));
@@ -16,7 +16,7 @@ function drive(compact){
  weather.wetness=.45;weather.snowCover=0;
  physInit();
  const w=PH.w;
- assert.equal(w.solver.constructor===CANNON.GSSolver,!CompactCity);
+ assert.equal(w.solver.constructor===CANNON.GSSolver,!CompactCity&&!CityView.full);
  assert.equal(w.solver.iterations,10);
  // Four nearby traffic cars and six parked cars in the streamed area.
  for(const [x,z,h,speed] of [[258,358,Math.PI,9],[224,322,Math.PI/2,7],[194,295,Math.PI,8],[254,288,0,9],
@@ -73,7 +73,9 @@ function drive(compact){
  ({trace,preparations,bodies:w.bodies.length});
  `);
 }
-const ordinary=drive(false),compact=drive(true);
+const ordinary=drive(false),compact=drive(true),full=drive(false,true);
+assert.deepEqual(Array.from(full.trace),Array.from(ordinary.trace));
+assert.equal(full.preparations,compact.preparations);
 ordinary.trace.forEach((sample,i)=>assert.equal(compact.trace[i],sample,'fixed step '+(i+1)));
 assert(compact.preparations<ordinary.preparations/10);
 console.log('Compact physics, matched 141 fixed steps.',{bodies:compact.bodies,

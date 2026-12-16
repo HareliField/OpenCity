@@ -159,6 +159,9 @@ function registerDeckBoards(rect,acrossX,walkRise){
   }
  }
 }
+// Furniture borrows the same resource pool as street placements. Only
+// shared templates still in use can pin their original GLB in memory.
+const fittingLoans=new Map();
 function fittingTemplate(id){
  const a=BUILDING_FITTINGS,cached=a.templates.get(id);
  if(cached)return cached;
@@ -179,10 +182,16 @@ function fittingTemplate(id){
   a.templates.set(id,t);return t;
  }
  if(a.pending.has(id))return null;
- const request=requestScenery(id);if(!request)return null;
+ const scoped=globalThis.CityView?.full;
+ const loan=scoped?sceneryPool.acquire(id):null;
+ const request=scoped?loan?.ready:requestScenery(id);
+ if(!request)return null;
+ if(loan)fittingLoans.set(id,loan);
  a.pending.add(id);
  request.then(root=>{
+  if(loan&&fittingLoans.get(id)!==loan)return;
   a.pending.delete(id);
+  if(!root&&loan){fittingLoans.delete(id);loan.release();}
   if(!root){a.retryAt=performance.now()+10000;return;}
   root.updateWorldMatrix(true,true);const primitives=[];
   root.traverse(node=>{
@@ -218,7 +227,7 @@ function fittingBatch(id,p,old,count,colored,geometry=p.geo){
 }
 function refreshFittingBatches(id,rows,template){
  const a=BUILDING_FITTINGS,batches=a.pool.get(id)||[];
- const bounds=globalThis.VerveSite||globalThis.CityView?.coastalReview?globalThis.VerveBounds:null;
+ const bounds=globalThis.VerveSite||globalThis.CityView?.coastalReview||globalThis.CityView?.full?globalThis.VerveBounds:null;
  a.pool.set(id,batches);
  const parts=template.primitives.map((p,j)=>{
   const hasTint=f=>f.tint&&(!f.tintMaterial||p.mat.name===f.tintMaterial);
@@ -315,6 +324,10 @@ function streamBuildingFittings(pos){
  a.drawnLeaves.clear();a.batches.length=0;
  for(const [id,batches] of a.pool)if(!items.has(id)||!a.templates.has(id)){
   disposePartBatches(batches);a.pool.delete(id);
+ }
+ for(const [id,loan] of fittingLoans)if(!items.has(id)){
+  a.pending.delete(id);a.templates.delete(id);fittingLoans.delete(id);
+  loan.release();
  }
  for(const [id,rows] of items){
   const template=fittingTemplate(id);if(!template)continue;

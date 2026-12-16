@@ -12,7 +12,7 @@ globalThis.VerveFittingView=(()=>{
   if(s)return (s.current?.a||mesh.instanceMatrix).version-s.uploads;
  }
  function submitted(mesh){
-  if((globalThis.VerveSite||globalThis.CityView?.coastalReview)&&QUALITY.level===2)return records.get(mesh)?.submitted;
+  if((globalThis.VerveSite||globalThis.CityView?.coastalReview||globalThis.CityView?.full)&&QUALITY.level===2)return records.get(mesh)?.submitted;
  }
  function copy(s,n,matrices,colors){
   const a=s.mesh.instanceMatrix.array,c=s.mesh.instanceColor?.array;
@@ -115,7 +115,7 @@ globalThis.VerveFittingView=(()=>{
   world.add(batch);
  }
  function select(scene,c,standardSun=false){
-  if(!(globalThis.VerveSite||globalThis.CityView?.coastalReview)||QUALITY.level!==2||scene.overrideMaterial)return;
+  if(!(globalThis.VerveSite||globalThis.CityView?.coastalReview||globalThis.CityView?.full)||QUALITY.level!==2||scene.overrideMaterial)return;
   views.begin(c);
   world=scene;camera=c;sun=standardSun;
   room=!sun&&globalThis.NightShift?.volume(c);

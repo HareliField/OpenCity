@@ -131,7 +131,9 @@ const sceneryPool=(()=>{
   const record=await readSceneryRecord(entry.id);
   if(!record){sceneryRetries.set(entry.id,performance.now()+10000);return null;}
   if(!entry.users&&!entry.fixed){skipped++;return null;}
-  const gltf=await new THREE.GLTFLoader().loadAsync(record.url);
+  const loader=new THREE.GLTFLoader();
+  globalThis.CityTextures?.attach(loader);
+  const gltf=await loader.loadAsync(record.url);
   const model=gltf.scene;
   entry.resources=objects(model);
   try{
@@ -164,7 +166,13 @@ const sceneryPool=(()=>{
   const r=entry.resources;
   if(!r)return;
   for(const geometry of r.geometries)geometry.dispose();
-  for(const material of r.materials)material.dispose();
+  for(const material of r.materials){
+   if(typeof CONSTRUCTION!=='undefined'&&CONSTRUCTION.tintMaterials?.has(material)){
+    CONSTRUCTION.tintMaterials.get(material).dispose();
+    CONSTRUCTION.tintMaterials.delete(material);
+   }
+   material.dispose();
+  }
   for(const texture of r.maps)texture.dispose();
   for(const image of entry.owned)image.close?.();
   entry.owned.length=0;entry.resources=entry.root=null;released++;

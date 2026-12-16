@@ -15,6 +15,12 @@ globalThis.VerveBounds=(()=>{
    const geo=geometryWithBounds(source,new THREE.Sphere());
    geo.setDrawRange(source.drawRange.start,source.drawRange.count);
    for(const g of source.groups)geo.addGroup(g.start,g.count,g.materialIndex);
+   // A streamed source may be used again before its loan expires. Free the
+   // shared attribute views only when the pool releases the source itself.
+   if(globalThis.CityView?.full)source.addEventListener('dispose',function release(){
+    source.removeEventListener('dispose',release);
+    geo.dispose();
+   });
    slots[index]=geo;
   }
   return slots[index];

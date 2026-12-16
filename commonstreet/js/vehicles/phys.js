@@ -259,7 +259,7 @@ class CompactContactSolver extends CANNON.GSSolver {
 }
 
 function physInit(){
- const solver=globalThis.CompactCity?new CompactContactSolver():undefined;
+ const solver=globalThis.CompactCity||globalThis.CityView?.full?new CompactContactSolver():undefined;
  const w=PH.w=new CANNON.World({broadphase:new StreetBroadphase(),solver});
  w.gravity.set(0,-9.81,0);
  // Track actual contacts so streamed city geometry doesn't require clearing two dense matrices.

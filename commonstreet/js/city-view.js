@@ -2,11 +2,28 @@
  * large features first, then smaller exterior pieces, then close detail. Changing
  * drawRange does not rebuild the vertex buffer or alter a single physics body. */
 globalThis.CityView=(()=>{
- // The ordinary loader does not include Verve's review scripts. Share only
- // its drawing passes with the bounded coastal and market studies. The classic
- // scripts run in order before the first construction or furniture batch.
+ // Load the selected projections before constructing any batches.
+ // Only the dedicated review routes install the review scene.
  let coastalReview=false;
+ const full=typeof qp!=='undefined'&&!qp.has('district')&&!globalThis.CompactCity&&!globalThis.VerveSite;
+ // Reuse only the projection and scheduling helpers. Keep the ordinary city
+ // dimensions, draw distances, actor population and full-resolution targets.
+ async function loadPass(name){
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.async=false;
+   script.src='js/'+name+'.js';script.onload=resolve;
+   script.onerror=()=>reject(Error('Could not load '+script.src));
+   document.head.append(script);
+  });
+ }
  async function prepareReview(district){
+  if(full){
+   await Promise.all(['streets/verve/render-budget','streets/verve/crowd','streets/compact-render',
+    'streets/verve/bounds','streets/verve/shells','streets/verve/fitting-view']
+    .map(name=>loadPass(name).catch(error=>console.warn(error))));
+   return;
+  }
   if(QUALITY.level!==2||globalThis.VerveShells)return;
   if(!(district?.key==='cape'&&globalThis.FittedHomes||
        district?.key==='pier'&&globalThis.CoastalSwellReview||
@@ -23,6 +40,7 @@ globalThis.CityView=(()=>{
  // The compact city is much wider than one review street. In High, trim
  // only after the current mirror or main projection and sun are known.
  const bounded=!!globalThis.CompactCity&&(typeof qp==='undefined'||qp.get('batches')!=='off');
+ const perEye=bounded||full;
  const eye=new THREE.Vector3(Infinity,Infinity,Infinity),lastShadow=new THREE.Vector3(Infinity,Infinity,Infinity);
  const lastLight=new THREE.Vector3();
  let quality=-1,lastTime=-Infinity;
@@ -65,7 +83,7 @@ globalThis.CityView=(()=>{
   if(b.layer)mesh.layers.set(b.layer);
   for(let i=1;i<counts.length;i++)counts[i]+=counts[i-1];
   const row={mesh,counts,bounds,casts:b.shadow};
-  if(bounded)row.spans=pageBounds(pieces);
+  if(perEye)row.spans=pageBounds(pieces);
   records.push(row);
   return mesh;
  }
@@ -117,9 +135,9 @@ globalThis.CityView=(()=>{
    }
    const cluster={rows,src,index:g.index,near:segment(true),far:segment(false)};
    clusters.push(cluster);
-   if(bounded)for(const mesh of [cluster.near,cluster.far])eyeBatch(mesh,[]);
+   if(perEye)for(const mesh of [cluster.near,cluster.far])eyeBatch(mesh,[]);
   }
-  if(bounded)for(const row of plain)eyeBatch(row.mesh,row.spans);
+  if(perEye)for(const row of plain)eyeBatch(row.mesh,row.spans);
   records.length=0;records.push(...plain);
   quality=-1;
  }
@@ -143,7 +161,7 @@ globalThis.CityView=(()=>{
   let n=0;
   for(const mesh of [near,far]){
    const start=n;
-   const pages=bounded&&eyeBatches.get(mesh).pages;
+   const pages=perEye&&eyeBatches.get(mesh).pages;
    if(pages)pages.length=0;
    for(const row of rows)if(row.count&&row.cast===mesh.castShadow){
     if(pages)for(const page of row.spans){
@@ -215,7 +233,7 @@ globalThis.CityView=(()=>{
   state.mesh.geometry=view;
  }
  function selectEye(c,standardSun,outside){
-  if(!bounded||changedEyes.length)return;
+  if(!perEye||changedEyes.length)return;
   for(const state of eyeBatches.values()){
    const {mesh:m,geometry:g,pages}=state;
    if(!m.visible||!m.layers.test(c.layers)||standardSun&&m.castShadow||!m.matrixWorld.equals(identity)||
@@ -239,6 +257,15 @@ globalThis.CityView=(()=>{
    if(span-size>=3072&&!m.material.transparent)pack(state,c,size);
    if(m.geometry===g)g.setDrawRange(first,span);
   }
+ }
+ // Never filter a shadow caster using just the eye when the same render
+ // call also draws a shadow map. Mirrors have their own clipped projections.
+ const passVolume=new THREE.Frustum(),passMatrix=new THREE.Matrix4();
+ const outsidePass=box=>!passVolume.intersectsBox(box);
+ function selectFull(c,standardSun){
+  if(!full||QUALITY.level!==2||scene.overrideMaterial||renderer.localClippingEnabled)return;
+  passVolume.setFromProjectionMatrix(passMatrix.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+  selectEye(c,standardSun,outsidePass);
  }
  function restoreEye(){
   for(const s of changedEyes){
@@ -417,5 +444,5 @@ globalThis.CityView=(()=>{
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
   batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
-  bounded,selectEye,restoreEye};
+  full,bounded,selectFull,selectEye,restoreEye};
 })();

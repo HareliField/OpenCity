@@ -82,10 +82,11 @@ function capturePlanar(rc,target,matrix,normal,point,windowFace){
   globalThis.VerveShells?.select(rc);globalThis.VerveOcclusion?.select(scene,rc);
   globalThis.VerveCrowd?.select(scene,rc);globalThis.VerveFittingView?.select(scene,rc);
   globalThis.CompactRender?.select?.(scene,rc,false);
+  globalThis.CityView?.selectFull?.(rc,false);
   renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);
   globalThis.VerveLens?.note(scene,windowFace?'glass':'wet');
  }
- finally{globalThis.CompactRender?.restore?.();globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
+ finally{if(globalThis.CityView?.full)CityView.restoreEye();globalThis.CompactRender?.restore?.();globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
 }
 function renderReflection(t){
  if(!REFL.on)return;
@@ -230,7 +231,7 @@ function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Ma
 function pass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.scene,PP.cam);}
 function blurTo(src,a,b){PP.blur.uniforms.t.value=src.texture;PP.blur.uniforms.d.value.set(1/a.width,0);pass(PP.blur,a);PP.blur.uniforms.t.value=a.texture;PP.blur.uniforms.d.value.set(0,1/a.height);pass(PP.blur,b);}
 function renderFrame(t){
- if(globalThis.CoastalDisplay?.lost)return;
+ if(globalThis.CoastalDisplay?.lost||globalThis.CityTextures?.blocked)return;
  const mark=globalThis.commonstreetFrameProfile?.markPass;
  const eyeActor=globalThis.CompactCity&&camera.userData.pedestrianEye&&player?.c?.root&&
   !globalThis.VerveReview?.state().id&&Math.hypot(camera.position.x-player.pos.x,camera.position.z-player.pos.z)<.4?player.c.root:null;
@@ -247,6 +248,7 @@ function renderFrame(t){
   const standardSun=refresh&&!globalThis.VerveShade?.draw(t,renderer,scene,camera,sun,mark);
   if(eyeActor)eyeActor.visible=false;
   CityView.beforeMain(standardSun);
+  CityView.selectFull?.(camera,standardSun);
   if(globalThis.VerveShells){
    if(standardSun){
     // r128 updates these matrices again before drawing its map. Preserve
@@ -258,6 +260,9 @@ function renderFrame(t){
    globalThis.VerveCrowd?.select(scene,camera,standardSun);
    globalThis.VerveFittingView?.select(scene,camera,standardSun);
    globalThis.CompactRender?.select?.(scene,camera,standardSun);
+  }else if(CityView.full&&QUALITY.level===2){
+   globalThis.VerveCrowd?.select(scene,camera,standardSun);
+   globalThis.CompactRender?.select(scene,camera,standardSun);
   }
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
   if(!globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
@@ -266,6 +271,7 @@ function renderFrame(t){
   globalThis.VerveLens?.note(scene,'main');
   mark?.(standardSun?'mainAndSun':'main');
  }finally{
+  if(CityView.full)CityView.restoreEye();
   globalThis.CompactRender?.restore?.();
   globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();
   globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();CityView.restore();globalThis.VerveReview?.afterDraw();

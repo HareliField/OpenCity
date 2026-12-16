@@ -310,7 +310,12 @@ function removeChar(c){
  globalThis.ResidentCast?.unbind(c);
  scene.remove(c.root);
  if(c.gun)scene.remove(c.gun);
- if(c.portraitSkeleton?.boneTexture)c.portraitSkeleton.boneTexture.dispose();
+ // SkeletonUtils clones the skeleton per mesh, while geometry and
+ // materials remain shared by the template. Release only owned skin data.
+ const owned=new Set();
+ c.model?.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)owned.add(o.skeleton);});
+ if(c.portraitSkeleton)owned.add(c.portraitSkeleton);
+ for(const skin of owned)skin.dispose();
  if(c.mixer)c.mixer.stopAllAction();
  releaseRagdoll(c);
 }

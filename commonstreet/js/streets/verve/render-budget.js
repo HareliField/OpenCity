@@ -1,7 +1,8 @@
 /* High Verve preview. The main drawing buffer, AA samples, map texel
  * density, materials and simulation are independent of these decisions. */
 globalThis.VerveFrame=(()=>{
- if(!globalThis.VerveSite)return null;
+ const full=!!globalThis.CityView?.full;
+ if(!globalThis.VerveSite&&!full)return null;
  const T=THREE,area=new T.Box3(),view=new T.Frustum(),vp=new T.Matrix4();
  const candidates=[],crop=new T.Matrix4(),point=new T.Vector4();
  let sunAt=-Infinity,wetAt=-Infinity;
@@ -24,6 +25,12 @@ globalThis.VerveFrame=(()=>{
   return Math.abs(n.dot(b.normal))>.99999&&Math.abs(n.dot(a.center)-n.dot(b.center))<=e;
  }
  function sunlight(t,elapsed){
+  if(full){
+   // Preserve a moving local light and the first frame after a relocation.
+   if(typeof helis!=='undefined'&&helis.some(h=>h.light.intensity>0))return true;
+   const fast=typeof player!=='undefined'&&Math.abs(player?.car?.speed||0)>6;
+   return elapsed<=0||elapsed>=(fast ? .05 : .105);
+  }
   // Keep the previous complete shadow transform and map together. A camera
   // cut, time discontinuity, or sun move always wins in CityView.prepare.
   // The whole peninsula can have three overlapping views. Keep the
@@ -35,6 +42,9 @@ globalThis.VerveFrame=(()=>{
   return t>r.last&&t-r.last<limit&&r.eye.distanceToSquared(c.position)<radius*radius&&
    Math.abs(r.orientation.dot(c.quaternion))>.99940&&Math.abs(r.cam.fov-c.fov)<1.4&&r.cam.aspect===c.aspect;
  }
+ function uptodate(r,c,t,limit,radius,film){
+  return Math.abs(film-r.film)<.025&&usePrevious(r,c,t,limit,radius);
+ }
  function wet(r,c,t){
   // A thin, broken film is dominated by the diffuse aggregate. Retain
   // the world-projected exposure longer until continuous puddles form.
@@ -42,6 +52,11 @@ globalThis.VerveFrame=(()=>{
   const steady=r.eye.distanceToSquared(c.position)<.009&&Math.abs(r.orientation.dot(c.quaternion))>.99995;
   const exposure=film<.12?.123:film<.33?.093:steady?.095:.069;
   const updateSun=sunAt===t;
+  if(full){
+   const limit=steady?(film<.33?.155:.105):(film<.33?.108:.074);
+   if(uptodate(r,c,t,limit+(updateSun?.016:0),film<.33?.78:.48,film))return false;
+   r.film=film;wetAt=t;return true;
+  }
   if(globalThis.CompactCity&&usePrevious(r,c,t,updateSun?.161:film<.3?.136:steady?.114:.097,1.32))return false;
   if(usePrevious(r,c,t,exposure+(updateSun?.033:0),film<.33||updateSun?1.8:1.38))return false;
   wetAt=t;
@@ -50,6 +65,8 @@ globalThis.VerveFrame=(()=>{
  function glass(r,c,t,f,moved){
   if(!matches(f,r.front)||t<=r.last)return true;
   const shared=wetAt===t||sunAt===t;
+  // A new facade must have its own capture, even if it is coplanar.
+  if(full)return f!==r.front||!usePrevious(r,c,t,moved?.071:shared?.14:.105,.42);
   if(globalThis.CompactCity&&usePrevious(r,c,t,shared?.177:.116,1.37))return false;
   if(!moved&&c.aspect===r.cam.aspect&&Math.abs(c.fov-r.cam.fov)<.25)return t-r.last>(shared?.151:.101);
   // Prefer a pane on a frame without a road or sun refresh. A different

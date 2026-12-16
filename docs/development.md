@@ -60,7 +60,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Wind, grates, bark, flowers and tree culling | `node tests/urban-planting-test.js`, `node tests/planting-review-test.js` |
 | Scheduled shifts, price ticket, LP contact and actual clothing motion | `node tests/shop-shifts-test.js`, `node tests/miro-test.js`, `node tests/ivy-test.js`, `node tests/suki-test.js` |
 | [Coastal city](engineering/coastal-city.md), parcel contacts, guide and visitors | `node tests/compact-plan-test.js`, `node tests/compact-fronts-test.js`, `node tests/compact-guide-test.js`, `node tests/compact-neighbors-test.js` |
-| Contact solver for the coastal preview | `node tests/compact-physics-test.js` |
+| Contact solver for the full city and coastal preview | `node tests/compact-physics-test.js` |
 | Views, planting and distant terraces | `node tests/compact-foliage-test.js`, `node tests/compact-visibility-test.js`, `node tests/compact-render-test.js`, `node tests/outer-skyline-test.js` |
 | Shore, market, pier and launch | `node tests/compact-harbor-test.js`, `node tests/quay-market-test.js`, `node tests/pier-beach-test.js`, `node tests/market-street-test.js` |
 | Civic offices, park, florist and furnished courts | `node tests/public-reception-test.js`, `node tests/civic-fronts-test.js`, `node tests/park-pavilion-test.js`, `node tests/tide-florist-test.js`, `node tests/ferry-courts-test.js`, `node tests/bay-verandas-test.js` |
@@ -87,6 +87,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Lobby seat contacts and table service | `node tests/hospitality-review-test.js`, `node tests/civic-lobby-test.js --hospitality` |
 | [Maré handoff](engineering/verve-review.md#additional-local-trials) | `node tests/coffee-pickup-test.js`, `node tests/handling-test.js` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |
+| Full-city High reflections, visibility, light reuse and compressed texture fallback | `node tests/full-city-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |

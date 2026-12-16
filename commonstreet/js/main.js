@@ -753,7 +753,7 @@ function loop(){
  requestAnimationFrame(loop);
  const elapsed=clock.getDelta();
  const meter=window.commonstreetFrameProfile;
- if(globalThis.CoastalDisplay?.blocked||document.hidden||cityMap.open||window.commonstreetAgent?.paused||window.frameElement?.dataset?.paused==='true'){meter?.pause();return;}
+ if(globalThis.CoastalDisplay?.blocked||globalThis.CityTextures?.blocked||document.hidden||cityMap.open||window.commonstreetAgent?.paused||window.frameElement?.dataset?.paused==='true'){meter?.pause();return;}
  if(state==='play')meter?.begin(elapsed);
  // Give the next render a chance after a stall instead of running a long backlog of city updates.
  const dt=Math.min(elapsed,.10);
@@ -779,6 +779,7 @@ function setLoad(t,p){
 }
 function initGame(){
  const district=globalThis.DistrictTest;
+ prepareAirLight();
  buildMinimapBase();buildMarkers();
  if(!district){initializePoliceLives();installTrafficPosts();}
  const hp=places.find(p=>p.kind==='hospital'),pp=places.find(p=>p.kind==='police');
@@ -870,13 +871,23 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  const decorationsReady=district?Promise.resolve([]):loadDecorations();
  await Promise.all([CityView.prepareReview(district),loadSky(),loadSceneryCatalog(),globalThis.ResidentCast?.load(),
   globalThis.ResidentMotion?.load(),(!district||district.key==='verve')&&globalThis.CoastalCoupe?.prepare?.()]);
- const cast=await (await fetch('models/cast.json')).json();
+ const response=await fetch('models/cast.json');
+ const cast=await response.json();
+ if(!district)await globalThis.CityTextures?.prepare(response);
  const lowSet=['Male_Adult_07','Police_Male_01','Police_Male_02','Police_Male_03','Police_Male_07','Medical_Female_01','Military_Male_01','Security_Male_01','Male_Adult_10','Male_Adult_03','Medical_Male_01','Male_Adult_01','Male_Adult_04','Male_Adult_08','Business_Male_01','Female_Adult_01','Female_Adult_03','Female_Adult_07','Business_Female_01','Sports_Male_01','Sports_Female_01'];
  const names=Object.keys(cast).filter(n=>district?district.cast.has(n):QUALITY.level>=2||lowSet.includes(n));
- const L=new THREE.GLTFLoader();const ld=u=>new Promise((res,rej)=>L.load(u,res,undefined,rej));
+ const L=new THREE.GLTFLoader();
+ globalThis.CityTextures?.attach(L);
+ const ld=u=>new Promise((res,rej)=>L.load(u,res,undefined,rej));
  initMaterials();
  let anim;try{anim=await ld('models/anim_x.json');}catch(e){console.warn(e);}
- const gl=await Promise.all(names.map(n=>ld('models/'+n+'.json').catch(e=>null)));
+ // Limit simultaneous glTF decodes and release each parser before the
+ // city build. Keep the same roster and template registration order.
+ const gl=[];
+ for(let i=0;i<names.length;i+=5){
+  const batch=await Promise.all(names.slice(i,i+5).map(n=>ld('models/'+n+'.json').catch(()=>null)));
+  for(const asset of batch)gl.push(asset&&{scene:asset.scene});
+ }
  await new Promise(r=>{if(done>=tot)r();else{const o=mgr.onLoad;mgr.onLoad=()=>{o&&o();r();};}});
  setLoad('Rigging people…',.88);await new Promise(r=>setTimeout(r,30));
  addAnimSource('x',anim,0,null);

@@ -2,7 +2,7 @@
  * the rest pose. Test the whole reach in world metres for each camera.
  * No actor, vehicle or light leaves the simulation or loses a tick. */
 globalThis.VerveCrowd=(()=>{
- if(!globalThis.VerveSite)return null;
+ if(!globalThis.VerveSite&&!globalThis.CityView?.full)return null;
  const T=THREE,volume=new T.Frustum(),vp=new T.Matrix4(),body=new T.Sphere(),hidden=[];
  function check(o,p,height,r){
   if(!o?.visible||!p||!Number.isFinite(p.x+p.y+p.z+r))return;

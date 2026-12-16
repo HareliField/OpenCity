@@ -936,6 +936,41 @@ function hitUnit(u,dmg,dx,dz,melee,blast,car,playerCaused=true){if(u.dead)return
   else if(u.team==='gang'){dropCash(u.pos.x,u.pos.z,rint(40,160),u.pos.y);if(playerCaused)crime(10,u.pos.x,u.pos.z);}else if(u.team==='guard'){if(playerCaused)crime(30,u.pos.x,u.pos.z,true);dropPickup('ammo',u.pos.x,u.pos.z,0,u.pos.y);}else if(playerCaused)crime(15,u.pos.x,u.pos.z);}
  else if(playerCaused&&u.team==='law')crime(melee?26:40,u.pos.x,u.pos.z,true,{kind:'Assault on patrol',threat:!melee});}
 /* ---- helicopter ---- */
+// r128 specializes every lit material for the light and shadow counts.
+ // Keep the city's single transient spotlight in the same slot throughout
+ // play. Its empty first shadow is initialized once, away from the city.
+let airLight=null;
+function createAirLight(){
+ const light=new THREE.SpotLight(0xffebcb,0,75,.19,.32,1.16);
+ if(QUALITY.level>=2){
+  light.castShadow=true;
+  light.shadow.mapSize.set(512,512);
+  light.shadow.bias=-.0008;
+  light.shadow.normalBias=.045;
+  light.shadow.camera.near=2;
+  light.shadow.camera.far=70;
+ }
+ scene.add(light,light.target);
+ return light;
+}
+function parkAirLight(light){
+ light.intensity=0;
+ light.position.set(0,-200,0);light.target.position.set(0,-220,0);
+ light.shadow.autoUpdate=false;
+ light.shadow.needsUpdate=!light.shadow.map;
+}
+function prepareAirLight(){
+ if(!airLight&&globalThis.CityView?.full&&QUALITY.level===2){
+  airLight=createAirLight();
+  parkAirLight(airLight);
+ }
+}
+function takeAirLight(){
+ if(!airLight||helis.some(h=>h.light===airLight))return createAirLight();
+ airLight.shadow.autoUpdate=true;
+ airLight.shadow.needsUpdate=true;
+ return airLight;
+}
 function makeHeli(army){const g=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:lin(army?0x4a5a3a:0x1a2a4a),roughness:.3,metalness:.5}),wm=new THREE.MeshStandardMaterial({color:lin(0xf2f2f2),roughness:.35,metalness:.3});
  const body=new THREE.Mesh(new THREE.SphereGeometry(1.6,20,14),bm);body.scale.set(1,.9,1.75);g.add(body);const stripe=new THREE.Mesh(new THREE.SphereGeometry(1.62,20,14,0,Math.PI*2,Math.PI*.52,Math.PI*.2),army?bm:wm);stripe.scale.set(1,.9,1.75);g.add(stripe);
  const win=new THREE.Mesh(new THREE.SphereGeometry(1.25,14,10,0,Math.PI*2,0,Math.PI/2),glassMat);win.rotation.x=Math.PI/2.3;win.position.set(0,.15,1.6);g.add(win);
@@ -956,16 +991,7 @@ function makeHeli(army){const g=new THREE.Group();const bm=new THREE.MeshStandar
  }));
  const spot=new THREE.Mesh(new THREE.CircleGeometry(5.3,32),new THREE.MeshBasicMaterial({map:glowTex(),color:new THREE.Color(1.54,1.41,1.15),transparent:true,opacity:.24,blending:THREE.AdditiveBlending,depthWrite:false}));
  spot.rotation.x=-Math.PI/2;
- const light=new THREE.SpotLight(0xffebcb,0,75,.19,.32,1.16);
- if(QUALITY.level>=2){
-  light.castShadow=true;
-  light.shadow.mapSize.set(512,512);
-  light.shadow.bias=-.0008;
-  light.shadow.normalBias=.045;
-  light.shadow.camera.near=2;
-  light.shadow.camera.far=70;
- }
- scene.add(light,light.target);
+ const light=takeAirLight();
  const nav=new THREE.Mesh(new THREE.SphereGeometry(.12,6,6),new THREE.MeshBasicMaterial({color:new THREE.Color(4,.2,.2)}));nav.position.set(0,-.9,1.4);g.add(nav);
  scene.add(g,beam,spot);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const a=Math.random()*6;
  return{g,rotor,tr,beam,spot,light,nav,pos:new V3(player.pos.x+Math.cos(a)*150,Math.max(34,roofHeight(player.pos.x+Math.cos(a)*150,player.pos.z+Math.sin(a)*150,6)+7),player.pos.z+Math.sin(a)*150),vel:new V3(),sp:player.pos.clone(),hp:army?500:380,cd:2,dead:false,army,ang:rnd(0,6)};}
@@ -974,10 +1000,12 @@ const _heliFrom=new CV(),_heliTo=new CV();
 const HELI_FILTER={collisionFilterMask:PHYS_GROUP.world,skipBackfaces:true};
 function removeHeli(h){
  if(h.dead)PoliceDepartment.withdraw(h.officer);else PoliceDepartment.release(h.officer);
- scene.remove(h.g,h.beam,h.spot,h.light,h.light.target);
+ scene.remove(h.g,h.beam,h.spot);
+ if(h.light===airLight)parkAirLight(h.light);
+ else scene.remove(h.light,h.light.target);
  h.beam.geometry.dispose();h.beam.material.dispose();
  h.spot.geometry.dispose();h.spot.material.dispose();
- if(h.light.shadow.map)h.light.shadow.map.dispose();
+ if(h.light!==airLight&&h.light.shadow.map)h.light.shadow.map.dispose();
  helis.splice(helis.indexOf(h),1);
 }
 function roofHeight(x,z,radius){
