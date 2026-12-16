@@ -2,6 +2,8 @@
 from argparse import ArgumentParser
 from functools import partial
 import gzip
+import re
+import sqlite3
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import sys
@@ -16,6 +18,35 @@ else:
 
 
 class GameHandler(SimpleHTTPRequestHandler):
+    def do_POST(self):
+        if self.path != "/early-access":
+            return self.send_error(404)
+        host = self.headers.get("Host")
+        port = self.server.server_port
+        if (host not in {f"127.0.0.1:{port}", f"localhost:{port}"} or
+                self.headers.get("Origin") != f"http://{host}" or
+                self.headers.get_content_type() != "text/plain"):
+            return self.send_error(403)
+        self.connection.settimeout(10)
+        length = self.headers.get("Content-Length", "")
+        if not re.fullmatch(r"[0-9]{1,3}", length) or not 1 <= int(length) <= 254:
+            return self.send_error(400)
+        email = self.rfile.read(int(length)).decode("utf8", "replace").strip()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+[.][a-zA-Z]{2,}", email):
+            return self.send_error(400)
+        folder = Path.home() / ".local/share/commonstreet/early-access"
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        db = sqlite3.connect(folder / "signups.sqlite")
+        try:
+            with db:
+                db.execute("CREATE TABLE IF NOT EXISTS signups("
+                           "email TEXT PRIMARY KEY COLLATE NOCASE, created TEXT DEFAULT CURRENT_TIMESTAMP)")
+                db.execute("INSERT OR IGNORE INTO signups(email) VALUES(?)", (email,))
+        finally:
+            db.close()
+        self.send_response(204)
+        self.end_headers()
+
     def send_head(self):
         path = Path(self.translate_path(self.path))
         self.astc = (path.name == "cast.json" and path.parent.name == "models"
@@ -62,8 +93,7 @@ class PreviewHandler(GameHandler):
 
     def do_POST(self):
         if self.path != api.ENDPOINT:
-            self.send_error(404)
-            return
+            return super().do_POST()
         self.inbox()
 
     def inbox(self):

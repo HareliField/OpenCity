@@ -2,6 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Commonstreet</title>
+<script>
+ // Keep direct game and developer links available alongside the public entrance.
+ if (window === window.top && !Array.from(new URLSearchParams(location.search).keys())
+     .some(key => !key.startsWith('utm_') && !['gclid','fbclid'].includes(key))) {
+   location.replace('playground/' + location.search + location.hash)
+ }
+</script>
 <link rel="stylesheet" href="css/police.css">
 <link rel="stylesheet" href="css/city-map.css">
 <link rel="stylesheet" href="css/game.css">

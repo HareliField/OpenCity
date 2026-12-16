@@ -31,8 +31,10 @@ access.onsubmit=async event=>{
  button.disabled=true
  $('#accessError').textContent=''
  try{
-  const res=await fetch('/early-access',{method:'POST',body:email})
-  if(res.status!==204)throw Error()
+  if(['localhost','127.0.0.1'].includes(location.hostname)){
+   const res=await fetch('/early-access',{method:'POST',body:email})
+   if(res.status!==204 && ![404,405,501].includes(res.status))throw Error()
+  }
   localStorage.setItem('street-email',email)
   openProfile(email)
  }catch{

@@ -5,16 +5,19 @@ function play(version){
  const host=document.createElement('div')
  host.id='gameHost'
  host.innerHTML=`<iframe title="Commonstreet game" allow="fullscreen"></iframe>
- <button id="gameMenu" aria-label="Pause game" hidden><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1.4"/><rect x="9.5" y="2" width="3.5" height="12" rx="1.4"/></svg><span>Menu</span></button>
- <div id="gameLoad">${art}<h2>${esc(version.name)}</h2><progress aria-label="Loading city" max="100" value="1"></progress><small role="status">Opening Commonstreet…</small>${version===base?'':'<small>Playing the current city. Demo edits are saved as notes.</small>'}<button class="plain" id="cancelPlay">Cancel</button></div>`
+ <nav id="gameNav" aria-label="Game navigation">
+  <button id="gameBack" aria-label="Back to site">${icon('back')}<span>Back to site</span></button>
+  <button id="gameMenu" aria-label="Pause game" hidden><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1.4"/><rect x="9.5" y="2" width="3.5" height="12" rx="1.4"/></svg></button>
+ </nav>
+ <div id="gameLoad">${art}<div role="status">Loading…</div></div>`
  const frame=host.querySelector('iframe'),load=host.querySelector('#gameLoad'),menu=host.querySelector('#gameMenu')
  const sessionRef=session={host,frame,version,returnFocus:document.activeElement}
+ const status=load.querySelector('[role=status]')
  const failure=message=>{
-  load.querySelector('small').textContent=message
-  load.querySelector('progress').hidden=true
-  load.querySelector('#cancelPlay').textContent='Back'
+  sessionRef.observer?.disconnect()
+  status.textContent=message
  }
- host.querySelector('#cancelPlay').onclick=leave
+ host.querySelector('#gameBack').onclick=leave
  menu.onclick=openMenu
  frame.onload=()=>{
   if(session!==sessionRef)return
@@ -32,10 +35,9 @@ function play(version){
     doc.getElementById('c').focus()
     return
    }
-   load.querySelector('progress').value=Number(bar.getAttribute('aria-valuenow'))||2
-   const text=doc.getElementById('load').textContent
-   if(start.textContent.includes('RETRY'))return failure(text)
-   load.querySelector('small').textContent=text||'Loading the city…'
+   if(start.textContent.includes('RETRY'))return failure(doc.getElementById('load').textContent)
+   const percent=Number(bar.getAttribute('aria-valuenow'))
+   status.textContent=percent>0 ? 'Loading… '+percent+'%' : 'Loading…'
   }
   sessionRef.observer=new MutationObserver(sync)
   for(const el of [bar,hud,start,doc.getElementById('load')])sessionRef.observer.observe(el,{attributes:true,childList:true,subtree:true,characterData:true})
@@ -45,7 +47,7 @@ function play(version){
   start.click()
   sync()
  }
- frame.src='/game.html?sound=0'
+ frame.src='../index.html?game=1&sound=0'
  document.body.classList.add('inGame')
  document.body.append(host)
 }
@@ -53,6 +55,7 @@ function leave(){
  if(!session)return
  const old=session;session=null
  old.observer?.disconnect()
+ old.frame.contentDocument?.exitPointerLock?.()
  old.host.remove()
  document.body.classList.remove('inGame')
  d.close()

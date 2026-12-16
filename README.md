@@ -18,7 +18,7 @@ From the repository root, start the local server. No build or package installati
 python3 commonstreet/tools/serve.py
 ```
 
-Open [Commonstreet](http://127.0.0.1:8765/index.html) and press **Play**. Move with the arrow keys or touch stick, use **C** or **Action** to interact and open the round radar to travel. Sound starts off. For a slower device, try [Low graphics](http://127.0.0.1:8765/index.html?q=0).
+Open [Commonstreet](http://127.0.0.1:8765/index.html) and enter your email on the early access page. Press **Play** to enter the city, then **Back to site** to return. See [Playground storage](playground/README.md) for details. Move with the arrow keys or touch stick, use **C** or **Action** to interact and open the round radar to travel. Sound starts off. For a slower device, try [Low graphics](http://127.0.0.1:8765/index.html?q=0).
 
 | [Ferry Street](docs/world-map.md) | [Lighthouse Cove](docs/engineering/lighthouse.md) |
 | --- | --- |
