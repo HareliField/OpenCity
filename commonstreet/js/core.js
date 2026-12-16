@@ -248,7 +248,6 @@ function renderFrame(t){
   const standardSun=refresh&&!globalThis.VerveShade?.draw(t,renderer,scene,camera,sun,mark);
   if(eyeActor)eyeActor.visible=false;
   CityView.beforeMain(standardSun);
-  CityView.selectFull?.(camera,standardSun);
   if(globalThis.VerveShells){
    if(standardSun){
     // r128 updates these matrices again before drawing its map. Preserve
@@ -264,6 +263,7 @@ function renderFrame(t){
    globalThis.VerveCrowd?.select(scene,camera,standardSun);
    globalThis.CompactRender?.select(scene,camera,standardSun);
   }
+  CityView.selectFull?.(camera,standardSun);
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
   if(!globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
    renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);

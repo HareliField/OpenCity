@@ -11,6 +11,9 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
  moving=[];
  rightEdge=[];
  wheelQueries=false;
+ wheelRegion=new CANNON.AABB();
+ wheelCandidates=[];
+ wheelValid=false;
 
  firstOverlap(left){
   let l=0,u=this.axisList.length;
@@ -23,21 +26,31 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
   // the sorted bounds are current. Other callers may have moved or added bodies.
   const bodies=this.axisList;
   if(!this.wheelQueries||this.dirty||bodies[0]!==PH.ground)return super.aabbQuery(world,box,result);
-  const axis=['x','y','z'][this.axisIndex],end=box.upperBound[axis];
-  // The infinite plane sorts first but is excluded from rightEdge. Keep Cannon's
-  // order, including ties between the plane and a flush terrain surface.
-  if(PH.ground.aabb.overlaps(box))result.push(PH.ground);
-  for(let i=Math.max(1,this.firstOverlap(box.lowerBound[axis]));i<bodies.length;i++){
-   const b=bodies[i];
-   if(b.aabb.lowerBound[axis]>end)break;
-   if(b.aabb.overlaps(box))result.push(b);
+  // Wheel origins on the same car are a few metres apart. Collect one
+  // padded set in SAP order, then test the exact box for every individual
+  // ray. A different car, a long query or the next tick can refill it.
+  const region=this.wheelRegion,list=this.wheelCandidates;
+  if(!this.wheelValid||!region.contains(box)){
+   this.wheelValid=true;
+   list.length=0;
+   const a=box.lowerBound,b=box.upperBound;
+   region.lowerBound.set(a.x-5,a.y-1,a.z-5);
+   region.upperBound.set(b.x+5,b.y+1,b.z+5);
+   const axis=['x','y','z'][this.axisIndex],end=region.upperBound[axis];
+   if(PH.ground.aabb.overlaps(region))list.push(PH.ground);
+   for(let i=Math.max(1,this.firstOverlap(region.lowerBound[axis]));i<bodies.length;i++){
+    const body=bodies[i],bounds=body.aabb;
+    if(bounds.lowerBound[axis]>end)break;
+    if(bounds.overlaps(region))list.push(body);
+   }
   }
+  for(let i=0;i<list.length;i++)if(list[i].aabb.overlaps(box))result.push(list[i]);
   return result;
  }
 
  collisionPairs(world,pairsA,pairsB){
   // Poses and streamed bodies can change since the last wheel raycast.
-  this.sortList();this.dirty=false;
+  this.wheelValid=false;this.sortList();this.dirty=false;
   const bodies=this.axisList,nextDynamic=this.nextDynamic;
   const axis=['x','y','z'][this.axisIndex];
   this.moving.length=0;
@@ -60,7 +73,7 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
     const b=bodies[j];
     // The list is sorted by AABB start. Flat, long terrain tiles have large bounding spheres.
     if(b.aabb.lowerBound[axis]>end)break;
-    if(!this.needBroadphaseCollision(a,b)||!a.aabb.overlaps(b.aabb))continue;
+    if(!a.aabb.overlaps(b.aabb)||!this.needBroadphaseCollision(a,b))continue;
     pairsA.push(a);pairsB.push(b);
    }
   }
@@ -185,10 +198,11 @@ function sweepRigidContacts(bp){
   for(let k=bp.firstOverlap(left);k<bodies.length;k++){
    const b=bodies[k],min=b.aabb.lowerBound,max=b.aabb.upperBound;
    if(min[axis]>right)break;
-   if(a===b||!b.collisionResponse||!bp.needBroadphaseCollision(a,b))continue;
+   if(a===b||!b.collisionResponse)continue;
    if(a.type!==CANNON.Body.DYNAMIC&&b.type!==CANNON.Body.DYNAMIC)continue;
    if(lo.x-reach*2>max.x||hi.x+reach*2<min.x||lo.z-reach*2>max.z||hi.z+reach*2<min.z||
       lo.y-reach*2>max.y||hi.y+reach*2<min.y)continue;
+   if(!bp.needBroadphaseCollision(a,b))continue;
    const other=b.position.vsub(b.previousPosition),travel=delta.vsub(other);
    if(lo.x+Math.min(0,travel.x)>max.x||hi.x+Math.max(0,travel.x)<min.x||
       lo.y+Math.min(0,travel.y)>max.y||hi.y+Math.max(0,travel.y)<min.y||

@@ -129,3 +129,35 @@ run(`
  time+=1;at.z=6;assert.equal(carHitsBody(at,.3),null,'old motion cannot replay');
 `);
 console.log('Walking sweeps, sliding, prop nudge, doors, shutters and relative traffic passed.');
+
+// Compare spatial rejection with the original ordered walk, including
+// adjoining walls, a moving gate, a second floor and a stale index.
+run(`
+ globalThis.CityView={full:true};
+ const STATIC=[];
+ for(const [i,b] of blocks.entries()){
+  b.i=i>>1;b.j=i%2;b.bld=[];b.residual=[];
+ }
+ const group=blocks[0].bld;
+ for(let i=0;i<200;i++){
+  const x=2+(i%20)*3,z=20+Math.floor(i/20)*3;
+  group.push({x0:x,x1:x+1,z0:z,z1:z+1,y0:i%3===0?3:0,h:6});
+ }
+ const gate={x0:5,x1:6,z0:40,z1:41,h:3,moving:true};
+ group.push(gate);indexStatic();
+ assert(group.walkPages);gate.x0=25;gate.x1=26;
+ function scan(){
+  const results=[];
+  for(let x=1;x<63;x+=.73)for(let z=19;z<51;z+=1.43){
+   const p=new V3(x,x>35?3:0,z);
+   const hit=collideWorld(p,.36);results.push([p.x,p.z,hit]);
+  }
+  return results;
+ }
+ const accelerated=scan();
+ delete group.walkPages;
+ assert.deepEqual(accelerated,scan());
+ indexStatic();
+ group.push({x0:54,x1:56,z0:51,z1:52,h:4});
+ assert(collideWorld(new V3(55,0,51.95),.36));
+`);

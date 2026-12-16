@@ -84,6 +84,12 @@ For an optional local cache, install Pillow and astc-encoder-py 0.1.12 in a Pyth
 
 The [loader](../../commonstreet/js/city-textures.js) checks the local server header, device extension, source digest and cache digest. Other servers, unsupported devices, missing entries and corrupt files use the original images. After upload the loader drops the compressed mip buffers and can fetch the same verified content again after WebGL context recovery. Keep the local server running and its cache intact while playing. The counters in `CityTextures.stats()` are cumulative loads and bytes, not current device allocation. Base character templates load in groups of five. Full-city fittings release their loans when their last local batch disappears. Permanent consumers still keep their resources.
 
+### Visibility, suspension and walking checks
+
+[CityView](../../commonstreet/js/city-view.js) packs only completed static normals into normalized vertex attributes. It preserves positions and UVs. Axis-aligned normals use signed bytes exactly. Other unit normals use signed shorts, with a maximum component error of 1/65534. On a shadow refresh, reject static geometry only if both the camera and sun can omit it. A second active shadow light retains the full caster list. The [full city check](../../commonstreet/tests/full-city-test.js) exercises both projections and the drawing modules.
+
+The [street broadphase](../../commonstreet/js/vehicles/phys.js) reuses a padded set of suspension candidates within a fixed tick. The narrow query still tests each wheel in the original order. The walking query rejects ordered runs of fixed rectangles and tests moving panels separately. Compare with the full scans using `node commonstreet/tests/wheel-query-test.js` and `node commonstreet/tests/contact-motion-test.js` from the repository root.
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.

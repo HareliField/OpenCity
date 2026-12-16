@@ -4,14 +4,16 @@
 globalThis.VerveCrowd=(()=>{
  if(!globalThis.VerveSite&&!globalThis.CityView?.full)return null;
  const T=THREE,volume=new T.Frustum(),vp=new T.Matrix4(),body=new T.Sphere(),hidden=[];
+ let shadow=null;
  function check(o,p,height,r){
   if(!o?.visible||!p||!Number.isFinite(p.x+p.y+p.z+r))return;
   body.center.copy(p);body.center.y+=height;body.radius=r;
-  if(volume.intersectsSphere(body))return;
+  if(volume.intersectsSphere(body)||shadow?.intersectsSphere(body))return;
   o.visible=false;hidden.push(o);
  }
  function select(scene,c,standardSun=false){
-  if(standardSun||QUALITY.level!==2||scene.overrideMaterial)return;
+  shadow=standardSun?globalThis.CityView?.fitSun?.(true):null;
+  if(standardSun&&!shadow||QUALITY.level!==2||scene.overrideMaterial)return;
   volume.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   if(typeof peds!=='undefined')for(const p of peds){
    if(!p.c||p.c.body||p.down>0||p.downT>0||p.c.rag)continue;
@@ -34,7 +36,7 @@ globalThis.VerveCrowd=(()=>{
  }
  function restore(){
   for(const o of hidden)o.visible=true;
-  hidden.length=0;
+  hidden.length=0;shadow=null;
  }
  return {select,restore};
 })();

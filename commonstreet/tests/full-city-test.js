@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const T=require('../lib/three.min.js'),crypto=require('node:crypto');
 const code=name=>fs.readFileSync(path.join(__dirname,'../js/'+name+'.js'),'utf8');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1.6,.12,2600);
-const ctx=vm.createContext({scene,camera,THREE:T,QUALITY:{level:2},qp:new URLSearchParams('q=2'),
+const ctx=vm.createContext({scene,camera,Float32Array,THREE:T,QUALITY:{level:2},qp:new URLSearchParams('q=2'),
  climateUniforms:{uWetness:{value:.1}},helis:[],renderer:{extensions:{has:()=>true},capabilities:{maxTextureSize:8192}},
  crypto:crypto.webcrypto,console});
 const run=src=>vm.runInContext(src,ctx);
@@ -50,6 +50,31 @@ camera.rotation.y=Math.PI;camera.updateMatrixWorld();
 ctx.CityView.selectFull(camera,false);assert(batch.visible);
 ctx.CityView.restoreEye();
 
+// Keep a page outside the eye when it casts into a visible light map.
+// The first pass uses a box behind the viewer. Then point both eyes away.
+ctx.sun=new T.DirectionalLight();ctx.VerveShells={};
+const shadeCam=ctx.sun.shadow.camera;
+shadeCam.position.set(0,0,24);shadeCam.lookAt(0,0,20);
+shadeCam.updateMatrixWorld();shadeCam.updateProjectionMatrix();
+camera.rotation.y=0;camera.updateMatrixWorld();
+ctx.CityView.selectFull(camera,true);assert(batch.visible);
+ctx.CityView.restoreEye();
+shadeCam.position.z=0;shadeCam.updateMatrixWorld();
+ctx.CityView.selectFull(camera,true);assert(!batch.visible);
+ctx.CityView.restoreEye();assert(batch.visible);
+ctx.helis.push({light});
+ctx.CityView.selectFull(camera,true);assert(batch.visible);
+ctx.CityView.restoreEye();ctx.helis.pop();
+for(const shape of [new T.SphereGeometry(1,20,20),new T.BoxGeometry()]){
+ const normal=shape.attributes.normal,points=shape.attributes.position,uv=shape.attributes.uv;
+ const bytes=ctx.CityView.normalBytesSaved;
+ ctx.CityView.packNormals(shape);
+ const packed=shape.attributes.normal;
+ assert(packed.normalized&&ctx.CityView.normalBytesSaved>bytes);
+ assert.equal(shape.attributes.position,points);assert.equal(shape.attributes.uv,uv);
+ const scale=packed.array.BYTES_PER_ELEMENT===1?127:32767;
+ for(let i=0;i<normal.array.length;i++)assert(Math.abs(normal.array[i]-packed.array[i]/scale)<=.5001/scale);
+}
 async function cache(){
  const input=Buffer.from('original'),block=new ArrayBuffer(48);
  const hash=b=>crypto.createHash('sha256').update(new Uint8Array(b)).digest('hex');
@@ -83,3 +108,36 @@ async function cache(){
  console.log('Full city reflected views, shadow updates, spotlight reuse, visibility and ASTC fallback passed.');
 }
 cache().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Run the real optional scripts in their normal load order. Include a
+// clipped eye and a combined sun pass. A missing module is a test failure.
+async function passes(){
+ const test=vm.createContext({THREE:T,scene,camera,QUALITY:{level:2},qp:new URLSearchParams('q=2'),
+  console,SHOP_ROOMS:[],helis:[],peds:[],cars:[],INTERIORS:{fixtures:[],materials:{}},
+  CONSTRUCTION:{near:[]},renderer:{},sun:ctx.sun});
+ test.document={createElement:()=>({}),head:{append(script){
+  assert.equal(script.async,false);
+  vm.runInContext(code(script.src.slice(3,-3)),test);
+  script.onload();
+ }}};
+ vm.runInContext(code('city-view'),test);
+ await test.CityView.prepareReview(null);
+ for(const name of ['VerveFrame','VerveCrowd','CompactRender','VerveBounds','VerveShells','VerveFittingView','VerveOcclusion'])
+  assert(test[name],name);
+ const actor=new T.Group();
+ actor.position.set(0,0,18);
+ test.peds.push({c:{root:actor}});
+ for(const combined of [true,false]){
+  test.VerveShells.select(camera,combined?shadeCam:null);
+  test.VerveOcclusion.select(scene,camera,combined);
+  test.VerveCrowd.select(scene,camera,combined);
+  test.VerveFittingView.select(scene,camera,combined);
+  test.CompactRender.select(scene,camera,combined);
+  assert(!actor.visible);
+  test.CompactRender.restore();test.VerveFittingView.restore();test.VerveCrowd.restore();
+  test.VerveOcclusion.restore();test.VerveShells.restore();
+  assert(actor.visible);
+ }
+ console.log('All seven drawing modules loaded, selected and restored.');
+}
+passes().catch(e=>{console.error(e);process.exitCode=1;});

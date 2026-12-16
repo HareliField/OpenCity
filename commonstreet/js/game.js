@@ -54,6 +54,32 @@ function indexStatic(){
   for(let a=imin;a<=imax;a++)for(let b=jmin;b<=jmax;b++)blocks[a*N+b].residual.push(R);
  }
  groupStaticParts();
+ // The walking query must follow the original order, even if resolving
+ // a contact moves the walker into the next group. Bound short runs of
+ // fixed rectangles. Test moving and unusual shapes individually.
+ if(globalThis.CityView?.full)for(const block of blocks){
+  for(const list of [block.bld,block.residual]){
+   if(list.length<16)continue;
+   const pages=[];
+   let page=null;
+   for(let i=0;i<list.length;i++){
+    const q=list[i];
+    if(q.moving||q.cove||!Number.isFinite(q.x0+q.x1+q.z0+q.z1)){
+     page=null;continue;
+    }
+    if(!page||i-page.first>=16||q.x0>page.x1+8||q.z0>page.z1+8||
+       q.x1<page.x0-8||q.z1<page.z0-8){
+     page={first:i,last:i,x0:q.x0,x1:q.x1,z0:q.z0,z1:q.z1};
+     pages[i]=page;
+    }else{
+     page.x0=Math.min(page.x0,q.x0);page.x1=Math.max(page.x1,q.x1);
+     page.z0=Math.min(page.z0,q.z0);page.z1=Math.max(page.z1,q.z1);
+     page.last=i;
+    }
+   }
+   Object.defineProperty(list,'walkPages',{value:{pages,count:list.length},configurable:true});
+  }
+ }
 }
 function groupStaticParts(){
  const groups=new Map(),seen=new Set();
@@ -181,15 +207,21 @@ function collideWorld(p,r,motion=null){
   for(let b=Math.max(0,j-1);b<=Math.min(N-1,j+1);b++){
    const block=blocks[a*N+b];
    for(const list of [block.bld,block.residual]){
-    for(const R of list){
+    const pages=list.walkPages?.count===list.length?list.walkPages.pages:null;
+    for(let index=0;index<list.length;index++){
+     const page=pages&&pages[index];
+     if(page&&(page.x1<p.x-r||page.x0>p.x+r||page.z1<p.z-r||page.z0>p.z+r)){
+      index=page.last;continue;
+     }
+     const R=list[index];
+     if(R.x1<p.x-r||R.x0>p.x+r||R.z1<p.z-r||R.z0>p.z+r)continue;
      if(R.walkIgnore){
-      if(!R.asphalt||R.x1<p.x-r||R.x0>p.x+r||R.z1<p.z-r||R.z0>p.z+r)continue;
+      if(!R.asphalt)continue;
       if(R.convex&&globalThis.RoadReview){hit=RoadReview.headroom(p,r,y,R)||hit;continue;}
       const top=R.obb.p.y+(R.obb.h*.5-R.normal.x*(p.x-R.obb.p.x)-R.normal.z*(p.z-R.obb.p.z))/R.normal.y;
       if(top<y+.18||top-R.obb.h/R.normal.y>y+1.67)continue;
      }
      if((R.y0||0)>y+1.67||(R.h||12)<y+(R.walkRise??.15))continue;
-     if(R.x1<p.x-r||R.x0>p.x+r||R.z1<p.z-r||R.z0>p.z+r)continue;
      if(R.construction||R.glazing){
       forConstructionParts(R,y+.15,y+1.67,part=>{
        if(part.role==='floor')return;

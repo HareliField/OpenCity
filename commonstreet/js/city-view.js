@@ -20,7 +20,8 @@ globalThis.CityView=(()=>{
  async function prepareReview(district){
   if(full){
    await Promise.all(['streets/verve/render-budget','streets/verve/crowd','streets/compact-render',
-    'streets/verve/bounds','streets/verve/shells','streets/verve/fitting-view']
+    'streets/verve/bounds','streets/verve/shells','streets/verve/fitting-view',
+    'streets/verve/occlusion']
     .map(name=>loadPass(name).catch(error=>console.warn(error))));
    return;
   }
@@ -93,6 +94,27 @@ globalThis.CityView=(()=>{
  const clusters=[];
  const frustum=new THREE.Frustum(),vp=new THREE.Matrix4(),look=new THREE.Quaternion();
  let lastAspect=0,lastFov=0;
+ // Static surfaces have no CPU normal consumers after merging. Keep all
+ // positions, UVs and topology. Encode unit normals as normalized GL shorts
+ // (maximum component error 1/65534) and axial normals exactly as bytes.
+ let saved=0;
+ function packNormals(g){
+  const a=g.attributes.normal;
+  if(!full||!a||a.itemSize!==3||a.normalized||!(a.array instanceof Float32Array)||
+     a.usage!==THREE.StaticDrawUsage||g.morphAttributes.normal)return;
+  const src=a.array;
+  let axial=true;
+  for(let i=0;i<src.length;i++){
+   const v=src[i];
+   if(!(v>=-1&&v<=1))return;
+   if(v!==0&&v!==1&&v!==-1)axial=false;
+  }
+  const out=axial?new Int8Array(src.length):new Int16Array(src.length);
+  const scale=axial?127:32767;
+  for(let i=0;i<src.length;i++)out[i]=Math.round(src[i]*scale);
+  saved+=src.byteLength-out.byteLength;
+  g.setAttribute('normal',new THREE.BufferAttribute(out,3,true));
+ }
  function indexCity(merge) {
   const byMaterial=new Map(),plain=[];
   for(const row of records) {
@@ -111,6 +133,7 @@ globalThis.CityView=(()=>{
    if(rows.length<3){plain.push(...rows);continue;}
    const first=rows[0].mesh;
    const g=merge(rows.map(r=>r.mesh.geometry));
+   packNormals(g);
    const src=g.index.array.slice();
    g.index.setUsage(THREE.DynamicDrawUsage);
    let start=0;
@@ -137,7 +160,10 @@ globalThis.CityView=(()=>{
    clusters.push(cluster);
    if(perEye)for(const mesh of [cluster.near,cluster.far])eyeBatch(mesh,[]);
   }
-  if(perEye)for(const row of plain)eyeBatch(row.mesh,row.spans);
+  if(perEye)for(const row of plain){
+   packNormals(row.mesh.geometry);
+   eyeBatch(row.mesh,row.spans);
+  }
   records.length=0;records.push(...plain);
   quality=-1;
  }
@@ -209,14 +235,18 @@ globalThis.CityView=(()=>{
   const g=state.geometry,src=g.index;
   let v=state.views.get(camera);
   if(!v){
-   const cost=src.array.byteLength;
+   const capacity=full?Math.min(src.count,Math.max(3072,Math.ceil(size*1.35))):src.count;
+   const cost=capacity*src.array.BYTES_PER_ELEMENT;
    if(bytes+cost>12*1024*1024)return;
    bytes+=cost;
    const view=geometryWithBounds(g,g.boundingSphere);
-   view.setIndex(new THREE.BufferAttribute(new src.array.constructor(src.count),1).setUsage(THREE.DynamicDrawUsage));
+   view.setIndex(new THREE.BufferAttribute(new src.array.constructor(capacity),1).setUsage(THREE.DynamicDrawUsage));
    v={view,ranges:[],version:-1};state.views.set(camera,v);
   }
   const {view,ranges}=v;
+  // A wider projection may exceed the scratch space. The caller retains
+  // the conservative first-to-last range in the original index buffer.
+  if(size>view.index.count)return;
   let changed=v.version!==src.version||ranges.length!==kept.length;
   if(!changed)for(let i=0;i<kept.length;i++)if(ranges[i]!==kept[i]){changed=true;break;}
   if(changed){
@@ -232,11 +262,22 @@ globalThis.CityView=(()=>{
   }
   state.mesh.geometry=view;
  }
+ // r128 computes the shadow map inside the main render. A discarded
+ // page must miss both projections. Any additional active light falls
+ // back to the complete set of casters.
+ const sunVolume=new THREE.Frustum(),sunProjection=new THREE.Matrix4();
+ function fitSun(standardSun){
+  if(!full||!standardSun||typeof sun==='undefined'||!sun.shadow?.camera||!globalThis.VerveShells||
+     typeof helis!=='undefined'&&helis.length)return null;
+  const c=sun.shadow.camera;
+  return sunVolume.setFromProjectionMatrix(sunProjection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+ }
  function selectEye(c,standardSun,outside){
   if(!perEye||changedEyes.length)return;
+  const shade=fitSun(standardSun);
   for(const state of eyeBatches.values()){
    const {mesh:m,geometry:g,pages}=state;
-   if(!m.visible||!m.layers.test(c.layers)||standardSun&&m.castShadow||!m.matrixWorld.equals(identity)||
+   if(!m.visible||!m.layers.test(c.layers)||standardSun&&m.castShadow&&!shade||!m.matrixWorld.equals(identity)||
       m.geometry!==g||m.material.displacementMap||m.userData.displaced)continue;
    const {start,count}=g.drawRange,end=start+count;
    if(!count)continue;
@@ -244,7 +285,8 @@ globalThis.CityView=(()=>{
    let size=0;
    for(const p of pages){
     if(p.first>=end)break;
-    if(p.last<=start||outside(p.box))continue;
+    if(p.last<=start)continue;
+    if(outside(p.box)&&!(shade&&m.castShadow&&shade.intersectsBox(p.box)))continue;
     const a=Math.max(start,p.first),b=Math.min(end,p.last);
     if(kept.length&&kept[kept.length-1]===a)kept[kept.length-1]=b;
     else kept.push(a,b);
@@ -444,5 +486,5 @@ globalThis.CityView=(()=>{
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
   batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
-  full,bounded,selectFull,selectEye,restoreEye};
+  full,bounded,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
 })();

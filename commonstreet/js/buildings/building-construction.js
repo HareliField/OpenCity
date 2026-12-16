@@ -89,6 +89,7 @@ function finishBuildingProxies(finishSectors){
  if(!finishSectors)return;
  for(const sector of CONSTRUCTION.proxySectors.values()){
   const mesh=new THREE.Mesh(mergeGeos(sector.ranges.map(r=>r.geometry)),sector.mat);
+  globalThis.CityView?.packNormals?.(mesh.geometry);
   mesh.castShadow=!sector.mat.transparent;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
   sector.mesh=mesh;let offset=0;
   if(sector.mat===MAT.darkMetal)globalThis.CityView?.facade(sector);

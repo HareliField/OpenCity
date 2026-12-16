@@ -191,7 +191,7 @@ globalThis.VerveOcclusion=(()=>{
    face.b=(box.min.y+.015-eye.y)/d;
    face.t=(box.max.y-.015-eye.y)/d;
    walls.push(face);
-   if(globalThis.CityView?.bounded)streetFace(face);
+   if(globalThis.CityView?.bounded||globalThis.CityView?.full)streetFace(face);
   }
  }
  // Linear half-space tests over the full box. Beyond the front face,
@@ -241,10 +241,10 @@ globalThis.VerveOcclusion=(()=>{
  // Query only after the separate sun draw. If r128 will build shadow
  // maps inside this render, pass true to leave all casters untouched.
  function select(scene,c,standardSun=false){
-  if(!globalThis.VerveSite||QUALITY.level!==2||typeof SHOP_ROOMS==='undefined'||
+  if(!(globalThis.VerveSite||globalThis.CityView?.full)||QUALITY.level!==2||typeof SHOP_ROOMS==='undefined'||
    !c.isPerspectiveCamera||scene.overrideMaterial||Math.abs(c.projectionMatrix.elements[14])<(c.userData?.pedestrianEye?.08:.10))return;
   camera=c;sun=standardSun;
-  if(globalThis.CityView?.bounded)cityEye.setFromMatrixPosition(c.matrixWorld);
+  if(globalThis.CityView?.bounded||globalThis.CityView?.full)cityEye.setFromMatrixPosition(c.matrixWorld);
   if(!standardSun)globalThis.NightShift?.cull(scene,c,hidden);
   world.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   for(const room of SHOP_ROOMS){
@@ -262,7 +262,7 @@ globalThis.VerveOcclusion=(()=>{
    for(const parts of [d.chairs,d.leaves])if(parts)for(const node of parts)if(node.parent===scene)node.traverseVisible(test);
    if(d.chair?.parent===scene)d.chair.traverseVisible(test);
   }
-  if(globalThis.CityView?.bounded){
+  if(globalThis.CityView?.bounded||globalThis.CityView?.full){
    view.copy(world);eye.copy(cityEye);walls.length=0;
    cityWalls.sort((a,b)=>b.score-a.score);
    for(let i=0;i<Math.min(cityWalls.length,8);i++)walls.push(cityWalls[i]);
@@ -271,12 +271,12 @@ globalThis.VerveOcclusion=(()=>{
   }
  }
  function restore(){
-  if(globalThis.CityView?.bounded)CityView.restoreEye();
+  if(globalThis.CityView?.bounded||globalThis.CityView?.full)CityView.restoreEye();
   cityWalls.length=0;
   for(const m of hidden)m.visible=true;
   for(const m of trimmed)m.geometry=cache.get(m).source;
   hidden.length=trimmed.length=walls.length=0;
   root=camera=null;
  }
- return {select,restore,hiddenBox:(c,box)=>camera===c&&globalThis.CityView?.bounded&&!sun&&outside(box)};
+ return {select,restore,hiddenBox:(c,box)=>camera===c&&(globalThis.CityView?.bounded||globalThis.CityView?.full)&&!sun&&outside(box)};
 })();
