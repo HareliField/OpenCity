@@ -1,0 +1,289 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Commonstreet · Playground</title>
+<link rel="stylesheet" href="play.css"><style>
+*{box-sizing:border-box}body{margin:0;color:#151515;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em}main{display:grid;place-items:center;min-height:100svh;padding:64px 22px 84px}section{width:min(100%,540px);min-width:0}.home{text-align:center}.art{width:222px;max-width:72%}h1{font-size:clamp(38px,8vw,60px);letter-spacing:-.068em;margin:10px 0 38px;line-height:1.05}button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit;background:white;border:1px solid #ddd;border-radius:11px;padding:13px 16px;min-width:0}button{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .14s}button:hover{background:#f3f3f3}button:active{transform:scale(.98)}button svg{width:18px;height:18px;flex:none}.black{background:#151515;color:white;border-color:transparent}.black:hover{background:#363636}.plain{border-color:transparent;padding:9px;background:transparent}.stack{display:grid;gap:10px}.home .stack{width:min(100%,264px);margin:auto}.home button{height:51px;font-size:16px;border-radius:13px}.home .plain{margin-top:4px;color:#555;font-size:15px}.foot{position:fixed;bottom:16px;left:18px;color:#777;font-size:12px}.foot svg{width:15px}.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}h2{font-size:31px;letter-spacing:-.055em;margin:18px 0}h3{font-size:23px;letter-spacing:-.045em;margin:0}small,p,summary{color:#696969;line-height:1.5}small{font-size:13px}p{margin:0 0 10px}summary{cursor:pointer}details{padding:8px 0}details p{font-size:14px;margin:10px 0}dialog{border:1px solid #eee;padding:24px;width:min(420px,94%);border-radius:20px;box-shadow:0 20px 70px #0001;color:inherit}dialog::backdrop{background:#1113}dialog header{margin-bottom:16px}dialog .stack>*{max-width:100%}input,textarea,select{width:100%}textarea{resize:vertical;font-size:14px;line-height:1.45}input[type=checkbox]{width:17px;height:17px;accent-color:black}label{padding:9px 0;cursor:pointer}.item{border-top:1px solid #eee;padding:15px 0}.item strong{display:block;margin-bottom:4px;font-size:16px}.item>div{flex:1;min-width:0}.item button{padding:10px}.danger,#error{color:#b33}#error:empty{display:none}h3,strong,p,h2,small{overflow-wrap:anywhere}.menu button{justify-content:start}.back{margin-left:-10px;color:#666}#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#171717;color:white;padding:12px 18px;border-radius:12px;white-space:nowrap}#toast:empty{display:none}button:disabled{opacity:.45;cursor:default}@media(max-width:480px){.item{gap:3px}.item button{padding:8px}h2{font-size:26px}.foot{position:absolute;top:12px;bottom:auto;left:12px}}
+section.library{width:min(100%,660px)}
+.library .item{padding:21px 0;gap:12px}
+.item strong{font-weight:600;font-size:17px}
+.actions{display:flex;gap:6px;align-items:center}
+.actions button{font-size:14px;gap:6px;padding:0 12px;height:39px;border-radius:12px}
+.actions svg{width:17px;height:17px}
+.actions .plain{padding:0;width:36px}
+.actions .plain svg{width:21px;height:21px}
+.actions button:disabled{opacity:1;color:#737373;background:#f6f6f6;border-color:transparent}
+.menu{gap:3px}.menu button{gap:14px;padding:12px}.menu svg{width:20px;height:20px}
+.menu .danger{margin-top:5px}
+@media(max-width:620px){.library .item{display:block;position:relative}.item>div{padding-right:42px}.actions{margin-top:15px;gap:8px}.actions button{flex:1;padding:0 4px;height:41px}.actions .plain{position:absolute;right:0;top:19px}.library h2{font-size:29px}}
+@media(max-width:355px){.actions button{font-size:13px;gap:3px}.actions{gap:4px}}
+[hidden]{display:none!important}
+main{grid-template-columns:minmax(0,1fr)}
+main:has(.library){align-items:start;padding-top:clamp(66px,12vh,126px)}
+.toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.toolbar h2{white-space:nowrap;font-size:clamp(21px,6vw,31px)}
+.find{justify-self:end;width:42px;position:relative;transition:width .2s ease;max-width:100%}
+.find.open{width:100%}
+.find button{width:42px;height:42px;padding:0}
+.find svg{width:21px;height:21px}
+.find input{height:42px;padding:0 35px 0 12px;font-size:16px;outline-offset:1px}
+.find.open button{position:absolute;right:0;top:0;width:34px}
+.find.open svg{width:16px}
+.find.open button:hover{background:transparent}
+#empty{padding:24px 0;border-top:1px solid #eee}
+.foot{position:absolute;top:12px;bottom:auto;left:12px}
+.dialog,dialog{overflow-wrap:anywhere}
+dialog .stack,.home .stack{grid-template-columns:minmax(0,1fr)}
+input,select,textarea{font-size:16px}
+@media(max-width:480px){main{padding-inline:clamp(12px,4vw,20px)}.toolbar{gap:8px}.toolbar>.black{padding:0 12px;height:42px;gap:5px}.find input{padding-left:9px}dialog{padding:18px}}
+@media(max-width:370px){.toolbar{gap:5px}.toolbar>.black{padding:0 10px}.toolbar>.black svg{display:none}.toolbar h2{font-size:20px}}
+@media(max-width:300px){.toolbar:has(.open) h2{display:none}.toolbar:has(.open){grid-template-columns:minmax(0,1fr) auto}.actions button{padding:0 2px}.actions button:not(.plain) svg{display:none}.home h1{font-size:12vw}}
+@media(max-height:540px){main{padding-block:56px 24px}.home .art{width:145px}.home h1{margin:4px 0 16px;font-size:34px}.home button{height:42px}.home .stack{gap:5px}}
+@media(prefers-reduced-motion:reduce){.find{transition:none}}
+#tour{width:min(900px,94vw);max-width:none;max-height:96dvh;padding:clamp(24px,3.2vw,44px);border:0;border-radius:24px;box-shadow:0 24px 90px #251d1429}
+#tour::backdrop{background:#493f365c;backdrop-filter:blur(16px)}
+#tour article{display:grid;grid-template-columns: .86fr 1.14fr;align-items:center;gap:32px;min-height:310px}
+#tour h2{font-size:clamp(34px,3.5vw,46px);line-height:1.04;letter-spacing:-.058em;margin:0 0 16px;text-wrap:balance}
+#tour p{font-size:18px;line-height:1.45;color:#575757;letter-spacing:-.023em;text-wrap:pretty;margin:0}
+#tour img{width:100%;display:block;aspect-ratio:1.38;object-fit:cover;border-radius:15px}
+#tour footer{margin:36px 0 22px;display:flex;align-items:center;justify-content:space-between}
+#tour .black{min-width:142px;min-height:46px;font-weight:600}
+#tour .plain{margin-left:-9px}
+#tour button:focus-visible{outline:2px solid #191919;outline-offset:3px}
+.steps{display:flex;justify-content:center;gap:8px}
+.steps i{height:5px;border-radius:5px;width:22px;background:#dedede}
+.steps .active{width:60px;background:#202020}
+@media(max-width:720px) and (orientation:portrait), (max-width:540px){
+ #tour{width:min(96vw,510px);margin:auto auto 2vw;padding:clamp(18px,6vw,30px);border-radius:20px}
+ #tour article{display:flex;flex-direction:column;align-items:stretch;min-height:0;gap:22px}
+ #tour h2{font-size:clamp(30px,8vw,40px);margin-bottom:11px}
+ #tour p{font-size:clamp(16px,4vw,19px)}
+ #tour img{aspect-ratio:1.6;max-height:36dvh}
+ #tour footer{margin:24px 0 18px}
+ #tour .black{min-width:118px}
+}
+@media(max-height:530px) and (min-width:541px){
+ #tour article{min-height:0;gap:20px}#tour img{max-height:52dvh}#tour h2{font-size:28px}#tour p{font-size:15px}#tour footer{margin:14px 0}
+}
+#about{position:absolute;right:14px;top:12px;color:#626262;width:44px;height:44px}
+#about svg{width:22px;height:22px}
+#model-drop{margin-top:16px;border:0;display:flex;flex-direction:column;gap:5px;width:100%;padding:13px;font-weight:600}
+#model-drop small{font-weight:400}
+#model-drop.dragging{border-color:black;background:#fff4d9}
+#model-form label{display:block;font-size:14px;margin:10px 0}
+#model-form input{margin:4px 0;padding:10px}
+#model-form .permission,.review-header{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#model-form input[type=checkbox]{flex:none}
+#model-form .actions{display:flex;flex-wrap:wrap}
+#review-title{font-size:24px}
+#model-status,#review-status,#review-scope,#model-summary{font-size:14px;overflow-wrap:anywhere}
+#model-status{margin-top:10px}
+#tour.last img{object-position:center 42%}
+@media(max-width:540px){#tour.last img{max-height:29dvh}#tour.last article{gap:14px}#tour.last footer{margin:16px 0}}
+#model-drop{padding:14px;gap:6px;border-radius:16px}
+.dropPlus{display:block;position:relative;width:44px;height:44px;margin:0 auto;color:#171717}
+.dropPlus:before,.dropPlus:after{content:"";position:absolute;top:46%;left:0;background:currentColor;width:100%;height:8%;border-radius:99px}
+.dropPlus:after{transform:rotate(90deg)}
+#dragCue{pointer-events:none;border:none;background:#fffffff2;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:16px;box-sizing:border-box}
+#dragCue:popover-open{display:grid}
+#dragCue section{border:0;border-radius:24px;width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#dragCue .dropPlus{width:min(24vmin,124px);height:min(24vmin,124px)}
+#dragCue strong{font-size:clamp(26px,5vw,42px);letter-spacing:-.05em}
+#dragCue small{font-size:16px}
+@media(max-height:730px){#tour.last img{max-height:22dvh}#model-drop{padding:10px}.dropPlus{width:34px;height:34px}}
+</style>
+<link rel="stylesheet" href="account.css">
+<div id="welcome">
+ <img src="mare.jpg" fetchpriority="high" alt="Maré Coffee’s windows reflected in the rain at dusk">
+ <header class="mast">
+  <h1>Commonstreet<svg viewBox="0 0 200 15" aria-hidden="true"><path fill="#ffc577" d="M2 12Q86 -4 194 4Q203 6 196 7Q98 5 6 14Z"/></svg></h1>
+  <p>A city built by its players.</p>
+ </header>
+ <form id="access">
+  <label for="address">Get early access</label>
+  <div class="entry">
+   <input id="address" type="email" required autocomplete="email" placeholder="Email address" maxlength="254" pattern="(?![.])(?!.*[.][.])[^@]+(?&lt;![.])@.+[.][a-zA-Z]{2,}" title="Enter a complete email address, such as name@example.com">
+   <button type="submit">Continue</button>
+  </div>
+  <small role="alert" id="accessError"></small>
+ </form>
+</div>
+<main></main><button class="plain" id="about" aria-label="Information" onclick="intro(0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.3"/><path d="M12 11v5M12 7.8v.1" /></svg></button><button class="foot plain" onclick="lab()" id=foot></button><footer id="support" aria-label="Send feedback"><button id="identity" popovertarget="account" aria-label="Account" class="plain"><span id="initial"></span><span id="username"></span></button>
+<div popover id="account">
+ <strong>Account</strong><p id="emailText"></p>
+ <div id="themes" role="group" aria-label="Theme">
+ <button data-mode="system"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="white" stroke="#222"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="#222" stroke="none"/></svg>System</button>
+ <button data-mode="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Light</button>
+ <button data-mode="dark"><svg viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>Dark</button>
+ </div>
+ <button class="plain" id="switchEmail">Change email</button>
+</div>
+<a class="support-button" href="mailto:harelifield@gmail.com?subject=Commonstreet%20Playground%20-%20Bug%20report&amp;body=Hi%20Hareli%2C%0A%0AI%20found%20a%20bug%3A%0A%0AWhat%20I%20expected%3A%0A%0ASteps%20to%20reproduce%20(if%20known)%3A%0A%0ABrowser%20or%20device%3A%0A">Report a bug</a><a class="support-button" href="mailto:harelifield@gmail.com?subject=Commonstreet%20question">Ask a question</a></footer><dialog></dialog><dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourBody"></dialog><dialog id="model-review" aria-labelledby="review-title">
+    <form id="model-form">
+      <div class="review-header">
+        <h2 id="review-title">Share a 3D model</h2>
+        <button type="button" id="review-close" aria-label="Close">×</button>
+      </div>
+      <p id="model-summary"></p>
+      <p id="review-scope"></p><p><small>Approved models enter the source library. Placing one in the city takes a separate review.</small></p>
+      <label>Model name<input name="title" required maxlength="80" placeholder="Harbor bench"></label>
+      <label>Artist credit<input name="credit" required maxlength="80" placeholder="Your public name or alias"></label>
+      <label>Source<input name="source" required maxlength="300" placeholder="Original work or source URL"></label>
+      <label>Redistribution terms<input name="terms" required maxlength="160" placeholder="License or permission to share and adapt"></label>
+      <label class="permission"><input name="rights" type="checkbox" required>
+        <span>I can share this model and its textures under these terms. The file and details may become public after approval.</span>
+      </label>
+      <div id="review-status" role="status" hidden></div>
+      <progress id="model-progress" aria-label="Upload progress" hidden></progress>
+      <div class="actions">
+        <button class="button primary" type="submit" id="review-submit">Submit for review</button>
+        <button class="button quiet" type="button" id="review-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog><script type="module" src="models.js"></script><div role=status id=toast></div>
+<script>
+const paths={
+search:'M17.5 10.5a7.25 7.25 0 1 1 -14.5 0a7.25 7.25 0 1 1 14.5 0ZM15.8 15.8L21 21',
+play:'M6 5.6C6 3.6 7.7 2.8 9.4 3.8L19.6 10.1Q22.4 12 19.6 13.9L9.4 20.2C7.7 21.2 6 20.4 6 18.4Z',
+edit:'M4.1 15.1L15.4 3.8C18.5.7 23.2 5.4 20.1 8.5L8.8 19.8Q8.2 20.4 7.3 20.5L3.9 21.1Q2.7 21.3 2.9 20.1L3.5 16.6Q3.6 15.7 4.1 15.1ZM13.9 5.4L18.5 10',
+layers:'M3.4 9.1Q1.4 8 3.4 6.9L10.3 3.6Q12 2.8 13.7 3.6L20.6 6.9Q22.6 8 20.6 9.1L13.7 12.4Q12 13.2 10.3 12.4ZM2.8 12.5L10.3 16.1Q12 16.9 13.7 16.1L21.2 12.5M2.8 16.6L10.3 20.2Q12 21 13.7 20.2L21.2 16.6',
+share:'M3 18.5Q3.5 7.8 13.7 7.3V4.6Q13.7 2.8 15.2 4L21.1 9.6Q22.2 10.7 21.1 11.8L15.2 17.3Q13.7 18.6 13.7 16.8V14Q7.4 13.6 3.9 18.8Q3 20 3 18.5Z',
+publish:'M7 18H6.5A4.7 4.7 0 0 1 5.8 8.7A6.6 6.6 0 0 1 18.6 9.6A4.3 4.3 0 0 1 17.5 18H17M12 21V10.8M8.6 14L11.3 11Q12 10.3 12.7 11L15.4 14',
+combine:'M5 20V18C5 13 12 14 12 9V3M19 20V18C19 13 12 14 12 9M7.7 7L11.2 3.5Q12 2.7 12.8 3.5L16.3 7',
+status:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 7V11.4Q12 12 12.6 12.4L15.5 14.2',
+rename:'M9 5H6Q3 5 3 8V16Q3 19 6 19H9M15 5H18Q21 5 21 8V16Q21 19 18 19H15M9.5 2.5Q12 2.5 12 5V19Q12 21.5 9.5 21.5M14.5 2.5Q12 2.5 12 5M12 19Q12 21.5 14.5 21.5',
+trash:'M3 6H21M8.5 6Q8.5 2.5 11 2.5H13Q15.5 2.5 15.5 6M5 6L5.8 18Q6 21 9 21H15Q18 21 18.2 18L19 6M10 10.5V16.5M14 10.5V16.5',
+copy:'M11 8H18Q21 8 21 11V18Q21 21 18 21H11Q8 21 8 18V11Q8 8 11 8ZM4.8 15Q3 14.5 3 12V6Q3 3 6 3H12Q14.5 3 15 4.8',
+lab:'M3 7H6M11 7H21M3 17H13M18 17H21M6 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M13 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0',
+plus:'M12 4V20M4 12H20',close:'M6 6L18 18M6 18L18 6',back:'M20 12H4M10 5.5L4.3 11Q3.3 12 4.3 13L10 18.5',more:'M5 12h.01M12 12h.01M19 12h.01'}
+const icon=k=>k?'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(k=='more'?3.4:1.65)+'" fill="'+(k=='play'?'currentColor':'none')+'"><path d="'+paths[k]+'"/></svg>':''
+const art=`<svg class="art" viewBox="0 0 240 95" fill="white" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle fill="#ffca54" cx="151" cy="53" r="23"/><path d="M9 84H231M29 88H58M119 88H208M172 92H191M132 24q4 -2 7 2q2 -5 7 -5M156 13q3 -1 5 2q1 -4 5 -4"/><path stroke="#239da9" d="M169 66H223M172 71H189M214 72H228M179 76H198"/>
+<path fill="#8dd4cc" d="M59 84V44H89V84M74 44V35H82V44"/><path fill="#91c5ed" d="M85 84V23H111V84M90 23V17H105V23M98 17V7"/><path fill="#ffae89" d="M105 84V48H128V84M119 48V41H124V48"/>
+<path stroke-width="3" d="M92 31v3m6 -3v3m6 -3v3M92 41v3m6 -3v3m6 -3v3M92 51v3m6 -3v3M66 51v3m7 -3v3m6 -3v3M112 55h9m-9 6h9"/>
+<path fill="#ffdf9c" d="M42 84V64H99V84"/><path fill="#fa7659" d="M39 64H102L98 59H44Z"/><path fill="#95dcd9" d="M51 84V70H61V84M68 70H91V79H68Z M78 70V79"/>
+<g id="palm" fill="#b87842" stroke-width="1"><path d="M31 84Q37 62 30 38Q40 52 35 84Z"/><path fill="#35af78" d="M30 38Q19 31 12 44Q22 39 30 38Q17 40 19 55Q23 46 30 38Q44 40 46 50Q48 37 30 38Q41 31 52 37Q42 26 30 38Q27 24 14 27Q24 29 30 38Q31 25 42 22Q30 20 30 38Z"/></g>
+<use href="#palm" transform="translate(232 -17) scale(-1.2 1.2)"/>
+<path fill="#ff634c" d="M129 82V75L141 73L148 66H165L173 73L184 75L186 82Z"/><path fill="#171717" d="M146 73L150 69H155V73ZM159 69H164L168 73H159Z"/><circle cx="140" cy="81" r="4"/><circle cx="175" cy="81" r="4"/></svg>`
+const $=s=>document.querySelector(s),main=$('main'),d=$('dialog'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const b=(t,a,k='',c='')=>`<button class="${c}" onclick="${a}" ${t?'':'aria-label="'+(k=='more'?'Version options':'Close')+'"'}>${icon(k)}${t}</button>`
+foot.innerHTML=icon('lab')+'Playground'
+const base={name:'Commonstreet',changes:{}},seed=[{name:'Beach café',changes:{Beach:'A café open every evening'},status:'In review'},{name:'Faster cars',changes:{Traffic:'Faster cars on the boulevard'}},{name:'Sunset pier',changes:{Beach:'A wooden pier at sunset'},status:'Approved'}]
+let versions,current=base,timer
+function msg(t){clearTimeout(timer);toast.textContent=t;timer=setTimeout(()=>toast.textContent='',2400)}
+function modal(title,html){d.innerHTML='<header class="row between"><h3>'+esc(title)+'</h3>'+b('','d.close()','close','plain')+'</header><div class="stack">'+html+'<small id=error role=alert></small></div>';if(!d.open)d.showModal()}
+function home(){d.close();main.innerHTML='<section class="home">'+art+'<h1>Commonstreet</h1><div class="stack">'+b('Play','play(base)','play','black')+b('Change it','edit(base)','edit')+b('My versions','list()','layers','plain')+'</div></section>'}
+function toggleSearch(){
+ const box=$('.find'),input=$('#query'),button=box.querySelector('button')
+ const on=box.classList.toggle('open')
+ button.setAttribute('aria-expanded',String(on))
+ button.setAttribute('aria-label',on?'Close search':'Search versions')
+ button.innerHTML=icon(on?'close':'search')
+ input.hidden=!on
+ if(on)input.focus()
+ else{input.value='';filterVersions();button.focus()}
+}
+function filterVersions(){
+ const normalize=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
+ const q=normalize($('#query').value)
+ let count=0
+ main.querySelectorAll('.item').forEach((row,i)=>{
+ row.hidden=!normalize(versions[i].name).includes(q)
+ if(!row.hidden)count++
+ })
+ $('#empty').hidden=!q||count>0
+}
+function list(){d.close();main.innerHTML='<section class=library>'+b('Commonstreet','home()','back','plain back')+'<div class="toolbar"><h2>My versions</h2><div class="find"><input id="query" hidden aria-label="Search versions" placeholder="Search" autocomplete="off" oninput="filterVersions()" onkeydown="if(event.keyCode===27)toggleSearch()"><button class="plain" aria-label="Search versions" aria-expanded="false" aria-controls="query" onclick="toggleSearch()">'+icon('search')+'</button></div>'+b('New','edit(base)','plus','black')+'</div><p id=empty hidden role=status>No matching versions</p>'+versions.map((v,i)=>`<div class="row item"><div><strong>${esc(v.name)}</strong><small>${v.status||'On this browser'}</small></div><nav class="actions">${b('Play','play(versions['+i+'])','play','black')+b('Share','current=versions['+i+'];share()','share')+(v.status?'<button disabled>'+icon('publish')+'Publish</button>':b('Publish','current=versions['+i+'];publish()','publish'))+b('','menu('+i+')','more','plain')}</nav></div>`).join('')+(versions.length?'':'<p>Changes save in this browser.</p>')+'</section>'}
+function save(note){try{localStorage.setItem('street-demo',JSON.stringify(versions));list();if(note)msg(note);return true}catch(error){msg('Could not save in this browser. Check browser storage settings.');return false}}
+function menu(i){current=versions[i];modal(current.name,'<p>'+esc(Object.values(current.changes).join(' · ')||'Original city')+'</p><div class="stack menu">'+[['Change it','edit(current)','edit'],['Combine','combine(current)','combine'],['Review status','review()','status'],['Rename','rename()','rename'],['Delete','removeVersion()','trash']].map(([t,a,k])=>b(t,a,k,'plain '+(k=='trash'?'danger':''))).join('')+'</div>')}
+function field(name){return '<input aria-label="Version name" id="nameBox" maxlength=60 value="'+esc(name)+'">'}
+function valid(except){let name=$('#nameBox').value.trim();if(name&&!versions.some(v=>v!==except&&v.name===name))return name;$('#error').textContent='Choose a unique name.'}
+function unique(s){let n=s.slice(0,55),i=2;while(versions.some(v=>v.name===n))n=s.slice(0,52)+' '+i++;return n}
+function rename(){modal('Rename',field(current.name)+b('Save','renameNow()','','black'))}
+function renameNow(){let n=valid(current);if(n){current.name=n;save()}}
+function removeVersion(){modal('Delete '+current.name+'?','<p>This removes the local copy.</p>'+b('Delete','versions.splice(versions.indexOf(current),1);save()','trash','danger')+b('Cancel','d.close()','','plain'))}
+function edit(v){current=v;if(versions.includes(v))return agent();modal('Change it','<p>Name your copy of '+esc(v.name)+'.</p>'+field(unique(v===base?'My Commonstreet':v.name+' copy'))+b('Create version','create()','','black'))}
+function create(){let name=valid();if(name){current={name,changes:{...current.changes}};versions.unshift(current);if(save())agent()}}
+async function copyText(){let el=$('#copyBox');el.select();try{await navigator.clipboard.writeText(el.value);$('#copyBtn').textContent='Copied'}catch{$('#error').textContent='Select and copy the text above.'}}
+function copyButton(t){return b(t,'copyText()','copy','black').replace('<button','<button id=copyBtn')}
+function agent(){modal(current.name,'<p>Paste this into your coding agent.</p><textarea aria-label="Agent prompt" id=copyBox rows=5 readonly>'+esc('Edit my Commonstreet version “'+current.name+'”. Read AGENTS.md and the city guide first. Work only in my copy. Ask what I want to change, test it, then save locally. Ask before publishing. This is a playground. No project is connected, so only describe the proposed edit.')+'</textarea>'+copyButton('Copy prompt')+'<details><summary>Agent rules</summary><p>Follow city conventions. Reuse existing places and residents. Preserve unrelated work. Check the scene and nearby routes with sound off.</p></details>'+b('Simulate an agent edit','change()','edit')+b('My versions','list()','','plain'))}
+function change(){modal('Simulate an edit','<select aria-label="Area" id=area><option>Beach</option><option>Traffic</option><option>Downtown</option></select><textarea id=idea aria-label="Change" rows=3 maxlength=240>Add a restaurant by the beach</textarea><small>Replaces the demo change for this area.</small>'+b('Save change','applyEdit()','','black'))}
+function applyEdit(){if(!idea.value.trim())return;if(current.status){current={name:unique(current.name+' copy'),changes:{...current.changes}};versions.unshift(current)}current.changes[area.value]=idea.value.trim();save('Saved in this browser')}
+let shared,merged,conflicts
+function share(){shared=structuredClone(current);let link=location.href.split('#')[0]+'#'+encodeURIComponent(JSON.stringify({name:shared.name,changes:shared.changes}));modal('Share '+current.name,'<p>Anyone with the link can open this copy.</p><input readonly aria-label="Share link" id=copyBox value="'+esc(link)+'">'+copyButton('Copy link')+b('View as friend','friend()','share')+'<small>Playground links work only on this computer.</small>')}
+function friend(){d.close();main.innerHTML='<section class="home">'+art+'<p>Shared with you</p><h2>'+esc(shared.name)+'</h2><p>'+esc(Object.values(shared.changes).join(' · '))+'</p><div class="stack">'+b('Play','play(shared)','play','black')+b('Change it','edit(shared)','edit')+b('Commonstreet','home()','back','plain')+'</div></section>'}
+function combine(v){modal('Combine versions',versions.map((x,i)=>'<label class=row><input type=checkbox value="'+i+'" '+(v===x?'checked':'')+'>'+esc(x.name)+'</label>').join('')+b('Continue','merge()','','black'))}
+function merge(){let picks=[...d.querySelectorAll(':checked')].map(x=>versions[x.value]);if(picks.length!==2){$('#error').textContent='Choose two versions.';return}let [a,bv]=picks;merged={...a.changes,...bv.changes};conflicts=Object.keys(a.changes).filter(k=>bv.changes[k]&&a.changes[k]!==bv.changes[k]);modal('New version',field(unique(a.name+' + '+bv.name))+Object.keys(merged).map(k=>conflicts.includes(k)?'<strong>Choose one · '+esc(k)+'</strong><select aria-label="'+esc(k)+'">'+picks.map(p=>'<option>'+esc(p.changes[k])+'</option>').join('')+'</select>':'<small>'+esc(merged[k])+'</small>').join('')+b('Combine','finishMerge()','combine','black'))}
+function finishMerge(){let name=valid();if(!name)return;d.querySelectorAll('select').forEach((el,i)=>merged[conflicts[i]]=el.value);versions.unshift({name,changes:merged});save('Combined into a new version')}
+function review(){if(current.status)return publish();modal('Review status','<p>This version hasn’t been submitted.</p>'+b('Publish','publish()','publish','black'))}
+function publish(){if(!current.status){current.status='In review';save()}modal(current.status,'<p>'+esc(current.name)+'</p><small>Simulated submission. No branch or review request was sent.</small>'+b('My versions','list()','','black')+(current.status==='In review'?'<details><summary>Simulate review</summary><div class=row>'+b('Approve',"decision(1)")+b('Decline',"decision(0)")+'</div></details>':''))}
+function decision(ok){current.status=ok?'Approved':'Declined';save();publish()}
+function lab(){modal('Playground','<p>Play opens the live local city. Agent edits and publishing are simulated. Versions save in this browser.</p>'+b('Home','home()','back')+b('My versions','list()','layers')+b('Introduction','d.close();intro(0)')+b('Reset demo','resetDemo()','','plain danger'))}
+function resetDemo(){modal('Reset playground?','<p>Replace your local versions with the three examples?</p>'+b('Reset','versions=structuredClone(seed);save();home()','','danger')+b('Cancel','d.close()'))}
+function route(){try{let v=JSON.parse(decodeURIComponent(location.hash.slice(1)));if(typeof v.name==='string'&&v.changes&&Object.entries(v.changes).every(([k,s])=>['Beach','Traffic','Downtown'].includes(k)&&typeof s==='string')){shared=v;history.replaceState(null,'',location.pathname);return friend()}}catch{}home()}
+const tourBox=$('#tour'),tourKey='commonstreet-intro-4'
+const cards=[
+ ['Welcome to Commonstreet','Explore a city built by its players. The game has rough edges. Let’s make it better together.','street','The Coastal Player on a tree-lined sidewalk'],
+ ['Make it yours','Choose “Change it” to make your own copy of the game. Tell your AI agent what you want, like “Keep Ferris Market open all night.”','market','Ferris Market on Verve Street'],
+ ['Share your city','Send friends a link to play your version. Choose “Publish” to submit it for review. If accepted, your changes can become part of the game everyone plays.','city','Cars passing the coffee shop on Verve Street'],
+ ['Add a 3D model','Drag and drop your 3D model anywhere on the site. We add approved models to the project repository.','player','The new Coastal Player outside Verve Nail Studio']
+]
+
+const modelPane=document.createElement('div')
+modelPane.innerHTML='<button type="button" id="model-drop"><span class="dropPlus" aria-hidden="true"></span>Drop it here<small>or choose a GLB file · Local inbox</small></button><input type="file" id="model-file" accept=".glb" hidden><p id="model-status" role="status" hidden></p>'
+modelPane.hidden=true
+document.body.append(modelPane)
+const cue=document.createElement('div')
+cue.id='dragCue'
+cue.setAttribute('popover','manual')
+cue.innerHTML='<section><span class="dropPlus" aria-hidden="true"></span><strong>Drop it here</strong><small>3D model · GLB</small></section>'
+document.body.append(cue)
+function clearCue(){if(cue.matches(':popover-open'))cue.hidePopover()}
+function showCue(e){
+ const data=e.dataTransfer
+ if(!$('#welcome').hidden||!data?.types.includes('Files'))return
+ e.preventDefault()
+ const files=Array.from(data.items||[]).filter(x=>x.kind==='file')
+ if(document.querySelector('#model-review').open||files.length>1||files.some(f=>f.type&&!['model/gltf-binary','application/octet-stream','application/gltf-buffer','application/x-glb'].includes(f.type))){
+  data.dropEffect='none';clearCue();return
+ }
+ data.dropEffect='copy'
+ if(!cue.matches(':popover-open'))cue.showPopover()
+}
+window.addEventListener('dragenter',showCue)
+window.addEventListener('dragover',showCue)
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearCue()})
+for(const event of ['drop','dragend','blur','pagehide'])window.addEventListener(event,clearCue,true)
+window.addEventListener('drop',e=>{
+ if(!$('#welcome').hidden||!e.dataTransfer?.files.length||e.target.closest('#model-drop')||document.querySelector('#model-review').open )return
+ if(d.open)d.close()
+ e.preventDefault()
+ intro(cards.length-1)
+ document.querySelector('#model-drop').dispatchEvent(new DragEvent('drop',{dataTransfer:e.dataTransfer,cancelable:true}))
+})
+let page=0
+function intro(i){
+ page=i
+ if(cards[i+1]){const next=new Image();next.fetchPriority="low";next.src=cards[i+1][2]+".jpg"}
+ document.body.append(modelPane)
+ modelPane.hidden=i!==cards.length-1
+ tourBox.classList.toggle('last',!modelPane.hidden)
+ const [title,copy,src,alt]=cards[i]
+ tourBox.innerHTML=`<article><div aria-live="polite"><h2 id="tourTitle">${title}</h2><p id="tourBody">${copy}</p></div><img src="${src}.jpg" alt="${alt}"></article><footer>${b(i?'Back':'Skip',i?'intro(page-1)':'endTour()','','plain')}${b(i===cards.length-1?'Get started':'Next',i===cards.length-1?'endTour()':'intro(page+1)','','black')}</footer><div class="steps" role="img" aria-label="Step ${i+1} of ${cards.length}">${cards.map((_,n)=>'<i class="'+(n===i?'active':'')+'"></i>').join('')}</div>`
+ tourBox.querySelector('article div').append(modelPane);if(!tourBox.open)tourBox.showModal()
+ tourBox.scrollTop=0
+ tourBox.querySelector('.black').focus({preventScroll:true})
+}
+function endTour(){localStorage.setItem(tourKey,'seen');tourBox.close()}
+tourBox.oncancel=endTour
+tourBox.onkeydown=e=>{
+ if(e.key==='ArrowRight'&&page<cards.length-1)intro(page+1)
+ if(e.key==='ArrowLeft'&&page>0)intro(page-1)
+}
+function enterApp(){
+window.onhashchange=route
+const incoming=location.hash
+route()
+function showReceipt(){if(location.hash.startsWith('#submission='))intro(cards.length-1)}
+window.addEventListener('hashchange',showReceipt)
+showReceipt()
+if(!incoming&&!localStorage.getItem(tourKey))intro(0)
+}
+</script><script src="account.js"></script><script src="play.js"></script></html>
