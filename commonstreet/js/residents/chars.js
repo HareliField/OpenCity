@@ -192,14 +192,16 @@ function fitDepartmentPortrait(c,portraitName){
 
 /* Measure the front of the actual shirt, coat or waistcoat at the clip location.
    Quantized attributes must be normalized before doing CPU skinning in three r128. */
-function uniformMount(name,lateral,belowCollar,face=1){
- const key=name+'/'+lateral+'/'+belowCollar+'/'+face;
- if(departmentMounts.has(key))return departmentMounts.get(key);
- const model=TPL[name].scene,bones=nodeMap(model);
+// A single fitting can sample two dozen points on the same posed shirt.
+// Reuse its double-precision coordinates within this task, then keep only
+// the small final attachment transforms. Never share a live actor's pose.
+const fittingSurfaces=new WeakMap();
+function uniformSurface(model){
+ const cached=fittingSurfaces.get(model);
+ if(cached)return cached;
+ const bones=nodeMap(model),parts=[];
  model.updateMatrixWorld(true);
  const neck=bones.Bip01_Neck.getWorldPosition(new V3());
- const ray=new THREE.Ray(new V3(neck.x+lateral,neck.y-belowCollar,neck.z+face*.8),new V3(0,0,-face));
- const hit=new V3(),surface=new V3(),normal=new V3(0,0,face);let found=false;
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||!/_body$/i.test(mesh.material.name))return;
   const geometry=mesh.geometry,{position,skinIndex,skinWeight}=geometry.attributes;
@@ -207,29 +209,52 @@ function uniformMount(name,lateral,belowCollar,face=1){
    return !a.normalized?1:array instanceof Int16Array?32767:array instanceof Uint16Array?65535:array instanceof Int8Array?127:255;};
   const pointUnit=unit(position),weightUnit=unit(skinWeight),point=new V3(),weighted=new V3();
   const transforms=mesh.skeleton.bones.map((b,i)=>b.matrixWorld.clone().multiply(mesh.skeleton.boneInverses[i]));
-  const verts=[];
+  const verts=new Float64Array(position.count*3),v=new V3();
   for(let i=0;i<position.count;i++){
    point.fromBufferAttribute(position,i).divideScalar(pointUnit).applyMatrix4(mesh.bindMatrix);
-   const v=new V3();
+   v.set(0,0,0);
    for(const get of ['getX','getY','getZ','getW']){
     const w=skinWeight[get](i)/weightUnit;
     if(w)v.addScaledVector(weighted.copy(point).applyMatrix4(transforms[skinIndex[get](i)]),w);
    }
-   verts.push(v.applyMatrix4(mesh.bindMatrixInverse).applyMatrix4(mesh.matrixWorld));
+   v.applyMatrix4(mesh.bindMatrixInverse).applyMatrix4(mesh.matrixWorld).toArray(verts,i*3);
   }
-  const index=geometry.index;
-  for(let i=0;i<(index?index.count:verts.length);i+=3){
-   const a=verts[index?index.getX(i):i],b=verts[index?index.getX(i+1):i+1],d=verts[index?index.getX(i+2):i+2];
+  parts.push({verts,index:geometry.index});
+ });
+ const result={neck,parts,spine:bones.Bip01_Spine2.matrixWorld.clone().invert()};
+ if(typeof queueMicrotask==='function'){
+  fittingSurfaces.set(model,result);
+  queueMicrotask(()=>fittingSurfaces.delete(model));
+ }
+ return result;
+}
+function uniformMount(name,lateral,belowCollar,face=1){
+ const model=TPL[name].scene;
+ const key=(model.uuid||name)+'/'+lateral+'/'+belowCollar+'/'+face;
+ if(departmentMounts.has(key))return departmentMounts.get(key);
+ const {neck,parts,spine}=uniformSurface(model);
+ const x=neck.x+lateral,y=neck.y-belowCollar;
+ const ray=new THREE.Ray(new V3(x,y,neck.z+face*.8),new V3(0,0,-face));
+ const a=new V3(),b=new V3(),d=new V3(),hit=new V3(),surface=new V3(),normal=new V3(0,0,face);
+ let found=false;
+ for(const {verts,index} of parts){
+  for(let i=0;i<(index?index.count:verts.length/3);i+=3){
+   const ia=3*(index?index.getX(i):i),ib=3*(index?index.getX(i+1):i+1),ic=3*(index?index.getX(i+2):i+2);
+   // The fitting ray is parallel to Z. Reject only triangles whose
+   // projected bounds miss the sample, with a small roundoff guard.
+   if(x<Math.min(verts[ia],verts[ib],verts[ic])-1e-8||x>Math.max(verts[ia],verts[ib],verts[ic])+1e-8||
+      y<Math.min(verts[ia+1],verts[ib+1],verts[ic+1])-1e-8||y>Math.max(verts[ia+1],verts[ib+1],verts[ic+1])+1e-8)continue;
+   a.fromArray(verts,ia);b.fromArray(verts,ib);d.fromArray(verts,ic);
    if(ray.intersectTriangle(a,b,d,false,hit)&&(!found||face*(hit.z-surface.z)>0)){
     surface.copy(hit);THREE.Triangle.getNormal(a,b,d,normal);if(face*normal.z<0)normal.negate();found=true;
    }
   }
- });
+ }
  if(!found)surface.set(ray.origin.x,ray.origin.y,neck.z+face*.14);
  // Keep the clip upright on the shirt even when the sampled seam is steep.
  normal.z=face*Math.max(face*normal.z,.7);normal.normalize();
  const rotation=new THREE.Quaternion().setFromUnitVectors(new V3(0,0,1),normal);
- const mount=bones.Bip01_Spine2.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(surface,rotation,new V3(1,1,1)));
+ const mount=spine.clone().multiply(new THREE.Matrix4().compose(surface,rotation,new V3(1,1,1)));
  departmentMounts.set(key,mount);return mount;
 }
 function attachDepartmentClip(c,clip,x,drop){

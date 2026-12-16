@@ -91,7 +91,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
-| Visible surfaces, instancing, moving window leaves and distant foliage | `node tests/city-view-test.js`, `node tests/scenery-lod-test.js`, `node tests/contact-light-test.js`, `node tests/texture-sharing-test.js` |
+| Visible surfaces, instancing, moving window leaves and distant foliage | `node tests/city-view-test.js`, `node tests/city-fixtures-test.js`, `node tests/scenery-lod-test.js`, `node tests/contact-light-test.js`, `node tests/texture-sharing-test.js` |
 | Collision alignment, detached parts, re-entry and test cart | `node tests/assembly-test.js`, `node tests/fixture-stream-test.js`, `node tests/workshop-impact-test.js` |
 | Street furniture and two-wheelers | `node tests/esplanade-test.js`, `node tests/cycle-works-test.js`, `node tests/cycle-ride-test.js` |
 | Furnished floors, office and branch | `node tests/room-furniture-test.js`, `node tests/room-placement-test.js`, `node tests/fitting-pool-test.js`, `node tests/bank-hall-test.js`, `node tests/bookseller-test.js` |
@@ -114,7 +114,7 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |
 | Environment and coast | `node tests/weather-test.js`, `node tests/lighthouse-test.js` |
 | Scenery models and decoration | `node tests/city-asset-test.js` |
-| Resident assets | `node tests/resident-cast-test.js`, `node tests/resident-secondary-test.js` |
+| Resident assets | `node tests/resident-cast-test.js`, `node tests/uniform-surface-test.js`, `node tests/resident-secondary-test.js` |
 | Resident routines and roles | `node tests/resident-test.js`, `node tests/officer-rig-test.js`, `node tests/pavement-test.js` |
 | Police, traffic tickets and cases | `node tests/police-test.js`, `node tests/traffic-ticket-test.js`, `node tests/street-case-test.js`, `node tests/scene-response-test.js` |
 

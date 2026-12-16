@@ -446,7 +446,10 @@ function placeRoomFurniture(block,M,kind,u,depth,y,dims,room=null){
   if(mesh.isMesh){
    const g=mesh.geometry.clone().applyMatrix4(transform);
    if(room!=null)addGeo(groundLightMaterial(mesh.material,room),markGroundLight(g,room),false);
-   else addGeo(mesh.material,g,false);
+   else{
+    globalThis.CityView?.placeFixture?.(g,mesh,transform);
+    addGeo(mesh.material,g,false);
+   }
   }
  });
  const [w,h,d]=dims;

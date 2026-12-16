@@ -98,6 +98,10 @@ In the full city, the foundation consists of multiple slabs around the shafts an
 
 Distant metal window frames and fire escapes share a box mesh wherever all corners match. A moving sash updates its source transform before the sector repacks visible instances. The full city on High also draws the opening street in four directions behind the title so that starting a turn can reuse the programs. This preparation can extend startup. It does not advance the simulation.
 
+Repeated opaque stock and display cases use shared geometry. [Room placement](../../commonstreet/js/buildings/access.js) registers a transform for each copy in [CityView](../../commonstreet/js/city-view.js). In Three r128 a geometry clone shares its source’s user data, so the transform is keyed by the copy itself. [The fixture test](../../commonstreet/tests/city-fixtures-test.js) checks opposed cameras, travel and return. Static batches omit unused UVs on plain untextured surfaces, keep binary UVs exactly in normalized bytes and store in-range linear vertex colours in normalized 16-bit channels.
+
+[Uniform fitting](../../commonstreet/js/residents/chars.js) reuses the posed source surface while sampling multiple locations on the same garment. A microtask releases temporary coordinates. The [fit check](../../commonstreet/tests/uniform-surface-test.js) compares front, back, fallback and shared templates.
+
 ## The cost of drawing the street twice
 
 [`capturePlanar`](../../commonstreet/js/core.js) reflects the camera across a plane and renders the scene into a texture. It hides selected objects during capture, turns off shadow updates for that pass and restores the previous render state afterward. The [wet road shader](driving.md#where-the-road-gets-its-state) samples the result.

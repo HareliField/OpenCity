@@ -311,7 +311,7 @@ function mergeGeos(geos,attrs){attrs=attrs||['position','normal','uv'];const ext
  const m=new THREE.BufferGeometry();for(const a of all)m.setAttribute(a,new THREE.BufferAttribute(arr[a].d,arr[a].it));m.setIndex(new THREE.BufferAttribute(idx,1));m.computeBoundingSphere();return m;}
 function flushBuckets(){
  for(const b of buckets.values()){
-  scene.add(CityView.batch(b,mergeGeos));
+  const mesh=CityView.batch(b,mergeGeos);if(mesh)scene.add(mesh);
   for(const g of b.geos)g.dispose();
  }
  buckets.clear();

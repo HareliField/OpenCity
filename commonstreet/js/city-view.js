@@ -61,7 +61,63 @@ globalThis.CityView=(()=>{
   if(span>4.4||y>2.5)return 1;
   return span>1.35?2:3;
  }
+ // Repeated room fixtures already have a shared template. Retain one copy
+ // with the original per-sector distance tests, including its smaller parts.
+ const stock=new Map(),placements=new WeakMap();
+ function placeFixture(g,source,matrix){
+  // In r128 the clone and the template share userData. The transform
+  // belongs to this particular copy, including across strip flushes.
+  if(full)placements.set(g,{source,matrix});
+ }
+ function fixtureBatch(b){
+  if(!full||b.shadow||b.layer||!b.geos.length||b.mat.transparent||!b.mat.isMeshStandardMaterial||
+     b.mat.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile||
+     b.mat.displacementMap||!b.geos.every(g=>placements.has(g)))return false;
+  const bounds=new THREE.Box3();
+  for(const g of b.geos)bounds.union(g.boundingBox);
+  for(const g of b.geos){
+   const {source,matrix}=placements.get(g);
+   let state=stock.get(source);
+   if(!state){
+    state={rows:[],near:[],seen:[],mesh:null};stock.set(source,state);
+   }
+   const rank=classify(g),box=g.boundingBox.clone().expandByScalar(.002);
+   state.rows.push({bounds,rank,box,matrix});
+  }
+  return true;
+ }
+ function installStock(){
+  for(const [source,state]of stock){
+   const mesh=new THREE.InstancedMesh(source.geometry,source.material,state.rows.length);
+   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;
+   mesh.name='Room fixtures';mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+   mesh.visible=false;state.mesh=mesh;
+   scene.add(mesh);
+  }
+ }
+ function drawStock(state,outside){
+  const {near,seen,mesh}=state;
+  let n=0,changed=false;
+  for(const row of near){
+   if(outside&&outside(row.box))continue;
+   if(seen[n]!==row){
+    changed=true;seen[n]=row;mesh.setMatrixAt(n,row.matrix);
+   }
+   n++;
+  }
+  mesh.count=n;mesh.visible=n>0;
+  if(changed)mesh.instanceMatrix.needsUpdate=true;
+ }
+ function collectStock(pos,r){
+  for(const state of stock.values()){
+   state.near.length=0;
+   for(const row of state.rows)if(distanceSquared(row.bounds,pos.x,pos.y,pos.z)<=r[row.rank]**2)
+    state.near.push(row);
+   drawStock(state);
+  }
+ }
  function batch(b,merge) {
+  if(fixtureBatch(b))return null;
   const group=[[],[],[],[]],counts=[0,0,0,0],bounds=new THREE.Box3();
   for(const g of b.geos){
    const rank=classify(g);
@@ -115,7 +171,33 @@ globalThis.CityView=(()=>{
   saved+=src.byteLength-out.byteLength;
   g.setAttribute('normal',new THREE.BufferAttribute(out,3,true));
  }
+ // Only immutable city batches enter here. A default untextured material
+ // has no UV input. Leave UVs intact on custom programs and mapped surfaces.
+ function packSurface(g,m){
+  packNormals(g);
+  if(!full)return;
+  const {uv,color}=g.attributes;
+  if(uv&&m.isMeshStandardMaterial&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile&&
+     m.onBuild===THREE.Material.prototype.onBuild&&!Object.hasOwn(m.defines||{},'USE_UV')&&
+     !Object.keys(m).some(k=>m[k]?.isTexture&&k!=='envMap'))g.deleteAttribute('uv');
+  else if(uv&&!uv.normalized&&uv.array instanceof Float32Array&&uv.itemSize===2){
+   let binary=true;
+   for(const v of uv.array)if(v!==0&&v!==1){binary=false;break;}
+   if(binary){
+    const a=new Uint8Array(uv.array.length);
+    for(let i=0;i<a.length;i++)a[i]=uv.array[i]*255;
+    g.setAttribute('uv',new THREE.BufferAttribute(a,2,true));
+   }
+  }
+  if(!m.isMeshStandardMaterial||!color||color.normalized||!(color.array instanceof Float32Array)||color.itemSize!==3)return;
+  const src=color.array;
+  for(let i=0;i<src.length;i++)if(!(src[i]>=0&&src[i]<=1))return;
+  const packed=new Uint16Array(src.length);
+  for(let i=0;i<src.length;i++)packed[i]=Math.round(src[i]*65535);
+  g.setAttribute('color',new THREE.BufferAttribute(packed,3,true));
+ }
  function indexCity(merge) {
+  installStock();
   const byMaterial=new Map(),plain=[];
   for(const row of records) {
    const m=row.mesh,g=m.geometry;
@@ -133,7 +215,7 @@ globalThis.CityView=(()=>{
    if(rows.length<3){plain.push(...rows);continue;}
    const first=rows[0].mesh;
    const g=merge(rows.map(r=>r.mesh.geometry));
-   packNormals(g);
+   packSurface(g,first.material);
    const src=g.index.array.slice();
    g.index.setUsage(THREE.DynamicDrawUsage);
    let start=0;
@@ -161,7 +243,7 @@ globalThis.CityView=(()=>{
    if(perEye)for(const mesh of [cluster.near,cluster.far])eyeBatch(mesh,[]);
   }
   if(perEye)for(const row of plain){
-   packNormals(row.mesh.geometry);
+   packSurface(row.mesh.geometry,row.mesh.material);
    eyeBatch(row.mesh,row.spans);
   }
   records.length=0;records.push(...plain);
@@ -224,6 +306,7 @@ globalThis.CityView=(()=>{
   return pages;
  }
  const eyeBatches=new Map(),changedEyes=[];
+ let stockEye=false;
  const identity=new THREE.Matrix4(),kept=[];
  let bytes=0;
  function eyeBatch(mesh,pages){
@@ -273,7 +356,11 @@ globalThis.CityView=(()=>{
   return sunVolume.setFromProjectionMatrix(sunProjection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
  }
  function selectEye(c,standardSun,outside){
-  if(!perEye||changedEyes.length)return;
+  if(!perEye||changedEyes.length||stockEye)return;
+  if(stock.size){
+   stockEye=true;
+   for(const state of stock.values())drawStock(state,outside);
+  }
   const shade=fitSun(standardSun);
   for(const state of eyeBatches.values()){
    const {mesh:m,geometry:g,pages}=state;
@@ -310,6 +397,10 @@ globalThis.CityView=(()=>{
   selectEye(c,standardSun,outsidePass);
  }
  function restoreEye(){
+  if(stockEye){
+   stockEye=false;
+   for(const state of stock.values())drawStock(state);
+  }
   for(const s of changedEyes){
    s.mesh.visible=true;s.mesh.geometry=s.geometry;
    s.geometry.setDrawRange(s.start,s.count);
@@ -396,6 +487,7 @@ globalThis.CityView=(()=>{
   eye.copy(pos);quality=level;
   const r=ranges[level],shadowReach=[61,83,bounded?78:116][level]**2;
   const x=pos.x,y=pos.y,z=pos.z;
+  collectStock(pos,r);
   if(clusters.length||interiorBatches.size){
    look.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
    vp.copy(camera.projectionMatrix);
@@ -516,6 +608,6 @@ globalThis.CityView=(()=>{
   renderer.shadowMap.needsUpdate=refresh;
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
-  batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
-  full,bounded,warmStreet,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
+  batch,placeFixture,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
+  full,bounded,packSurface,warmStreet,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
 })();
