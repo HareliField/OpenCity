@@ -197,6 +197,7 @@ globalThis.CityView=(()=>{
   g.setAttribute('color',new THREE.BufferAttribute(packed,3,true));
  }
  function indexCity(merge) {
+  globalThis.CityTextures?.trim?.();
   installStock();
   const byMaterial=new Map(),plain=[];
   for(const row of records) {

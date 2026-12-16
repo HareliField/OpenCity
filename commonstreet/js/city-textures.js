@@ -64,7 +64,10 @@ globalThis.CityTextures=(()=>{
      !renderer.extensions.has('WEBGL_compressed_texture_astc'))return;
   try{
    const manifest=await fetch('tex/astc/index.json',{cache:'no-store'});
-   if(manifest.ok)table=await manifest.json();
+   if(manifest.ok){
+    table=await manifest.json();
+    await preloadSurfaces(table?.surfaces);
+   }
   }catch{ /* An incomplete optional cache always falls back to the original. */ }
  }
  async function hash(bytes){
@@ -83,6 +86,43 @@ globalThis.CityTextures=(()=>{
   if(offset!==data.byteLength)return;
   return levels;
  }
+ // Ordinary TextureLoader images are uploaded bottom-up. These verified
+ // blocks were flipped before compression. glTF uses the other orientation.
+ const materials=new Map();
+ async function preloadSurfaces(entries){
+  if(QUALITY.level!==2||!globalThis.CityView?.full||!entries)return;
+  const jobs=Object.entries(entries).filter(([path])=>/^tex\/[a-zA-Z0-9_-]+_[dnr]\.webp$/.test(path));
+  async function next(){
+   while(jobs.length){
+    const [path,entry]=jobs.pop();
+    try{
+     const [key,w,h,id]=entry;
+     if(!/^[a-f0-9]{64}$/.test(key)||!valid(w,h,id))continue;
+     const response=await fetch(path);
+     if(!response.ok||await hash(await response.arrayBuffer())!==key)continue;
+     const levels=levelsFor(await blocks(id),w,h);
+     if(levels)materials.set(path,{w,h,id,levels});
+    }catch{ /* The normal loader can still read the original image. */ }
+   }
+  }
+  await Promise.all([next(),next(),next(),next()]);
+ }
+ function surface(path){
+  const spec=materials.get(path);
+  if(!spec)return;
+  materials.delete(path);
+  const {levels,w,h,id}=spec;
+  const texture=new THREE.CompressedTexture(levels,w,h,THREE.RGBA_ASTC_4x4_Format);
+  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+  texture.name=path;texture.flipY=false;texture.needsUpdate=true;
+  track(texture,id);
+  loaded++;bytes+=levels[0].data.buffer.byteLength;rawBytes+=w*h*4;
+  return texture;
+ }
+ function valid(w,h,id){
+  return [w,h].every(n=>Number.isInteger(n)&&n>0&&n<=renderer.capabilities.maxTextureSize)&&
+   typeof id==='string'&&/^[0-9a-f]{64}$/.test(id);
+ }
  async function read(parser,index,source){
   let input;
   if(source.bufferView!==undefined)input=await parser.getDependency('bufferView',source.bufferView);
@@ -94,8 +134,7 @@ globalThis.CityTextures=(()=>{
   const entry=table[await hash(input)];
   if(!entry)return;
   const [width,height,id]=entry;
-  if(![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=renderer.capabilities.maxTextureSize)||
-     !/^[0-9a-f]{64}$/.test(id))return;
+  if(!valid(width,height,id))return;
   const data=await blocks(id),levels=levelsFor(data,width,height);
   if(!levels)return;
   const def=parser.json.textures[index],sampler=parser.json.samplers?.[def.sampler]||{};
@@ -125,5 +164,5 @@ globalThis.CityTextures=(()=>{
    return {name:'CityTextureCache'};
   });
  }
- return {prepare,attach,get blocked(){return blocked;},stats:()=>({loaded,bytes,rawBytes,discarded})};
+ return {prepare,attach,surface,trim:()=>materials.clear(),get blocked(){return blocked;},stats:()=>({loaded,bytes,rawBytes,discarded})};
 })();

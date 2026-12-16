@@ -58,6 +58,28 @@ def encode(ctx, image):
         image = image.resize(tuple(max(1, n // 2) for n in image.size), Image.Resampling.BOX)
 
 
+def surfaces(ctx):
+    # glTF and ordinary TextureLoader images have opposite vertical
+    # orientations. Keep the two entries distinct even for identical bytes.
+    entries = {}
+    for path in sorted((GAME / 'tex').glob('*_[dnr].webp')):
+        raw = path.read_bytes()
+        image = Image.open(io.BytesIO(raw))
+        if image.width * image.height < 512**2 or image.width % 4 or image.height % 4:
+            continue
+        image = image.convert('RGBA')
+        if image.getextrema()[3] != (255, 255):
+            continue
+        blocks = encode(ctx, image.transpose(Image.Transpose.FLIP_TOP_BOTTOM))
+        if not blocks:
+            continue
+        digest = hashlib.sha256(blocks).hexdigest()
+        (OUT / (digest + '.bin')).write_bytes(blocks)
+        entries[path.relative_to(GAME).as_posix()] = [
+            hashlib.sha256(raw).hexdigest(), image.width, image.height, digest]
+    return entries
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     ctx = ASTCContext(ASTCConfig(ASTCProfile.LDR, 4, 4, quality=45), threads=2)
@@ -83,10 +105,12 @@ def main():
         (OUT / (digest + '.bin')).write_bytes(blocks)
         entries[key] = [image.width, image.height, digest]
         print(len(entries), image.size, flush=True)
+    entries['surfaces'] = surfaces(cast)
     temp = OUT / 'index.tmp'
     temp.write_text(json.dumps(entries, sort_keys=True))
     temp.replace(OUT / 'index.json')
-    print('Cached images', len(entries), 'out of', len(seen))
+    print('Cached model images', len(entries) - 1, 'out of', len(seen),
+          'and', len(entries['surfaces']), 'street maps')
 
 
 if __name__ == '__main__':

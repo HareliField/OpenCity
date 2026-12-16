@@ -3,7 +3,7 @@ const TLD=new THREE.TextureLoader();const TEXC={};
 function T(name,kind,rep=1,srgb=false){
  const url='tex/'+name+'_'+kind+'.webp',key=url+'/'+rep+'/'+srgb;
  if(!TEXC[key]){
-  const t=TLD.load(url);
+  const t=globalThis.CityTextures?.surface?.(url)||TLD.load(url);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;
   if(srgb)t.encoding=THREE.sRGBEncoding;
   t.repeat.set(rep,rep);TEXC[key]=t;

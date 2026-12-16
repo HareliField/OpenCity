@@ -105,6 +105,28 @@ async function cache(){
  corrupt=true;
  assert.equal(await parser.loadTextureImage(0,{bufferView:0}),'native');
  assert.equal(ctx.CityTextures.stats().loaded,1);
+ // Ordinary web textures were flipped offline, before compressing each
+ // level. Accept only the named city file with matching source and blocks.
+ const url='tex/road_d.webp',other='tex/brick_n.webp',urls=[];
+ const entries={surfaces:{[url]:[hash(input),4,4,hash(block)],[other]:[hash(block),4,4,hash(block)],
+  '../invalid.webp':[hash(input),4,4,hash(block)]}};
+ ctx.fetch=async path=>{
+  urls.push(path);
+  return {ok:true,json:async()=>entries,arrayBuffer:async()=>path.endsWith('.bin')?block:input};
+ };
+ const prepare=()=>ctx.CityTextures.prepare({headers:new Set(['X-Commonstreet-ASTC'])});
+ await prepare();
+ const road=ctx.CityTextures.surface(url);
+ assert(road.isCompressedTexture&&!road.flipY&&!road.generateMipmaps);
+ assert.equal(road.mipmaps.length,3);assert.equal(road.image.width,4);
+ assert.equal(ctx.CityTextures.surface(url),undefined);
+ assert.equal(ctx.CityTextures.surface(other),undefined);
+ assert(!urls.includes('../invalid.webp'));
+ road.onUpdate(road);handlers.webglcontextlost();await handlers.webglcontextrestored();
+ assert.equal(road.mipmaps[0].data.length,16);road.dispose();
+ await prepare();ctx.CityTextures.trim();assert.equal(ctx.CityTextures.surface(url),undefined);
+ ctx.QUALITY.level=1;urls.length=0;await prepare();
+ assert.equal(ctx.CityTextures.surface(url),undefined);assert(!urls.includes(url));
  console.log('Full city reflected views, shadow updates, spotlight reuse, visibility and ASTC fallback passed.');
 }
 cache().catch(e=>{console.error(e);process.exitCode=1;});
