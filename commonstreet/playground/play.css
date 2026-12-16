@@ -4,7 +4,7 @@ body.inGame>main,body.inGame>#about,body.inGame>#foot{display:none}
 #gameHost iframe{border:none;width:100%;height:100%;display:block}
 #gameLoad{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:white;padding:24px;gap:12px}
 
-#gameLoad .art{width:min(242px,65vw)}
+
 #gameLoad [role=status]{font-size:16px;line-height:1.5;max-width:85vw;text-align:center;font-variant-numeric:tabular-nums}
 #gameNav{position:absolute;z-index:1;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px}
 #gameNav button{padding:0 12px;height:40px;white-space:nowrap;background:#fffffff2;border:none;color:#191919;box-shadow:0 2px 8px #0002;font-size:14px}
@@ -17,3 +17,12 @@ body.inGame>main,body.inGame>#about,body.inGame>#foot{display:none}
  #gameHost:has(#gameLoad:not([hidden])) #gameNav{bottom:auto;top:14px}
 }
 @media(max-width:480px){#gameHost:has(#gameLoad[hidden]) #gameBack span{display:none}}
+
+#gameHost:has(#gameLoad:not([hidden])) iframe{visibility:hidden}
+#gameHost #gameLoad{background:white;color:#171717;gap:22px}
+#gameHost #gameLoad .art{width:min(260px,62vw);filter:none}
+#gameHost #gameLoad [role=status]{margin-top:-10px;color:#686868;font-size:14px}
+#gameHost #gameLoad progress{appearance:none;border:0;width:min(220px,55vw);height:3px;border-radius:8px;overflow:hidden;background:#eaeaea;accent-color:#171717}
+#gameLoad progress::-webkit-progress-bar{background:#eaeaea}
+#gameLoad progress::-webkit-progress-value{background:#171717;border-radius:8px;transition:width .18s}
+#gameHost:has(#gameLoad:not([hidden])) #gameBack{color:#333}

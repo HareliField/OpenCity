@@ -9,12 +9,13 @@ function play(version){
   <button id="gameBack" aria-label="Back to site">${icon('back')}<span>Back to site</span></button>
   <button id="gameMenu" aria-label="Pause game" hidden><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1.4"/><rect x="9.5" y="2" width="3.5" height="12" rx="1.4"/></svg></button>
  </nav>
- <div id="gameLoad">${art}<div role="status">Loading…</div></div>`
+ <div id="gameLoad">${art.replaceAll('palm','loadingPalm')}<progress aria-label="Loading game" max="100" value="1"></progress><div role="status">Loading…</div></div>`
  const frame=host.querySelector('iframe'),load=host.querySelector('#gameLoad'),menu=host.querySelector('#gameMenu')
  const sessionRef=session={host,frame,version,returnFocus:document.activeElement}
  const status=load.querySelector('[role=status]')
  const failure=message=>{
   sessionRef.observer?.disconnect()
+  load.querySelector('progress').hidden=true
   status.textContent=message
  }
  host.querySelector('#gameBack').onclick=leave
@@ -36,8 +37,10 @@ function play(version){
     return
    }
    if(start.textContent.includes('RETRY'))return failure(doc.getElementById('load').textContent)
-   const percent=Number(bar.getAttribute('aria-valuenow'))
-   status.textContent=percent>0 ? 'Loading… '+percent+'%' : 'Loading…'
+   const percent=Number(bar.getAttribute('aria-valuenow'))||0
+   load.querySelector('progress').value=percent
+   const step=doc.getElementById('load').textContent.trim().replace(/\s*\d+%$/, '')
+   status.textContent=(step||'Loading…')+' '+percent+'%'
   }
   sessionRef.observer=new MutationObserver(sync)
   for(const el of [bar,hud,start,doc.getElementById('load')])sessionRef.observer.observe(el,{attributes:true,childList:true,subtree:true,characterData:true})
