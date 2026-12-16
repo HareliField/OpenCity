@@ -127,3 +127,27 @@ assert.equal(rebuilt.rows[1].calls,41);
 assert.equal(rebuilt.rows[1].resources.contextRestores,1);
 assert.equal(rebuilt.rows[1].resources.textures,8);
 console.log('Frame meter counts all passes, preserves stalls and separates pauses, restores and quality changes.');
+
+context.renderer.info=info;
+
+// Presentation windows never span a pause, a mode change or the end
+// of a partial sample. A real stall of two seconds can leave zero frames.
+meter.restart();frame(16);
+for(let i=0;i<100;i++)frame(20);
+assert.equal(meter.report().all.minimumFps2s,50);
+assert.equal(meter.report().all.slowerThan50,0);
+frame(2000);
+assert.equal(meter.report().all.minimumFps2s,.5);
+frame(2001);
+assert.equal(meter.report().all.minimumFps2s,0);
+meter.restart();frame(1);frame(1500);hide();frame(5000);frame(1500);
+assert.equal(meter.report().all.minimumFps2s,null);
+meter.restart();frame(10);
+for(let i=0;i<48;i++)frame(1000/24);
+assert.equal(meter.report().all.minimumFps2s,24);
+meter.restart();frame(1);
+const series=Array.from({length:313},(_,i)=>8+(i*79)%71+(i===100?940:0));
+const endpoints=[0];for(const ms of series){frame(ms);endpoints.push(endpoints.at(-1)+ms);}
+const counts=endpoints.filter(t=>t+2000<=endpoints.at(-1)).map(t=>endpoints.filter(x=>t<x&&x<=t+2000).length);
+assert.equal(meter.report().all.minimumFps2s,Math.min(...counts)/2);
+console.log('Rolling two-second FPS, stalls and pause boundaries passed.');

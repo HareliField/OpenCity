@@ -10,6 +10,9 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
  nextDynamic=[];
  moving=[];
  rightEdge=[];
+ // A foundation slab may span the entire level. It must stay queryable
+ // without forcing every ray to visit everything to its right.
+ chunkEnd=[];
  wheelQueries=false;
  wheelRegion=new CANNON.AABB();
  wheelCandidates=[];
@@ -25,7 +28,9 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
   // Only the suspension rays run between collisionPairs and integration, while
   // the sorted bounds are current. Other callers may have moved or added bodies.
   const bodies=this.axisList;
-  if(!this.wheelQueries||this.dirty||bodies[0]!==PH.ground)return super.aabbQuery(world,box,result);
+  const plane=PH.ground?.world===world;
+  if(!this.wheelQueries||this.dirty||(plane&&bodies[0]!==PH.ground))
+   return super.aabbQuery(world,box,result);
   // Wheel origins on the same car are a few metres apart. Collect one
   // padded set in SAP order, then test the exact box for every individual
   // ray. A different car, a long query or the next tick can refill it.
@@ -37,11 +42,15 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
    region.lowerBound.set(a.x-5,a.y-1,a.z-5);
    region.upperBound.set(b.x+5,b.y+1,b.z+5);
    const axis=['x','y','z'][this.axisIndex],end=region.upperBound[axis];
-   if(PH.ground.aabb.overlaps(region))list.push(PH.ground);
-   for(let i=Math.max(1,this.firstOverlap(region.lowerBound[axis]));i<bodies.length;i++){
+   // installWorksPhysics replaces the initial plane with finite bodies.
+   // In that case index zero is real terrain and participates normally.
+   if(plane&&PH.ground.aabb.overlaps(region))list.push(PH.ground);
+   const left=region.lowerBound[axis];
+   for(let i=Math.max(plane?1:0,this.firstOverlap(left));i<bodies.length;i++){
+    if(!(i&15)&&this.chunkEnd[i>>4]<left){i+=15;continue;}
     const body=bodies[i],bounds=body.aabb;
     if(bounds.lowerBound[axis]>end)break;
-    if(bounds.overlaps(region))list.push(body);
+    if(bounds.upperBound[axis]>=left&&bounds.overlaps(region))list.push(body);
    }
   }
   for(let i=0;i<list.length;i++)if(list[i].aabb.overlaps(box))result.push(list[i]);
@@ -54,7 +63,7 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
   const bodies=this.axisList,nextDynamic=this.nextDynamic;
   const axis=['x','y','z'][this.axisIndex];
   this.moving.length=0;
-  let right=-Infinity;
+  let right=-Infinity,chunk=-Infinity;
   const {STATIC,DYNAMIC,SLEEPING}=CANNON.Body;
   // Doors, lifts and other scenery are positioned by the city. Only a dynamic body can respond to their contacts.
   nextDynamic[bodies.length]=bodies.length;
@@ -67,7 +76,12 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
    // A sleeping dynamic may be woken by a collision during this very solve.
    if(dynamic||a.type!==STATIC&&a.sleepState!==SLEEPING)this.moving.push(a);
    // Prefix maximum permits a binary search even for long, overlapping compounds.
-   if(end>right&&a!==PH.ground)right=end;
+   if(!(i&15))chunk=-Infinity;
+   if(a!==PH.ground){
+    if(end>right)right=end;
+    if(end>chunk)chunk=end;
+   }
+   if((i&15)===15||i===bodies.length-1)this.chunkEnd[i>>4]=chunk;
    this.rightEdge[i]=right;
    for(let j=dynamic?i+1:nextDynamic[i+1];j<bodies.length;j=dynamic?j+1:nextDynamic[j+1]){
     const b=bodies[j];
@@ -196,6 +210,7 @@ function sweepRigidContacts(bp){
   }
   const left=lo[axis]+Math.min(0,delta[axis])-reach,right=hi[axis]+Math.max(0,delta[axis])+reach;
   for(let k=bp.firstOverlap(left);k<bodies.length;k++){
+   if(!(k&15)&&bp.chunkEnd[k>>4]<left){k+=15;continue;}
    const b=bodies[k],min=b.aabb.lowerBound,max=b.aabb.upperBound;
    if(min[axis]>right)break;
    if(a===b||!b.collisionResponse)continue;

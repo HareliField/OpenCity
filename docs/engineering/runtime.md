@@ -42,6 +42,8 @@ Use [the optional meter](http://127.0.0.1:8765/index.html?profile=1) in a muted 
 
 The overlay is a rolling window. To measure **the entire run**, use `?profile=1&agent=1`, run `{"op":"clock","paused":false,"seconds":14}`, then use `{"op":"profile"}` after it pauses. The `all` result includes warmup. The `warm` result excludes the first four active seconds after each graphics or resolution change. A short test may have no warm sample. Check the settings list before comparing runs. `{"op":"profile","offset":0,"limit":120}` pages through the raw intervals, including the warmup flag and the previous frame's CPU and drawing counts. The page size limit is 120. The meter flags truncation at 32,768 intervals or 256 graphics changes. It measures active frame intervals in the running game. Loading before the first frame and the interval across a pause or mode switch are outside its scope.
 
+The overlay and the exported summaries include the lowest frame rate over a continuous two-second window. The field `minimumFps2s` counts completed frames in each window and divides by two. A pause or a change of dimensions starts a separate sequence. If no sequence lasts two seconds, the result is null. A two-second window with no completed frames scores zero. Check `worst` alongside this metric because a single long frame can interrupt movement even when the average looks good.
+
 ### Repeating a drive
 
 The optional frame meter starts a fresh capture for a timed clock or a film. The `stages` entries report average and peak JavaScript milliseconds per frame and the mean in intervals slower than 30 fps. A step split into multiple substeps counts all of them. The few milliseconds spent submitting a render are separate from these CPU sections. A slow interval can also reflect the GPU, encoder or system scheduling.
@@ -89,6 +91,10 @@ The [loader](../../commonstreet/js/city-textures.js) checks the local server hea
 [CityView](../../commonstreet/js/city-view.js) packs only completed static normals into normalized vertex attributes. It preserves positions and UVs. Axis-aligned normals use signed bytes exactly. Other unit normals use signed shorts, with a maximum component error of 1/65534. On a shadow refresh, reject static geometry only if both the camera and sun can omit it. A second active shadow light retains the full caster list. The [full city check](../../commonstreet/tests/full-city-test.js) exercises both projections and the drawing modules.
 
 The [street broadphase](../../commonstreet/js/vehicles/phys.js) reuses a padded set of suspension candidates within a fixed tick. The narrow query still tests each wheel in the original order. The walking query rejects ordered runs of fixed rectangles and tests moving panels separately. Compare with the full scans using `node commonstreet/tests/wheel-query-test.js` and `node commonstreet/tests/contact-motion-test.js` from the repository root.
+
+In the full city, the foundation consists of multiple slabs around the shafts and water. The wheel query must include the first finite slab after the original ground plane is removed. The [suspension check](../../commonstreet/tests/wheel-query-test.js) compares individual results and ordering against a full scan in both layouts.
+
+Distant metal window frames and fire escapes share a box mesh wherever all corners match. A moving sash updates its source transform before the sector repacks visible instances. The full city on High also draws the opening street in four directions behind the title so that starting a turn can reuse the programs. This preparation can extend startup. It does not advance the simulation.
 
 ## The cost of drawing the street twice
 

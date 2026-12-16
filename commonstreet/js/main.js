@@ -851,16 +851,20 @@ async function prepareFirstBlock(){
  if(globalThis.VerveSite)fittingTemplate('seat');
  globalThis.VerveLens?.request();
  const pending=Array.from(sceneryModels.values());
- if(globalThis.VerveSite)pending.push(globalThis.WashHouse?.prime?.());
+ const fullHigh=globalThis.CityView?.full&&QUALITY.level===2;
+ const wash=globalThis.WashHouse?.destination?.();
+ if(globalThis.VerveSite||fullHigh&&wash&&Math.hypot(wash.x-pos.x,wash.z-pos.z)<45)
+  pending.push(globalThis.WashHouse?.prime?.());
  for(const s of globalThis.ShopShifts?.records||[]){
   if(s.live?.actor?.ready)pending.push(s.live.actor.ready);
  }
  await settleFirstBlock(pending);
- if(globalThis.VerveSite)streamBuildingFittings(pos);
+ if(globalThis.VerveSite||fullHigh)streamBuildingFittings(pos);
  globalThis.VerveSite?.ground?.prime(player);
  globalThis.ShopShifts?.update(0,pos);
  setLoad('Checking the street view…',.995);
  renderFrame(0);
+ if(fullHigh)await CityView.warmStreet();
  if(globalThis.VerveLens){
   await VerveLens.prepare(renderer,scene,camera);renderFrame(0);
  }
@@ -899,7 +903,7 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  if(qp.get('study')==='player'){setLoad('Fitting player…',.9);await PlayerStudy.prepare(qp);}
  setLoad('Building streets…',.92);await new Promise(r=>setTimeout(r,30));state='building';
  await buildCityRest(decorationsReady,district);CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(district?128:320);initGame();initWeatherCover();setCityEnvironment();
- if(globalThis.VerveSite)await prepareFirstBlock();
+ if(globalThis.VerveSite||globalThis.CityView?.full&&QUALITY.level===2)await prepareFirstBlock();
  else{refreshPhysicalWorld(player.pos.x,player.pos.z);camera.position.set(302,52,390);camera.lookAt(262,4,312);renderFrame(0);}
  setLoad('Ready',1);}
 async function buildCityRest(decorationsReady,district=null){

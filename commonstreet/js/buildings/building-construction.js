@@ -66,11 +66,69 @@ function collectBuildingProxy(block,mat,geometry){
  if(!block.proxyGeometries.has(mat))block.proxyGeometries.set(mat,[]);
  block.proxyGeometries.get(mat).push(geometry);CONSTRUCTION.proxyQueue.add(block);
 }
+// The distant metalwork consists of thousands of transformed copies of
+// the same box. Keep a source matrix per part, including sliding members,
+// and an active prefix per sector. Never touch the shared box vertices.
+function frameMatrices(geos){
+ const unit=unitBox.attributes.position.array,indices=unitBox.index.array;
+ const data=new Float32Array(geos.length*16);
+ let offset=0;
+ for(const g of geos){
+  const p=g.attributes.position.array,n=g.attributes.normal?.array;
+  if(!n||p.length!==unit.length||g.index?.count!==indices.length||g.attributes.color)return null;
+  for(let i=0;i<indices.length;i++)if(g.index.array[i]!==indices[i])return null;
+  // The positive corner has adjacent vertices 5, 2 and 1. Check the
+  // remaining faces as well. Cut, inverted or skew boxes stay as meshes.
+  for(let k=0;k<3;k++){
+   data[offset+k]=p[k]-p[15+k];
+   data[offset+4+k]=p[k]-p[6+k];
+   data[offset+8+k]=p[k]-p[3+k];
+   data[offset+12+k]=(p[k]+p[18+k])*.5;
+  }
+  data[offset+15]=1;
+  for(let j=0;j<3;j++){
+   const a=offset+j*4,b=j*24;
+   const d=Math.hypot(data[a],data[a+1],data[a+2]);
+   if(!(d>0)||n[b]*data[a]+n[b+1]*data[a+1]+n[b+2]*data[a+2]<d*.999999)return null;
+  }
+  for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){
+   const a=offset+k;
+   const value=data[a]*unit[i]+data[a+4]*unit[i+1]+data[a+8]*unit[i+2]+data[a+12];
+   if(!(Math.abs(p[i+k]-value)<=.00013))return null;
+  }
+  offset+=16;
+ }
+ return data;
+}
+function finishFrameSector(sector){
+ const matrices=sector.matrices=new Float32Array(sector.vertices/24*16);
+ let count=0;
+ const bounds=new THREE.Box3(),base=new THREE.Box3().setFromBufferAttribute(unitBox.attributes.position);
+ const pose=new THREE.Matrix4(),box=new THREE.Box3();
+ for(const r of sector.ranges){
+  r.start=count;
+  matrices.set(r.frames,count*16);
+  count+=r.frames.length/16;r.end=count;
+  for(let i=r.start;i<count;i++){
+   pose.fromArray(matrices,16*i);
+   bounds.union(box.copy(base).applyMatrix4(pose));
+  }
+  delete r.frames;
+ }
+ const mesh=sector.mesh=new THREE.InstancedMesh(geometryWithBounds(unitBox,bounds.expandByScalar(2).getBoundingSphere(new THREE.Sphere())),sector.mat,count);
+ mesh.castShadow=mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+ mesh.frustumCulled=true;
+ mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ mesh.instanceMatrix.array.set(matrices);
+ scene.add(mesh);CityView.facade(sector);
+}
 function finishBuildingProxies(finishSectors){
  for(const block of CONSTRUCTION.proxyQueue){
   block.proxies=block.proxies||[];
   for(const [mat,geos] of block.proxyGeometries){
-   const key=Math.floor(block.i/4)+','+Math.floor(block.j/4)+','+mat.uuid;
+   const frames=globalThis.CityView?.full&&mat===MAT.darkMetal&&!mat.map&&!mat.transparent&&
+    !mat.vertexColors&&!mat.displacementMap?frameMatrices(geos):null;
+   const key=Math.floor(block.i/4)+','+Math.floor(block.j/4)+','+mat.uuid+(frames?'/frames':'');
    if(!CONSTRUCTION.proxySectors.has(key))CONSTRUCTION.proxySectors.set(key,{mat,ranges:[]});
    const sector=CONSTRUCTION.proxySectors.get(key);
    // mergeGeos concatenates the vertex arrays. A pair of offsets per ground
@@ -81,13 +139,14 @@ function finishBuildingProxies(finishSectors){
     vertex+=geo.attributes.position.count;
    }
    sector.vertices=vertex;
-   const range={sector,geometry:mergeGeos(geos),hidden:false,culled:false,x:block.i*CELL+CELL/2,z:block.j*CELL+CELL/2};
+   const range={sector,frames,geometry:frames?null:mergeGeos(geos),hidden:false,culled:false,x:block.i*CELL+CELL/2,z:block.j*CELL+CELL/2};
    sector.ranges.push(range);block.proxies.push(range);geos.forEach(g=>g.dispose());
   }
   block.proxyGeometries.clear();
  }CONSTRUCTION.proxyQueue.clear();
  if(!finishSectors)return;
  for(const sector of CONSTRUCTION.proxySectors.values()){
+  if(sector.ranges[0].frames){finishFrameSector(sector);continue;}
   const mesh=new THREE.Mesh(mergeGeos(sector.ranges.map(r=>r.geometry)),sector.mat);
   globalThis.CityView?.packNormals?.(mesh.geometry);
   mesh.castShadow=!sector.mat.transparent;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
@@ -100,6 +159,17 @@ function finishBuildingProxies(finishSectors){
  }CONSTRUCTION.proxySectors.clear();
 }
 function updateProxySector(sector){
+ if(sector.matrices){
+  const mesh=sector.mesh,attr=mesh.instanceMatrix;
+  let count=0;
+  for(const r of sector.ranges)if(!r.hidden&&!r.culled){
+   attr.array.set(sector.matrices.subarray(r.start*16,r.end*16),count*16);
+   count+=r.end-r.start;
+  }
+  mesh.visible=count>0;mesh.count=count;
+  if(count){attr.updateRange.offset=0;attr.updateRange.count=count*16;attr.needsUpdate=true;}
+  return;
+ }
  const g=sector.mesh.geometry;
  if(!sector.original)sector.original=g.index.array.slice();
  let count=0;

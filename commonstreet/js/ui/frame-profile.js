@@ -9,7 +9,28 @@
  // r128 replaces renderer.info on context restore. Read the current
  // counters, and retain the interrupted interval in the exported log.
  let info = renderer.info,rendererRestarts=0;
- let start, split, previous, settings, warm, nextPrint;
+ let start, split, previous, settings, warm, nextPrint, sequence=0;
+ // Minimum number of completed frames in any two consecutive seconds.
+ // The count in (t, t+2s] can only fall as an existing frame exits the
+ // left edge. Evaluate every such edge, including the start of a stall.
+ // A pause or output size change starts a new contiguous sequence.
+ function minimumTwoSeconds(rows){
+  let minimum=Infinity;
+  for(let start=0;start<rows.length;){
+   let end=start+1;
+   while(end<rows.length&&rows[end].sequence===rows[start].sequence)end++;
+   let next=start,span=0;
+   for(let i=start;i<end;i++){
+    while(next<end&&span+rows[next].ms<=2000.000001)span+=rows[next++].ms;
+    if(next===end&&span<1999.999999)break;
+    minimum=Math.min(minimum,(next-i)/2);
+    if(!minimum)return 0;
+    span-=rows[i].ms;
+   }
+   start=end;
+  }
+  return Number.isFinite(minimum)?minimum:null;
+ }
  const samples = [];
  // Keep controller samples apart from the rolling on-screen history.
  // Never grow unbounded if a run is interrupted or the display is very fast.
@@ -70,9 +91,9 @@
    for(const p of Object.values(passes)){
     p.ms=round(p.ms/n);p.calls=Math.round(p.calls/n);p.tris=Math.round(p.tris/n);
    }
-   return {frames:n,stages,passes,seconds:round(seconds),fps:seconds?round(n/seconds):null,
+   return {frames:n,stages,passes,minimumFps2s:minimumTwoSeconds(rows),seconds:round(seconds),fps:seconds?round(n/seconds):null,
     slowerThan24:ms.filter(v=>v>1000/24).length,slowerThan30:ms.filter(v=>v>1000/30).length,
-    over60Budget:ms.filter(v=>v>1000/60).length,p50:at(.5),p95:at(.95),p99:at(.99),worst:at(1),
+    slowerThan50:ms.filter(v=>v>20).length,over60Budget:ms.filter(v=>v>1000/60).length,p50:at(.5),p95:at(.95),p99:at(.99),worst:at(1),
     update:round(sum('update')/n),draw:round(sum('draw')/n),
     calls:Math.round(sum('calls')/n),triangles:Math.round(sum('tris')/n)};
   }
@@ -97,6 +118,7 @@
  }
  function reset() {
   previous = null;
+  sequence++;
   settings = '';
   warm = 0;
   nextPrint = 0;
@@ -106,10 +128,12 @@
   const ms = samples.map(s => s.ms).sort((a,b) => a-b);
   const mean = key => samples.reduce((n,s) => n+s[key], 0) / samples.length;
   const p = q => ms[Math.ceil(ms.length*q)-1].toFixed(1);
+  const minimum=minimumTwoSeconds(samples);
   const slow = ms.filter(n => n > 1000/30).length;
   return [
    settings + ' · ' + ms.length + ' frames · ' + (ms.length * mean('ms') / 1000).toFixed(1) + ' s',
    (1000/mean('ms')).toFixed(1) + ' fps · ' + slow + ' slower than 30 fps',
+   'Lowest 2 s · ' + (minimum===null?'measuring':minimum.toFixed(1)+' fps'),
    'ms  p50 ' + p(.50) + '  p95 ' + p(.95) + '  worst ' + p(1),
    'JS ms  update ' + mean('update').toFixed(1) + '  draw ' + mean('draw').toFixed(1),
    Math.round(mean('calls')) + ' draws · ' + Math.round(mean('tris')/1000) + 'k triangles/frame'
@@ -117,6 +141,7 @@
  }
  function pause() {
   // Exclude pauses, including the interval straddling a hidden browser tab.
+  if(previous)sequence++;
   previous = null;
   phaseMs=passes=null;
  }
@@ -173,7 +198,7 @@
   },
   end() {
    markPass('compose');
-   previous = {update: split-start, draw: performance.now()-split,
+   previous = {sequence,update: split-start, draw: performance.now()-split,
     calls: info.render.calls, tris: info.render.triangles};
    if(phaseMs&&typeof player!=='undefined'&&player){
     const p=player.car?.pos||player.pos;

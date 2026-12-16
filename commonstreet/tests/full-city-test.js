@@ -141,3 +141,46 @@ async function passes(){
  console.log('All seven drawing modules loaded, selected and restored.');
 }
 passes().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Compare all 24 corners, including the second block after the first
+// streams out. A moving sash must update the source, not the live slot.
+{
+ const local=vm.createContext({THREE:T,CityView:{full:true,facade(){}},CELL:64,
+  scene:new T.Scene(),MAT:{darkMetal:new T.MeshStandardMaterial()},unitBox:new T.BoxGeometry()});
+ const evalAt=src=>vm.runInContext(src,local);
+ evalAt(core.slice(core.indexOf('function geometryWithBounds('),core.indexOf('function addGeo(')));
+ evalAt(core.slice(core.indexOf('function mergeGeos('),core.indexOf('function flushBuckets(')));
+ evalAt(code('buildings/building-construction'));evalAt(code('buildings/glazing'));
+ const blocks=[{i:0,j:1},{i:1,j:1}],T0=local.MAT.darkMetal;
+ const boxes=[new T.BoxGeometry(.3,2,.09).translate(40,2,36),
+  new T.BoxGeometry(.05,1,.18).translate(75,1,80)];
+ const unit=local.unitBox.attributes.position,source=unit.array.slice();
+ for(const [i,box]of boxes.entries()){
+  box.aperture={};local.collectBuildingProxy(blocks[i],T0,box);
+  local.finishBuildingProxies(i===1);
+ }
+ const [a,b]=blocks.map(o=>o.proxies[0]);
+ assert.equal(a.sector,b.sector);
+ const {mesh}=a.sector;
+ assert(mesh.isInstancedMesh);
+ function compare(i,box){
+  const m=new T.Matrix4(),q=new T.Vector3(),want=new T.Vector3();
+  mesh.getMatrixAt(i,m);
+  for(let j=0;j<unit.count;j++){
+   q.fromBufferAttribute(unit,j).applyMatrix4(m);
+   want.fromBufferAttribute(box.attributes.position,j);
+   assert(q.distanceTo(want)<.0002);
+  }
+ }
+ compare(0,boxes[0]);compare(1,boxes[1]);
+ a.hidden=true;local.updateProxySector(a.sector);assert.equal(mesh.count,1);compare(0,boxes[1]);
+ const glass=new T.PlaneGeometry();
+ local.Glazing.syncProxy({proxyDirty:true,frameProxy:boxes[1].aperture,
+  glassProxy:{vertex:0,sector:{mesh:{geometry:glass}}},
+  parts:[{role:'frame',sash:{axis:'z'},z0:80.21,width:.18}]});
+ boxes[1].translate(0,0,.3);
+ compare(0,boxes[1]);a.hidden=false;local.updateProxySector(a.sector);
+ compare(0,boxes[0]);compare(1,boxes[1]);assert.deepEqual(unit.array,source);
+ const cut=new T.BoxGeometry();cut.attributes.position.setX(17,4);
+ assert.equal(local.frameMatrices([cut]),null);
+}

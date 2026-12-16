@@ -479,6 +479,37 @@ globalThis.CityView=(()=>{
   }
   return refresh;
  }
+ // Warm the actual starting block behind the loading screen. No simulation
+ // tick, relocation, input or additional city is involved. Submit each
+ // orientation separately so the progress overlay stays responsive.
+ async function warmStreet(){
+  if(!full||QUALITY.level!==2||typeof renderFrame!=='function')return;
+  const initial=camera.quaternion.clone(),up=new THREE.Vector3(0,1,0);
+  const turn=new THREE.Quaternion();
+  const api=renderer.getContext();
+  try{
+   for(const angle of [Math.PI*.5,Math.PI,-Math.PI*.5]){
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(api.isContextLost())return;
+    camera.quaternion.copy(initial).premultiply(turn.setFromAxisAngle(up,angle));
+    renderFrame(0);
+   }
+  }finally{
+   camera.quaternion.copy(initial);camera.updateMatrixWorld();
+  }
+  if(api.isContextLost())return;
+  renderFrame(0);
+  if(!api.fenceSync)return;
+  const fence=api.fenceSync(api.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(!fence)return;
+  try{
+   api.flush();
+   const limit=performance.now()+1500;
+   while(performance.now()<limit&&api.clientWaitSync(fence,0,0)===api.TIMEOUT_EXPIRED){
+    await new Promise(resolve=>setTimeout(resolve,16));
+   }
+  }finally{api.deleteSync(fence);}
+ }
  function beforeMain(refresh) {
   // ShadowMap's autoUpdate=false also applies to mirrors. Request the pass
   // only after they have finished, for the main eye position.
@@ -486,5 +517,5 @@ globalThis.CityView=(()=>{
  }
  return {prepareReview,get coastalReview(){return coastalReview;},
   batch,orderParts,parts,screen,facade,collect,indexCity,prepare,beforeMain,restore,
-  full,bounded,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
+  full,bounded,warmStreet,fitSun,selectFull,selectEye,restoreEye,packNormals,get normalBytesSaved(){return saved;}};
 })();

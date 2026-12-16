@@ -39,12 +39,20 @@ globalThis.Glazing=(()=>{
    }else if(p.role==='frame'){
     if(p.sash){
      const a=p.sash.axis,set=a==='x'?'setX':'setZ',get=a==='x'?'getX':'getZ';
-     for(let k=0;k<unit.count;k++)posts[set](j+k,p[a+'0']+(.5+unit[get](k))*p.width);
+     if(frame.sector.matrices){
+      // frame.vertex still denotes a vertex in the source order. The
+      // active prefix may have moved when surrounding blocks streamed.
+      const m=frame.sector.matrices,row=a==='x'?0:2,offset=j/unit.count*16+row;
+      m[offset]=row===0?p.width:0;m[offset+4]=0;m[offset+8]=row===2?p.width:0;
+      m[offset+12]=p[a+'0']+p.width*.5;
+     }else for(let k=0;k<unit.count;k++)posts[set](j+k,p[a+'0']+(.5+unit[get](k))*p.width);
     }
     j+=unit.count;
    }
   }
-  posts.needsUpdate=quads.needsUpdate=true;holder.proxyDirty=false;
+  if(frame.sector.matrices)updateProxySector(frame.sector);
+  else posts.needsUpdate=true;
+  quads.needsUpdate=true;holder.proxyDirty=false;
  }
  function bind(world,shape,holder,pane){
   shape.glazingPane=pane;shape.body.windowHolder=holder;

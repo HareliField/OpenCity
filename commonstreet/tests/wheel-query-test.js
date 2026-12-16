@@ -36,6 +36,27 @@ run(`
   physStep(PHYS_DT);
  }
  assert.equal(checks,45*4);
+ // The full city removes PH.ground, then lays overlapping finite plates.
+ // Even when the first sorted body is a long floor, skip distant runs.
+ physRemove(PH.ground);
+ const floor=physBox(-4096,4096,-.13,0,-4060,4050);
+ physBox(-42,42,-.1,0,-9,9);
+ const before=checks;
+ for(let frame=0;frame<20;frame++){
+  if(frame===5)physRemove(floor);
+  if(frame===10)physBox(-4096,4096,-.13,0,-4096,4096);
+  physStep(PHYS_DT);
+ }
+ assert.equal(checks-before,80);
+ // AABB overlap results, including ties and the first finite body, must
+ // match for a query away from the car as well.
+ bp.sortList();bp.collisionPairs(PH.w,[],[]);
+ bp.wheelQueries=true;
+ for(const x of [4,4100,0,-34,51]){
+  const q=new CANNON.AABB({lowerBound:new CV(x,-.1,1),upperBound:new CV(x+1,.1,2)});
+  assert.deepEqual(query.call(bp,PH.w,q).map(b=>b.id),stock.call(bp,PH.w,q).map(b=>b.id));
+ }
+ bp.wheelQueries=false;
  bp.aabbQuery=query;
  // A query between steps must see newly streamed geometry and subsequent motion.
  const box=new CANNON.AABB({lowerBound:new CV(8,1,0),upperBound:new CV(9,2,1)});
