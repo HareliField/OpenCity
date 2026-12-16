@@ -219,6 +219,12 @@ function postResize(w,h){if(!POST)return;const pr=renderer.getPixelRatio(),W2=Ma
  if(QUALITY.msaa&&THREE.WebGLMultisampleRenderTarget&&!globalThis.VerveLens?.edge){PP.main=new THREE.WebGLMultisampleRenderTarget(W2,H2,{type:THREE.HalfFloatType});PP.main.samples=QUALITY.msaa;}else PP.main=new THREE.WebGLRenderTarget(W2,H2,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  PP.main.depthTexture=new THREE.DepthTexture(W2,H2,THREE.UnsignedIntType);
  const mk=s=>new THREE.WebGLRenderTarget(Math.max(8,W2*s|0),Math.max(8,H2*s|0),o);PP.occlusion=mk([.425,.5,.6][QUALITY.level]);
+ // ContactLight reads only visibility and depth. Both remain 16-bit
+ // floating point at the same resolution and with the same tap count.
+ if(globalThis.CityView?.full&&THREE.RGFormat){
+  PP.occlusion.texture.format=THREE.RGFormat;
+  PP.occlusion.texture.internalFormat='RG16F';
+ }
  PP.occlusion.texture.magFilter=PP.occlusion.texture.minFilter=THREE.NearestFilter;
  PP.ao.uniforms.texel.value.set(1/W2,1/H2);
  const fragment=ContactLight.ambient([12,18,28][QUALITY.level]);

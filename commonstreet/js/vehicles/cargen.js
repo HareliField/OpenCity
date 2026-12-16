@@ -88,6 +88,27 @@ function carGeo(type){if(CARGEO[type])return CARGEO[type];const s=CARSPEC[type],
  /* per-type livery/seam texture key data */
  return CARGEO[type]={geo,s,zg0,zg1,zg2,zg3,zB,pr};}
 /* ---- materials ---- */
+// Paint seams are black ink on white unless the vehicle carries a livery.
+// r128's luminance sampler returns (v, v, v, 1). Keep the same texels and
+// mip filtering, including the original canvas-to-texture row orientation.
+function seamMap(image,ctx){
+ if(!globalThis.CityView?.full||!THREE.LuminanceFormat||!ctx?.getImageData)return null;
+ const {width:w,height:h}=image;
+ let rgba;
+ try{rgba=ctx.getImageData(0,0,w,h).data;}catch{return null;}
+ if(rgba?.length!==4*w*h)return null;
+ const values=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,v=rgba[i];
+  if(v!==rgba[i+1]||v!==rgba[i+2]||rgba[i+3]!==255)return null;
+  values[(h-1-y)*w+x]=v;
+ }
+ const t=new THREE.DataTexture(values,w,h,THREE.LuminanceFormat,THREE.UnsignedByteType);
+ t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.generateMipmaps=true;t.flipY=false;t.needsUpdate=true;
+ image.width=image.height=0;
+ return t;
+}
 const CARTEX={};
 function carSeamTex(type,livery){const key=type+livery;if(CARTEX[key])return CARTEX[key];const G=carGeo(type),s=G.s,h=s.L/2;const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
  const X=z=>(z+h)/s.L*1024,Y=y=>512-y/2.4*512;g.fillStyle='#fff';g.fillRect(0,0,1024,512);
@@ -116,7 +137,8 @@ function carSeamTex(type,livery){const key=type+livery;if(CARTEX[key])return CAR
   }
   image=atlas;
  }
- const t=new THREE.CanvasTexture(image);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return CARTEX[key]=t;}
+ const t=(!legends.length&&seamMap(image,g))||new THREE.CanvasTexture(image);
+ t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return CARTEX[key]=t;}
 function pr(G,z){return G.pr.top(z);}
 const CARMATS={},carColors=[0x8f1420,0x16306b,0xdfe3e6,0x15171a,0x5c6268,0x0d4a30,0xb78b1f,0x41185a,0xb5480c,0x6f8191,0x6e1730,0xf4f4f2,0x0b0b0c,0x1f5a78,0x9aa3ab,0x7a2f17];
 const glassMat=new THREE.MeshStandardMaterial({color:0x05080b,roughness:.13,metalness:.56,envMapIntensity:.84});

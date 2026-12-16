@@ -59,3 +59,18 @@ for(let i=1;i<=6400;i++){
  previous=r;
 }
 console.log('Direct light cutoff, daylight, snow, road wear, ponding, sample counts and resolve contracts passed.');
+
+for (const full of [false,true]) {
+ const view=vm.createContext({THREE,POST:true,ContactLight,CityView:{full},QUALITY:{level:2,msaa:4,bloom:true},
+  renderer:{getPixelRatio:()=>1.75}});
+ const pp=vm.runInContext(core.slice(core.indexOf('const PP={}'),core.indexOf('function pass(mat,target)'))+
+  ';postInit();postResize(1090,675);PP',view);
+ assert.equal(pp.main.samples,4);assert.equal(pp.main.width,1907);assert.equal(pp.main.height,1181);
+ assert.equal(pp.occlusion.width,1144);assert.equal(pp.occlusion.height,708);
+ assert.equal(pp.occlusion.texture.type,THREE.HalfFloatType);
+ assert.equal(pp.occlusion.texture.format,full?THREE.RGFormat:THREE.RGBAFormat);
+ assert.equal(pp.occlusion.texture.minFilter,THREE.NearestFilter);
+ assert.equal(pp.ao.fragmentShader,ContactLight.ambient(28));
+ assert(ContactLight.resolve.includes('texture2D(aoMap,q).rg'));
+}
+console.log('Full city keeps half-float visibility and depth, original tap counts and MSAA samples.');

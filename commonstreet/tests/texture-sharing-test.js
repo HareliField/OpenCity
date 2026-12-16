@@ -57,3 +57,28 @@ run(`
  assert.notEqual(T('concrete','d',1,false),facade.map);
 `);
 console.log('Shared surface textures, asphalt override, metric walls and clone transforms passed');
+
+// The texture owner is allowed to discard only an opaque grayscale
+// canvas. A coloured pixel or transparent edge keeps the original art.
+{
+ const src=read('vehicles/cargen.js');
+ const ctx=vm.createContext({THREE,CityView:{full:true}});
+ vm.runInContext(src.slice(src.indexOf('function seamMap('),src.indexOf('const CARTEX=')),ctx);
+ const grey=[0,11,125,255,127,64],image={width:3,height:2};
+ const rgba=Uint8ClampedArray.from(grey.flatMap(v=>[v,v,v,255]));
+ const surface={getImageData:()=>({data:rgba})};
+ assert.equal(ctx.seamMap(image,{getImageData(){throw Error('readback unavailable');}}),null);
+ assert.equal(ctx.seamMap(image,{getImageData:()=>({})}),null);
+ rgba[6]=12;
+ assert.equal(ctx.seamMap(image,surface),null);assert.equal(image.height,2);
+ rgba[6]=11;rgba[19]=254;
+ assert.equal(ctx.seamMap(image,surface),null);assert.equal(image.width,3);
+ rgba[19]=255;
+ const map=ctx.seamMap(image,surface);
+ assert.equal(map.format,THREE.LuminanceFormat);assert.equal(map.image.width,3);assert.equal(map.image.height,2);
+ assert.equal(map.generateMipmaps,true);assert.equal(map.flipY,false);
+ assert.equal(map.minFilter,THREE.LinearMipmapLinearFilter);
+ assert.deepEqual(Array.from(map.image.data),[255,127,64,0,11,125]);
+ assert.equal(image.width,0);assert.equal(image.height,0);
+ console.log('Single-channel vehicle seams, mipmaps, row order, colour and alpha fallbacks passed.');
+}
