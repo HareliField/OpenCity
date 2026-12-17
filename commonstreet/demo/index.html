@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CommonStreet — Game demo</title>
+  <meta name="description" content="Fly through CommonStreet and see how a player’s idea becomes a café on the corner.">
+  <meta property="og:title" content="CommonStreet — A city built by its players">
+  <meta property="og:image" content="https://www.commonstreet.xyz/playground/mare.jpg">
+  <meta property="og:video" content="https://www.commonstreet.xyz/demo/commonstreet.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <style>
+    body { margin: 0; background: #121213; color: white; font: 16px system-ui; }
+    main { width: min(94vw, 1500px, max(320px, (100svh - 108px) * 16 / 9)); margin: auto; }
+    header { height: 86px; display: flex; align-items: center; justify-content: space-between; }
+    h1 { font: italic clamp(24px, 5vw, 36px) Georgia, serif; letter-spacing: -.055em; }
+    a { color: #151515; background: white; border-radius: 24px; padding: 11px 22px; text-decoration: none; font-weight: 600; }
+    a:hover { background: #ffd18e; }
+    video { display: block; width: 100%; aspect-ratio: 16/9; background: black; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>CommonStreet</h1><a href="../playground/">Play game</a></header>
+    <video controls playsinline preload="metadata" poster="../playground/mare.jpg" aria-label="CommonStreet launch demo" src="../demo/commonstreet.mp4">
+      <a href="../demo/commonstreet.mp4">Watch the demo</a>
+    </video>
+  </main>
+</body>
+</html>
