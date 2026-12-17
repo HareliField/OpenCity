@@ -76,7 +76,7 @@ globalThis.VerveStudio=(()=>{
    const beach=568+46*Math.sin(x*.014)+rand()*3;
    rect('#dfc7a9',515+x,beach,1,708-beach);
   }
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(glass,mirror,room){
   const map=atlas();

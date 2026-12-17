@@ -34,7 +34,7 @@ globalThis.WashHouse = (() => {
    ctx.font='bold 18px sans-serif';ctx.fillText(b.type,128,209);
    ctx.font='15px sans-serif';ctx.fillText(i===3?'NET WT 500 g':'CONCENTRATE · 24 LOADS',128,235);ctx.restore();
   }
-  const atlas=new THREE.CanvasTexture(canvas);atlas.encoding=THREE.sRGBEncoding;atlas.anisotropy=4;
+  const atlas=new THREE.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);atlas.encoding=THREE.sRGBEncoding;atlas.anisotropy=4;
   const shells=roomLightMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.53}),.53);
   const print=roomLightMaterial(new THREE.MeshStandardMaterial({map:atlas,roughness:.70}),.53);
   if(globalThis.VerveSite)shells.userData.verveShelfStock=print.userData.verveShelfStock=true;

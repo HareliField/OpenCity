@@ -31,7 +31,7 @@ function updateOutdoorModels(dt,x,z){
   if(!near){
    if(p.artLoan){
     const view=caseCamera.focus||player.pos;
-    if((p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2>(QUALITY.mobileAuto?42:QUALITY.level===0?65:96)**2){
+    if((p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2>(QUALITY.mobileAuto?42:QUALITY.level===0?65:globalThis.CityTextures?.before?96:84)**2){
      if(p.device)unbindCityMachine(p.device);
      if(p.display)scene.remove(p.display);
      p.display=null;dropScenery(p);
@@ -82,7 +82,7 @@ function updatePropModels(x,z){
    syncLampGlow(p);
   }
   if(!near){
-   if(p.artLoan&&(pos.x-x)**2+(pos.z-z)**2>62**2){
+   if(p.artLoan&&(pos.x-x)**2+(pos.z-z)**2>(globalThis.CityTextures?.before?62:51)**2){
     if(p.display)scene.remove(p.display);
     p.display=null;p.lens=null;dropScenery(p);
    }
@@ -194,7 +194,8 @@ function loadHeroCar(car,url){
  const id=car.heroAsset||'coupe';
  car.heroLoading=true;
  if(!heroModels.has(id)){
-  const model=new Promise((resolve,reject)=>new THREE.GLTFLoader().load(url,resolve,undefined,reject))
+  const carLoader=new THREE.GLTFLoader();globalThis.CityTextures?.attach(carLoader);
+  const model=new Promise((resolve,reject)=>carLoader.load(url,resolve,undefined,reject))
    .then(gltf=>{
     let shell=gltf.scene.getObjectByName('VehicleShell')||gltf.scene.getObjectByName('CoupeShell');
     if(!shell&&gltf.scene.getObjectByName('Frame')){

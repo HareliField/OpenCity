@@ -60,7 +60,7 @@ globalThis.VervePassage=(()=>{
    if(j%4===0)fill('#48210b24',8+random()*659,8+random()**5*150,random()*3,2);
   }
   for(let j=0;j<140;j++)fill('#55341f17',527,182+random()*313,480,.6);
-  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
+  const t=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
  }
  function build(){
   const T=THREE,root=new T.Group(),solids=[],boxes=[],blank=[900,35,5,5],zinc=[19,190,470,277],kraft=[531,182,459,300];

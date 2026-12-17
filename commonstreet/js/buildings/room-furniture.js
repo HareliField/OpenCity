@@ -93,14 +93,14 @@ globalThis.RoomFurniture=(()=>{
    const g=sheet.getContext?.('2d');
    if(g){
     textiles(g);
-    const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+    const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
     const mask=document.createElement('canvas');mask.width=mask.height=128;
     const c=mask.getContext('2d');
     for(const [hex,x,y,w,h] of [['#00dd00',0,0,128,128],['#007300',64,0,64,64],['#009700',64,0,64,6],['#005b00',64,57,64,7],['#009d00',96,64,32,32],
       ['#0072cc',64,96,32,32],['#004004',96,96,32,32]]){
      c.fillStyle=hex;c.fillRect(x,y,w,h);
     }
-    const data=new T.CanvasTexture(mask);
+    const data=new T.CanvasTexture(globalThis.CityTextures?.fit?.(mask)??mask);
     Object.assign(opts,{map,bumpMap:map,bumpScale:.00024,roughnessMap:data,metalnessMap:data,roughness:1,metalness:1});
     Object.assign(glow,{emissiveMap:map,map});
    }

@@ -78,7 +78,7 @@ globalThis.JuniperTailor=(()=>{
    line('#9a6546',1,[x+29,821],[x+42,895],[x+50,834]);
    for(let i=0;i<16;i++)rect('#5b4533',x+62,840+i*7,1,3);
   }
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(room){
   const map=atlas(),both={side:T.DoubleSide};

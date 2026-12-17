@@ -165,7 +165,7 @@ globalThis.PalmHospitality=(()=>{
    word('#f7e3c2',row[2],x+128,468,'20px Georgia',210);
   }
   if(!diner)review?.returnSign(g);
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;return tex;
+  const tex=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;return tex;
  }
  // A single instanced batch per shape and material. Detail is a count change,
  // without rebuilding geometry or changing any contact records.
@@ -627,7 +627,7 @@ globalThis.PalmHospitality=(()=>{
   for(let i=0;i<12;i++){
    g.beginPath();g.arc(330+i*9,279+Math.sin(7*i)*6,1+i%4,0,2*pi);g.fill();
   }
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const material=new T.MeshStandardMaterial({map,color:0xd6cdbd,roughness:.86,alphaTest:.4,side:T.DoubleSide,
    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const p=[],uv=[],idx=[];

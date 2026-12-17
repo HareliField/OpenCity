@@ -885,21 +885,13 @@ function step(dt,agentInput=null){
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('on');}if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on');}
  phase?.('effects');
 }
-const graphicsControls=[$('graphicsStart'),$('graphicsHud')];
 let graphicsElapsed=0,graphicsFrames=0,graphicsSlowFrames=0,graphicsGrace=1;
-function syncGraphicsControls(){
- const autoLabel=QUALITY.scale<1?'Auto · 80%':`Auto · ${GRAPHICS_LEVELS[QUALITY.level]}`;
- for(const control of graphicsControls){
-  if(!globalThis.VerveSite)control.options[0].textContent=graphicsMode==='auto'?autoLabel:'Auto';
-  control.value=graphicsMode;
- }
-}
 function resetGraphicsSample(){
  graphicsElapsed=graphicsFrames=graphicsSlowFrames=0;
  graphicsGrace=1;
 }
-function setGraphics(level,scale=1,modeChanged=false){
- if(modeChanged||level!==QUALITY.level||scale!==QUALITY.scale){
+function setGraphics(level,scale=1){
+ if(level!==QUALITY.level||scale!==QUALITY.scale){
   QUALITY.level=level;
   QUALITY.scale=scale;
   applyQuality();
@@ -910,35 +902,27 @@ function setGraphics(level,scale=1,modeChanged=false){
   }
   resize();
  }
- syncGraphicsControls();
 }
-for(const control of graphicsControls){
- if(globalThis.VerveSite){
-  // The dedicated street server starts this inspection at q=2. Keep
-  // test and free play matched without modifying the saved city choice.
-  control.add(new Option('High','2'));
-  control.disabled=true;
-  continue;
- }
- control.add(new Option('Auto','auto'));
- GRAPHICS_LEVELS.forEach((label,level)=>control.add(new Option(label,String(level))));
- control.addEventListener('change',()=>{
-  graphicsMode=control.value;
-  try{localStorage.setItem(GRAPHICS_KEY,graphicsMode);}catch{}
-  resetGraphicsSample();
-  setGraphics(graphicsMode==='auto'?1:Number(graphicsMode),1,true);
- });
-}
-syncGraphicsControls();
 document.addEventListener('visibilitychange',resetGraphicsSample);
 function sampleGraphics(elapsed){
+ // Keep High's resolution, cast and geometry. Spread secondary views across
+ // slow frames instead of redrawing all three cameras at the same time.
+ if(QUALITY.level===2&&globalThis.CityView?.full){
+  graphicsFrames++;
+  if(elapsed>.04)graphicsSlowFrames++;
+  if(graphicsFrames>=12){
+   if(graphicsSlowFrames>=6)QUALITY.busy=true;
+   else if(graphicsSlowFrames<=1)QUALITY.busy=false;
+   graphicsFrames=graphicsSlowFrames=0;
+  }
+ }
  if(graphicsMode!=='auto'||QUALITY.level===0)return;
  if(QUALITY.mobileAuto){
   if(QUALITY.busy)return;
   graphicsElapsed+=elapsed;
   graphicsFrames++;
   if(elapsed>.04)graphicsSlowFrames++;
-  // Keep the tighter budget until the next explicit preset change.
+  // Keep the tighter budget for the rest of the visit.
   // Avoid repeatedly reallocating render targets during a slow frame.
   if(elapsed>.1||graphicsSlowFrames>=3||graphicsElapsed>=.6&&graphicsElapsed/graphicsFrames>.04)
    QUALITY.busy=true;
@@ -1069,7 +1053,9 @@ async function prepareFirstBlock(){
  for(const s of globalThis.ShopShifts?.records||[]){
   if(s.live?.actor?.ready)pending.push(s.live.actor.ready);
  }
- await settleFirstBlock(pending,globalThis.CityView?.full?80:1200);
+ // Let compressed fixture downloads finish before a blocking shader compile.
+ const compressedStreet=globalThis.VerveSite&&globalThis.CityTextures?.stats?.().loaded>0;
+ await settleFirstBlock(pending,globalThis.CityView?.full?80:compressedStreet?2000:1200);
  if(globalThis.VerveSite||fullHigh)streamBuildingFittings(pos);
  globalThis.VerveSite?.ground?.prime(player);
  globalThis.ShopShifts?.update(0,pos);
@@ -1077,12 +1063,12 @@ async function prepareFirstBlock(){
  if(globalThis.CityView?.full)await yieldToBrowser();
  renderFrame(0);
  if(globalThis.CityView?.full&&renderer.getContext().isContextLost())
-  throw Error('Graphics memory unavailable. Try Low graphics.');
+  throw Error('Graphics memory unavailable. Close other game tabs and reload.');
  if(globalThis.VerveLens){
   await VerveLens.prepare(renderer,scene,camera);renderFrame(0);
  }
 }
-async function boot(){resize();state='loading';setLoad('Loading city…',0);
+async function boot(){globalThis.StreetLab?.start();resize();state='loading';setLoad('Loading city…',0);
  const district=globalThis.DistrictTest;
  setLoad('Loading city & people…',.1);
  const decorationsReady=district?Promise.resolve([]):loadDecorations();
@@ -1092,7 +1078,7 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  // A previous visit may have cached the list before the cache existed.
  const response=await fetch('models/cast.json',{cache:'no-store'});
  const cast=await response.json();
- if(!district)await globalThis.CityTextures?.prepare(response);
+ await globalThis.CityTextures?.prepare(response);
  const lowSet=['Male_Adult_07','Police_Male_01','Police_Male_02','Police_Male_03','Police_Male_07','Medical_Female_01','Military_Male_01','Security_Male_01','Male_Adult_10','Male_Adult_03','Medical_Male_01','Male_Adult_01','Male_Adult_04','Male_Adult_08','Business_Male_01','Female_Adult_01','Female_Adult_03','Female_Adult_07','Business_Female_01','Sports_Male_01','Sports_Female_01'];
  const names=Object.keys(cast).filter(n=>district?district.cast.has(n):QUALITY.level>=2||lowSet.includes(n));
  const L=new THREE.GLTFLoader();
@@ -1128,7 +1114,7 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  initGame();initWeatherCover();setCityEnvironment();
  setLoad('Opening the street…',.95);await yieldToBrowser();
  await prepareFirstBlock();
- setLoad('Ready',1);}
+ globalThis.StreetLab?.ready();setLoad('Ready',1);}
 async function buildCityRest(decorationsReady,district=null){
  const coastReady=district&&!district.compact&&district.key!=='cape'?null:loadCoveLayout();SEED=4242;initAwnings();initSigns();initStreetMaterials();initPaving();initInteriors();initWorksMaterials();initRetailFascias();initShopArchitecture();
  const streetBounds=district?.roadBounds||district?.bounds||worksRect(W/2-(S+40)/2,W/2+(S+40)/2,W/2-10-(S+20)/2,W/2-10+(S+20)/2);

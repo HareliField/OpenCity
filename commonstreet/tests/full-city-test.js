@@ -37,6 +37,16 @@ ctx.helis.pop();ctx.parkAirLight(light);
 assert.equal(light.intensity,0);assert(!light.shadow.autoUpdate);
 assert.equal(ctx.takeAirLight(),light);
 assert.equal(scene.children.filter(o=>o.isLight).length,1);
+// A phone has the same reserved spotlight slot, without a shadow target.
+for(const level of [0,1]){
+ const mobile=vm.createContext({THREE:T,scene:new T.Scene(),CityView:{full:true},QUALITY:{level},helis:[]});
+ vm.runInContext(game.slice(game.indexOf('let airLight='),game.indexOf('function makeHeli(')),mobile);
+ mobile.prepareAirLight();
+ const reserved=mobile.scene.children.find(o=>o.isSpotLight);
+ assert(reserved&&!reserved.castShadow&&reserved.intensity===0);
+ assert.equal(mobile.takeAirLight(),reserved);
+ mobile.parkAirLight(reserved);assert.equal(mobile.takeAirLight(),reserved);
+}
 const core=code('core');
 run(core.slice(core.indexOf('function geometryWithBounds('),core.indexOf('function flushBuckets(')));
 const box=new T.BoxGeometry().translate(0,0,20);box.computeBoundingBox();

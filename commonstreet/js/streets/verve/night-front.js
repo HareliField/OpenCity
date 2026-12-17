@@ -49,7 +49,7 @@ globalThis.NightFront=(()=>{
    rect(j%5?'#4a241514':'#2c171340',1334+rand()*537,481-toe*288,.6+rand()*3,.5+rand()*2);
    if(j<1250)rect(j%2?'#ffc58f2b':'#28130826',rand()*2048,rand()*156,.5+rand()**4*14,.4+rand()*1.4);
   }
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=8;
   return map;
  }
  function finishes(room){

@@ -20,7 +20,7 @@ globalThis.BankHall=(()=>{
    const c=document.createElement('canvas');c.width=c.height=n;
    const ctx=c.getContext?.('2d');if(!ctx)return null;
    paint(ctx);
-   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+   const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
    map.wrapS=map.wrapT=T.RepeatWrapping;return map;
   };
   let state=229343;

@@ -428,7 +428,7 @@ globalThis.Glazing=(()=>{
   function finish(name,color){
    const material=new T.MeshStandardMaterial({color,roughness:.83});
    if(typeof document!=='undefined'){
-    const loader=new T.TextureLoader();
+    const loader=(globalThis.CityTextures?.artwork?.()??new T.TextureLoader());
     for(const [key,suffix] of [['map','d'],['normalMap','n']]){
      const texture=loader.load('tex/'+name+'_'+suffix+'.webp');
      texture.wrapS=texture.wrapT=T.RepeatWrapping;

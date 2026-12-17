@@ -472,7 +472,8 @@ function lighthouse(){
   COVE.running=!COVE.running;updateCoveBeacon(0);toast(COVE.running?'Lighthouse beacon enabled':'Lighthouse beacon stopped',1300);
  },1.08);
  const preview=covePreview();
- new THREE.GLTFLoader().load('models/scenery/cove-lighthouse.glb',gltf=>{
+ const beaconLoader=new THREE.GLTFLoader();globalThis.CityTextures?.attach(beaconLoader);
+ beaconLoader.load('models/scenery/cove-lighthouse.glb',gltf=>{
   COVE.display=gltf.scene;COVE.display.position.set(x,0,z);
   COVE.optic=COVE.display.getObjectByName('LampOptic');
   if(COVE.keeper){COVE.keeper.finish(COVE.display);fitCoveStair(COVE.display,layout);}

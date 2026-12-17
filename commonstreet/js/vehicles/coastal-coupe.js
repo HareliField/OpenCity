@@ -536,7 +536,7 @@ globalThis.CoastalCoupe=(()=>{
    g.translate(w,0);g.scale(-1,1);
    g.fillText('C O A S T A L    T O U R I N G',w*.25,104);
    g.fillText('225 / 50 R18    95 V    ·    RADIAL',w*.75,104);
-   const map=new T.CanvasTexture(c);map.flipY=false;map.anisotropy=4;return finishMap(map);
+   const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.flipY=false;map.anisotropy=4;return finishMap(map);
   }
   return finishMap(new T.DataTexture(a,w,h,T.RGBAFormat));
  }
@@ -722,7 +722,7 @@ globalThis.CoastalCoupe=(()=>{
     round(x+43*Math.cos(a),423+43*Math.sin(a),3,x===830?(a<1.5*PI?'#5885a6':'#cd6041'):cream);
    }
   }
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
  }
  function materials(finish){
   const standard=(roughness,metalness,extra)=>new T.MeshStandardMaterial({roughness,metalness,vertexColors:true,side:T.DoubleSide,...extra});
@@ -861,6 +861,7 @@ globalThis.CoastalCoupe=(()=>{
   if(stand.loading||stand.c.seatedDriver||typeof document==='undefined')return;
   stand.loading=true;
   const name='Male_Adult_07',loader=new T.GLTFLoader();
+  globalThis.CityTextures?.attach(loader);
   Promise.all(['anim_x',name].map(id=>loader.loadAsync('models/'+id+'.json'))).then(([motion,model])=>{
    addAnimSource('coupe',motion,0,null);addTemplate(name,model,'player','coupe',{});
    seat(stand.c,name);stand.c.seatedDriver.model.visible=stand.playing;
@@ -1280,7 +1281,7 @@ globalThis.CoastalCoupe=(()=>{
    ctx.fillStyle='#f4f0dc';ctx.fillRect(0,0,256,96);
    ctx.strokeStyle=ctx.fillStyle='#232a35';ctx.lineWidth=4;ctx.strokeRect(4,4,248,88);
    ctx.textAlign='center';ctx.font='bold 48px monospace';ctx.fillText(c.plate,128,69);
-   plate.map=new T.CanvasTexture(canvas);plate.map.encoding=T.sRGBEncoding;
+   plate.map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);plate.map.encoding=T.sRGBEncoding;
   }
   c.mats[5]=plate;
   mount(c,root,variant);
@@ -1297,7 +1298,7 @@ globalThis.CoastalCoupe=(()=>{
     gradient.addColorStop(1,'rgba(18,16,14,0)');g.fillStyle=gradient;g.fillRect(x-16,z-16,32,32);
    }
    const contact=new T.Mesh(new T.PlaneGeometry(128/56,256/56),
-    new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}));
+    new T.MeshBasicMaterial({map:new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas),transparent:true,depthWrite:false}));
    contact.name='Studio tyre footprints';contact.rotation.x=-PI/2;contact.position.y=.001;root.add(contact);
   }
   stands.set(root,{c,t:0,last:-1});

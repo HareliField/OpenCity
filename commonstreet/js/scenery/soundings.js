@@ -81,7 +81,7 @@ globalThis.Soundings=(()=>{
    path(points,paper,.6+random()*1.4);
   }
   rect(0,0,4,256,'rgba(99,78,52,.16)');rect(4,0,1,256,'rgba(255,255,255,.72)');
-  const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;
+  const tex=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;
   stamps[lod]=tex;return tex;
  }
  const bottom=[[10,0],[10,2],[11,2.5],[11,3.5],[10,4],[9,7,2,.3],[5.2,13,6,2],

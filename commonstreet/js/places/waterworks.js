@@ -194,7 +194,7 @@ globalThis.Waterworks=(()=>{
    g.font='bold 34px Georgia, serif';g.fillText('kPa',256,335);
    g.font='bold 26px Arial, sans-serif';g.fillText(kind.toUpperCase(),256,401);
   }
-  const t=material.map=new T.CanvasTexture(canvas);t.encoding=T.sRGBEncoding;
+  const t=material.map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);t.encoding=T.sRGBEncoding;
   return material;
  }
  function gauge(parent,b,mat,kind,x,y,z,base){
@@ -466,7 +466,7 @@ globalThis.Waterworks=(()=>{
   }
   labels.setAttribute('position',new T.Float32BufferAttribute(p,3));
   labels.setAttribute('uv',new T.Float32BufferAttribute(uv,2));labels.setIndex(indices);labels.computeVertexNormals();
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;
   mesh(s.header,'Painted station lettering',labels,new T.MeshStandardMaterial({map,transparent:true,depthWrite:false}));
   // Broken paint and traces of repeated wash-downs at the two concrete feet.
   const slab=document.createElement('canvas');slab.width=1024;slab.height=512;
@@ -484,7 +484,7 @@ globalThis.Waterworks=(()=>{
    c.fillStyle='#4e403d60';
    for(let i=0;i<750;i++)c.fillRect(x+3.25*(rand()-.5),280.42+2.23*(rand()-.5),.006+.028*rand(),.009+.018*rand());
   }
-  const grime=new T.CanvasTexture(slab);grime.encoding=T.sRGBEncoding;grime.anisotropy=4;
+  const grime=new T.CanvasTexture(globalThis.CityTextures?.fit?.(slab)??slab);grime.encoding=T.sRGBEncoding;grime.anisotropy=4;
   const floor=new T.PlaneGeometry(12.8,6.4);floor.rotateX(-H);
   const wear=new T.MeshStandardMaterial({map:grime,transparent:true,depthWrite:false,roughness:.52});
   mesh(s.header,'Worn pump bay outlines',floor,wear,[341.7,ground+.001,279.5]).receiveShadow=true;
@@ -580,7 +580,7 @@ globalThis.Waterworks=(()=>{
   }
   g.fillStyle='#304943';g.fillRect(0,528,768,112);
   g.fillStyle='#f1e6cb';g.font='bold 83px Arial';g.textAlign='center';g.fillText('SUMP',384,616);
-  const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const stock=new T.MeshStandardMaterial({map,roughness:.79});
   function label(name,p,w,h,u,v,du,dv,tilt){
    const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;

@@ -122,7 +122,7 @@ globalThis.Bookseller=(()=>{
    oval('#c09d63',16,191,5);
    c.translate(16,104);c.rotate(H);text('#f7d794',names[i%12],0,0,'bold 14px Georgia, serif',103);
   });
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
 
  // One indexed draw per material and viewing distance. Keep the hinged

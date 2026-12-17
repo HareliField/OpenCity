@@ -73,7 +73,7 @@ globalThis.RepairYard=(()=>{
   for(let i=0;i<17;i++)g.fillRect(8.7+.27*i,12.74,.179,.12);
   review?.markLane(g);
   g.fillStyle='#f8e6aa';g.textAlign='center';g.font='900 1.22px Arial';g.translate(11,2.52);g.rotate(Math.PI);g.fillText('02',0,0);
-  const map=new T.CanvasTexture(c);map.anisotropy=8;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.anisotropy=8;
   return map;
  }
  // The same periodic noise field drives soot, wash marks, chipped mortar
@@ -158,7 +158,7 @@ globalThis.RepairYard=(()=>{
  // Match the city's metre-scale colour/normal pairs in the isolated workshop.
  function materials(city){
   const make=(roughness,metalness)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness});
-  const loader=typeof document!=='undefined'&&!city?new T.TextureLoader():null;
+  const loader=typeof document!=='undefined'&&!city?(globalThis.CityTextures?.artwork?.()??new T.TextureLoader()):null;
   function surface(name,width,rough,metal=0,ns=.66){
    if(city)return pbr(name,width,{rough,metal,ns,extra:{vertexColors:true}});
    const m=make(rough,metal);
@@ -187,7 +187,7 @@ globalThis.RepairYard=(()=>{
    g.scale(998/g.measureText('WHARF 02').width,1);g.fillText('WHARF 02',5,89);g.resetTransform();
    g.clearRect(713,0,5,160);g.clearRect(870,0,4,160);
    for(let i=0;i<1000;i++)g.clearRect((i*299.38)%1024,(i*i*1.371)%160,i%6,1.8);
-   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
+   const t=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
    m.sign=new T.MeshStandardMaterial({map:t,alphaTest:.46,roughness:.76});
   }else m.sign=make(.76,0);
   return m;
@@ -433,7 +433,7 @@ globalThis.RepairYard=(()=>{
    g.fillStyle=i%2?'#403d32':'#6c6249';g.globalAlpha=(i%13)*.035;
    g.fillRect(i*579.23%1024,i*i*5.753%384,i%9,1+i%4);
   }
-  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;
+  const t=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);t.encoding=T.sRGBEncoding;t.anisotropy=8;
   return new T.MeshStandardMaterial({map:t,metalness:.16,roughness:.76});
  }
  // Backstop, labelled parts drawers and hose reel all sit behind the last

@@ -421,7 +421,7 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
   }
   // Generic counters are built at the exact wall span. They have no
   // standalone catalog model, so keep the dimensioned fixture in place.
-  if(f.artLoan&&distance>(highReach+28)**2){
+  if(f.artLoan&&distance>(highReach+(globalThis.CityTextures?.before?28:18))**2){
    if(f.device)unbindCityMachine(f.device);
    if(f.model)f.node.remove(f.model);
    f.model=null;f.fallback.visible=true;dropScenery(f);

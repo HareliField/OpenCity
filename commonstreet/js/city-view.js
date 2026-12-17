@@ -453,7 +453,7 @@ globalThis.CityView=(()=>{
  const sunVolume=new THREE.Frustum(),sunProjection=new THREE.Matrix4();
  function fitSun(standardSun){
   if(!full||!standardSun||typeof sun==='undefined'||!sun.shadow?.camera||!globalThis.VerveShells||
-     typeof helis!=='undefined'&&helis.length)return null;
+     typeof helis!=='undefined'&&helis.some(h=>h.light.castShadow))return null;
   const c=sun.shadow.camera;
   return sunVolume.setFromProjectionMatrix(sunProjection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
  }

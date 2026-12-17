@@ -1,11 +1,12 @@
 /* Opt-in local measurements. Keep wall time separate from clamped simulation time.
    A frame's presentation interval is known at the beginning of the NEXT frame. */
 (() => {
- if (qp.get('profile') !== '1') return;
+ const lab=globalThis.StreetLab;
+ if (!lab&&qp.get('profile') !== '1') return;
  const panel = document.createElement('pre');
  panel.id = 'frameProfile';
  panel.setAttribute('aria-label', 'Frame timing');
- document.body.append(panel);
+ if(!lab)document.body.append(panel);
  // r128 replaces renderer.info on context restore. Read the current
  // counters, and retain the interrupted interval in the exported log.
  let info = renderer.info,rendererRestarts=0;
@@ -140,6 +141,7 @@
   ].join('\n');
  }
  function pause() {
+  lab?.pause();
   // Exclude pauses, including the interval straddling a hidden browser tab.
   if(previous)sequence++;
   previous = null;
@@ -167,12 +169,14 @@
     settings = mode;
     panel.textContent = settings + ' · warming up';
    }
-   phaseMs=capture?.active?{}:null;phaseStart=start;
+   phaseMs=lab||capture?.active?{}:null;phaseStart=start;
    if (!previous) return;
+   lab?.frame({...previous,ms:elapsed*1000},mode);
    if(capture?.active){
     if(capture.rows.length<maximum)capture.rows.push({...previous,ms:elapsed*1000,warming:warm<4});
     else capture.truncated=true;
    }
+   if(lab&&!capture?.active)return;
    if (warm < 4) {
     warm += elapsed;
     return;
@@ -209,7 +213,7 @@
     const {memory,programs}=renderer.info;
     previous.resources={textures:memory.textures,geometries:memory.geometries,programs:programs?.length};
     if(rendererRestarts)previous.resources.contextRestores=rendererRestarts;
-    if(globalThis.VerveSite&&programs?.length){
+    if(capture?.active&&globalThis.VerveSite&&programs?.length){
      const last=programs[programs.length-1];
      previous.resources.latest=last.id;
      if(capture.rows.at(-1)?.resources?.latest!==last.id){

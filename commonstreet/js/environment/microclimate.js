@@ -532,7 +532,7 @@ globalThis.CoastalGround=(()=>{
    uSoilWater:{value:rain?.94:0},uRain:{value:rain?.57:0},uGroundTemp:{value:16},uSnowCover:{value:0},
    uSun:{value:new THREE.Vector3(0,1,0)},uGroundSun:{value:rain?.04:.85},uShadedSoil:{value:0},uWindSpeed:{value:rain?7:3}};
   const ctx={marks,climate,clock,noise:studioNoise,cover:'float coverHeight(vec2 p){return 0.;}\n',studio:true};
-  const textures=[],loader=new THREE.TextureLoader();
+  const textures=[],loader=(globalThis.CityTextures?.artwork?.()??new THREE.TextureLoader());
   function tex(name,kind){
    const t=loader.load('tex/'+name+'_'+kind+'.webp');
    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;

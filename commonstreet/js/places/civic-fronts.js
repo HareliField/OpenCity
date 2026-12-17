@@ -88,7 +88,7 @@ globalThis.CivicFronts=(()=>{
   for(let i=1;i<=12;i++)text('#253434',41,770.5+161*Math.sin(i*pi/6),
    491.5-161*Math.cos(i*pi/6),56,String(i));
   text('#896847',17,770.5,554,170,'COAST TIME');
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
  }
  function init(){
   atlas=paper();

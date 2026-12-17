@@ -1,5 +1,5 @@
 /* ================= world: materials, districts, buildings, streets, props ================= */
-const TLD=new THREE.TextureLoader();const TEXC={};
+const TLD=(globalThis.CityTextures?.artwork?.()??new THREE.TextureLoader());const TEXC={};
 function T(name,kind,rep=1,srgb=false){
  const url='tex/'+name+'_'+kind+'.webp',key=url+'/'+rep+'/'+srgb;
  if(!TEXC[key]){

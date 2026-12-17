@@ -113,7 +113,7 @@ globalThis.FerrisMarket=(()=>{
   keys.forEach((k,i)=>text('#252124',k,272+30*(i%20),965+35*Math.floor(i/20),'bold 21px Arial',24));
   rect('#2f3e30',874,946,76,76);text('#ecdca2','FM',912,985,'bold 29px Georgia',64);
   study?.finish(g);
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(room){
   const map=atlas(),skin=study?.skin()||map;

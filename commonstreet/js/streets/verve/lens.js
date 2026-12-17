@@ -54,10 +54,16 @@ globalThis.VerveLens=(()=>{
  // moving. Its model stays owned by the normal streaming system. Ask
  // for one block-local template at startup. Its early draw is confined
  // to the off-screen warm-up, never the running scene.
- let hydrant=null,prepared=0;
+ let hydrant=null,prepared=0,loan=null;
  function request(){
-  if(!hydrant&&typeof PROPS!=='undefined'&&PROPS.list.some(p=>p.t==='hydrant'&&!p.kit))
+  if(hydrant||typeof PROPS==='undefined'||!PROPS.list.some(p=>p.t==='hydrant'&&!p.kit))return;
+  if(globalThis.CityTextures?.before||typeof sceneryPool==='undefined'){
    hydrant=requestScenery('cast-hydrant')?.then(template=>{fixture=template;});
+  }else{
+   const current=sceneryPool.acquire('cast-hydrant');
+   loan=current;
+   hydrant=current?.ready.then(template=>{if(current===loan)fixture=template;});
+  }
  }
  function streetItems(r,world,cam){
   const template=fixture;
@@ -74,6 +80,12 @@ globalThis.VerveLens=(()=>{
  // progress. Rehearse both sides without relocating any physical owner,
  // advancing a clock, painting the screen, or altering the simulation.
  async function prepare(r,world,eye){
+  try{await warmStreet(r,world,eye);}
+  finally{
+   if(loan){loan.release();loan=null;fixture=null;hydrant=null;}
+  }
+ }
+ async function warmStreet(r,world,eye){
   if(QUALITY.level!==2)return;
   globalThis.VervePaving?.prime?.();
   // In a connected city the complete scene holds thirty blocks' worth

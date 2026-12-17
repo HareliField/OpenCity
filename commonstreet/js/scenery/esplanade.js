@@ -239,14 +239,14 @@ globalThis.Esplanade=(()=>{
    const sheet=make(2048,1024),c=sheet.getContext?.('2d');
    if(c){
     paint(c);
-    const map=new T.CanvasTexture(sheet);
+    const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);
     map.encoding=T.sRGBEncoding;map.anisotropy=4;
     // Shared microrelief, plus a smaller data map (green roughness, blue metalness).
     const mask=make(256,128),m=mask.getContext('2d');
     m.fillStyle='#00bd00';m.fillRect(0,0,256,128);
     m.fillStyle='#008961';m.fillRect(192,0,64,128);
     m.fillStyle='#00689e';m.fillRect(181,114,10,14);
-    const rm=new T.CanvasTexture(mask);
+    const rm=new T.CanvasTexture(globalThis.CityTextures?.fit?.(mask)??mask);
     Object.assign(opts,{map,bumpMap:map,bumpScale:.0009,roughness:1,metalness:1,roughnessMap:rm,metalnessMap:rm});
    }
   }

@@ -1027,7 +1027,9 @@ function parkAirLight(light){
  light.shadow.needsUpdate=!light.shadow.map;
 }
 function prepareAirLight(){
- if(!airLight&&globalThis.CityView?.full&&QUALITY.level===2){
+ // An unshadowed mobile spotlight also changes NUM_SPOT_LIGHTS. Reserve it
+ // before the first draw so a pursuit cannot recompile the entire city.
+ if(!airLight&&globalThis.CityView?.full){
   airLight=createAirLight();
   parkAirLight(airLight);
  }

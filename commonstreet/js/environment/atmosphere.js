@@ -214,7 +214,7 @@ sky.frustumCulled=false; sky.renderOrder=100; scene.add(sky);
 // textures have no CPU copy to reupload. Keep just the 512x256 input.
 let replayCitySky;
 async function loadSky() {
- const loader=new THREE.TextureLoader(),imageLoader=new THREE.ImageLoader();
+ const loader=(globalThis.CityTextures?.artwork?.()??new THREE.TextureLoader()),imageLoader=new THREE.ImageLoader();
  const loadPanorama=(file,uniform)=>loader.loadAsync(file).then(t=>{
   t.minFilter=THREE.LinearFilter; t.generateMipmaps=false; t.wrapS=THREE.RepeatWrapping;
   uniform.value=t;

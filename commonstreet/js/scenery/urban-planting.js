@@ -8,7 +8,7 @@ globalThis.UrbanPlanting=(()=>{
  }
  function texture(file){
   if(!textures.has(file)){
-   textures.set(file,new T.TextureLoader().loadAsync('tex/'+file).then(map=>{
+   textures.set(file,(globalThis.CityTextures?.artwork?.()??new T.TextureLoader()).loadAsync('tex/'+file).then(map=>{
     map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;
     map.anisotropy=4;
     return map;

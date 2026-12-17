@@ -159,7 +159,7 @@ globalThis.MareCoffee=(()=>{
     line('#b77838ab',r,[x-r,y],[x,y-1],[x+r,y+1]);
    }
   }
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);map.encoding=T.sRGBEncoding;map.anisotropy=8;return map;
  }
  function finishes(room){
   const review=!room||globalThis.VerveSite?.revision==='street';

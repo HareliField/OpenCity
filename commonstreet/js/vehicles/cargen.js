@@ -137,7 +137,8 @@ function carSeamTex(type,livery){const key=type+livery;if(CARTEX[key])return CAR
   }
   image=atlas;
  }
- const t=(!legends.length&&seamMap(image,g))||new THREE.CanvasTexture(image);
+ const fitted=globalThis.CityTextures?.fit?.(image)??image;
+ const t=(!legends.length&&seamMap(fitted,fitted===image?g:fitted.getContext('2d')))||new THREE.CanvasTexture(fitted);
  t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return CARTEX[key]=t;}
 function pr(G,z){return G.pr.top(z);}
 const CARMATS={},carColors=[0x8f1420,0x16306b,0xdfe3e6,0x15171a,0x5c6268,0x0d4a30,0xb78b1f,0x41185a,0xb5480c,0x6f8191,0x6e1730,0xf4f4f2,0x0b0b0c,0x1f5a78,0x9aa3ab,0x7a2f17];
@@ -174,7 +175,7 @@ function carPaint(type,color,livery){const k=type+color+livery;if(CARMATS[k])ret
  if(white)pigment.multiplyScalar(.77);
  const matte=livery==='swat',map=carSeamTex(type,livery);
  const m=new M({color:pigment,map,roughness:matte?.6:.29,metalness:matte?.2:white?.22:.46,envMapIntensity:1.02});
- m.userData.flankAtlas=map.image.height===1024;
+ m.userData.flankAtlas=map.image.height===map.image.width;
  if(QUALITY.physical){m.clearcoat=matte?0:.90;m.clearcoatRoughness=.16;}return CARMATS[k]=m;}
 const burntMat=new THREE.MeshStandardMaterial({color:0x100e0d,roughness:1});
 function coatVehicle(material,snowDepth){

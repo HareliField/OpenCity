@@ -57,6 +57,7 @@ function auditSceneDraws(){
  }
  const meshes=top(categories,'triangles',50);
  return {objects:scene.children.length,bodies:PH.w.bodies.length,awakeCars:PH.cars.filter(c=>c.body.sleepState!==2).length,
+  texturePolicy:globalThis.CityTextures?.stats?.(),mobileAuto:!!QUALITY.mobileAuto,busy:!!QUALITY.busy,
   memory:{...renderer.info.memory},scenery:typeof sceneryPool==='undefined'?undefined:sceneryPool.stats(),main:{calls:meshes.reduce((n,r)=>n+r.calls,0),triangles:meshes.reduce((n,r)=>n+r.triangles,0)},
   categories:meshes,mostTriangles:top(sources),mostCalls:top(sources,'calls'),singleMeshRange:top(ranges)};
 }

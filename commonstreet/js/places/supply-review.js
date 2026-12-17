@@ -70,7 +70,7 @@ globalThis.SupplyReview=(()=>{
   }
   g.font='16px Georgia, serif';g.fillText('kg',0,45);
   g.restore();
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const make=(name,roughness,metalness)=>{
    const m=new T.MeshStandardMaterial({map,vertexColors:true,roughness,metalness});
    // ShopGeometry batches the fruit with the wood. Keep the waxy peel

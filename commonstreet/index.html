@@ -37,7 +37,6 @@
    <a id="districtReturn" href="workshop.html#streets" hidden><b></b><span></span></a>
   </div>
   <div id="hudTools" role="group" aria-label="City controls">
-    <select id="graphicsHud" aria-label="Graphics quality" title="Graphics quality"></select>
     <button id="sound" type="button" aria-label="Sound" aria-pressed="false" title="Sound off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-mute" d="m16 10 4 4m0-4-4 4"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span id="soundState">Sound off</span></button>
   </div>
   <div id="tr"><div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div id="heat"><i></i></div><div id="evade"><i></i></div><button id="mapOpen" type="button" aria-label="Open city map" aria-haspopup="dialog" aria-controls="cityMap" title="Open city map"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas></button><div id="streetName" aria-live="off"></div><div id="wep" role="button" tabindex="0" aria-label="Switch equipment">Fists <small></small></div><button type="button" id="aimToggle" hidden aria-pressed="false" title="Hold Q or right-click, or tap to toggle">Aim</button></div>
@@ -126,8 +125,6 @@
  <dialog id="gamePreferences" aria-labelledby="gamePrefsTitle">
   <form method="dialog">
    <header><h2 id="gamePrefsTitle">Settings</h2><button class="dismiss" aria-label="Close settings">×</button></header>
-   <label>Graphics quality<select id="graphicsStart"></select></label>
-   <p>Auto lowers detail if the frame rate drops. Choose Low to reduce the load from the start.</p>
    <h3>Time &amp; weather</h3>
    <label>Starting time<select id="startTime"><option value="morning">Morning</option><option value="sunrise">Sunrise</option><option value="noon">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
    <label>Starting weather<select id="startWeather"><option value="">City forecast</option></select></label>
@@ -314,6 +311,7 @@
 <script src="js/police/traffic-police.js"></script>
 <script src="js/police/street-incidents.js"></script>
 <script src="js/police/case-camera.js"></script>
+<script src="js/ui/street-lab.js"></script>
 <script src="js/ui/frame-profile.js"></script>
 <script src="js/ui/launch.js"></script>
 <script src="js/ui/aim-view.js"></script>

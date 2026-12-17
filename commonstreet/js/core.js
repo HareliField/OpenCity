@@ -13,26 +13,21 @@ const ORIGINAL_GRID=8,N=16,CELL=64,HALF=8,W=globalThis.CompactCity?.width??N*CEL
 const isMobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/.test(navigator.userAgent);
 const qp=new URLSearchParams(location.search);
 const GRAPHICS_LEVELS=['Low','Medium','High'];
-const GRAPHICS_KEY='commonstreet.graphics';
+// The public game always starts adaptive. Explicit URLs pin a diagnostic run.
 const graphicsOverride=qp.get('q');
-let graphicsMode='auto';
-try {
- const saved=localStorage.getItem(GRAPHICS_KEY)??localStorage.getItem('asphalt-heat.graphics');
- if (['0','1','2'].includes(saved)) graphicsMode=saved;
-} catch {}
-if (['0','1','2'].includes(graphicsOverride)) graphicsMode=graphicsOverride;
+const graphicsMode=['0','1','2'].includes(graphicsOverride)?graphicsOverride:'auto';
 const QUALITY={level:graphicsMode==='auto'?1:Number(graphicsMode),scale:1};
 function applyQuality(){
  const L=QUALITY.level;
  // Mobile Auto keeps the Medium drawing buffer and AA. Budget secondary
  // passes and distant geometry independently from the display scale.
- QUALITY.mobileAuto=isMobile&&graphicsMode==='auto'&&!qp.has('district')&&!globalThis.CompactCity;
+ QUALITY.mobileAuto=(isMobile||qp.get('profile')==='1'&&qp.get('phone')==='1')&&graphicsMode==='auto'&&!qp.has('district')&&!globalThis.CompactCity;
  QUALITY.busy=false;
  QUALITY.physical=L>=2;QUALITY.refl=L>=1&&!QUALITY.mobileAuto;QUALITY.bloom=L>=1&&!QUALITY.mobileAuto;QUALITY.msaa=L>=2?4:(L>=1?2:0);QUALITY.pr=Math.min(devicePixelRatio,L>=2?1.75:L>=1?1.2:.9)*QUALITY.scale;QUALITY.shadow=L>=2?2048:1024;QUALITY.reflScale=L>=2?.5:.33;QUALITY.peds=L>=2?26:L>=1?18:12;}
 applyQuality();
 const LOWSHADOW=QUALITY.level<2;
 function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];}
-function ctex(c,rep,srgb=true){const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+function ctex(c,rep,srgb=true){const t=new THREE.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
 
 /* ---- renderer ---- */
@@ -297,6 +292,7 @@ function renderFrame(t){
   const standardSun=refresh&&!globalThis.VerveShade?.draw(t,renderer,scene,camera,sun,mark);
   if(eyeActor)eyeActor.visible=false;
   CityView.beforeMain(standardSun);
+  if(globalThis.StreetLab?.material)scene.overrideMaterial=StreetLab.material;
   if(globalThis.VerveShells){
    if(standardSun){
     // r128 updates these matrices again before drawing its map. Preserve
@@ -323,6 +319,7 @@ function renderFrame(t){
   globalThis.VerveLens?.note(scene,'main');
   mark?.(standardSun?'mainAndSun':'main');
  }finally{
+  if(globalThis.StreetLab?.material)scene.overrideMaterial=null;
   if(CityView.full)CityView.restoreEye();
   globalThis.CompactRender?.restore?.();
   globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();

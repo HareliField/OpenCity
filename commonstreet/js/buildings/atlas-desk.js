@@ -99,7 +99,7 @@ globalThis.AtlasDesk=(()=>{
    text('#71452c',name+'  /  Shore register',x+170,1050,'italic 25px Georgia',300);
    text('#302e29',place+'    '+ref,x+170,1105,'bold 30px Georgia',301);
   });
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=8;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=8;
   return map;
  }
  function finishes(room){

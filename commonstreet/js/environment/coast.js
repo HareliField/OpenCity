@@ -277,7 +277,7 @@ globalThis.CoastalSea=(()=>{
   const nx=clamp(Math.ceil(width/spacing),2,48),nz=clamp(Math.ceil(depth/spacing),2,48);
   const geo=new THREE.PlaneGeometry(width,depth,nx,nz).rotateX(-Math.PI/2);
   const sand=geo.clone(),base=sand.attributes.position,pos=geo.attributes.position;
-  const loader=new THREE.TextureLoader(),map=loader.load('tex/pier-sand_d.webp'),foam=loader.load('tex/cove-foam.webp');
+  const loader=(globalThis.CityTextures?.artwork?.()??new THREE.TextureLoader()),map=loader.load('tex/pier-sand_d.webp'),foam=loader.load('tex/cove-foam.webp');
   map.encoding=THREE.sRGBEncoding;map.repeat.set(width/.39,depth/.39);map.anisotropy=4;
   for(const tex of [map,foam])tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   for(let i=0;i<base.count;i++)base.setY(i,coastalSandHeight(x+base.getX(i),z+base.getZ(i)));

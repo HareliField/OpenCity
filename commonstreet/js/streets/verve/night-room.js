@@ -42,7 +42,7 @@ globalThis.NightShift=(()=>{
   g.textAlign='center';g.fillStyle='#fff3d6';g.font='italic 36px Georgia,serif';g.fillText('Night Shift',866,581);
   rect('#cb9b5d',745,607,241,2);g.font='18px Georgia,serif';
   g.fillText('FRESH RINGS',866,651);g.fillText('BAKED HERE',866,693);
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;return tex;
+  const tex=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;return tex;
  }
  function finishes(room){
   const map=atlas(),m={};

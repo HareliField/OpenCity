@@ -12,7 +12,7 @@ From the game directory, run:
 python3 tools/serve.py
 ```
 
-Open [Commonstreet](http://127.0.0.1:8765/index.html). Morning is the default. Choose **Settings** to set an hour, weather front and graphics quality. **Play** builds the city and enters it when ready. The title screen can also open the **Workshop** without loading the world or the resident roster. The game and its assets load locally. Graphics quality is available before and during play. Auto starts at Medium. On phones and coarse-pointer devices in the full city it keeps the Medium drawing resolution and anti-aliasing, skips bloom and planar reflections, and adjusts distant detail and shadow updates when frames run slow. Choose Medium manually for the usual effects. On desktop Auto can lower rendering resolution or switch to Low. Your selection is saved in this browser. The launch parameters `?q=0`, `?q=1`, and `?q=2` override the saved setting for that URL.
+Open [Commonstreet](http://127.0.0.1:8765/index.html). Choose **Settings** for the hour and weather. **Play** builds the city. Graphics adapt automatically. Phones keep a stable drawing size and reduce distant detail and shadow updates under load. Desktop can reduce drawing size or switch to Low. Diagnostic URLs can pin a tier with `?q=0`, `?q=1` or `?q=2`. Old graphics preferences are ignored.
 
 Click the round radar or press **M** to open the city map. Choose a destination under **Travel to**, a landmark, or a point on the map, then confirm to travel. The time slider and weather buttons update the scene as you use them. Close the map with **×** or **Escape** to return to the radar.
 
@@ -34,6 +34,19 @@ Click the round radar or press **M** to open the city map. Choose a destination 
 | Exit a car beside a garage service or shutter | E |
 
 Touch devices show an on-screen stick, action controls, camera and HUD buttons. To sell or respray a car, open the garage shutter, stop on the marker inside, and press the action button.
+
+## City performance lab
+
+Open the [full city with live readings](http://127.0.0.1:8765/index.html?game=1&bench=after&profile=1&hour=10&weather=clear). Use **Run before** for the original artwork and retention policy. Choose a fixed diagnostic tier for frame comparisons if adaptive graphics switch during capture. Adding `phone=1` to a `profile=1` URL exercises phone rendering budgets on a desktop without emulating the device.
+
+### Verve Street performance lab
+
+Run `python3 tools/verve_preview.py --port 49183` from the game directory. Open [Original](http://127.0.0.1:49183/index.html?district=verve&activity=quiet&q=2&hour=10&weather=clear&revision=street&profile=1&timings=gpu&bench=before), press **Play** and keep Sound off. Stay at the starting view for 12 seconds. **Run after** reloads the game with the 512 px artwork policy. Press **Play** again and leave the view unchanged. Keep the same window dimensions, light and weather. Moving, changing the view or pausing can invalidate a run. Reload to retry. The matching results are stored in this browser on this local port.
+
+- **Live** shows the recent 180 active frame intervals and the session's longest interval. The chart marks intervals above 33.33 ms in red. **Compare** includes the first 12 active seconds, including warmup. Loading is timed separately from Play to street readiness. Compare repeated runs because browser caches, compilation and other work can affect timing.
+- **Models** ranks scenery templates by estimated image and geometry storage, shows owners and recent glTF loads, and compares opening load durations including time waiting for the main thread. **Save** exports JSON locally. **Hide** folds the panel. **Clay** and **Wire** replace materials for inspection and change rendering cost. Return to **Normal** for timing.
+- The memory counter estimates 2D texture uploads, mipmaps and render storage. It excludes geometry buffers, cube maps, driver overhead and process memory. GPU timings require a supported timer and count only active passes with available results. A dash means unavailable.
+- Game model imports automatically scale oversized artwork to 512 px on the long side. Source files, simulation data, live displays and render targets retain their native dimensions. For optional local compression install Pillow 11.3 and astc-encoder-py 0.1.12 and run `python3 tools/art/street_cache.py` after adding artwork. It produces verified ASTC and DXT5 mip chains for qualifying images in `tex/astc/`. Publish only both street manifests and the blocks they reference. Missing, changed or incompatible entries use the runtime fallback.
 
 ## Coastal city preview
 

@@ -393,7 +393,7 @@ globalThis.Fitness=(()=>{
    const mat=screen.material=screen.material.clone();
    if(typeof document!=='undefined'){
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
-    const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;
+    const tex=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);tex.encoding=T.sRGBEncoding;
     mat.map=mat.emissiveMap=tex;mat.color.setHex(0xffffff);
    }
   }
@@ -477,7 +477,7 @@ globalThis.Fitness=(()=>{
  function painted(width,height,draw){
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   draw(canvas.getContext('2d'));
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   return map;
  }
  // The court's rising sun above two breaks in the water, repeated on the

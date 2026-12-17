@@ -72,7 +72,7 @@ globalThis.QuayMarket=(()=>{
    const x=314+rand()*176,y=807+rand()*177;
    fill(k%7?'rgba(85,33,12,.19)':'rgba(87,24,8,.46)',x,y,.54+rand()*1.33,.86+rand());
   }
-  const map=new T.CanvasTexture(paper);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(paper)??paper);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const make=(name,roughness,metalness=0,extra={})=>{
    const m=new T.MeshStandardMaterial({map,vertexColors:true,roughness,metalness,...extra});m.name=name;return m;
   };
@@ -630,7 +630,7 @@ globalThis.QuayMarket=(()=>{
     g.fillRect(586+433*rand(),y+127*rand(),1+rand()*21,.8);
    }
   }
-  const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   return new T.MeshStandardMaterial({name:'Awnings and enamel boards',map,vertexColors:true,side:T.DoubleSide,roughness:.82});
  }
  function canvasBay(B,batch,i){

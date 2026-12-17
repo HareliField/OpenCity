@@ -41,7 +41,7 @@ globalThis.ShoreShops=(()=>{
   const c=document.createElement('canvas');c.width=width;c.height=height;
   const g=c.getContext?.('2d');if(!g)return null;
   paint(g);
-  const m=new T.CanvasTexture(c);m.encoding=T.sRGBEncoding;m.anisotropy=4;return m;
+  const m=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);m.encoding=T.sRGBEncoding;m.anisotropy=4;return m;
  }
  function artwork(vinyl){
   return sheet(2048,1024,g=>{

@@ -151,7 +151,7 @@ globalThis.CivicLobby=(()=>{
   rect('#afb6b6',1916,0,132,176);
   label('#243235','♻︎',1982,80,'88px Arial',110);
   label('#243235','CANS',1982,143,'bold 22px Arial',104);
-  sheet=new T.CanvasTexture(c);sheet.encoding=T.sRGBEncoding;sheet.anisotropy=4;
+  sheet=new T.CanvasTexture(globalThis.CityTextures?.fit?.(c)??c);sheet.encoding=T.sRGBEncoding;sheet.anisotropy=4;
   return sheet;
  }
  // One small LCD sheet per site. Status text follows service transitions,

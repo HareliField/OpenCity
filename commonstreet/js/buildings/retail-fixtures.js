@@ -182,14 +182,14 @@ globalThis.RetailFixtures=(()=>{
    const c=sheet.getContext?.('2d');
    if(c){
     paint(c);
-    const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+    const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
     const mask=document.createElement('canvas');mask.width=256;mask.height=128;
     const m=mask.getContext('2d');
     for(const [x,y,w,h,color] of [[0,0,256,128,'#00bf00'],[0,0,96,64,'#008100'],[96,0,64,32,'#006f00'],
      [160,0,32,32,'#0059ba'],[180,10,12,22,'#002bee'],[160,32,32,32,'#004103'],[192,32,32,32,'#007d00']]){
      m.fillStyle=color;m.fillRect(x,y,w,h);
     }
-    const data=new T.CanvasTexture(mask);
+    const data=new T.CanvasTexture(globalThis.CityTextures?.fit?.(mask)??mask);
     Object.assign(matte,{map,bumpMap:map,bumpScale:.00027,roughness:1,metalness:1,roughnessMap:data,metalnessMap:data});
     Object.assign(lit,{map,emissiveMap:map});
    }

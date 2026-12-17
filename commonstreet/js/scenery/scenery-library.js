@@ -89,31 +89,28 @@ const sceneryPool=(()=>{
    for(const mat of [o.material].flat()){
     if(!mat||materials.has(mat))continue;
     materials.add(mat);
-    for(const [key,t] of Object.entries(mat)){
+    for(const t of Object.values(mat)){
      if(!t?.isTexture||maps.has(t))continue;
      maps.add(t);
      if(!t.image?.width||!t.image.height)continue;
-     const img=images.get(t.image)||{maps:[],color:false};
+     const img=images.get(t.image)||{maps:[]};
      img.maps.push(t);
-     if(key==='map'||key==='emissiveMap'||t.encoding===THREE.sRGBEncoding)img.color=true;
      images.set(t.image,img);
     }
    }
   });
   return {materials,geometries,images,maps};
  }
- // Resize embedded bitmaps *before* creating any clones. Full-detail
- // inspection, buildings sharing their native surfaces, and other tiers
- // keep the original artwork. Never copy a canvas using a CPU pixel read.
+ // Also cover alternate importers without the normal CityTextures parser.
  async function budget(entry){
   const {images}=entry.resources;
-  const low=!entry.fixed&&typeof QUALITY!=='undefined'&&QUALITY.level===0;
-  for(const [image,{maps,color}] of images){
-   const limit=color?1024:512;
+  const beforeRun=globalThis.CityTextures?.before||typeof QUALITY==='undefined';
+  for(const [image,{maps}] of images){
+   const limit=512;
    const ratio=Math.min(1,limit/Math.max(image.width,image.height));
    const before=image.width*image.height;
    let after=before;
-   if(low&&ratio<1&&typeof createImageBitmap==='function'&&
+   if(!beforeRun&&ratio<1&&typeof createImageBitmap==='function'&&
       !maps.some(t=>t.isDataTexture||t.isCompressedTexture||t.flipY)){
     try{
      const small=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(image.width*ratio)),
@@ -126,7 +123,9 @@ const sceneryPool=(()=>{
      }else if(image!==small)small.close?.();
     }catch{/* A decoder without resize support can keep the original. */}
    }
-   entry.originalPixels+=before;entry.pixels+=after;
+   const source=globalThis.CityTextures?.sourcePixels?.(image)||before;
+   if(source>before)downsized++;
+   entry.originalPixels+=source;entry.pixels+=after;
   }
   // The GLTF loader may share ImageBitmaps in THREE.Cache. Let it own
   // every input. Keep explicit disposal only for images created above.
@@ -162,7 +161,7 @@ const sceneryPool=(()=>{
    root.userData.dimensions=size;
    root.userData.heightScale=record.heightScale||1;
    if(!entry.users&&!entry.fixed){dispose(entry);return null;}
-   await budget(entry);
+   await budget(entry);entry.bytes=footprint(entry);
    if(!entry.users&&!entry.fixed){dispose(entry);return null;}
    return root;
   }catch(e){dispose(entry);throw e;}
@@ -204,19 +203,41 @@ const sceneryPool=(()=>{
    live=false;e.users--;e.last=performance.now();
   }};
  }
+ // Charge distinct GPU uploads plus geometry storage. Shared arrays count once.
+ function footprint(e){
+  let bytes=0;
+  const buffers=new Set();
+  for(const g of e.resources.geometries){
+   for(const a of [g.index,...Object.values(g.attributes)])if(a)buffers.add(a.array.buffer);
+  }
+  for(const b of buffers)bytes+=b.byteLength;
+  for(const t of e.resources.maps){
+   const {width:w,height:h}=t.image||{};
+   if(w&&h)bytes+=t.isCompressedTexture?t.mipmaps.reduce((n,m)=>n+16*Math.ceil(m.width/4)*Math.ceil(m.height/4),0):
+    w*h*4*(t.generateMipmaps?4/3:1);
+  }
+  return Math.round(bytes);
+ }
+ function inventory(){
+  return Array.from(slots.values(),e=>({id:e.id,state:!e.root?'loading':e.fixed?'shared':e.users?'near':'idle',
+    users:e.users,bytes:e.bytes||0})).sort((a,b)=>b.bytes-a.bytes);
+ }
  function trim(){
   const now=performance.now();
   const idle=[];
-  let idlePixels=0;
+  let idlePixels=0,idleBytes=0;
   for(const e of slots.values())if(e.root&&!e.fixed&&!e.users){
-   idle.push(e);idlePixels+=e.pixels;
+   idle.push(e);idlePixels+=e.pixels;idleBytes+=e.bytes;
   }
   idle.sort((a,b)=>a.last-b.last);
   // A short memory of the last corner prevents a camera turn or a few
   // centimetres of backtracking from forcing a reload.
-  const limit=typeof QUALITY!=='undefined'&&(QUALITY.level===0||QUALITY.mobileAuto)?4*1024**2:12*1024**2;
+  const limit=(typeof QUALITY!=='undefined'&&(QUALITY.level===0||QUALITY.mobileAuto)?4:12)*1024**2;
   for(const e of idle){
-   if(idlePixels<=limit&&now-e.last<8000)break;
+   const keep=globalThis.CityTextures?.before?idlePixels<=limit&&now-e.last<8000:
+    idleBytes<=limit&&now-e.last<2500;
+   if(keep)break;
+   idleBytes-=e.bytes;
    remove(e);dispose(e);idlePixels-=e.pixels;
   }
  }
@@ -230,7 +251,7 @@ const sceneryPool=(()=>{
   }
   return {waiting:waiting.length,loading,live,fixed,idle,instances,released,skipped,downsized,pixels,originalPixels};
  }
- return {acquire,trim,stats,permanent:id=>get(id,true)?.ready||null};
+ return {acquire,trim,stats,inventory,permanent:id=>get(id,true)?.ready||null};
 })();
 
 function requestScenery(id){return sceneryPool.permanent(id);}

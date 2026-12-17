@@ -49,6 +49,8 @@ class GameHandler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = Path(self.translate_path(self.path))
+        self.street_cache = (path.name == "cast.json" and path.parent.name == "models"
+                             and (path.parent.parent / "tex/astc/street-astc.json").is_file())
         self.astc = (path.name == "cast.json" and path.parent.name == "models"
                      and (path.parent.parent / "tex/astc/index.json").is_file())
         self.game_source = path.is_dir() or path.suffix in {".html", ".js", ".css", ".txt"}
@@ -76,6 +78,8 @@ class GameHandler(SimpleHTTPRequestHandler):
         return super().send_head()
 
     def end_headers(self):
+        if getattr(self, "street_cache", False):
+            self.send_header("X-Commonstreet-512", "1")
         if getattr(self, "astc", False):
             self.send_header("X-Commonstreet-ASTC", "1")
         if getattr(self, "game_source", False):

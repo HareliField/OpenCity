@@ -49,7 +49,8 @@ globalThis.VerveFrame=(()=>{
  function sunlight(t,elapsed){
   if(full){
    // Preserve a moving local light and the first frame after a relocation.
-   if(typeof helis!=='undefined'&&helis.some(h=>h.light.intensity>0))return true;
+   if(typeof helis!=='undefined'&&helis.some(h=>h.light.intensity>0))
+    return !QUALITY.busy||elapsed<=0||elapsed>=.112;
    const fast=typeof player!=='undefined'&&Math.abs(player?.car?.speed||0)>6;
    return elapsed<=0||elapsed>=(fast ? .05 : .105);
   }
@@ -121,6 +122,7 @@ globalThis.VerveFrame=(()=>{
    const limit=steady?(film<.33?.155:.105):(film<.33?.108:.074);
    // The first wet road frame can need rows outside the dry sea band.
    const newlyWet=r.film===0&&film>0;
+   if(QUALITY.busy&&!newlyWet&&uptodate(r,c,t,updateSun?.19:.126,1.1,film))return false;
    if(!newlyWet&&uptodate(r,c,t,limit+(updateSun?.016:0),film<.33?.78:.48,film))return false;
    r.film=film;wetAt=t;return true;
   }
@@ -134,6 +136,7 @@ globalThis.VerveFrame=(()=>{
   if(!matches(f,r.front)||t<=r.last)return true;
   const shared=wetAt===t||sunAt===t;
   // A new facade must have its own capture, even if it is coplanar.
+  if(full&&QUALITY.busy&&f===r.front&&usePrevious(r,c,t,shared?.196:.13,1.1))return false;
   if(full)return f!==r.front||!usePrevious(r,c,t,moved?.071:shared?.14:.105,.42);
   if(globalThis.CompactCity&&usePrevious(r,c,t,shared?.177:.116,1.37))return false;
   if(steadyPass&&shared&&usePrevious(r,c,t,.164,2.67))return false;

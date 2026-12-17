@@ -89,7 +89,7 @@ globalThis.ParkPavilion=(()=>{
    }
    text('#31443d',x+115,y+171,27,['COVE','PIER','OLD TOWN','MARINA'][i],195);
   }
-  const map=new T.CanvasTexture(sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(sheet)??sheet);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   const mat=(name,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial(
    {name,roughness,metalness,vertexColors:true,...extra});
   const lamp=name=>mat(name,.28,.06,{emissive:0xffd39a,emissiveIntensity:0});

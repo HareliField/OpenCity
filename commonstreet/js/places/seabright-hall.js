@@ -104,7 +104,7 @@ globalThis.SeabrightHall=(()=>{
   if(typeof document==='undefined')return null;
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const g=canvas.getContext('2d');draw(g);
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
+  const map=new T.CanvasTexture(globalThis.CityTextures?.fit?.(canvas)??canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;return map;
  }
  function art(){
   return sheet(2048,1024,g=>{

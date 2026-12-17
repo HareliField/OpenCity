@@ -182,7 +182,7 @@ function fittingTemplate(id){
   a.templates.set(id,t);return t;
  }
  if(a.pending.has(id))return null;
- const scoped=globalThis.CityView?.full;
+ const scoped=globalThis.CityView?.full||(globalThis.VerveSite&&globalThis.CityTextures?.before===false);
  const loan=scoped?sceneryPool.acquire(id):null;
  const request=scoped?loan?.ready:requestScenery(id);
  if(!request)return null;
