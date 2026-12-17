@@ -92,6 +92,32 @@ async function check(){
  const ld=u=>new THREE.GLTFLoader().loadAsync(new URL(u,document.baseURI).href);
  await ResidentCast.load();await ResidentMotion.load();
  addAnimSource('x',await ld('models/anim_x.json'),0,null);
+ const requests=[],pending=[];
+ const initial=await StreetWardrobe.load(u=>{
+  requests.push(u);
+  if(requests.length<=2)return ld(u);
+  return new Promise(resolve=>pending.push(async()=>resolve(await ld(u))));
+ },true);
+ assert.equal(requests.length,2);
+ assert(StreetWardrobe.ready);
+ addTemplate('stream',{scene:initial},'m','x',{idle:'idle',walk:'walk',run:'run',talk:'agree'});
+ const sample=makeChar('stream');
+ StreetWardrobe.fit(sample,4,0);
+ const temporary=sample.streetMesh.geometry;
+ globalThis.camera={position:new V3(90,0,0)};
+ StreetWardrobe.pose(sample,0,0);
+ assert.equal(pending.length,0);
+ delete globalThis.camera;
+ for(const i of [4,4,6,8,4]){
+  StreetWardrobe.fit(sample,i,0);
+  StreetWardrobe.pose(sample,0,0);
+ }
+ assert.equal(pending.length,2);
+ await Promise.all(pending.map(done=>done()));
+ StreetWardrobe.pose(sample,0,0);
+ assert.notEqual(sample.streetMesh.geometry,temporary);
+ assert.equal(sample.streetMesh.userData.streetBody,5);
+ removeChar(sample);
  addTemplate('test',{scene:await StreetWardrobe.load(ld)},'m','x',{idle:'idle',walk:'walk',run:'run',talk:'agree'});
  const c=makeChar('test'),mesh=c.model.getObjectByName('StreetBody');
  const bodies=new Set(),styles=new Set(),all=new Set();

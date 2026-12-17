@@ -14,21 +14,36 @@ function play(version){
  const sessionRef=session={host,frame,version,returnFocus:document.activeElement}
  const status=load.querySelector('[role=status]')
  const failure=message=>{
+  if(session!==sessionRef||sessionRef.ready||sessionRef.failed)return
+  sessionRef.failed=true
+  clearTimeout(sessionRef.timer)
   sessionRef.observer?.disconnect()
+  frame.remove()
   load.querySelector('progress').hidden=true
   status.textContent=message
  }
+ // A failed iframe, stalled dependency or lost graphics context must
+ // release the game before a second attempt starts.
+ const watch=()=>{
+  clearTimeout(sessionRef.timer)
+  sessionRef.timer=setTimeout(()=>{
+   if(document.hidden)return watch()
+   failure('Loading stopped. Go back and press Play to try again.')
+  },60000)
+ }
+ watch()
  host.querySelector('#gameBack').onclick=leave
  menu.onclick=openMenu
  frame.onload=()=>{
-  if(session!==sessionRef)return
+  if(session!==sessionRef||sessionRef.failed)return
   const doc=frame.contentDocument
   const start=doc?.getElementById('play')
   if(!start||start.disabled)return failure('The city could not load. Go back and try again.')
   const hud=doc.getElementById('ui'),bar=doc.getElementById('lbar')
   const sync=()=>{
-   if(session!==sessionRef)return
+   if(session!==sessionRef||sessionRef.failed)return
    if(!hud.hidden){
+    clearTimeout(sessionRef.timer)
     sessionRef.observer.disconnect()
     load.hidden=true;menu.hidden=false
     sessionRef.ready=true
@@ -37,6 +52,7 @@ function play(version){
     return
    }
    if(start.textContent.includes('RETRY'))return failure(doc.getElementById('load').textContent)
+   watch()
    const percent=Number(bar.getAttribute('aria-valuenow'))||0
    load.querySelector('progress').value=percent
    const step=doc.getElementById('load').textContent.trim().replace(/\s*\d+%$/, '')
@@ -57,6 +73,7 @@ function play(version){
 function leave(){
  if(!session)return
  const old=session;session=null
+ clearTimeout(old.timer)
  old.observer?.disconnect()
  old.frame.contentDocument?.exitPointerLock?.()
  old.host.remove()

@@ -118,17 +118,34 @@ globalThis.StreetWardrobe=(()=>{
   mesh.updateMorphTargets();
   mesh.material.morphTargets=true;
  }
- async function load(ld){
-  for(let i=0;i<28;i+=2){
-   const batch=await Promise.all([i+1,i+2].filter(n=>n<=28).map(n=>ld('assets/residents/coastal-cast/street/'+String(n).padStart(2,'0')+'.glb')));
-   for(const {scene} of batch){
-    const mesh=scene.getObjectByName('StreetBody');
-    const neck=scene.getObjectByName('RibbedNeck');
-    if(neck)mesh.neck=neck;
-    folds(mesh);bodies.push(mesh);
-   }
-  }
+ let loadBody,inFlight=0;
+ const waiting=new WeakMap(),requested=new Set();
+ async function load(ld,stream=false){
+  loadBody=async i=>{
+   const {scene}=await ld('assets/residents/coastal-cast/street/'+String(i+1).padStart(2,'0')+'.glb');
+   const mesh=scene.getObjectByName('StreetBody');
+   const neck=scene.getObjectByName('RibbedNeck');
+   if(neck)mesh.neck=neck;
+   folds(mesh);bodies[i]=mesh;
+  };
+  for(let i=0;i<(stream?2:28);i+=2)await Promise.all([loadBody(i),loadBody(i+1)]);
   return bodies[0].parent;
+ }
+ // Only visible, animated residents request additional scans. Never retain
+ // an actor in an async callback: a seat or a pedestrian slot can change hands.
+ function refine(c){
+  const target=waiting.get(c);
+  if(!target)return;
+  const {i,k}=target;
+  if(bodies[i])return fit(c,i,k);
+  if(inFlight>=2||requested.has(i))return;
+  // The simulation also animates walkers a block away. Only start new
+  // transfers near the viewer, including when riding in a vehicle.
+  if(typeof camera!=='undefined'&&c.root.parent===scene&&
+     c.root.position.distanceToSquared(camera.position)>48*48)return;
+  requested.add(i);inFlight++;
+  loadBody(i).catch(error=>console.warn('Using shared street body',i+1,error))
+   .finally(()=>{inFlight--;});
  }
  function nodes(model){
   if(aliases.has(model))return aliases.get(model);
@@ -167,19 +184,23 @@ globalThis.StreetWardrobe=(()=>{
    if(id!==undefined)register(p,id);
   }
   const options=lots.filter(b=>!b.omitted).map(b=>({b,x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2}));
+  // A successful spawn changes the nearest distance by at most one
+  // new candidate. Keep the existing placement score and tie order.
+  for(const o of options)o.spread=Math.min(80,nearest(people,o));
   for(let copy=0;copy<10;copy++)for(let i=0;i<25;i++){
    if(i>=20&&copy===9)continue;
    const group=groups[i];if(group.length>copy)continue;
    const candidates=options.map(o=>{
     const crowd=used.get(o.b)||0;
     const gap=nearest(group,o);
-    const spread=Math.min(80,nearest(people,o));
+    const spread=o.spread;
     return {...o,score:Math.min(gap,320)+spread-crowd*55+((o.b.i*17+o.b.j*43+i*31)%29)};
    }).sort((a,b)=>b.score-a.score);
    for(const o of candidates){
     const p=spawn(o.b,i,copy,group);
     if(!p)continue;
     used.set(o.b,(used.get(o.b)||0)+1);
+    for(const site of options)site.spread=Math.min(site.spread,distance(site,p.pos));
     register(p,i);break;
    }
   }
@@ -284,9 +305,14 @@ globalThis.StreetWardrobe=(()=>{
  function fit(c,i,k){
   const mesh=c.model.getObjectByName('StreetBody');
   c.streetMesh=mesh;
+  const assigned=i;
+  if(!bodies[i]){
+   waiting.set(c,{i,k});
+   i=i>=22&&i<=26?0:officers.includes(i)?1:i%2;
+  }else waiting.delete(c);
   mesh.geometry=bodies[i].geometry;
   mesh.material=finish(i,k);
-  mesh.userData={streetBody:i+1,outfit:k,fabric:fabrics[i]};
+  mesh.userData={streetBody:assigned+1,outfit:k,fabric:fabrics[i]};
   const oldNeck=mesh.getObjectByName('RibbedNeck');
   if(oldNeck)mesh.remove(oldNeck);
   if(bodies[i].neck){
@@ -361,6 +387,7 @@ globalThis.StreetWardrobe=(()=>{
  }
  const direction=new THREE.Vector3(),turn=new THREE.Quaternion();
  function pose(c,spd,dt){
+  refine(c);
   const mesh=c.streetMesh;
   if(!mesh)return;
   const attack=c.punch>=0,guard=!!c.guard||attack;
@@ -460,5 +487,5 @@ globalThis.StreetWardrobe=(()=>{
    cloth.update(dt);
   };
  }
- return {load,dress,fit,officers,listed:id=>placements.has(id),get population(){return placements.size;},populate,distribute,stance,pose,motion,nodes,get ready(){return bodies.length===28;}};
+ return {load,dress,fit,officers,listed:id=>placements.has(id),get population(){return placements.size;},populate,distribute,stance,pose,motion,nodes,get ready(){return !!(bodies[0]&&bodies[1]);}};
 })();

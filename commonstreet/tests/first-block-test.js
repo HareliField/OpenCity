@@ -20,7 +20,7 @@ function fixture(){
   updateInteriors:zero('inside'),updateOutdoorModels:zero('outside'),syncCarMesh:()=>{},
   wheelBegin:()=>{},pushWheels:(c,dt)=>assert.equal(dt,0),wheelEnd:()=>{},
   updateMarkers:()=>order.push('markers'),moveCamera:zero('camera'),renderFrame:zero('draw'),
-  ResidentCast:{tick(dt,pos,cap){assert.equal(cap,5);assert.equal(dt,0);assert.equal(pos,player.pos);}},
+  ResidentCast:{tick(dt,pos,cap){assert.equal(cap,ctx.QUALITY.level===2?9:5);assert.equal(dt,0);assert.equal(pos,player.pos);}},
   PlayerStudy:{tick:zero('outfit')},ShopShifts:{records:[],update:zero('shops')},
   setLoad:(_,pct)=>assert(pct<1),sceneryModels:new Map(),
   setTimeout(cb,ms){timers.set(cb,ms);return cb;},clearTimeout(cb){timers.delete(cb);}
@@ -41,6 +41,19 @@ async function test(){
  assert(order.indexOf('solids')<order.indexOf('rooms'));
  assert(order.indexOf('inside')<order.indexOf('camera'));
  assert.deepEqual(order.slice(-3),['camera','shops','draw']);
+ const full=fixture();
+ full.ctx.CityView={full:true};
+ full.ctx.QUALITY.level=2;
+ full.ctx.yieldToBrowser=async()=>full.order.push('yield');
+ let lost=false;
+ full.ctx.renderer={getContext:()=>({isContextLost:()=>lost})};
+ full.ctx.sceneryModels.set('pending',new Promise(()=>{}));
+ const opening=full.ctx.prepareFirstBlock();await later();
+ const [[resume,budget]]=full.timers;
+ assert.equal(budget,80);resume();await opening;
+ assert.deepEqual(full.order.slice(-2),['yield','draw']);
+ full.ctx.sceneryModels.clear();lost=true;
+ await assert.rejects(full.ctx.prepareFirstBlock(),/Graphics memory/);
  const active=fixture();
  let attach;
  active.ctx.ShopShifts.records.push({live:{actor:{ready:new Promise(resolve=>{attach=resolve;})}}});

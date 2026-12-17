@@ -44,8 +44,11 @@ const batch=ctx.CityView.batch({mat:new T.MeshStandardMaterial(),geos:[box],shad
 scene.add(batch);ctx.CityView.indexCity(ctx.mergeGeos);
 ctx.CityView.collect(camera.position,2);
 ctx.CityView.selectFull(camera,true);assert(batch.visible);
-ctx.CityView.selectFull(camera,false);assert(!batch.visible);
-ctx.CityView.restoreEye();assert(batch.visible);
+for(const level of [0,1,2]){
+ ctx.QUALITY.level=level;
+ ctx.CityView.selectFull(camera,false);assert(!batch.visible);
+ ctx.CityView.restoreEye();assert(batch.visible);
+}
 camera.rotation.y=Math.PI;camera.updateMatrixWorld();
 ctx.CityView.selectFull(camera,false);assert(batch.visible);
 ctx.CityView.restoreEye();

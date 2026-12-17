@@ -1044,7 +1044,7 @@ async function prepareFirstBlock(){
  globalThis.ShopShifts?.update(0,pos);
  updateMarkers();
  moveCamera(0);
- setLoad('Fitting the first block…',.987);
+ setLoad('Fitting the first block…',.97);
  // Snapshot only requests already made by the active district. The hard
  // timeout also covers a missing asset or an offline local connection.
  if(globalThis.VerveSite)fittingTemplate('seat');
@@ -1057,20 +1057,22 @@ async function prepareFirstBlock(){
  for(const s of globalThis.ShopShifts?.records||[]){
   if(s.live?.actor?.ready)pending.push(s.live.actor.ready);
  }
- await settleFirstBlock(pending);
+ await settleFirstBlock(pending,globalThis.CityView?.full?80:1200);
  if(globalThis.VerveSite||fullHigh)streamBuildingFittings(pos);
  globalThis.VerveSite?.ground?.prime(player);
  globalThis.ShopShifts?.update(0,pos);
- setLoad('Checking the street view…',.995);
+ setLoad('Checking the street view…',.99);
+ if(globalThis.CityView?.full)await yieldToBrowser();
  renderFrame(0);
- if(fullHigh)await CityView.warmStreet();
+ if(globalThis.CityView?.full&&renderer.getContext().isContextLost())
+  throw Error('Graphics memory unavailable. Try Low graphics.');
  if(globalThis.VerveLens){
   await VerveLens.prepare(renderer,scene,camera);renderFrame(0);
  }
 }
 async function boot(){resize();state='loading';setLoad('Loading city…',0);
- const mgr=THREE.DefaultLoadingManager;let tot=1,done=0;mgr.onStart=(u,l,t)=>{done=l;tot=t;};mgr.onProgress=(u,l,t)=>{done=l;tot=t;if(state==='loading')setLoad('Loading city & people… '+Math.round(l/t*100)+'%',l/t*.85);};
  const district=globalThis.DistrictTest;
+ setLoad('Loading city & people…',.1);
  const decorationsReady=district?Promise.resolve([]):loadDecorations();
  await Promise.all([CityView.prepareReview(district),loadSky(),loadSceneryCatalog(),globalThis.ResidentCast?.load(),
   globalThis.ResidentMotion?.load(),(!district||district.key==='verve')&&globalThis.CoastalCoupe?.prepare?.()]);
@@ -1084,22 +1086,35 @@ async function boot(){resize();state='loading';setLoad('Loading city…',0);
  const L=new THREE.GLTFLoader();
  globalThis.CityTextures?.attach(L);
  const ld=u=>new Promise((res,rej)=>L.load(u,res,undefined,rej));
+ setLoad('Loading animations…',.25);
  initMaterials();
- let anim;try{anim=await ld('models/anim_x.json');}catch(e){console.warn(e);}
- const streetScene=await StreetWardrobe.load(ld);
- await new Promise(r=>{if(done>=tot)r();else{const o=mgr.onLoad;mgr.onLoad=()=>{o&&o();r();};}});
- setLoad('Rigging people…',.88);await new Promise(r=>setTimeout(r,30));
+ // Required GLTF promises cover their own dependencies. Surface maps
+ // upload as they arrive; unrelated requests must never gate entry.
+ const fitting=new URLSearchParams(qp);
+ fitting.set('study','player');
+ // The live fitter can attach on any tick. Overlap the large fabric and
+ // driving transfers with construction, keeping review routes deterministic.
+ const fittedPlayer=PlayerStudy.prepare(fitting);
+ const [anim,streetScene]=await Promise.all([
+  ld('models/anim_x.json'),StreetWardrobe.load(ld,!district)
+ ]);
+ setLoad('Rigging people…',.38);await yieldToBrowser();
  addAnimSource('x',anim,0,null);
  // All twenty scans use the same animation bind. Retain the game's role keys.
  addTemplate('street',{scene:streetScene},'m','x',{idle:'idle',walk:'walk',run:'run',talk:'agree'});
  for(const n of names){TPL[n]={...TPL.street,role:cast[n]};CAST[n]=cast[n];}
  for(const n in CAST){const r=CAST[n];(ROLE[r]=ROLE[r]||[]).push(n);if(/Business_Male/.test(n))(ROLE.mb=ROLE.mb||[]).push(n);if(/Business_Female/.test(n))(ROLE.fb=ROLE.fb||[]).push(n);if(/Construction/.test(n))(ROLE.work=ROLE.work||[]).push(n);}
  if(!ROLE.clerk)ROLE.clerk=ROLE.m;for(const r of['cop','swat','army','guard','gang','medic','beach'])if(!ROLE[r])ROLE[r]=ROLE.m;
- const fitting=new URLSearchParams(qp);
- fitting.set('study','player');
- if(fitting.get('study')==='player'){setLoad('Fitting player…',.9);await PlayerStudy.prepare(fitting);}
- setLoad('Building streets…',.92);await new Promise(r=>setTimeout(r,30));state='building';
- await buildCityRest(decorationsReady,district);CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(district?192:512);initGame();initWeatherCover();setCityEnvironment();
+ if(district||qp.get('agent')==='1')await fittedPlayer;
+ state='building';setLoad('Building streets…',.55);await yieldToBrowser();
+ await buildCityRest(decorationsReady,district);
+ setLoad('Organizing streets…',.83);await yieldToBrowser();
+ CityView.indexCity(mergeGeos);prepareShopFields();plantVergeGrasses();
+ setLoad('Preparing collisions…',.87);await yieldToBrowser();
+ physInit();indexStatic();physWorld();installWorksPhysics();initProps();initParts();initTracers();initSkids();initCarLenses();initWheels(district?192:512);
+ setLoad('Placing residents…',.91);await yieldToBrowser();
+ initGame();initWeatherCover();setCityEnvironment();
+ setLoad('Opening the street…',.95);await yieldToBrowser();
  await prepareFirstBlock();
  setLoad('Ready',1);}
 async function buildCityRest(decorationsReady,district=null){
@@ -1116,11 +1131,9 @@ async function buildCityRest(decorationsReady,district=null){
   const R={x0:x0+SW,x1:x1-SW,z0:z0+SW,z1:z1-SW};if(B.dist==='docks'&&(i+j)%3===0){warehouses(B,{x0:R.x0,x1:R.x1,z0:R.z0,z1:(R.z0+R.z1)/2-1});containers(R.x0+1,R.x1-1,(R.z0+R.z1)/2+1,R.z1-1);continue;}fillDistrict(B,R,B.dist);}
   for(let j=0;j<N;j++){const b=blocks[i*N+j];if(b.omitted)continue;planUpperRooms(b);globalThis.Traversal?.install(b);installFireEscapes(b);}
   finishBuildingProxies(i%4===3||i===N-1);
-  if(i%4===3){
-   flushBuckets();
-   setLoad('Building streets… '+Math.round((i+1)/N*100)+'%',.93+.05*(i+1)/N);
-   await new Promise(resolve=>setTimeout(resolve,0));
-  }
+  if(i%4===3)flushBuckets();
+  setLoad('Building streets…',.55+.2*(i+1)/N);
+  await yieldToBrowser();
  }
  if(!district||district.compact||district.key==='water')buildWorksGallery();
  if(district){
@@ -1141,6 +1154,7 @@ async function buildCityRest(decorationsReady,district=null){
   installCityServices();sampleBeachRelief();buildCityDetail();await coastReady;
   beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);
  }
+ setLoad('Connecting roads…',.79);await yieldToBrowser();
  finishCityDetail();
  if(!district||district.key==='ridge')buildGradeRoads();
  buildStreetNetwork(district);
@@ -1149,6 +1163,9 @@ async function buildCityRest(decorationsReady,district=null){
  finishStreetDetails();flushBuckets();
  for(const m of scene.children)if(m.isMesh&&m.material===ATLAS.neon)m.renderOrder=2;
  plantTrees();buildTrafficLights(district);flushBuckets();initializeDoorMeshes();
+}
+function yieldToBrowser(){
+ return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
 }
 const startTime=$('startTime'),startWeather=$('startWeather');
 if(hasCustomHour){
