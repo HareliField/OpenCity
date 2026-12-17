@@ -73,3 +73,11 @@ const manual = playback('1');
 manual.frames(100, 0.06);
 assert.deepEqual(manual.changes, []);
 console.log('Pause gates, stall clamp, adaptive rendering and manual quality passed.');
+
+for(const [dt,busy] of [[1/60,false],[1/25,false],[1/20,true],[.12,true]]){
+ const mobile=playback();
+ mobile.context.QUALITY.mobileAuto=true;
+ mobile.frames(32,dt);
+ assert.equal(!!mobile.context.QUALITY.busy,busy);
+ assert.deepEqual(mobile.changes,[],'Mobile Auto must not resize the drawing buffer');
+}

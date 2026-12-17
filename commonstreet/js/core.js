@@ -22,7 +22,13 @@ try {
 } catch {}
 if (['0','1','2'].includes(graphicsOverride)) graphicsMode=graphicsOverride;
 const QUALITY={level:graphicsMode==='auto'?1:Number(graphicsMode),scale:1};
-function applyQuality(){const L=QUALITY.level;QUALITY.physical=L>=2;QUALITY.refl=L>=1;QUALITY.bloom=L>=1;QUALITY.msaa=L>=2?4:(L>=1?2:0);QUALITY.pr=Math.min(devicePixelRatio,L>=2?1.75:L>=1?1.2:.9)*QUALITY.scale;QUALITY.shadow=L>=2?2048:1024;QUALITY.reflScale=L>=2?.5:.33;QUALITY.peds=L>=2?26:L>=1?18:12;}
+function applyQuality(){
+ const L=QUALITY.level;
+ // Mobile Auto keeps the Medium drawing buffer and AA. Budget secondary
+ // passes and distant geometry independently from the display scale.
+ QUALITY.mobileAuto=isMobile&&graphicsMode==='auto'&&!qp.has('district')&&!globalThis.CompactCity;
+ QUALITY.busy=false;
+ QUALITY.physical=L>=2;QUALITY.refl=L>=1&&!QUALITY.mobileAuto;QUALITY.bloom=L>=1&&!QUALITY.mobileAuto;QUALITY.msaa=L>=2?4:(L>=1?2:0);QUALITY.pr=Math.min(devicePixelRatio,L>=2?1.75:L>=1?1.2:.9)*QUALITY.scale;QUALITY.shadow=L>=2?2048:1024;QUALITY.reflScale=L>=2?.5:.33;QUALITY.peds=L>=2?26:L>=1?18:12;}
 applyQuality();
 const LOWSHADOW=QUALITY.level<2;
 function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];}

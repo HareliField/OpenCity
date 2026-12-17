@@ -45,6 +45,9 @@ globalThis.CityView=(()=>{
  const eye=new THREE.Vector3(Infinity,Infinity,Infinity),lastShadow=new THREE.Vector3(Infinity,Infinity,Infinity);
  const lastLight=new THREE.Vector3();
  let quality=-1,lastTime=-Infinity;
+ // Keep the skyline, trim progressively smaller fittings first.
+ const mobileRanges=[[650,135,67,34],[460,90,46,24]];
+ let lastMobileRange=null;
  const ranges=[
   [1150,238,114,56],
   [1450,348,172,96],
@@ -590,9 +593,11 @@ globalThis.CityView=(()=>{
  function collect(pos,level) {
   const rotated=(clusters.length||interiorBatches.size)&&(Math.abs(look.dot(camera.quaternion))<.99985||
    Math.abs(lastFov-camera.fov)>1||lastAspect!==camera.aspect);
-  if(level===quality && eye.distanceToSquared(pos)<3**2&&!rotated)return;
+  const mobile=typeof QUALITY!=='undefined'&&QUALITY.mobileAuto?mobileRanges[QUALITY.busy?1:0]:null;
+  if(lastMobileRange===mobile&&level===quality && eye.distanceToSquared(pos)<3**2&&!rotated)return;
   eye.copy(pos);quality=level;
-  const r=ranges[level],shadowReach=[61,83,bounded?78:116][level]**2;
+  lastMobileRange=mobile;
+  const r=mobile||ranges[level],shadowReach=(mobile?34:[61,83,bounded?78:116][level])**2;
   const x=pos.x,y=pos.y,z=pos.z;
   collectStock(pos,r);
   if(clusters.length||interiorBatches.size){
@@ -621,7 +626,7 @@ globalThis.CityView=(()=>{
   // centimetres. Keep the actual facade itself in the long-distance batches.
   for(const sector of panels){
    let changed=false;
-   const far=[112,156,245][level];
+   const far=mobile?64:[112,156,245][level];
    for(const row of sector.ranges){
     const dx=Math.max(0,Math.abs(row.x-x)-32),dz=Math.max(0,Math.abs(row.z-z)-32);
     const culled=dx*dx+dz*dz>far*far;
@@ -665,7 +670,7 @@ globalThis.CityView=(()=>{
   scene.autoUpdate=false;
   for(const object of scene.children)if(object.visible)object.updateMatrixWorld();
   showLifts();
-  const interval=level===0?1/16:level===1?1/26:0;
+  const interval=QUALITY.mobileAuto?(QUALITY.busy?.18:.10):level===0?1/16:level===1?1/26:0;
   const change=t-lastTime;
   // A paused agent can redraw at the same simulation time after travel or a
   // weather change. Regenerate the shadow for any such discontinuity.

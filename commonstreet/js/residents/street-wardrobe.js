@@ -138,11 +138,12 @@ globalThis.StreetWardrobe=(()=>{
   if(!target)return;
   const {i,k}=target;
   if(bodies[i])return fit(c,i,k);
-  if(inFlight>=2||requested.has(i))return;
+  const mobile=typeof QUALITY!=='undefined'&&QUALITY.mobileAuto;
+  if(inFlight>=(mobile?1:2)||requested.has(i))return;
   // The simulation also animates walkers a block away. Only start new
   // transfers near the viewer, including when riding in a vehicle.
   if(typeof camera!=='undefined'&&c.root.parent===scene&&
-     c.root.position.distanceToSquared(camera.position)>48*48)return;
+     c.root.position.distanceToSquared(camera.position)>(mobile?22:48)**2)return;
   requested.add(i);inFlight++;
   loadBody(i).catch(error=>console.warn('Using shared street body',i+1,error))
    .finally(()=>{inFlight--;});

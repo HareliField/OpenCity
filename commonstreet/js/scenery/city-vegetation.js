@@ -384,13 +384,19 @@ function loadForestSpecies(species){
  const requests=ids.map(requestScenery);
  if(requests.some(p=>!p))return;
  species.loading=true;
- Promise.all([...requests,UrbanPlanting.bark(palm),palm?null:UrbanPlanting.cutout(false)]).then(models=>{
+ Promise.all([...requests,UrbanPlanting.bark(palm),palm?null:UrbanPlanting.cutout(false)]).then(async models=>{
   const spray=models.pop(),bark=models.pop();
   if(models.some(m=>!m)){species.retry=performance.now()+6000;return;}
-  const prototypes=models.map((m,i)=>forestPrototype(m,palm,i%2===1,bark,null,spray));
+  const prototypes=[];
+  for(const [i,m] of models.entries()){
+   if(QUALITY.mobileAuto)await new Promise(resolve=>requestAnimationFrame(resolve));
+   prototypes.push(forestPrototype(m,palm,i%2===1,bark,null,spray));
+  }
   const groups=[[],[]],pits=[],fitted=[[],[]];
   const headland=points[0]?.[4]!==undefined;
+  let processed=0;
   for(const point of points){
+   if(QUALITY.mobileAuto&&processed++%256===0)await new Promise(resolve=>requestAnimationFrame(resolve));
    const [x,z,scale,type,altitude]=point;
    const block=blockOf(x,z);
    const mature=!palm&&(type==='mature'||type==='golden'||Math.sin(x*.83+z*1.27)>(block?.park?-.74:.27));
@@ -448,10 +454,10 @@ function forestShadowInView(p,frustum){
 function collectForest(pos,frustum){
  const level=QUALITY.level,high=level===2;
  const ranges=globalThis.CompactFoliage?.ranges;
- const nearTree=ranges?.tree[level]??(high?48:27);
- const nearPalm=ranges?.palm[level]??(high?33:level===1?17:12);
- const far=ranges?.far[level]??(level===0?90:high?195:130);
- const skyline=level===0?142:high?296:207;
+ const nearTree=ranges?.tree[level]??(QUALITY.mobileAuto?15:high?48:27);
+ const nearPalm=ranges?.palm[level]??(QUALITY.mobileAuto?12:high?33:level===1?17:12);
+ const far=ranges?.far[level]??(QUALITY.mobileAuto?66:level===0?90:high?195:130);
+ const skyline=QUALITY.mobileAuto?118:level===0?142:high?296:207;
  for(const s of CITY_FOREST.sectors){
   const {kind,tiers}=s,grate=kind==='grate',roses=kind==='roses'||kind==='understory'||kind==='mulch',palm=kind==='palm';
   const reach=grate?(high?51:32):roses?(high?64:38):s.headland?1100:high?555:350;

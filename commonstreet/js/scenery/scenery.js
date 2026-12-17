@@ -17,7 +17,7 @@ function registerOutdoorModel(id,x,y,z,heading,dims,fallback,device=null){
 
 function outdoorModelInView(p){
  const view=caseCamera.focus||player.pos;
- return (p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2<(QUALITY.level===0?43:68)**2;
+ return (p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2<(QUALITY.mobileAuto?28:QUALITY.level===0?43:68)**2;
 }
 
 function updateOutdoorModels(dt,x,z){
@@ -31,7 +31,7 @@ function updateOutdoorModels(dt,x,z){
   if(!near){
    if(p.artLoan){
     const view=caseCamera.focus||player.pos;
-    if((p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2>(QUALITY.level===0?65:96)**2){
+    if((p.x-view.x)**2+(p.z-view.z)**2+(p.y-view.y)**2>(QUALITY.mobileAuto?42:QUALITY.level===0?65:96)**2){
      if(p.device)unbindCityMachine(p.device);
      if(p.display)scene.remove(p.display);
      p.display=null;dropScenery(p);

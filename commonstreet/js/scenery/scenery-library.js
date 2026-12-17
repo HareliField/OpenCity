@@ -53,7 +53,7 @@ async function readSceneryRecord(id){
 const sceneryPool=(()=>{
  const slots=new Map(),waiting=[];
  let loading=0,released=0,skipped=0,downsized=0;
- const slotsPerLoad=()=>typeof QUALITY==='undefined'||QUALITY.level>0?3:2;
+ const slotsPerLoad=()=>typeof QUALITY==='undefined'?3:QUALITY.mobileAuto?1:QUALITY.level>0?3:2;
  function dispatch(){
   while(waiting.length&&loading<slotsPerLoad()){
    const entry=waiting.shift();
@@ -69,7 +69,12 @@ const sceneryPool=(()=>{
     remove(entry);
     sceneryRetries.set(entry.id,performance.now()+10000);
     console.warn('Scenery '+entry.id,error);entry.done(null);
-   }).finally(()=>{loading--;dispatch();});
+   }).finally(()=>{
+    const resume=()=>{loading--;dispatch();};
+    if(typeof QUALITY!=='undefined'&&QUALITY.mobileAuto&&waiting.length)
+     requestAnimationFrame(resume);
+    else resume();
+   });
   }
  }
  function remove(entry){
@@ -209,7 +214,7 @@ const sceneryPool=(()=>{
   idle.sort((a,b)=>a.last-b.last);
   // A short memory of the last corner prevents a camera turn or a few
   // centimetres of backtracking from forcing a reload.
-  const limit=typeof QUALITY!=='undefined'&&QUALITY.level===0?4*1024**2:12*1024**2;
+  const limit=typeof QUALITY!=='undefined'&&(QUALITY.level===0||QUALITY.mobileAuto)?4*1024**2:12*1024**2;
   for(const e of idle){
    if(idlePixels<=limit&&now-e.last<8000)break;
    remove(e);dispose(e);idlePixels-=e.pixels;

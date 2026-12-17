@@ -898,8 +898,8 @@ function resetGraphicsSample(){
  graphicsElapsed=graphicsFrames=graphicsSlowFrames=0;
  graphicsGrace=1;
 }
-function setGraphics(level,scale=1){
- if(level!==QUALITY.level||scale!==QUALITY.scale){
+function setGraphics(level,scale=1,modeChanged=false){
+ if(modeChanged||level!==QUALITY.level||scale!==QUALITY.scale){
   QUALITY.level=level;
   QUALITY.scale=scale;
   applyQuality();
@@ -926,13 +926,25 @@ for(const control of graphicsControls){
   graphicsMode=control.value;
   try{localStorage.setItem(GRAPHICS_KEY,graphicsMode);}catch{}
   resetGraphicsSample();
-  setGraphics(graphicsMode==='auto'?1:Number(graphicsMode));
+  setGraphics(graphicsMode==='auto'?1:Number(graphicsMode),1,true);
  });
 }
 syncGraphicsControls();
 document.addEventListener('visibilitychange',resetGraphicsSample);
 function sampleGraphics(elapsed){
  if(graphicsMode!=='auto'||QUALITY.level===0)return;
+ if(QUALITY.mobileAuto){
+  if(QUALITY.busy)return;
+  graphicsElapsed+=elapsed;
+  graphicsFrames++;
+  if(elapsed>.04)graphicsSlowFrames++;
+  // Keep the tighter budget until the next explicit preset change.
+  // Avoid repeatedly reallocating render targets during a slow frame.
+  if(elapsed>.1||graphicsSlowFrames>=3||graphicsElapsed>=.6&&graphicsElapsed/graphicsFrames>.04)
+   QUALITY.busy=true;
+  if(graphicsElapsed>=.6)resetGraphicsSample();
+  return;
+ }
  if(graphicsGrace>0){graphicsGrace-=elapsed;return;}
  graphicsElapsed+=elapsed;
  graphicsFrames++;

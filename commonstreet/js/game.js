@@ -875,7 +875,7 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
  for(const p of peds){const c=p.c;const dP=dist2(p.pos,pp);
   if(c.streetAsleep&&(p.dead||c.body)){scene.add(c.root);c.streetAsleep=false;}
   if(p.dead){p.downT+=dt;if(c.body){p.pos.set(c.body.position.x,Math.max(0,c.body.position.y-.55),c.body.position.z);}updChar(c,0,dt,dP<95);if(p.downT>30&&dP>132&&!streetPedReserved(p))relocatePed(p,false);continue;}
-  if(p.streetHome&&dP>155&&(p.mode==='walk'||p.mode==='stand')&&!streetPedReserved(p)){
+  if(p.streetHome&&dP>(typeof QUALITY!=='undefined'&&QUALITY.mobileAuto?86:155)&&(p.mode==='walk'||p.mode==='stand')&&!streetPedReserved(p)){
    c.root.visible=false;
    if(c.root.parent===scene){scene.remove(c.root);c.streetAsleep=true;}
    continue;
@@ -1262,7 +1262,17 @@ function manage(dt){
  for(const p of places)if(p.cd>0)p.cd=Math.max(0,p.cd-1);
  const court=blocks.find(B=>B.gang);if(court&&gang.length===0&&Math.hypot(court.gang.x-player.pos.x,court.gang.z-player.pos.z)>110)for(let k=0;k<4;k++)spawnUnit('gang',court.gang.x+rnd(-10,10),court.gang.z+rnd(-6,6),'gang');}
 /* physics activation by distance */
-function physLOD(){const px=player.pos.x,pz=player.pos.z;for(const c of cars){const d=Math.hypot(c.pos.x-px,c.pos.z-pz);if(!c.phys&&(d<104||c===player.car))physCarOn(c);else if(c.phys&&d>126&&c!==player.car&&(c.driver||c.body.sleepState===2)&&c.upY>.8)physCarOff(c);}}
+function physLOD(){
+ const {x,z}=player.pos;
+ // Keep the full collision horizon at speed. Distant traffic already
+ // follows its route without a rigid body outside the active radius.
+ const reach=typeof QUALITY!=='undefined'&&QUALITY.mobileAuto?Math.min(104,62+Math.abs(player.car?.speed||0)*2):104;
+ for(const c of cars){
+  const d=Math.hypot(c.pos.x-x,c.pos.z-z);
+  if(!c.phys&&(d<reach||c===player.car))physCarOn(c);
+  else if(c.phys&&d>reach+22&&c!==player.car&&(c.driver||c.body.sleepState===2)&&c.upY>.8)physCarOff(c);
+ }
+}
 /* ---- pickups ---- */
 const PK={cash:[0x2ecc71,.42,.2,.28],health:[0xff2a3a,.34,.34,.15],armor:[0x2a7aff,.38,.42,.15],ammo:[0x7a8a3a,.45,.28,.28],ammo2:[0x5a6a8a,.45,.28,.28]};
 function dropPickup(type,x,z,amount,y=groundY(x,z)){const[c,sx,sy,sz]=PK[type];const m=new THREE.Mesh(unitBox,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.8,roughness:.4}));m.scale.set(sx,sy,sz);scene.add(m);const p={type,y,x:x+rnd(-.5,.5),z:z+rnd(-.5,.5),m,t:0,amount,fixed:false};pickups.push(p);return p;}
