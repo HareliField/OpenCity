@@ -105,7 +105,7 @@ input,select,textarea{font-size:16px}
   <small role="alert" id="accessError"></small>
  </form>
 </div>
-<main></main><button class="plain" id="about" aria-label="Information" onclick="intro(0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.3"/><path d="M12 11v5M12 7.8v.1" /></svg></button><button class="foot plain" onclick="lab()" id=foot></button><footer id="support" aria-label="Send feedback"><button id="identity" popovertarget="account" aria-label="Account" class="plain"><span id="initial"></span><span id="username"></span></button>
+<main></main><button class="plain" id="about" aria-label="Information" onclick="intro(0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.3"/><path d="M12 11v5M12 7.8v.1" /></svg></button><footer id="support" aria-label="Send feedback"><button id="identity" popovertarget="account" aria-label="Account" class="plain"><span id="initial"></span><span id="username"></span></button>
 <div popover id="account">
  <strong>Account</strong><p id="emailText"></p>
  <div id="themes" role="group" aria-label="Theme">
@@ -164,7 +164,14 @@ const art=`<svg class="art" viewBox="0 0 240 95" fill="white" stroke="#171717" s
 <path fill="#ff634c" d="M129 82V75L141 73L148 66H165L173 73L184 75L186 82Z"/><path fill="#171717" d="M146 73L150 69H155V73ZM159 69H164L168 73H159Z"/><circle cx="140" cy="81" r="4"/><circle cx="175" cy="81" r="4"/></svg>`
 const $=s=>document.querySelector(s),main=$('main'),d=$('dialog'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const b=(t,a,k='',c='')=>`<button class="${c}" onclick="${a}" ${t?'':'aria-label="'+(k=='more'?'Version options':'Close')+'"'}>${icon(k)}${t}</button>`
-foot.innerHTML=icon('lab')+'Playground'
+if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('dev')==='1'){
+ const foot=document.createElement('button')
+ foot.id='foot'
+ foot.className='foot plain'
+ foot.innerHTML=icon('lab')+'Playground'
+ foot.onclick=lab
+ $('#about').after(foot)
+}
 const base={name:'Commonstreet',changes:{}},seed=[{name:'Beach café',changes:{Beach:'A café open every evening'},status:'In review'},{name:'Faster cars',changes:{Traffic:'Faster cars on the boulevard'}},{name:'Sunset pier',changes:{Beach:'A wooden pier at sunset'},status:'Approved'}]
 let versions,current=base,timer
 function msg(t){clearTimeout(timer);toast.textContent=t;timer=setTimeout(()=>toast.textContent='',2400)}
