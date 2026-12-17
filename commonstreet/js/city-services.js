@@ -51,6 +51,7 @@ function updateServiceGraph(dt){
    lot.draw+=flow;lot.discharge+=flow;
   }
  }
+ globalThis.PalmHospitality?.drawWater?.();
  for(const machine of CITY_MACHINES.washers){
   const lot=supplyAt(machine.x,machine.z);
   if(!lot)continue;

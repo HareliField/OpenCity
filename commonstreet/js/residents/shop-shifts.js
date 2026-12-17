@@ -14,7 +14,11 @@ globalThis.ShopShifts=(()=>{
   {id:'AH-R0101',name:'Suki Mossman',approved:true,business:'Verve Nail Studio',role:'Comparing colours',factory:'SukiMossman',
    windows:[[9.5,13.5],[14.5,18]],x:240.09,y:.174,z:339.7,yaw:0,
    visit:[238.8,339.50],cameraOffset:.625,width:.49,depth:.46,eyes:1.53,
-   inspect:station=>VerveStudio.inspectStation(station),view:[-Math.PI*.475,.098,.89],visitorAngle:-35,turnLimit:.92}
+   inspect:station=>VerveStudio.inspectStation(station),view:[-Math.PI*.475,.098,.89],visitorAngle:-35,turnLimit:.92},
+  {id:'AH-R0061',name:'Mavis Yeo',approved:false,business:'Paper & Pine Books',role:'Tracing a coastal map',factory:'MavisYeo',
+   windows:[[9,12.5],[13.5,18]],x:240.61,y:.174,z:347.405,yaw:Math.PI/2,
+   visit:[242.43,347.10],width:.49,depth:.46,eyes:1.54,reacts:true,
+   inspect:station=>AtlasDesk.inspectStation(station),view:[.38,.17,1.16]}
  ];
  // Waterfront storefronts face each other across Studio Boulevard in
  // the coastal edition. Shift the visitor marks with the two workstations.
@@ -120,8 +124,25 @@ globalThis.ShopShifts=(()=>{
    const step=live.pending;live.pending=0;
    const wind=globalThis.CoastalGround?.air(row)?.wind||0,turn=row.turnLimit??.65;
    try{
-    live.actor.update(Math.min(.12,step),{near,yaw:near?Math.max(-turn,Math.min(turn,face)):0,wind});
+    const startle=!!live.cue;
+    live.cue=false;
+    live.actor.update(Math.min(.12,step),{near,startle,yaw:near?Math.max(-turn,Math.min(turn,face)):0,wind});
    }catch(error){fail(row,live,error);}
+  }
+ }
+ // A latch or a dropped load is a one-shot cue. Separate floors, walls
+ // and an actor's own recovery interval all suppress spurious reactions.
+ function disturb(x,y,z){
+  if(!Number.isFinite(x+y+z))return;
+  for(const row of records){
+   const live=row.live;
+   if(!row.reacts||!live?.bounds||elapsed<live.recoverAt||Math.abs(y-row.y-.9)>1.5)continue;
+   const dx=x-row.x,dz=z-row.z,d2=dx*dx+dz*dz;
+   if(d2>25||d2<.01)continue;
+   // Stop short of the door itself when testing the arriving cue.
+   const end=1-Math.min(.95,.15/Math.sqrt(d2));
+   if(rayWorld(row.x,row.z,row.x+dx*end,row.z+dz*end,row.y+row.eyes,Math.max(row.y+1.38,y),.02,true,true)<.995)continue;
+   live.cue=true;live.recoverAt=elapsed+2.25;
   }
  }
  function meet(id){
@@ -146,5 +167,5 @@ globalThis.ShopShifts=(()=>{
   }
   return out;
  }
- return {available,records,solids,update,meet,roster};
+ return {available,records,solids,update,meet,roster,disturb};
 })();

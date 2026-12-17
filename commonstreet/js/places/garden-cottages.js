@@ -43,6 +43,13 @@ function furnishCottage(B,R,p){
  registerDoor(M,door.x,.019,door.y,door.w-.061,door.h-.035,'wood');
  const gate=lpt(M,door.x,-.52);
  R.entry={x:gate.x,z:gate.z};
+ // Breakfast ledge and bedroom use the same offsets as CottageFittings.rooms.
+ const ledge=x-s*2.345,at=z+(s>0?-2.829:-2.108)+.316;
+ const prop=(kind,x,y,z,yaw=0)=>globalThis.CityObjects?.place({kind,x,y,z,yaw});
+ prop(['mug','coffee','cup','juice'][variant],ledge-.361,1.041,at+.056,.25);
+ prop(['book','phone','banana','donut'][variant],ledge-.098,1.041,at-.022,-.12);
+ prop('pot-plant',x-s*(p.w-.613),floor,z+p.d-1.013,.74);
+ prop(['backpack','suitcase','teddy','basket'][variant],x+s*(p.w-.703),floor,z+2.84,-s*1.4);
  CottageFittings.connectKitchen(p,x,z);
  if(p.study)FittedHomes.cottage(B,p,x,z);
  installCistern(B,x-s*2.71,floor,R.z0+1.04,0);

@@ -177,6 +177,14 @@ function buildHarbor(){
  }
  signQuad(sign,sx-.082,2.03,sz,2.65,.65,-Math.PI/2,false);
 
+ // A returned ferry canteen bottle on the dry side of the quay toe rail.
+ // It stays a single free body from pickup through a drop into the basin.
+ if(globalThis.Soundings){
+  const x=quay.x1-.24,y=quay.y+.001,z=HARBOR.centerZ-10.2,yaw=-Math.PI*.56;
+  const bottle=Soundings.build();
+  bottle.position.set(x,y,z);bottle.rotation.y=yaw;scene.add(bottle);
+  registerLooseFixture(bottle,'sealed-bottle',x,y,z,yaw,Soundings.size,Soundings.mass);
+ }
  buildHarborBreakwater();
  if(trial)trial.finish();
  else for(const boat of boats)buildMooredBoat(boat,docks[boat.dock]);

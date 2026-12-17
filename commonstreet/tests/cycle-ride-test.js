@@ -218,6 +218,13 @@ async function main(){
   for(const fps of [24,30,60]){
    const r=reset(p);
    const start=r.pos.clone(),initial=r.distance;
+   // A held direction must not drive the machine out from under a
+   // mounting player. The original acceleration test follows release.
+   context.PlayerStudy={entering:mode=>mode==='ride'};
+   advance(.5,fps,.65,1,true);
+   assert.equal(r.speed,0);assert.equal(r.fold,0);assert.equal(r.steer,0);
+   assert.equal(r.distance,initial);assert.equal(r.pos.distanceTo(start),0);
+   delete context.PlayerStudy;
    advance(2,fps);
    assert(r.speed>2.5&&r.fold===1);
    const travelled=r.pos.distanceTo(start);distances.push(travelled);

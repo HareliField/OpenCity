@@ -8,7 +8,7 @@ const ctx=vm.createContext({THREE:T,window:{},console,V3:T.Vector3,scene:new T.S
 const load=name=>vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),ctx,{filename:name});
 load('lib/cannon.js');
 vm.runInContext('const CANNON=window.CANNON;',ctx);
-for(const name of ['vehicles/phys','residents/chars','residents/resident-rig','residents/player-study','streets/verve/soil-contact'])
+for(const name of ['vehicles/phys','residents/chars','residents/resident-rig','residents/player-study','streets/verve/shoe-earth','streets/verve/soil-contact'])
  load('js/'+name+'.js');
 const loader=new T.GLTFLoader(),soil=ctx.VerveSoilContact.create();
 const mud={kind:'mud',mud:1,moisture:1,height:0},road={kind:'asphalt',mud:0,moisture:0,height:0};

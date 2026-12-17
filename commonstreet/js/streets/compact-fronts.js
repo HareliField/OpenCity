@@ -322,6 +322,11 @@ globalThis.CompactFronts=(()=>{
  }
  function entrance(ctx,l,side,hero){
   const {matrix:M,width}=lotFace(l.rect,side),a=frame(ctx.mass,M),d=frame(ctx.fine,M);
+  if(hero){
+   const entry=lpt(M,0,-1.512);
+   list.push({id:l.code,kind:'site',name:l.name,x:entry.x,z:entry.z,yaw:SIDEANG[side]+P});
+  }
+  if(l.type==='home'&&globalThis.HomeEntrances)return HomeEntrances.build(ctx,l,side,hero);
   const [base,,trim]=l.swatch,s=width/2,wide=Math.min(5.48,width*.44);
   const uv=sign(l.name,l.line,l.swatch),seed=l.seed;
   const cater=['bake','cafe','bistro'].includes(l.type);
@@ -372,9 +377,6 @@ globalThis.CompactFronts=(()=>{
    for(const v of [-1,1])d.box(bronze,0,3.762+v*.432,.407,wide+.016,.028,.048,'metal');
   }
   if(!hero)return;
-  const out=side==='S'?0:side==='E'?H:side==='W'?-H:P;
-  const entry=lpt(M,0,-1.512);
-  list.push({id:l.code,kind:'site',name:l.name,x:entry.x,z:entry.z,yaw:out+P});
   // Two-sided hanging signs are set off the corner return. Their arms
   // carry a small brass feed and two metal suspension straps.
   const x=(s-.701)*(seed%2?1:-1);
@@ -549,7 +551,7 @@ globalThis.CompactFronts=(()=>{
    return true;
   };
   const x=Math.min(s*.546,4.31),full=Math.min(3.12,(s-1.096)*.68);
-  if(fits(-x,.96,full+.149,.71)){
+  if(!flat&&fits(-x,.96,full+.149,.71)){
    display(ctx,l,M,-x,-.96,full)
   }
   function seat(u,v,angle=0){
@@ -742,11 +744,12 @@ globalThis.CompactFronts=(()=>{
     margin(ctx.B,M,x,.593,.61,.616,1.07)
    }
    const u=-run;
-   a.box(0x665346,u,.227,.343,1.48,.15,.67);
-   d.box(0xb69c74,u,.317,.347,1.58,.035,.725);
+   const extra=l.type==='home'?.22:0;
+   a.box(0x665346,u,.227,.343+extra,1.48,.15,.67);
+   d.box(0xb69c74,u,.317,.347+extra,1.58,.035,.725);
    // This is a low window bench, away from the level front door.
-   margin(ctx.B,M,u,.341,1.58,.72,.335);
-   for(let n=0;n<4;n++)plant(d,u+(n-1.5)*.354,.334,.396,seed*8+n)
+   margin(ctx.B,M,u,.341+extra,1.58,.72,.335);
+   for(let n=0;n<4;n++)plant(d,u+(n-1.5)*.354,.334,.396+extra,seed*8+n)
   }else{
    // Exterior window cabinet and menu easel, supported by two A frames.
    const idx=l.seed%5,dir=l.colors%2===0?1:-1;

@@ -3,11 +3,15 @@
 globalThis.RoomTour=(()=>{
  const shops={
   verve:globalThis.VerveStudio,ferris:globalThis.FerrisMarket,juniper:globalThis.JuniperTailor,
-  mare:globalThis.MareCoffee,bookseller:globalThis.Bookseller,hospital:globalThis.CivicLobby
+  mare:globalThis.MareCoffee,atlas:globalThis.AtlasDesk,bookseller:globalThis.Bookseller,hospital:globalThis.CivicLobby
  };
  const layouts={
   ...globalThis.VerveLab?.layouts,
   ...globalThis.ShoreShops?.layouts,
+  ...globalThis.SeabrightHall?.layouts,
+  ...globalThis.PalmHospitality?.layouts,
+  ...globalThis.TideBench&&{tide:TideBench.layout},
+  ...globalThis.Soundings&&{soundings:Soundings.layout},
   ...globalThis.UrbanPlanting?.layouts,
   ...globalThis.Glazing?.layouts,
   ...globalThis.CoastalCoupe?.layouts,
@@ -63,6 +67,8 @@ globalThis.RoomTour=(()=>{
   function relight(){
    for(const l of fixtures)l.intensity=powered?(bank?1.8:1.0):0;
    if(bank)BankHall.setPower(root,powered);
+   if(id==='seabright')SeabrightHall.setPower(root,powered);
+   if(id==='arcade'||id==='diner')PalmHospitality.setPower(root,powered);
    if(id==='seabreeze'||id==='vinyl')ShoreShops.setPower(root,powered);
    if(yard)RepairYard.setPower(root,powered);
    if(pump)Waterworks.setPower(root,powered);
@@ -89,6 +95,13 @@ globalThis.RoomTour=(()=>{
      lights.key.shadow.camera.far=26;
      lights.key.shadow.camera.updateProjectionMatrix();
     }
+   }
+   if(id==='soundings'){
+    lights.key.shadow.normalBias=.00012;
+    lights.key.shadow.bias=-.00001;
+    lights.key.position.set(-.6,.9,.5);
+    lights.key.shadow.camera.far=3;
+    lights.key.shadow.camera.updateProjectionMatrix();
    }
    if(shop){
     shop.setPower(root,powered,skyMode==='sunset'?1:0);
@@ -123,9 +136,15 @@ globalThis.RoomTour=(()=>{
   });
   function cameraAt(camera,yaw,pitch,zoom){
    if(spec.cameraAt)return spec.cameraAt(root,selected,camera,yaw,pitch,zoom);
-   const [,from,to,fov]=spec.views[selected];
+   const [,from,to,fov,follow]=spec.views[selected];
    camera.position.fromArray(from);
    direction.fromArray(to).sub(camera.position).normalize();
+   if(follow&&root.userData.focus)camera.position.add(root.userData.focus);
+   else if(id==='tide'&&selected===0&&root.userData.lift){
+    const rise=root.userData.lift;
+    camera.position.sub(marker.fromArray(to)).multiplyScalar(1+.62*rise).add(marker);
+    camera.position.y+=rise;
+   }
    const a=Math.atan2(direction.x,direction.z)+yaw;
    const b=Math.min(1.48,Math.max(-1.48,Math.asin(direction.y)-pitch));
    marker.set(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)).add(camera.position);
@@ -133,11 +152,13 @@ globalThis.RoomTour=(()=>{
    camera.near=.04;camera.far=120;
    camera.lookAt(marker);camera.updateProjectionMatrix();
    if(sky)sky.position.copy(camera.position);
+   spec.cameraMedium?.(root,camera.position,scene,sky);
   }
   let gate=0,target=0,meterAt=0;
   const el=key=>document.getElementById(key);
   const deck=id==='vinyl'?root.userData.deck:null;
   const simulate=spec.connect?.(root,el,refresh);
+  el('tideControls').hidden=id!=='tide';
   el('roomControls').hidden=!(yard||pump||shop||deck||spec.planting||simulate);
   el('plantControls').hidden=!spec.planting;
   if(spec.planting){
@@ -150,7 +171,7 @@ globalThis.RoomTour=(()=>{
    if(deck.playing){deck.elapsed=0;deck.beat=-1;select(3);refresh(true);}
   };
   el('yardControls').hidden=!yard&&!shop;
-  if(shop)el('gateLabel').textContent='Door travel';
+  if(shop)el('gateLabel').textContent=shop.drawer?'Drawer travel':'Door travel';
   el('pumpControls').hidden=!pump;
   function setGate(value){
    gate=value;
@@ -158,7 +179,7 @@ globalThis.RoomTour=(()=>{
    else RepairYard.setGate(root,gate);
    el('gatePhase').value=String(Math.round(gate*100));
    el('gateValue').textContent=gate===0?'Closed':gate===1?'Open':Math.round(gate*100)+'%';
-   el('gateToggle').textContent=(target>.5?'Close ':'Open ')+(shop?'door':'gate');
+   el('gateToggle').textContent=(target>.5?'Close ':'Open ')+(shop?(shop.drawer?'drawer':'door'):'gate');
    refresh();
   }
   if(yard||shop){

@@ -1,0 +1,82 @@
+/* The city remains visible through the gaps between controls. */
+#ui,#cityMap,#shop,#touchViews,#start dialog{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;color-scheme:light}
+#ui{--hud-ink:#fff;--hud-white:#171717;--hud-line:#15151514;--hud-amber:#eee;--card-shadow:0 3px 15px #0002;--gutter:clamp(12px,1.5vw,22px)}
+#tl,#tr{color:#171717;text-shadow:none}
+#tl:before{display:none}
+#tl{width:fit-content;max-width:min(54vw,260px);background:#fffffff5;box-shadow:var(--card-shadow);border-radius:16px;padding:12px 15px}
+#cash{font:650 22px/1 system-ui;letter-spacing:-.045em;color:#161616;text-shadow:none}
+#tl .vitals{width:clamp(48px,14vw,98px)}
+#tl .bar{height:5px;border-radius:20px;background:#eee;box-shadow:none}
+#hp{background:#289b73}#ar{background:#4685ca}#chp{background:#747474}
+#conditions,#obj{font:500 12px/1.4 system-ui;color:#555;letter-spacing:-.02em;margin-top:6px}
+#obj{color:#171717;border-top:1px solid #eee;padding-top:6px}
+#tr{gap:5px}
+#stars:not(:has(.on)),#stars:not(:has(.on))~:is(#evade,#heat){display:none}
+#stars{font:600 14px/1 system-ui;color:#bbb;background:white;padding:6px 10px;border-radius:22px;text-shadow:none}
+#stars span{color:#ddd}#stars span.on{color:#171717;text-shadow:none}
+#mm{height:clamp(94px,23vw,122px);width:clamp(94px,23vw,122px);border:3px solid white;box-shadow:var(--card-shadow)}
+#streetName,#wep,#hudTools,#interaction,#touchViews button,#banner,#toast{border:none;background:#fffffff5;color:#161616;box-shadow:var(--card-shadow);border-radius:12px;text-shadow:none;letter-spacing:-.015em;font:550 13px/1.35 system-ui}
+#streetName,#wep{padding:6px 11px;margin:0;max-width:140px}
+#wep small{font:500 12px system-ui;color:#616161}#wep small:empty{display:none}
+#hudTools{padding:4px;gap:3px}
+#hudTools :is(select,button),#hudTools #sound{color:#171717;background:transparent;border:none;border-radius:9px;font:550 13px system-ui;min-height:36px;cursor:pointer}
+#hudTools #sound{width:auto;padding:0 10px;gap:7px}
+#hudTools #sound svg{width:18px}
+#hudTools :is(select,button):hover,#hudTools #sound:hover{background:#eee}
+#interaction{padding:5px 13px 5px 5px;max-width:85vw;white-space:normal}
+#interaction:not([hidden]){display:flex;align-items:center;gap:9px}
+@media(pointer:coarse){#ui #interaction{display:none}#bAct{font-size:12px;overflow-wrap:anywhere}}
+#interaction kbd{margin:0;background:#181818;color:white;border-radius:7px}
+#banner,#toast{max-width:min(84vw,400px);padding:11px 17px;pointer-events:none;font-weight:500}
+#banner b{font:650 16px/1.5 system-ui;color:#171717;letter-spacing:0}
+#cityMap,#start dialog,#shop .p{background:white;color:#181818;border:none;border-radius:20px;box-shadow:0 16px 68px #0002}
+#cityMap::backdrop,#start dialog::backdrop,#shop{background:#10101042;backdrop-filter:blur(6px)}
+.city-map-header{border-color:#eee;padding:12px 20px}
+.city-map-header h2,#shop h2,#start dialog h2{font:650 24px/1.2 system-ui;color:#171717;letter-spacing:-.05em}
+#mapClose,#start dialog .dismiss{background:#f5f5f5;color:#222;display:grid;place-items:center;font:400 23px/1 system-ui;width:36px;height:36px;border:0;border-radius:50%}
+#cityMap .city-map-controls{background:white;border:none;padding:0;display:grid;gap:9px}
+#cityMap h3{margin:7px 0 0;font-size:16px;letter-spacing:-.03em}
+#cityMap .street-selector{margin:0}
+#cityMap .street-selector select,#start dialog select{width:100%;border:1px solid #ddd;border-radius:10px;background:#fff;color:#151515;font-size:14px;padding:10px}
+#cityMap #mapFrame{border:none;border-radius:13px}
+#cityMap :is(#mapLegend,#mapStatus,#mapWeatherName,.map-sky),#start dialog :is(p,dd){color:#646464}
+#mapClock{font:600 15px system-ui;color:#191919}
+#mapTime{accent-color:#171717;margin:0;min-height:22px}
+#cityMap .map-sky{margin:-5px 0 0}
+#cityMap #mapWeather{grid-template-columns:repeat(5,minmax(0,1fr))}
+#cityMap .map-weather-choice,#mapConfirm button,#shop button,#start dialog .done{min-height:39px;border-radius:10px;background:#fafafa;border:1px solid #e6e6e6;color:#171717;font:500 14px system-ui}
+#cityMap .map-weather-choice{font:20px/1 system-ui}
+#cityMap .map-weather-choice[aria-pressed=true],#mapConfirm #mapGo,#start dialog .done,#shop button:not(.x):enabled{color:white;background:#171717;border-color:#171717}
+#mapConfirm{border-color:#eee}
+#cityMap :is(#mapWeatherName,#mapStatus){margin:0}
+#cityMap :is(button,select,input):focus-visible,#hudTools :is(button,select):focus-visible{outline:2px solid #3475cf;outline-offset:2px}
+#shop .it{border-color:#eee}#shop button:disabled{color:#888}#shop .p{max-height:90dvh;overflow:auto;padding:20px}
+#ui #btns button,#touchViews button{background:white;border:0;border-radius:16px;color:#171717;font:600 12px system-ui;box-shadow:var(--card-shadow);text-shadow:none;animation:none}
+#ui #btns button.down,#ui #bFire{background:#171717;color:white}
+@media(max-width:620px){#tl{padding:10px 12px}#conditions{font-size:11px}#streetName,#wep{font-size:12px;max-width:110px}#cityMap .city-map-body{padding:14px}#cityMap #mapFrame{max-width:min(100%,calc(39dvh * var(--map-ratio,1)))}#mapLegend{font-size:11px}#cityMap .city-map-controls{gap:6px}}
+@media(max-width:370px){#hudTools #sound span{display:none}#cash{font-size:18px}}
+#aimToggle{pointer-events:auto;border:0;border-radius:12px;background:#fff;color:#171717;box-shadow:var(--card-shadow);font:550 13px system-ui;min-height:34px;padding:6px 15px;cursor:pointer}
+#aimToggle[aria-pressed=true]{background:#171717;color:#fff}
+#aimOverlay{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+#aimOverlay::before,#aimOverlay::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%}
+#aimOverlay:before{width:21px;height:21px;border:1.5px solid white;box-shadow:0 0 2px #000b,inset 0 0 2px #0009}
+#aimOverlay:after{background:white;width:4px;height:4px;box-shadow:0 0 3px black}
+#aimOverlay.scoped:before{width:78vmin;height:78vmin;border:4px solid #171717;box-shadow:0 0 0 100vmax #101113df,inset 0 0 35px #0009;background:linear-gradient(#151515,#151515) center/100% 1px no-repeat,linear-gradient(#151515,#151515) center/1px 100% no-repeat}
+#aimOverlay.scoped:after{background:#ff6749;width:6px;height:6px}
+#ui.cleanView #aimOverlay:not([hidden]){display:block}
+#streetName{text-transform:none}
+#hudTools #sound[aria-pressed=true]{background:#171717;color:white}
+#speedo{font-family:system-ui;font-weight:650;letter-spacing:-.04em}
+#speedo small,#speedo #vehicleName{font-family:system-ui;letter-spacing:0}
+#cityMap .map-weather-choice[aria-pressed=true]{box-shadow:0 0 0 1px #171717}
+#cityMap .map-weather-choice:hover:not([aria-pressed=true]){background:#eee}
+
+/* Keyboard hints and the paused action picker. */
+#choicePanel{position:fixed;left:50%;transform:translateX(-50%);color:#161616;background:#fffffff5;border-radius:15px;box-shadow:0 5px 24px #0003;font:600 13px/1.4 system-ui;text-align:center}
+#choicePanel{bottom:15%;z-index:50;width:max-content;max-width:86vw;padding:18px 20px}
+#choiceTitle{font-size:18px;letter-spacing:-.04em}
+#choiceList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0}
+#choiceList span{padding:10px 14px;background:#eee;border-radius:10px}
+#choiceList [aria-selected=true]{background:#181818;color:white}
+#choicePanel small{color:#555;font-size:12px}
+#choicePanel:not([hidden])~#ui #interaction,#bAct[hidden]{display:none}

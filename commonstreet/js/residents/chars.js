@@ -93,10 +93,39 @@ function addTemplate(name,gltf,role,animKey,clipNames){const scene=gltf.scene;co
  let clips=CLIPCACHE[sig];if(!clips){clips={};for(const k in clipNames){const c=bakeClip(src,clipNames[k],scene,tnm,trest);if(c)clips[k]=c;}CLIPCACHE[sig]=clips;}
  scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.envMapIntensity=.5;if(m.map)m.map.anisotropy=4;}}});
  const bb=new THREE.Box3().setFromObject(scene);
- TPL[name]={scene,clips,role,height:bb.max.y};}
+ TPL[name]={scene,clips,role,height:bb.max.y};
+ if(scene.getObjectByName('StreetBody'))globalThis.StreetWardrobe?.stance(TPL[name]);}
 const gunMat=new THREE.MeshStandardMaterial({color:0x161616,roughness:.35,metalness:.7});
 
-function makeGun(){const g=new THREE.Group();const a=new THREE.Mesh(unitBox,gunMat);a.scale.set(.045,.07,.26);a.position.z=.1;const b=new THREE.Mesh(unitBox,gunMat);b.scale.set(.04,.13,.055);b.position.set(0,-.07,0);g.add(a,b);g.visible=false;scene.add(g);return g;}
+// Shared arcade props. Cache each silhouette once across the cast.
+const propSkins=new Map();
+function makeGun(style='pistol'){
+ const root=new THREE.Group();
+ function show(key){
+  if(root.userData.style===key)return;
+  if(!propSkins.has(key)){
+   const model=new THREE.Group();
+   const ink=new THREE.MeshStandardMaterial({color:0x24272b,roughness:.38,metalness:.61});
+   const trim=new THREE.MeshStandardMaterial({color:key==='smg'?0x46afbc:key==='shotgun'?0xc27d43:0x454b50,roughness:.43,metalness:.56});
+   const long=key==='shotgun',compact=key==='smg';
+   function panel(points,width,mat){
+    const path=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(-x,y)));
+    const geo=new THREE.ExtrudeGeometry(path,{depth:width,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2});
+    geo.translate(0,0,-width/2);geo.rotateY(Math.PI/2);
+    model.add(new THREE.Mesh(geo,mat));
+   }
+   const end=long?.54:compact?.36:.225;
+   panel([[-.065,.025],[-.038,.055],[end-.025,.055],[end,.034],[end,-.016],[.05,-.02],[.012,-.111],[-.047,-.11],[-.023,-.022],[-.065,-.022]],.046,ink);
+   panel([[.025,.052],[end-.035,.052],[end-.052,.031],[.045,.031]],.049,trim);
+   panel([[-.016,-.029],[.03,-.029],[.006,-.099],[-.032,-.099]],.048,gunMat);
+   if(long||compact)panel([[.08,-.022],[end-.07,-.022],[end-.091,-.058],[.11,-.06]],.059,trim);
+   if(compact)panel([[.015,.06],[.025,.098],[.138,.098],[.151,.06]],.045,gunMat);
+   propSkins.set(key,model);
+  }
+  root.clear();root.add(propSkins.get(key).clone());root.userData.style=key;
+ }
+ root.userData.show=show;show(style);root.visible=false;scene.add(root);return root;
+}
 // The small mobile contact patch has no hard circular rim. It supplements
 // full depth shading when a foot is smaller than a shadow texel.
 const blobG=new THREE.PlaneGeometry(1.2,.97);
@@ -112,7 +141,8 @@ function makeChar(name,look={}){const T=TPL[name];const model=THREE.SkeletonUtil
  if(LOWSHADOW&&!look.shadow){const bl=new THREE.Mesh(blobG,blobM);bl.rotation.x=-Math.PI/2;bl.position.y=.012;bl.layers.set(2);root.add(bl);}
  const mixer=new THREE.AnimationMixer(model);const acts={};for(const k in T.clips){const a=mixer.clipAction(T.clips[k]);a.play();a.setEffectiveWeight(k==='idle'?1:0);acts[k]=a;}
  mixer.update(Math.random()*2);(look.parent||scene).add(root);
- return{name,root,model,mixer,acts,bones,yaw:0,aim:0,punch:-1,hands:0,guard:0,down:0,gun:look.gun?makeGun():null,spd:0,talk:0};}
+ const actor={name,root,model,mixer,acts,bones,yaw:0,aim:0,punch:-1,hands:0,guard:0,down:0,gun:look.gun?makeGun(look.style||'pistol'):null,spd:0,talk:0};
+ globalThis.StreetWardrobe?.dress(actor);return actor;}
 /* Fit interchangeable photographic portraits to the uniform's bind pose.
    Some of the source rigs express bone translations in centimetres. */
 const departmentFaces=new Map(),departmentMounts=new Map(),departmentCards=new Map();
@@ -326,9 +356,17 @@ function updChar(c,spd,dt,vis,stride){const R=c.root;
  if(c.aim>0)c.aim-=dt;
  if(c.hands>0){pointBone(B.RightArm,B.RightForeArm,dirOf(_d1,_fw,_rt,.15,.75,.55));pointBone(B.RightForeArm,B.RightHand,dirOf(_d2,_fw,_rt,.1,1,-.05));pointBone(B.LeftArm,B.LeftForeArm,dirOf(_d1,_fw,_rt,.15,.75,-.55));pointBone(B.LeftForeArm,B.LeftHand,dirOf(_d2,_fw,_rt,.1,1,.05));}
  else if(c.aim>0){dirOf(_d1,_fw,_rt,1,-.04,.04);pointBone(B.RightArm,B.RightForeArm,_d1);pointBone(B.RightForeArm,B.RightHand,_d1);}
- else if(c.punch>=0||c.guard>0){const e=c.punch>=0?Math.sin(c.punch*Math.PI):0;
+ else if(!c.streetMesh&&(c.punch>=0||c.guard>0)){const e=c.punch>=0?Math.sin(c.punch*Math.PI):0;
   dirOf(_d1,_fw,_rt,.55+.45*e,-.55+.6*e,.28-.3*e);pointBone(B.RightArm,B.RightForeArm,_d1);dirOf(_d2,_fw,_rt,.6+.4*e,.8-.75*e,-.1);pointBone(B.RightForeArm,B.RightHand,_d2);
   dirOf(_d1,_fw,_rt,.55,-.55,-.3);pointBone(B.LeftArm,B.LeftForeArm,_d1);dirOf(_d2,_fw,_rt,.6,.8,.1);pointBone(B.LeftForeArm,B.LeftHand,_d2);}
+ if(c.streetMesh)StreetWardrobe.pose(c,spd,dt);
+ if(c.streetMesh&&c.streetMesh.userData.outfit===14&&c.aim>0){
+  c.streetMesh.morphTargetInfluences[4]=.85;
+  c.flashTime=Math.max(0,(c.flashTime||0)-dt);
+  const pulse=Math.sin(Math.PI*Math.min(1,c.flashTime/.18));
+  B.RightArm.rotateZ(.08*pulse);
+  B.RightForeArm.rotateZ(.1*pulse);
+ }
  if(c.slung)c.slung.visible=c.aim<=0;
  if(c.gun){c.gun.visible=c.aim>0;if(c.gun.visible&&B.RightHand){B.RightHand.getWorldPosition(_hp);c.gun.position.copy(_hp).addScaledVector(_fw,.08);c.gun.rotation.set(0,yaw,0);}}}
 function removeChar(c){

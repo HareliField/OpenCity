@@ -5,6 +5,7 @@ const STREET_DESIGN = {
  crown: .02, gutter: .45, humpLength: 3.66, humpHeight: .076
 };
 const ROAD_SECTIONS = {
+ promenade: {rank:0, inner:0, speed:0, limitMph:20, motorEdge:0},
  local: {rank:0, inner:2.65, parking:6.6, speed:8.4, limitMph:20, motorEdge:5.35},
  collector: {rank:1, inner:2.5, parking:6.6, speed:10.5, limitMph:25, motorEdge:5.35},
  avenue: {rank:2, inner:1.85, outer:5.42, speed:12.2, limitMph:30, motorEdge:7.25},
@@ -18,6 +19,8 @@ const STREET_NAMES = {
 if(globalThis.CompactCity)STREET_NAMES.ns[CompactCity.i1+1]='Ocean Dr';
 const CARDINAL = [[0,1],[-1,0],[0,-1],[1,0]];
 function streetSection(axis,line,block){
+ if(globalThis.Peninsula?.closed(axis,line,block))return ROAD_SECTIONS.promenade;
+ if(globalThis.Peninsula?.ramp(axis,line,block))return ROAD_SECTIONS.viaduct;
  if(axis==='ns' && line===15)return ROAD_SECTIONS.waterfront;
  if(axis==='ew' && line===11 && block>=6 && block<14)return ROAD_SECTIONS.viaduct;
  const avenues=axis==='ns'?[3,6,8,12,14]:[3,5,7,13];
@@ -46,6 +49,7 @@ function approachWidth(section,dz){
 }
 function hasApproach(i,j,dx,dz){
  const a=i-dx,b=j-dz;
+ if(globalThis.Peninsula?.blocked(i,j,a,b))return false;
  if(globalThis.CompactCity)return CompactCity.node(i,j)&&CompactCity.node(a,b);
  return a>=0 && a<=N && b>=0 && b<=N ||
   j===N && dz===-1 && (typeof freightGateAt==='function' && freightGateAt(i*CELL) ||
@@ -59,6 +63,12 @@ function junctionControl(i,j){
  if(globalThis.CompactCity){
   const boundary=CompactCity.junction(i,j);
   if(boundary)return boundary;
+ }
+ if(globalThis.Peninsula){
+  const ns=Number(hasApproach(i,j,0,1))+Number(hasApproach(i,j,0,-1));
+  const ew=Number(hasApproach(i,j,1,0))+Number(hasApproach(i,j,-1,0));
+  if(ns+ew===2)return 'bend';
+  if(ns+ew===3)return ns===2?'stop-ew':'stop-ns';
  }
  const ns=streetSection('ns',i,j===N?j-1:j);
  const ew=streetSection('ew',j,i===N?i-1:i);
@@ -91,6 +101,7 @@ function phaseForGroup(group,time){
  return {ns:phase(cycle),ew:phase((cycle+30)%60)};
 }
 function hasSpeedHump(axis,line,block){
+ if(globalThis.Peninsula?.closed(axis,line,block))return false;
  if(streetSection(axis,line,block)!==ROAD_SECTIONS.local)return false;
  const i=axis==='ns'?line:block,j=axis==='ns'?block:line;
  if(i<=0 || j<=0 || i>=N || j>=N)return false;
@@ -99,6 +110,8 @@ function hasSpeedHump(axis,line,block){
 }
 function segmentHeight(axis,line,block,along,lateral){
  if(along<HALF || along>CELL-HALF || Math.abs(lateral)>=HALF)return 0;
+ if(globalThis.Peninsula?.closed(axis,line,block))return .15*clamp((Math.min(along,CELL-along)-HALF)/3,0,1);
+ if(globalThis.Peninsula?.ramp(axis,line,block))return 0;
  if(axis==='ew' && line===11 && block>=5 && block<=14 ||
     axis==='ns' && (line===13 || line===14) && block>=8 && block<=12)return 0;
  const fade=clamp((Math.min(along,CELL-along)-16)/6,0,1);

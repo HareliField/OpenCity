@@ -14,6 +14,29 @@ function region(file,from,to){
  const s=source(file);run(s.slice(s.indexOf(from),s.indexOf(to,s.indexOf(from)+1)));
 }
 run(read('lib/cannon'));run(trial);
+// The optional kitchen is not required to test the full moving clearance.
+// A 2 mm obstruction above the rim must survive the sphere rejection too.
+{
+ const {Body,Vec3,Box}=ctx.window.CANNON;
+ const site={X:652.5,y:.17,Z:590,plan:{station:{x:33.5,z:25.7},sink:{z:20.6}}};
+ const rev=ctx.HospitalityReview,probe=new Body({mass:.002});
+ probe.addShape(new Box(new Vec3(.001,.001,.001)));
+ const test=(t1,t2,touch,h,x=0)=>{
+  probe.position.set(686+x,site.y+h,site.Z+rev.travel(site.plan,touch));probe.aabbNeedsUpdate=true;
+  return rev.blocked(site,t1,t2,[probe]);
+ };
+ for(const hz of [24,30,60])for(let i=0;i<=5*hz;i++){
+  const t=i/hz;
+  assert(test(Math.max(0,t-.19),t,t,1.2905,.215));
+  assert(!test(t,t+1/hz,t,1.2915,.215));
+  assert(!test(t,t+1/hz,t,1.087,.1));
+  assert(!test(t,t+.12,t,1.256,.343));
+ }
+ assert(test(1.4,5,3.2,1.27));assert(test(5,1.4,3.2,1.27));
+ probe.collisionResponse=false;assert(!test(0,5,3.2,1.27));
+ probe.collisionResponse=true;probe.isTrigger=true;assert(!test(0,5,3.2,1.27));
+ console.log('Full pass and above-rim clearance, reverse sweep and grazing contacts passed.');
+}
 run(`
  const CANNON=window.CANNON,CV=CANNON.Vec3,PH={w:new CANNON.World(),mat:{prop:new CANNON.Material()}},PHYS_GROUP={prop:4};
  const PROPS={active:new Set()},LOWSHADOW=false,V3=THREE.Vector3,clamp=THREE.MathUtils.clamp,scene=new THREE.Scene(),QUALITY={level:0};

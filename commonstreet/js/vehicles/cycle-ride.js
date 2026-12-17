@@ -356,6 +356,9 @@ globalThis.CycleRide=(()=>{
    leave(p);return false;
   }
   if(![dt,jx,jy].every(Number.isFinite)||dt<=0)return true;
+  // Keep checking the street during a fitted mount. Releasing throttle
+  // and steering here also keeps the stand down until the rider is seated.
+  if(globalThis.PlayerStudy?.entering?.('ride')){jx=jy=0;sprint=false;}
   const elapsed=Math.min(dt,.125),count=Math.ceil(elapsed*120);
   for(let i=0;i<count&&s===active;i++){
    move(s,elapsed/count,clamp(jx,-1,1),clamp(jy,-1,1),!!sprint);

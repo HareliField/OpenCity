@@ -271,6 +271,7 @@ function finishStreetDetails(){
  }
  for(const palm of PALMS){
   globalThis.PlantingReview?.alignPalm(palm);
+  if(globalThis.PierReview?.seatPalm(palm))continue;
   const [x,z,size]=palm;
   const r=.13+size*.05;
   STATIC.push({x0:x-r,x1:x+r,z0:z-r,z1:z+r,h:4.1*size});

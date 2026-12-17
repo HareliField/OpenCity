@@ -23,7 +23,7 @@
  }
  for(const [i,title] of ['Pier Beach','Rain-soaked verge','Dry verge'].entries()) add('Ground and water','ground-'+i,title);
  for(const [id,entry] of Object.entries(RoomTour.layouts)){
-  add(entry.category||(entry.planting?'Living landscapes':id==='coupe'?'Vehicles':'Room inspections'),id,entry.title);
+  add(entry.category||(id==='tide'?'Ground and water':entry.planting?'Living landscapes':id==='coupe'?'Vehicles':'Room inspections'),id,entry.title);
  }
  for(const row of globalThis.ShopShifts?.records||[]){
   const source=globalThis[row.factory];
@@ -40,14 +40,14 @@
  document.title = item.title + ' · Commonstreet Workshop';
  const room=Object.hasOwn(RoomTour.layouts,item.id),coupe=item.id==='coupe';
  const worker=item.kind==='Work routines';
- let shift,workplace,workerRate=1,workerPaused=false;
+ let shift,workplace,workerRate=1,workerPaused=false,workerCue=false;
  $('worker').hidden=!worker;
  $('detailActions').hidden=!coupe;
  let tour;
  const isPlayer = item.id === 'player', terrain = item.id.startsWith('ground-');
  const cycle = item.kind==='Shop transport', fitness=item.kind==='Seabright Court gym';
  $('driveSwitch').hidden=!fitness;
- $('powerSwitch').hidden = !RoomTour.shops[item.id]&&!['workstation','patisserie-case','coffee-counter','treadmill','bank','cottage','pump','yard','seabreeze','vinyl'].includes(item.id);
+ $('powerSwitch').hidden = !RoomTour.shops[item.id]&&!['workstation','patisserie-case','coffee-counter','treadmill','bank','cottage','pump','yard','seabreeze','vinyl','seabright','diner','arcade'].includes(item.id);
  let inspection=false,distanceRolled=0,rider=null,handleYaw=0;
  async function inspectRider(){
   if(!rider&&inspection&&$('rider').checked){
@@ -176,7 +176,7 @@
    renderer.render(scene,camera);
    renderer.setClearColor(0x000000,0);
   }
-  if(tour?.spec.liveGeometry)geometry();
+  if(item.id==='tide'||tour?.spec.liveGeometry)geometry();
   $('calls').textContent=renderer.info.render.calls.toLocaleString('en-US');
   dirty=false;
  }
@@ -268,7 +268,8 @@
   for(const object of [model,rider?.actor.root,workplace])object?.traverseVisible(m=>{
    if (m.isMesh) triangles+=(m.geometry.index||m.geometry.attributes.position).count/3*(m.isInstancedMesh?m.count:1);
   });
-  $('triangles').textContent=Math.round(triangles).toLocaleString('en-US');
+  const value=Math.round(triangles).toLocaleString('en-US');
+  if($('triangles').textContent!==value)$('triangles').textContent=value;
  }
  function measure() {
   const bounds = new T.Box3().setFromObject(model);
@@ -458,6 +459,8 @@
   }
   $('draft').oninput=()=>$('draftLabel').textContent=$('draft').value+' m/s';
   function pauseWorker(value){workerPaused=value;$('workerPause').textContent=value?'Play':'Pause';}
+  $('workerCue').hidden=!station.reacts;
+  $('workerCue').onclick=()=>{workerCue=true;if(workerPaused)updateWorker(1/60);};
   $('workerPause').onclick=()=>pauseWorker(!workerPaused);
   $('workerStep').onclick=()=>{pauseWorker(true);updateWorker(1/60);};
   $('workerSlow').onclick=()=>{
@@ -481,8 +484,14 @@
   $('partLabel').textContent='Model groups';
   $('note').textContent=tour.spec.note?tour.spec.note:coupe?'Compare three finishes. Motion, Service and Impact inspect the working parts.':
    tour.spec.planting?'Change the wind and surface moisture. Watch the root line as branches bend.':
+   item.id==='tide'?'Drop one object over the moving water. Follow keeps it in frame. Step advances one physics tick.':
+   item.id==='soundings'?'Inspect the bottle upright, then turn it on its side and check the water level.':
+   item.id==='diner'?'Check the booths, kitchen and hot breakfast counter. Compare the service lamps with district power off.':
+   item.id==='arcade'?'Inspect the copper espresso machine and reading tables. Check the coffee counter with and without power.':
+   item.id==='seabright'?'Tour the gym, lockers, mail room and café. Try Coffee or Lockers, then compare the same view during a power cut.':
    item.id==='hospital'?'Inspect the lobby and offices. Choose Drinks to test the vending machine and printer, then switch the power off.':
    item.id==='mare'?'Select Espresso to brew. Switch views and return for another pour, or turn off power to check the gauges.':
+   item.id==='atlas'?'Slide the river index drawer and check the lamp. Choose Mavis Yeo to watch the atlas in use.':
    item.id==='juniper'?'Choose Stitch for a four-second sewing test, or Fitting to draw and release the curtain. Power loss stops the needle.':
    RoomTour.shops[item.id]?'Compare the window displays with the lights on and off. Swing the door to check the full passage.':
    item.id==='vinyl'?'Inspect the shelves and switch on the turntable for a silent 12-second motion test.':
@@ -542,7 +551,8 @@
  }
  angle(query.get('view')||'angled');
  function updateWorker(dt){
-  shift.update(dt,{near:$('visitor').checked,yaw:Number($('visitorYaw').value)*Math.PI/180,wind:Number($('draft').value)});
+  shift.update(dt,{near:$('visitor').checked,yaw:Number($('visitorYaw').value)*Math.PI/180,wind:Number($('draft').value),startle:workerCue});
+  workerCue=false;
   $('workerStatus').textContent=shift.activity;dirty=true;
  }
  const capture=MotionCapture.session(view,$('saveFilm'),$('filmState'));

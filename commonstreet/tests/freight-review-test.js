@@ -1,4 +1,4 @@
-// CS83-88, CS198, CS200. Build both ships, every crane and a short row of actual opening
+// CS83–88 and CS198–206. Build both ships, every crane and a short row of actual opening
 // containers. Keep unrelated buildings, fixture streaming and WebGL out.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const THREE=require('../lib/three.min.js'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
@@ -18,8 +18,11 @@ run(`
  const pbr=()=>new THREE.MeshStandardMaterial(),MAT=new Proxy({},{get:()=>pbr()});
  const CITY_WORKS={panels:[],lifts:[]},toast=()=>{},rayWorld=()=>1;
  const SIDEANG={E:Math.PI/2},lpt=(M,u,v)=>new V3(u,0,-v).applyMatrix4(M);
- const ink=[],cargo=[],arcs=[],trackLayers=[];
+ const ink=[],cargo=[],arcs=[],trackLayers=[],concrete=[],finishes=new Set(),ranks=new Map();
+ globalThis.CityView={screen(mesh,box,reach){ranks.set(mesh,reach);}};
  function addGeo(m,g){
+  finishes.add(m);
+  if(g.type==='PlaneGeometry'&&g.parameters.height===38)concrete.push(m);
   if(g.type==='BoxGeometry'&&g.parameters.width===FREIGHT.x1-FREIGHT.x0-12){
    g.computeBoundingBox();trackLayers.push(g.boundingBox);
   }
@@ -29,11 +32,18 @@ run(`
  }
  const lin=c=>new THREE.Color(c).convertSRGBToLinear(),plateText=[];
  const cvs=(w,h)=>[{},new Proxy({},{get:(_,key)=>key==='fillText'&&w===1024&&h===512?
-  text=>plateText.push(text):()=>{}})],ctex=()=>new THREE.Texture();
+  text=>plateText.push(text):key==='fillText'&&w===192?text=>plateText.push('slip '+text):()=>{}})],ctex=()=>new THREE.Texture();
  const detailFallback=()=>()=>{},registerStreetFitting=(id,x,y,z,dims)=>cargo.push({x,y,z,dims});
  const near=(a,b,eps=1e-6)=>assert(Math.abs(a-b)<eps,a+' vs '+b);
 `);
 for(const s of ['places/freight-review','places/freight','buildings/shop-geometry','buildings/access'])run(read('js/'+s+'.js'));
+run('const climateUniforms={uWetness:{value:0}};REFL.uniforms={tRefl:{value:null}};');
+run(read('js/environment/weather-cover.js'));
+section('environment/atmosphere','function coverCoordinates','let weatherCover=');
+section('core','const WETCODE=','/* ---- post:');
+section('vehicles/cargen','const CARSPEC=','const CARGEO=');
+section('vehicles/fleet','const CITY_FLEET=','function fleetSection');
+section('places/harbor-supply','const HARBOR_SUPPLY','function parkReferenceVehicles');
 section('world','function plainBox(','/* ---- sign atlas');
 section('world','function buildCargoContainer(','/* ---- landmarks');
 section('city-works','function worksPanel(','function buildLift(');
@@ -94,6 +104,66 @@ run(`
   }
  }
  support();
+ // Only the four cast bases meet the slab. The pressed sheet finishes
+ // above the contact plane. Measure the built feet and shoe rectangles.
+ function contact(group,top){
+  const corners=new Map();
+  for(const n of group.children){
+   if(!n.isMesh||n.isInstancedMesh)continue;
+   const p=n.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),h=p.getY(i),z=p.getZ(i);
+    if(group.name.startsWith('Corrugated')){
+     assert(Math.abs(x)<6.07501&&Math.abs(z)<1.22001&&h>=-1e-6&&h<2.60001);
+     if(Math.abs(x)<5.84)assert(h>.036&&h<2.564);
+    }
+    if(Math.abs(h-top)>1e-6)continue;
+    const key=Math.sign(x)+':'+Math.sign(z);
+    if(!corners.has(key))corners.set(key,new THREE.Box3());
+    corners.get(key).expandByPoint(new V3(x,h,z));
+   }
+  }
+  assert.equal(corners.size,4);
+  return corners;
+ }
+ for(const r of rigs){
+  const feet=contact(r.load,0),seats=contact(r.load,2.6),shoes=contact(r.frame,0);
+  for(const [key,b] of seats){
+   const p=b.getCenter(new V3()),foot=feet.get(key),shoe=shoes.get(key);
+   near(Math.abs(p.x),5.96);near(Math.abs(p.z),1.11);
+   const size=b.getSize(new V3());near(size.x,.23);near(size.z,.22);
+   near(foot.getCenter(new V3()).distanceTo(shoe.getCenter(new V3())),0);
+   assert(foot.expandByScalar(1e-6).containsBox(shoe));
+  }
+ }
+ // The 6.70 m delivery truck is the longest chassis. Sweep all four
+ // signed 14 m gate turns and the straight continuation past the berth.
+ const truck=Object.values(CARSPEC).sort((a,b)=>b.L-a.L)[0];
+ assert.equal(truck,CARSPEC.harborbox);
+ const fitting=rev.root.children.find(n=>n.name.startsWith('Crane 3 ·'));
+ const bound=new THREE.Box3().setFromObject(fitting);
+ assert(bound.min.y>1.1&&bound.max.y<3.61&&bound.min.z>1227.29&&bound.max.z<1227.941);
+ assert(plateText.includes('slip CRANE 3')&&plateText.includes('slip LOAD CHECK'));
+ assert.equal(ranks.get(fitting.getObjectByName('Loading slip')),3);
+ assert.equal(ranks.get(fitting.getObjectByName('Landing diffuser')),1);
+ const low=FREIGHT.solids.filter(r=>r.y0<3.24&&r.h>.11&&!r.walkIgnore&&r.z1>1187&&r.z0<1236);
+ function route(x,z,dx,dz,length,width){
+  const w=Math.abs(dx)*length+Math.abs(dz)*width,d=Math.abs(dz)*length+Math.abs(dx)*width;
+  for(const r of low){
+   if(x-w>=r.x1||x+w<=r.x0||z-d>=r.z1||z+d<=r.z0)continue;
+   const u=x-(r.x0+r.x1)/2,v=z-(r.z0+r.z1)/2,a=(r.x1-r.x0)/2,b=(r.z1-r.z0)/2;
+   assert(Math.abs(dx*u+dz*v)>=length+Math.abs(dx)*a+Math.abs(dz)*b||
+    Math.abs(dz*u-dx*v)>=width+Math.abs(dz)*a+Math.abs(dx)*b,'clearance at '+x+','+z);
+  }
+  assert(z+d<bound.min.z||x+w<bound.min.x||x-w>bound.max.x);
+ }
+ for(const {x} of FREIGHT.gates)for(const s of [-1,1])for(let i=0;i<=180;i++){
+  const a=i*Math.PI/360;
+  route(x+s*14*(1-Math.cos(a)),1192+14*Math.sin(a),s*Math.sin(a),Math.cos(a),truck.L/2,truck.W/2);
+ }
+ for(let x=401;x<=480;x+=.1)route(x,1206,1,0,truck.L/2,truck.W/2);
+ for(let x=450.8;x<=476;x+=.1)route(x,1224.537,1,0,.4,.4);
+ for(let z=1224.537;z<1235;z+=.1)route(450.8,z,0,1,.4,.4);
  // Confirm the bearing path against the rendered T rails, then check all
  // four moving instances on both legs of every shift, including stops.
  const rails=rev.root.children.filter(n=>n.name==='Maintenance landings and suspended runway');
@@ -129,9 +199,9 @@ run(`
    near(c.shoe.obb.p.y-.32*Math.cos(c.pitch)-c.solid.h,c.gap,.0004);
   }
   if(!c.gap){
-   for(const s of [-1,1]){
-    const top=new V3(5.96,2.6,s*1.11).applyQuaternion(c.load.quaternion).add(c.load.position);
-    const lock=new V3(5.96,0,s*1.11).applyQuaternion(c.frame.quaternion).add(c.frame.position);
+   for(const s of [-1,1])for(const hand of [-1,1]){
+    const top=new V3(hand*5.96,2.6,s*1.11).applyQuaternion(c.load.quaternion).add(c.load.position);
+    const lock=new V3(hand*5.96,0,s*1.11).applyQuaternion(c.frame.quaternion).add(c.frame.position);
     near(top.distanceTo(lock),0);
    }
   }
@@ -141,6 +211,17 @@ run(`
    const a=new V3(x,.76,z).applyQuaternion(c.frame.quaternion).add(c.frame.position);
    near(new V3(0,-.5,0).applyMatrix4(matrix).distanceTo(a),0,.00008);
    near(new V3(0,.5,0).applyMatrix4(matrix).distanceTo(new V3(c.x+x,35.74,c.z+z)),0,.00008);
+   const length=new V3().setFromMatrixColumn(matrix,1).length();
+   c.guides.getMatrixAt(i,matrix);
+   const g=matrix.elements,hand=Math.sign(z);
+   near(g[12],x);near(g[13],35.74,.00001);near(g[14]+hand*.09,z);
+   near(g[5],Math.cos(length/.09),.00005);near(g[6],hand*Math.sin(length/.09),.00005);
+   c.locks.getMatrixAt(i,matrix);
+   const e=matrix.elements;
+   near(e[12],Math.sign(x)*5.96);near(e[14],hand*1.11);
+   assert(Math.abs(e[12])+(Math.abs(e[0])+Math.abs(e[8]))/2<6.1);
+   assert(Math.abs(e[14])+(Math.abs(e[2])+Math.abs(e[10]))/2<1.2);
+   assert(e[13]-e[5]/2>.05&&e[13]+e[5]/2<.13);
   }
   for(const r of cargo){
    if(r.z<1252||Math.abs(c.x-r.x)>12.15)continue;
@@ -177,9 +258,68 @@ run(`
 run(`
  const step=seconds=>{for(let i=0;i<Math.round(90*seconds);i++)updateFreightCranes(1e8,1/90);};
  const southwest=serviceSector(c.x,c.landZ),[west,east]=rev.lamps;
+ // Prepare the actual standard shader through the wet-ground and landing
+ // hooks. GPU compilation, contrast and sample coverage require playback.
+ function program(material){
+  const sh={...THREE.ShaderLib.standard,uniforms:{}};
+  material.onBeforeCompile(sh);
+  return sh;
+ }
+ assert.equal(concrete.length,1);
+ const slab=concrete[0],apron=program(slab),railCap=[...finishes].find(m=>m.metalness===.61);
+ assert(!slab.transparent&&slab.depthWrite&&slab.fog);
+ assert.equal(apron.fragmentShader.split('#include <fog_fragment>').length,2);
+ assert(apron.fragmentShader.includes('mix(uWetness,pad.z,underBox)'));
+ assert(apron.fragmentShader.includes('drainDist')&&apron.fragmentShader.includes('jointWear'));
+ const lamp=apron.uniforms.landingLamp,pad=apron.uniforms.landingPads.value;
+ assert.equal(pad.length,4);
+ for(const [i,r] of rigs.entries()){
+  assert.equal(pad[i],r.pad);near(r.pad.x,r.x);near(r.pad.y,r.landZ);
+ }
+ for(const mat of [railCap,slab]){
+  const sh=program(mat);
+  assert.equal(sh.uniforms.tRefl,REFL.uniforms.tRefl);
+  assert.equal(sh.uniforms.uWetness,climateUniforms.uWetness);
+  assert.equal(sh.uniforms.landingLamp,lamp);
+  assert(sh.fragmentShader.includes('texture2DProj(tRefl,ru)'));
+ }
+ const lens=fitting.getObjectByName('Landing diffuser');
+ assert.equal(lens.material,west.head);
+ near(lens.getWorldPosition(new V3()).distanceTo(new V3().copy(lamp.value)),0);
+ near(lamp.value.w,0);
+ for(const mesh of [fitting.getObjectByName('Loading slip'),feet[0].children[0],rigs[2].selector.children[0]]){
+  const sh=program(mesh.material);
+  assert.equal(sh.uniforms.landingLamp,lamp);
+  assert(sh.fragmentShader.includes('reflectedLight.directDiffuse+=energy'));
+ }
+ const rope=program(c.cables.material);
+ for(const height of [720,1440]){
+  c.cables.onBeforeRender({getRenderTarget:()=>height===720?{height}:null,
+   getDrawingBufferSize:v=>v.set(2560,height)});
+  assert.equal(rope.uniforms.fallHeight.value,height);
+ }
+ const bridges=rev.root.children.filter(n=>n.name.startsWith('Bridge,'));
+ assert.equal(bridges.length,2);
+ for(const b of bridges){
+  const g=b.getObjectByName('Bridge glazing'),pos=g.geometry.attributes.position;
+  const tint=g.geometry.attributes.color;
+  assert(new Set(Array.from({length:tint.count},(_,i)=>tint.getX(i))).size>=3);
+  const ends=new Set();
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),h=pos.getY(i);
+   if(h>10.48||Math.abs(x)<7)continue;
+   const level=Math.floor(h/2.62),end=x>0?7.7-level*.20:-7.85+level*.22;
+   assert(Math.abs(x-end)<.109&&Math.abs(x-end)>.074);
+   ends.add(level*Math.sign(x)+':'+Math.sign(x));
+  }
+  assert.equal(ends.size,8);
+ }
  assert(!west.pool.visible&&!east.pool.visible);
  weather.rain=weather.lamps=1;
- step(22);
+ step(4);
+ near(pad[2].z,0);assert(pad[0].z>.70);
+ assert.equal(lamp.value.w,1);
+ step(18);assert(pad[2].z>.9&&pad[2].z<1);
  assert(west.pool.visible&&west.head.emissiveIntensity===2.5);
  assert.equal(worksAction(op).label,'HOLD CRANE 1');
  assert.equal(worksAction({...op,z:op.z-4}),null);
@@ -193,9 +333,11 @@ run(`
  assert.equal(worksAction(op).label,'RESUME CRANE 1');
  worksAction(op).fn();step(3);assert(c.z<stopped);
  southwest.power=false;step(2);near(c.rate,0);
+ near(lamp.value.w,0);near(lens.material.emissiveIntensity,0);
  assert(!west.pool.visible&&west.head.emissiveIntensity===0&&east.pool.visible&&east.head.emissiveIntensity>0);
  const phase=c.clock;step(5);near(c.clock,phase);
  southwest.power=true;player.pos.set(c.x,.11,c.landZ);step(30);
+ near(lamp.value.w,1);assert(pad[0].z>.99);
  assert(c.blocked&&c.bottom>4.5&&c.rate===0);
  const parcel=new CANNON.Body({mass:7,shape:new CANNON.Box(new CANNON.Vec3(.01,.12,.48))});
  parcel.position.set(c.x+6,.23,c.landZ);parcel.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),.6);
@@ -278,6 +420,23 @@ run(`
   support();
  }
  console.log('CS198/200 passed at 24, 30 and 60 Hz. Four stations, 32 parked wheels and 16 travelling rollers.');
+ for(const wetness of [.82,.38,0]){
+  weather.rain=0;weather.wetness=wetness;step(.1);
+  for(const v of pad)assert(v.z<=wetness);
+ }
+ weather.lamps=.24;step(.1);near(lamp.value.w,.24);
+ // Interleave refresh rates, a stall and a zero-duration redraw while
+ // braking a loaded carriage. Its clock integrates the ramp to 0.8 s.
+ Object.assign(third,{clock:21,rate:1,speed:0,offset:0,velocity:undefined});
+ worksAction(desk).fn();
+ const irregular=[1/24,.8,1/60,0,1/30];
+ for(let i=0;i<55;i++){
+  const last=third.rate;
+  updateFreightCranes(0,irregular[i%irregular.length]);
+  assert(third.rate<=last);check(third);rolling(third);
+ }
+ near(third.clock,21.8,.00001);near(third.rate,0);
+ console.log('Contact, guide travel, wet slab, feeder, bridge and service-post routes passed.');
  let meshes=0,triangles=0,casters=0,shadowTriangles=0,lights=0;
  const layouts=new Map();
  rev.root.traverse(n=>{

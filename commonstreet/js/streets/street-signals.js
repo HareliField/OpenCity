@@ -180,6 +180,7 @@ function buildTrafficLights(district=null){
  }
  for(let line=1;line<N;line++)for(let block=0;block<N;block++)for(const axis of ['ns','ew']){
   if(district&&!district.road(axis,line,block))continue;
+  if(globalThis.Peninsula?.closed(axis,line,block))continue;
   const hump=hasSpeedHump(axis,line,block),section=streetSection(axis,line,block);
   if(!hump && (line+block)%5!==0)continue;
   for(const sign of [-1,1]){

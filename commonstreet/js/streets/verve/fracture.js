@@ -60,6 +60,10 @@ globalThis.VerveFracture=(()=>{
   joint.computeVertexNormals();
   const seal=new T.Mesh(joint,source.asphalt);seal.name='Verve / crossing seal';root.add(seal);
   const mat=VerveScarFinish.material(source.asphalt);
+  globalThis.VerveSunFilter?.bind?.(mat);
+  // Intact triangles share the street shader. Keep the rupture shader
+  // out of every undamaged pixel until this panel has actually moved.
+  const intact=typeof qp!=='undefined'&&qp.get('course')==='shared'?mat:source.asphalt;
   const pixels=new Uint8Array(321*961);
   const mask=new T.DataTexture(pixels,321,961,GL2?T.RedFormat:T.LuminanceFormat);
   mask.minFilter=mask.magFilter=T.LinearFilter;mask.generateMipmaps=false;mask.needsUpdate=true;
@@ -78,7 +82,7 @@ globalThis.VerveFracture=(()=>{
   }
   trim(source.paint,'vWP.xz');trim(sheet?.material,'patchXZ');
   for(const b of panels){
-   const {g,faces}=support(b),mesh=new T.Mesh(g,mat);
+   const {g,faces}=support(b),mesh=new T.Mesh(g,intact);
    mesh.name='Verve / wearing course '+b.x0+' '+b.z0;mesh.receiveShadow=true;
    root.add(mesh);
    const tile=Object.assign(newTerrain(false),b,{faces,verve:true,bottom:S.sectionFloor});
@@ -105,6 +109,7 @@ globalThis.VerveFracture=(()=>{
   }
   function switchSurface(o,active){
    o.active=active;o.mesh.geometry=active?o.grid.geo:o.original;
+   o.mesh.material=active?mat:intact;
    if(active)o.tile.buildFieldBody=o.grid.install;else delete o.tile.buildFieldBody;
    const previous=STREETS_PHYS.bodies.get(o.tile);
    if(previous){
@@ -247,7 +252,12 @@ globalThis.VerveFracture=(()=>{
    // setup. The ordinary field, incident records and bodies stay intact.
    const mark=VerveScarFinish.relief(256,352,grade,7,sample);
    root.add(mark);
-   return ()=>{ready?.();retire(mark);};
+   const probe=tiles.find(o=>!o.active);
+   if(probe)probe.mesh.material=mat;
+   return ()=>{
+    if(probe&&!probe.active)probe.mesh.material=intact;
+    ready?.();retire(mark);
+   };
   }
   return {fragments:debris,warm,impact,height,sample,step:stepDamage,sync:()=>debris.step(0),reset,report,tiles,root};
  }

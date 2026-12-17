@@ -72,5 +72,5 @@ globalThis.VerveSunFilter=(()=>{
    if(Array.isArray(o.material))o.material.forEach(bind);else bind(o.material);
   });
  }
- return {prime,count:()=>count};
+ return {prime,bind,count:()=>count};
 })();

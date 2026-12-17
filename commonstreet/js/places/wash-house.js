@@ -37,6 +37,7 @@ globalThis.WashHouse = (() => {
   const atlas=new THREE.CanvasTexture(canvas);atlas.encoding=THREE.sRGBEncoding;atlas.anisotropy=4;
   const shells=roomLightMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.53}),.53);
   const print=roomLightMaterial(new THREE.MeshStandardMaterial({map:atlas,roughness:.70}),.53);
+  if(globalThis.VerveSite)shells.userData.verveShelfStock=print.userData.verveShelfStock=true;
   function stock(geometry,material,x,y,z,colour){
    if(colour){
     const c=new THREE.Color(colour).convertSRGBToLinear(),attrs=new Float32Array(geometry.attributes.position.count*3);

@@ -234,7 +234,7 @@ function buildFreightTerminal(){
 
  STREET.steps.push({x0,x1,z0,z1,y});
  topQuad(apron,x0,x1,p.review?y-.002:y,z0,z1,1,null,false);
- topQuad(hardstand,x0,x1,p.review?y:y+.006,z1-38,z1,1,null,false);
+ topQuad(p.review?.apron?.(hardstand)??hardstand,x0,x1,p.review?y:y+.006,z1-38,z1,1,null,false);
  for(const x of [x0,x1-.9]){
   plainBox(MAT.column,x,x+.9,-3,.89,z0,z1,{uvm:2.4,shadow:false});
   freightSolid(x,x+.9,z0,z1,1.14);

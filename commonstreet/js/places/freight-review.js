@@ -7,7 +7,7 @@
 function freightReview(){
  if(typeof qp==='undefined'||qp.get('freight')!=='review'||typeof location==='undefined'||
     !['localhost','127.0.0.1','[::1]'].includes(location.hostname))return null;
- const T=THREE,{batch,cube,rod,up,plane}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1024,height:512});
+ const T=THREE,{batch,cube,rod,up,plane,grid,random}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1024,height:512});
  const teal=0x518088,iron=0x26353b,rust=0x754738,edge=0xa0acad,gold=0xe4ab42,cream=0xe4e4db;
  const coating=(name,roughness,metalness)=>Object.assign(new T.MeshStandardMaterial({vertexColors:true,roughness,metalness}),{name});
  const paints={metal:coating('Salt-weathered steel',.59,.45),glass:coating('Bridge glazing',.16,.33),
@@ -23,12 +23,95 @@ function freightReview(){
  const y=FREIGHT.y,berth=FREIGHT.z1-31,boxH=2.60,wireY=35.74;
  const mix=(a,b,u)=>a+(b-a)*u;
  function ease(t){t=clamp(t,0,1);return t*t*t*(10+t*(6*t-15));}
- const lamps=[],wet=[],corners=new Map();
+ const lamps=[],corners=new Map();
+ let service;
+ const pads={value:[]},workLight={value:new T.Vector4()};
+ // Let salt pits and vertical streaks ride with each painted assembly.
+ // The static bogies share geometry, so offset the field per mounting.
+ paints.metal.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSteel;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvSteel=position+vec3(modelMatrix[3].x,0.,0.);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
+   '#include <common>\nvarying vec3 vSteel;'+WETCODE)
+   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    float closeSteel=1.-smoothstep(5.,23.,length(vViewPosition));
+    if(closeSteel>0.){
+     vec2 paintUV=vec2(vSteel.x+vSteel.z,vSteel.y-.41*vSteel.z);
+     float streak=vnoise(paintUV*vec2(16.,1.2));
+     float grit=vnoise(paintUV*89.);
+     float stain=smoothstep(.71,.91,.51*grit+.31*streak+.18*vnoise(paintUV*4.));
+     diffuseColor.rgb*=mix(1.,.78+.26*streak+.14*grit,closeSteel);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.067,.033),closeSteel*stain);
+     roughnessFactor+=.24*closeSteel*stain;
+    }`);
+ };
+ // Cranes and service lamps share a feeder. One shielded work light
+ // illuminates the landing, switch and wet track without a new light pass.
+ function lightReceiver(mat,ground=false){
+  const before=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'-landing'+Number(ground);
+  mat.onBeforeCompile=sh=>{
+   before.call(mat,sh);
+   sh.uniforms.landingLamp=workLight;
+   if(!ground)sh.vertexShader=sh.vertexShader.replace('#include <common>',
+    '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>',
+    '#include <fog_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
+    '#include <common>\nuniform vec4 landingLamp;'+(ground?'':'varying vec3 vWP;'))
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+     vec3 toLamp=landingLamp.xyz-vWP;
+     float sourceDist=dot(toLamp,toLamp);
+     if(landingLamp.w>0.&&sourceDist<64.){
+      vec3 ray=toLamp*inversesqrt(max(.0001,sourceDist));
+      float cone=smoothstep(.47,.88,dot(ray,vec3(-.15,.81,.56)));
+      vec3 L=mat3(viewMatrix)*ray;
+      float incidence=max(0.,dot(normal,L));
+      float glint=pow(max(0.,dot(reflect(-L,normal),normalize(vViewPosition))),32.);
+      vec3 energy=landingLamp.w*cone*(1.-smoothstep(36.,64.,sourceDist))*vec3(7.,4.86,2.70)/(4.+sourceDist);
+      reflectedLight.directDiffuse+=energy*incidence*diffuseColor.rgb;
+      reflectedLight.directSpecular+=energy*incidence*glint*(1.-roughnessFactor);
+     }`);
+  };
+  return mat;
+ }
+ // Fork just the seaward 38 m of concrete. The city's wet shader already
+ // supplies rain, shelter, the shared road reflection and a single fog pass.
+ function apron(concrete){
+  const mat=makeWet(concrete.clone(),{tint:true}),before=mat.onBeforeCompile;
+  mat.name='Quay hardstand';mat.color.multiplyScalar(.83);
+  mat.customProgramCacheKey=()=>'quay-drain';
+  mat.onBeforeCompile=sh=>{
+   before(sh);sh.uniforms.landingPads=pads;
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
+    '#include <common>\nuniform vec3 landingPads[4];')
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     vec3 pad=landingPads[0];
+     for(int i=1;i<4;i++)if(abs(vWP.x-landingPads[i].x)<abs(vWP.x-pad.x))pad=landingPads[i];
+     vec2 localPad=vWP.xz-pad.xy;
+     vec2 overhang=abs(localPad)-vec2(6.075,1.22);
+     float underBox=1.-smoothstep(0.,.15,max(overhang.x,overhang.y));
+     vec2 grate=abs(localPad+vec2(0.,3.285))-vec2(1.16,.215);
+     float drainDist=length(max(grate,vec2(0.)));
+     float alongRail=min(abs(vWP.z-1227.),abs(vWP.z-1246.));
+     vec2 cuts=abs(mod(vWP.xz+vec2(2.35,2.5),vec2(5.2,4.5))-vec2(2.6,2.25));
+     float joint=min(cuts.x,cuts.y);
+     float fines=vnoise(vWP.xz*vec2(3.4,5.7));
+     float rustLine=(1.-smoothstep(.2,.47,alongRail))*(.35+.51*fines);
+     float jointWear=(1.-smoothstep(.009,.075,joint))*(.28+.43*fines);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.37,.27),rustLine)*(1.-jointWear);
+     diffuseColor.rgb*=1.-.24*(1.-smoothstep(.0,.35,drainDist));`)
+    .replace('float film=uWet*exposed*facingUp*uWetness;',`
+     float film=uWet*exposed*facingUp*mix(uWetness,pad.z,underBox);
+     pool+=.14*jointWear+.08*rustLine+.09*(1.-smoothstep(.15,2.,drainDist));
+     pool-=.43*(1.-smoothstep(.0,.43,drainDist));`);
+  };
+  return lightReceiver(mat,true);
+ }
  // The whole gantry is parked. Only the overhead crab runs along the boom.
  // Seat the supplied 220 mm rail head on a bed and add a polished wear strip.
  const crown=.046;
  function tracks(){
-  const cap=new T.MeshStandardMaterial({color:0xa29f92,roughness:.46,metalness:.61});
+  const cap=lightReceiver(makeWet(new T.MeshStandardMaterial({color:0xa29f92,roughness:.46,metalness:.61})),true);
   const bed=new T.MeshStandardMaterial({color:0x604b40,roughness:.86,metalness:.28});
   for(const z of [FREIGHT.z1-25,FREIGHT.z1-6]){
    const lo=FREIGHT.x0+7,hi=FREIGHT.x1-5;
@@ -109,8 +192,8 @@ function freightReview(){
   b.finish();
   freightSolid(x+xx-1.15,x+xx+1.15,1227.73,1233.85,37.21,y);
  }
- const rollerR=.112,rollerY=36.915+rollerR;
- let roller;
+ const rollerR=.112,rollerY=36.915+rollerR,guideR=.09,guideZ=.86-guideR;
+ let roller,guide;
  function trolley(c){
   if(!roller){
    const wheel=part('Crab roller and outboard axle',new T.Group());
@@ -119,6 +202,11 @@ function freightReview(){
    rail(wheel,edge,[.105,0,0],[.45,0,0],.076);
    fitting(wheel,gold,.454,.034,0,.008,.074,.027);
    roller=wheel.finish().children[0].geometry;
+   const pulley=part('Return sheave',new T.Group());
+   pulley.turn('trim',0x535047,0,0,0,[[0,-.061],[.108,-.061],[.108,-.03],[.063,-.03],
+    [.063,.03],[.108,.03],[.108,.061],[0,.061]],16,[0,0,-Math.PI/2]);
+   fitting(pulley,gold,.062,.058,0,.005,.067,.021);
+   guide=pulley.finish().children[0].geometry;
   }
   const b=part('Travelling crab, cab and lifting drums');
   b.metal(gold,0,36.09,0,5.78,.46,3.74);
@@ -126,8 +214,8 @@ function freightReview(){
    for(const j of [-1,1]){
     const z=j*1.33;
     b.metal(iron,s*2.64,36.70,z,.20,.84,.73);
-    b.line(iron,[s*2.29,35.84,j*.86],[s*2.71,35.84,j*.86],.21);
-    b.metal(gold,s*2.50,35.74,j*.86,.19,.47,.48);
+    b.line(edge,[s*2.34,wireY,j*guideZ],[s*2.66,wireY,j*guideZ],.033);
+    for(const d of [-.118,.118])b.metal(gold,s*2.50+d,35.77,j*guideZ,.052,.27,.24);
    }
    b.metal(iron,s*1.87,36.36,0,.61,.12,3.18);
    b.metal(teal,3.63,35.99,s*1.05,2.26,.30,.24);
@@ -150,7 +238,9 @@ function freightReview(){
   b.metal(iron,4.6,34.1,0,.73,1.24,.92);
   c.wheels=new T.InstancedMesh(roller,wheelFinish,4);
   c.wheels.name='Crab rollers';c.wheels.receiveShadow=true;
-  b.node.add(c.wheels);
+  c.guides=new T.InstancedMesh(guide,wheelFinish,4);
+  c.guides.name='Fall guides';c.guides.receiveShadow=true;
+  b.node.add(c.wheels,c.guides);
   return b.finish();
  }
  function spreader(){
@@ -158,20 +248,25 @@ function freightReview(){
   for(const s of [-1,1]){
    b.metal(gold,0,.35,s*.74,7.22,.45,.38);
    b.metal(iron,0,.31,s*.74,11.96,.29,.264);
-   b.metal(gold,s*5.96,.29,0,.28,.43,2.40);
+   b.metal(gold,s*5.96,.35,0,.26,.37,2.40);
    b.metal(gold,s*2.5,.42,0,.31,.43,2.12);
    for(const j of [-1,1]){
-    b.metal(iron,s*5.96,.061,j*1.11,.22,.122,.21);
+    // Bearing plate seats directly on the casting. Neck and collar carry
+    // the end beam, keeping its paint well above the landing surface.
+    b.metal(iron,s*5.96,.025,j*1.11,.21,.05,.19);
+    b.line(edge,[s*5.96,.05,j*1.11],[s*5.96,.13,j*1.11],.074);
+    b.metal(iron,s*5.96,.15,j*1.11,.22,.05,.18);
     b.metal(iron,s*2.50,.69,j*.86,.25,.32,.24);
     rail(b,edge,[s*2.33,.76,j*.86],[s*2.67,.76,j*.86],.073);
     b.metal(gold,s*4.71,.49,j*.74,.36,.082,.29);
+    rail(b,edge,[s*2.50,.81,j*.86],[s*2.50,1.01,j*.86],.061);
    }
   }
   b.metal(teal,0,.53,0,1.53,.47,1.27);
   for(const j of [-1,1]){
    for(const u of [-1,1]){
     rail(b,iron,[u*1.07,.49,j*.74],[u*1.07,1.35,j*.74],.028);
-    for(let k=-1;k<=1;k++)b.metal(iron,u*6.106,.31,j*.86+k*.154,.024,.30,.073,[.56,0,0]);
+    for(let k=-1;k<=1;k++)b.metal(iron,u*6.095,.35,j*.86+k*.154,.01,.30,.073,[.56,0,0]);
    }
    rail(b,gold,[-1.07,1.35,j*.74],[1.07,1.35,j*.74],.023);
   }
@@ -256,26 +351,66 @@ function freightReview(){
    toast(c.hold?'Hoist brake applied':!cityPowerAt(c.x,berth)?'Feeder off':c.blocked?'Landing occupied':'Hoist released',1300);
   },1.55);
  }
- function crane(x,ship,index,boom,back,tip){
-  structure(x,back,tip);
-  const load=part('Corrugated transfer box '+(index+1)),color=FREIGHT_PALETTE[index+1];
-  load.metal(color,0,1.30,0,12.06,2.48,2.34);
+ function transferBox(index){
+  const b=part('Corrugated transfer box '+(index+1)),color=FREIGHT_PALETTE[index+1];
+  const wear=random(947+index),paint=new T.Color(color);
+  const scuff=()=>paint.setHex(color).multiplyScalar(.71+.22*wear()).getHex();
+  b.metal(color,0,1.30,0,11.70,2.42,2.3);
   for(const s of [-1,1]){
-   for(let i=0;i<48;i++)load.metal(color,-5.76+i*.245,1.30,s*1.19,.118,2.37,.057);
+   // One folded sheet per side. Splayed folds turn into the top and
+   // bottom rails. Only the corner feet touch the pavement.
+   const sheet=grid(48*4,1,(u,v,i)=>{
+    const phase=i%4,t=Math.floor(i/4)+[0,.18,.59,.77][phase];
+    return [s*(t/48-.5)*11.70,.185+2.23*v,s*(phase===1||phase===2?1.212:1.157)];
+   });
+   b.add(sheet,'metal',color,0,0,0);
+   b.metal(color,s*5.938,1.30,0,.19,2.42,2.008);
+   for(let i=-4;i<=4;i++)b.metal(color,s*(s>0?6.033:6.046),1.30,i*.217,s>0?.013:.036,2.21,.126);
    for(const j of [-1,1]){
-    load.metal(color,0,1.30+j*1.23,s*1.15,12.15,.14,.14);
-    load.metal(color,s*5.99,1.30,j*1.14,.17,2.6,.16);
-    for(const k of [-1,1])fitting(load,iron,s*5.99,1.30+k*1.244,j*1.14,.175,.112,.165);
-    rail(load,edge,[6.05,.16,j*s*.29+j*.60],[6.05,2.43,j*s*.29+j*.60],.02);
+    b.metal(scuff(),0,1.30+j*1.18,s*1.147,11.69,.165,.142);
+    b.metal(scuff(),s*5.96,1.30+j*1.18,0,.212,.16,2);
+    const u=s*5.96,v=j*1.11;
+    b.metal(color,u,1.30,v,.224,2.24,.216);
+    for(const h of [.09,2.51]){
+     // Cast lips enclose recessed side and end pockets.
+     fitting(b,iron,u,h,v,.165,.084,.156);
+     for(const k of [-1,1]){
+      fitting(b,scuff(),u,h+k*.066,v,.23,.048,.22);
+      fitting(b,scuff(),u+k*.085,h,v+k*.078,.06,.084,.064);
+      fitting(b,scuff(),u-k*.085,h,v+k*.078,.06,.084,.064);
+     }
+    }
+    const r=j*(.60+s*.29);
+    rail(b,edge,[6.051,.17,r],[6.051,2.43,r],.019);
+    for(const h of [.24,1.08,2.36])fitting(b,iron,6.045,h,r,.059,.068,.093);
    }
   }
-  const cables=new T.InstancedMesh(rod,MAT.darkMetal,4),locks=new T.InstancedMesh(cube,MAT.darkMetal,4);
+  return b.finish();
+ }
+ // The 54 mm fall projects below one pixel on a distant approach. Limit
+ // the transverse correction to 45%, with both pivots and fog unchanged.
+ const rope=new T.MeshStandardMaterial({color:lin(0x403c34),metalness:.39,roughness:.54});
+ const pixelHeight={value:900},size=new T.Vector2();
+ rope.onBeforeCompile=sh=>{
+  sh.uniforms.fallHeight=pixelHeight;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float fallHeight;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec4 centerClip=projectionMatrix*(modelViewMatrix*(instanceMatrix*vec4(0.,position.y,0.,1.)));
+    transformed.xz*=clamp(1.84*centerClip.w/(.054*projectionMatrix[1][1]*fallHeight),1.,1.45);`);
+ };
+ function crane(x,ship,index,boom,back,tip){
+  structure(x,back,tip);
+  const cables=new T.InstancedMesh(rod,rope,4),locks=new T.InstancedMesh(cube,MAT.darkMetal,4);
+  cables.onBeforeRender=renderer=>{
+   pixelHeight.value=renderer.getRenderTarget()?.height||renderer.getDrawingBufferSize(size).y;
+  };
   cables.name='Hoist falls';locks.name='Rotating lock heads';locks.frustumCulled=cables.frustumCulled=false;
   const frame=spreader();frame.add(locks);root.add(cables);
-  const c={x,shipZ:ship.z,landZ:berth,boom,frame,cables,locks,load:load.finish(),
+  const c={x,shipZ:ship.z,landZ:berth,boom,frame,cables,locks,load:transferBox(index),
    solid:movingBox(x,ship.z,12.15,boxH,2.44),shoe:movingBox(x,ship.z,12.20,.64,2.4),
    clock:index*23,rate:1,offset:0,speed:0,hold:false,blocked:false};
   c.trolley=trolley(c);
+  c.pad=new V3(x,berth,0);pads.value.push(c.pad);
   FREIGHT.cranes.push(c);
   station(c,index);
  }
@@ -329,7 +464,7 @@ function freightReview(){
   if(Math.abs(c.offset)>=max){c.offset=clamp(c.offset,-max,max);c.speed=0;}
   c.pitch=-.21*Math.atan(c.offset/length);
  }
- const a=new V3(),d=new V3(),v=new V3(),q=new T.Quaternion(),m=new T.Matrix4(),scale=new V3();
+ const a=new V3(),d=new V3(),v=new V3(),q=new T.Quaternion(),m=new T.Matrix4(),scale=new V3(),aMirror=new V3(-1,1,-1);
  function pose(c,dt){
   // Advance from the current angle on reversal. A brief loss of power
   // stops the motor but cannot move the mechanical selector.
@@ -351,7 +486,7 @@ function freightReview(){
    let id=0;
    for(const s of [-1,1])for(const j of [-1,1]){
     m.makeRotationX(roll);
-    if(s<0)m.scale(scale.set(-1,1,-1));
+    if(s<0)m.scale(aMirror);
     c.wheels.setMatrixAt(id++,m.setPosition(s*2.355,rollerY,j*1.33));
    }
    c.wheels.instanceMatrix.needsUpdate=true;
@@ -367,12 +502,15 @@ function freightReview(){
    a.set(x*2.50,.76,z*.86).applyQuaternion(c.frame.quaternion).add(c.frame.position);
    d.set(c.x+x*2.50,wireY,c.z+z*.86);
    v.subVectors(d,a);scale.set(.027,v.length(),.027);
+   m.makeRotationX(z*scale.y/guideR);
+   if(x<0)m.scale(aMirror);
+   c.guides.setMatrixAt(i,m.setPosition(x*2.5,wireY,z*guideZ));
    q.setFromUnitVectors(up,v.normalize());
    c.cables.setMatrixAt(i,m.compose(a.lerp(d,.5),q,scale));
    q.setFromAxisAngle(up,c.lock*Math.PI/2);
-   c.locks.setMatrixAt(i++,m.compose(a.set(x*5.96,.18,z*1.11),q,scale.set(.36,.11,.12)));
+   c.locks.setMatrixAt(i++,m.compose(a.set(x*5.96,.09,z*1.11),q,scale.set(.16,.047,.07)));
   }
-  c.cables.instanceMatrix.needsUpdate=c.locks.instanceMatrix.needsUpdate=true;
+  c.guides.instanceMatrix.needsUpdate=c.cables.instanceMatrix.needsUpdate=c.locks.instanceMatrix.needsUpdate=true;
  }
  function update(elapsed){
   const dt=Number.isFinite(elapsed)?clamp(elapsed,0,.1):0,steps=Math.ceil(dt*120);
@@ -382,6 +520,14 @@ function freightReview(){
    c.blocked=occupied(c);
    for(let i=0;i<steps;i++)advance(c,dt/steps,wind);
    pose(c,dt);
+   // A box landing on rain-darkened concrete cannot instantly dry it.
+   // Once lifted, the sheltered print catches up gradually with the slab.
+   const water=clamp(weather.wetness??weather.rain,0,1);
+   const clear=Math.abs(c.z-berth)>2||c.bottom>y+.15;
+   if(clear){
+    c.pad.z=c.padReady?mix(c.pad.z,water,1-Math.exp(-dt*.32)):water;
+   }
+   c.pad.z=Math.min(c.pad.z,water);c.padReady=true;
   }
   const level=clamp(weather.lamps||0,0,1),rain=clamp(weather.rain||0,0,1);
   for(const l of lamps){
@@ -390,10 +536,7 @@ function freightReview(){
    l.pool.opacity=on*(.23+rain*.1);
    l.pool.visible=on>.001;
   }
-  for(const mat of wet){
-   mat.roughness=.83-rain*.52;
-   if(mat.transparent){mat.opacity=rain*.55;mat.visible=rain>.01;}
-  }
+  if(service)workLight.value.w=service.head.emissiveIntensity/2.5;
  }
  // The ground-tier leaves keep their shared Access hinges, locks, collision
  // and opening action. Only the fixed jambs and corner castings belong here.
@@ -440,6 +583,8 @@ function freightReview(){
  }
  function ship({x,z,length,beam},aft,w,deck){
   const b=part('Bridge, launch davits and mooring bitts');
+  const tint=random(Math.round(x+length*100));
+  const pane=()=>[0x415864,0x394f5b,0x486069,0x435c5b][Math.floor(4*tint())];
   b.node.position.set(aft,deck,z);
   for(const side of [-1,1]){
    for(let level=0;level<4;level++){
@@ -447,8 +592,19 @@ function freightReview(){
     for(let i=-3;i<=3;i++){
      const u=i*1.50;
      fitting(b,edge,u,h+1.65,side*(w+.031),1.04,.85,.079);
-     b.add(cube,'glass',i===-1?0x4f645e:0x344752,u,h+1.65,side*(w+.084),.90,.70,.048);
+     b.add(cube,'glass',pane(),u,h+1.65,side*(w+.084),.90,.70,.048);
      fitting(b,cream,u,h+2.10,side*(w+.132),1.11,.071,.29);
+    }
+    // The ends step inward at every landing. Leave a solid bay for
+    // the stair return and stop the accommodation row below the sill.
+    const end=side>0?7.7-level*.20:-7.85+level*.22;
+    fitting(b,edge,end+side*.048,h+2.55,0,.111,.069,w*1.99);
+    for(let i=-2;i<=2;i++){
+     if(i===(side>0?-2:1)&&level<2)continue;
+     const v=i*w*.36;
+     fitting(b,edge,end+side*.041,h+1.63,v,.098,.95,.78);
+     b.add(cube,'glass',pane(),end+side*.091,h+1.63,v,.032,.78,.62);
+     fitting(b,cream,end+side*.114,h+2.12,v,.26,.069,.94);
     }
     if(side<0||level!==2){
     b.metal(cream,0,h+.029,side*(w+.45),14.43,.13,1.03);
@@ -472,11 +628,21 @@ function freightReview(){
     }
    }
    const nose=side===1?8.3:-7.8;
+   fitting(b,cream,nose+side*.23,13.20,0,.50,.14,2*w+2.35);
+   fitting(b,iron,nose+side*.17,13.093,0,.36,.077,2*w+2.09);
+   fitting(b,edge,nose+side*.136,11.67,0,.31,.10,2*w+2.10);
    for(let j=-6;j<=6;j++){
-    b.add(cube,'glass',0x314958,nose+side*.055,12.36,j*w/6,.12,1.31,w/6-.105);
-    fitting(b,edge,nose+side*.145,11.67,j*w/6,.31,.082,w/6);
+    const v=j*w/6;
+    b.add(cube,'glass',pane(),nose+side*.047,12.38,v,.092,1.35,w/6-.109);
+    if(j<6)fitting(b,cream,nose+side*.086,12.38,v+w/12,.18,1.36,.104);
+    if(Math.abs(j)>4)fitting(b,edge,nose+side*.076,12.79,v,.17,.056,w/6-.105);
    }
-   for(let i=-5;i<=5;i++)b.add(cube,'glass',0x385461,i*1.34,12.36,side*(w+1.124),1.22,1.31,.12);
+   fitting(b,cream,.24,13.20,side*(w+1.29),16.14,.14,.48);
+   fitting(b,edge,.24,11.67,side*(w+1.18),16.12,.10,.28);
+   for(let i=-5;i<=5;i++){
+    b.add(cube,'glass',pane(),i*1.34,12.38,side*(w+1.11),1.22,1.35,.10);
+    if(i<5)fitting(b,cream,i*1.34+.67,12.38,side*(w+1.15),.116,1.36,.185);
+   }
    b.metal(cream,0,10.46,side*(w+1.08),16.2,.14,1.68);
    for(let i=-5;i<=5;i++)rail(b,edge,[i*1.53,10.46,side*(w+1.82)],[i*1.53,11.5,side*(w+1.82)],.036);
    rail(b,cream,[-7.65,11.5,side*(w+1.82)],[7.65,11.5,side*(w+1.82)],.043);
@@ -507,7 +673,7 @@ function freightReview(){
  // Per-feeder additive pools have no shadow map or extra dynamic light.
  // The same material drives all fixtures on a given city service sector.
  let beamMap;
- function lamp(x,z){
+ function feeder(x,z){
   if(!beamMap){
    const pixels=new Uint8Array(64*64*4);
    for(let i=0;i<4096;i++){
@@ -522,6 +688,10 @@ function freightReview(){
    const pool=new T.MeshBasicMaterial({map:beamMap,color:0xffcc88,blending:T.AdditiveBlending,transparent:true,depthWrite:false});
    lamps.push(l={head,pool,x,z});
   }
+  return l;
+ }
+ function lamp(x,z){
+  const l=feeder(x,z);
   for(const side of [-1,1]){
    const u=x+side*1.24;
    plainBox(MAT.darkMetal,u-.46,u+.46,13.99,14.27,z-.43,z+.43);
@@ -530,11 +700,59 @@ function freightReview(){
   }
   topQuad(l.pool,x-10,x+10,y+.022,z-9,z+9,20,null,false);
  }
+ function servicePost(c){
+  const x=c.x-10.91,z=1227.84;
+  service=feeder(x,z);
+  const b=part('Crane 3 · stair work light and loading slip');
+  b.node.position.set(x,0,z);
+  b.metal(teal,.11,2.42,-.087,.43,2.32,.044);
+  for(const h of [1.25,2.33,3.48]){
+   fitting(b,iron,0,h,.007,.175,.067,.187);
+   for(const u of [-.072,.29])fitting(b,edge,u,h,-.114,.025,.025,.016);
+  }
+  rail(b,edge,[-.058,1.21,-.126],[-.058,3.12,-.126],.015);
+  rail(b,edge,[-.058,3.12,-.126],[.112,3.22,-.126],.015);
+  rail(b,edge,[.112,3.22,-.126],[.112,3.41,-.126],.015);
+  for(const h of [1.43,2.06,3.07])fitting(b,iron,-.058,h,-.128,.081,.034,.041);
+  // Sloping hood, back box, ribbed guard and sealed diffuser.
+  b.metal(teal,.11,3.55,-.304,.54,.033,.43,[-.16,0,0]);
+  b.metal(iron,.11,3.43,-.20,.38,.185,.20);
+  const lens=new T.Mesh(new T.SphereGeometry(1,14,8),service.head);
+  lens.name='Landing diffuser';lens.scale.set(.178,.104,.114);
+  lens.position.set(.11,3.41,-.30);b.node.add(lens);
+  workLight.value.set(x+.11,3.41,z-.30,0);
+  for(const u of [-.10,0,.10]){
+   const r=u?.107:.127;
+   for(let i=0;i<6;i++){
+    const p=k=>[.11+u,3.41+r*Math.cos(k*Math.PI/6),-.30-r*Math.sin(k*Math.PI/6)];
+    rail(b,iron,p(i),p(i+1),.007);
+   }
+   rail(b,iron,[.11+u,3.41-r,-.30],[.11+u,3.41-r,-.107],.007);
+   rail(b,iron,[.11+u,3.41-r,-.107],[.11+u,3.41,-.107],.007);
+  }
+  fitting(b,edge,.145,1.63,-.123,.285,.388,.03);
+  fitting(b,iron,.145,1.63,-.139,.246,.341,.004);
+  const [paper,g]=cvs(192,320);
+  g.fillStyle='#d8cbb1';g.fillRect(0,0,192,320);
+  g.fillStyle='#22323a';g.fillRect(0,0,192,63);
+  g.font='bold 34px Arial, sans-serif';g.fillStyle='#f1eadc';g.fillText('CRANE 3',17,42);
+  g.font='bold 20px Arial, sans-serif';g.fillStyle='#504939';g.fillText('LOAD CHECK',22,116);
+  for(let i=0;i<=6;i++)g.fillRect(16,132+i*26,160,2);
+  for(const u of [16,43,140,175])g.fillRect(u,132,2,156);
+  g.fillStyle='#2a4358';g.font='bold 28px Arial, sans-serif';g.fillText('✓',146,156);
+  paints.slip=lightReceiver(new T.MeshStandardMaterial({map:ctex(paper),roughness:.73,name:'Loading slip'}));
+  b.add(plane,'slip',cream,.145,1.63,-.142,.199,.26,1,[0,104,1024,408],[0,Math.PI,0]);
+  b.add(plane,'slip',cream,.145,1.95,-.11,.31,.097,1,[0,0,1024,98],[0,Math.PI,0]);
+  fitting(b,edge,.145,1.82,-.147,.301,.014,.09);
+  fitting(b,0xa97939,.145,1.765,-.153,.046,.072,.022);
+  for(const u of [.022,.268])for(const h of [1.46,1.79])fitting(b,rust,u,h,-.143,.013,.013,.014);
+  b.finish();
+ }
  function finish(white,yellow){
-  tracks();fitCorners();wet.push(white,yellow);
+  servicePost(FREIGHT.cranes[2]);
+  for(const mat of [paints.metal,paints.trim,paints.plate])lightReceiver(mat);
+  tracks();fitCorners();makeWet(white);makeWet(yellow);
   const seam=new T.MeshStandardMaterial({color:0x47494a,roughness:.88});
-  const damp=new T.MeshStandardMaterial({color:0x38424e,transparent:true,depthWrite:false,roughness:.26,metalness:.26});
-  wet.push(damp);
   for(const c of FREIGHT.cranes){
    // Mark only the real set-down rectangle. Put the gully on its downhill
    // edge, clear of the turning vehicles and outside the load's footprint.
@@ -550,8 +768,6 @@ function freightReview(){
    }
    topQuad(seam,x-1.16,x+1.16,y+.004,z-3.5,z-3.07,1);
    for(let i=-10;i<=10;i++)topQuad(MAT.metal,x+i*.108-.019,x+i*.108+.019,y+.006,z-3.49,z-3.08,1);
-   const puddle=new T.CircleGeometry(1,23);
-   puddle.rotateX(-Math.PI/2);puddle.scale(2.75,1,.52);puddle.translate(x,y+.007,z-3.3);addGeo(damp,puddle,false);
   }
   // Parallel tyre traces through the two signed approaches into aisle 1206.
   for(const gate of FREIGHT.gates)for(const s of [-1,1])for(const off of [-.95,.95]){
@@ -564,8 +780,8 @@ function freightReview(){
   for(const node of root.children){
    if(FREIGHT.cranes.some(c=>[c.trolley,c.frame,c.load,c.cables].includes(node))||node.isInstancedMesh)continue;
    const bounds=new T.Box3().setFromObject(node);
-   node.traverse(o=>{if(o.isMesh)globalThis.CityView?.screen(o,bounds,1);});
+   node.traverse(o=>{if(o.isMesh)globalThis.CityView?.screen(o,bounds,o.material===paints.slip?3:1);});
   }
  }
- return {crane,ship,stack,finish,update,bogie,lamp,lamps,root};
+ return {crane,ship,stack,finish,update,bogie,lamp,lamps,root,apron};
 }

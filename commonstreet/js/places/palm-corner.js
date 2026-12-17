@@ -75,7 +75,9 @@ function cornerWall(B,r,side,base,top,floor,spec){
   wall(lo,a,base,top);wall(b,hi,base,top);
   if(door){
    const head=base+2.51;
-   wall(a,b,head,top);registerDoor(M,c,.076,base,1.57,2.45,'glass');
+   // The thick sill return of both Palm dining rooms needs clearance
+   // when the hinged leaf reaches the final seven degrees past square.
+   wall(a,b,head,top);registerDoor(M,c,.076,base,diner||arcade?1.42:1.57,2.45,'glass');
    for(const x of [a,b])box(m.sash,x-.035,x+.035,base,head,-.16,.034);
    box(m.sash,a-.035,b+.035,head-.048,head+.026,-.16,.035);
    continue;
@@ -164,95 +166,11 @@ function cornerCounterSale(x,y,z,item,desc,price,heal){
 }
 
 function furnishCornerShop(B,r,y,spec,lit){
- const m=cornerMaterials(),cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,nearNorth=spec.front==='N';
- const at=distance=>nearNorth?r.z0+distance:r.z1-distance;
- const yaw=nearNorth?Math.PI:0;
- // Shop floor and counter stay clear of the front doors, staircase, lift and the public corridor.
- if(spec.kind==='diner'){
-  for(const x of [r.x0+4.25,r.x0+9.56,r.x0+15.12,r.x0+20.43]){
-   const z=r.z1-5.84;
-   for(const s of [-1,1])worksModel('diner-booth',x,y,z+s*.881,[1.565,1.037,.627],s>0?Math.PI:0);
-   worksModel('diner-table',x,y,z,[1.125,.914,.768]);
-   worksModel('enamel-pendant',x,2.68,z,[.38,.26,.38],0,false);
-   INTERIORS.emitters.push({x,y:2.78,z,floorY:y,cool:false});
-   const lens=new THREE.SphereGeometry(.118,14,10);lens.scale(1,.94,1);lens.translate(x,2.661,z);
-   addGeo(roomLightMaterial(INTERIORS.materials.warm,lit),lens,false);
-  }
-  const barX=r.x1-6.95,z=r.z1-10.35;
-  worksSolid(worksRect(barX-3.86,barX+3.86,z-.425,z+.425),y,y+1.01,roomLightMaterial(m.green,lit));
-  plainBox(roomLightMaterial(m.brass,lit),barX-3.89,barX+3.89,y+.995,y+1.03,z-.46,z+.46);
-  plainBox(roomLightMaterial(m.linen,lit),barX-3.9,barX+3.9,y+1.03,y+1.065,z-.469,z+.469);
-  for(const off of [-2.92,-1.75,-.57,.61])worksModel('diner-stool',barX+off,y,z+1.09,[.445,.719,.445]);
-  worksModel('shop-register',barX+2.71,y+1.066,z,[.44,.38,.32],Math.PI,false);
-  worksModel('diner-espresso',barX-1.57,y+1.066,z,[.68,.382,.426],0,false);
-  cornerCounterSale(barX+2.71,y,z+1.11,'BREAKFAST','Eggs, toast and coffee',8,15);
-  worksModel('patisserie-case',r.x1-5.36,y,z-2.56,[2.10,1.324,.85]);
-  worksModel('grocery-cooler',r.x1-1.27,y,z-3.11,[1.38,2.21,.83],-Math.PI/2);
-  // The public counter faces the booths. A tiled service wall hides the storeroom and apartment lobby.
-  const back=r.z1-15.89;
-  cornerFlatWall(B,r.x0+.29,r.x1-.29,back,y,r.x0+5.16);
-  const face=new THREE.Matrix4().makeTranslation(barX,0,back+.075);
-  plainBox(m.green,-4.89,4.54,y+.15,y+1.21,-.003,.041,{M:face});
-  const menu=cornerPanel('EGGS|COFFEE|PIE','#4c5149','#e4d6b9',true);
-  for(const dx of [-2.04,.18,2.4]){
-   plainBox(m.dark,dx-.655,dx+.655,y+1.47,y+2.69,0,.127,{M:face});
-   facadePlane(menu,face,dx-.606,dx+.606,y+1.518,y+2.643,.132);
-   const lx=barX+dx,lz=z-.43;
-   worksBeam(m.dark,[lx,4.08,lz],[lx,2.89,lz],.012);
-   worksModel('enamel-pendant',lx,2.67,lz,[.33,.22,.33],0,false);
-   cyl(roomLightMaterial(INTERIORS.materials.warm,lit),lx,2.67,lz,.125,.125,.015,14,{shadow:false});
-   INTERIORS.emitters.push({x:lx,y:2.65,z:lz,colour:0xffd7ac,intensity:1.13,floorY:y});
-  }
-  // Ceramic wall base, suspended pendant cords and a second booth pair at the corner window.
-  for(const [x0,x1] of [[r.x0+.31,r.x0+4.82],[r.x0+6.0,r.x1-.31]]){
-   plainBox(m.green,x0,x1,y+.06,y+.98,back+.073,back+.115);
-   plainBox(m.brass,x0,x1,y+.974,y+.996,back+.106,back+.126);
-  }
-  for(const x of [r.x0+4.25,r.x0+9.56,r.x0+15.12,r.x0+20.43])
-   worksBeam(m.dark,[x,2.92,r.z1-5.84],[x,4.08,r.z1-5.84],.009);
-  const ex=r.x0+3.49,ez=r.z1-11.44;
-  for(const side of [-1,1])worksModel('diner-booth',ex+side*.897,y,ez,[1.565,1.037,.627],side>0?-Math.PI/2:Math.PI/2);
-  worksModel('diner-table',ex,y,ez,[1.125,.914,.768],Math.PI/2);
-  // Leave the west entrance into the dining room and the tenant entrance into the stair lobby unobstructed.
-  worksFurniture(B,'counter',barX-2.13,y,z-3.34,3.30,.95,.67);
-  buildBasin(barX-2.19,y,z-3.34);worksModel('bakery-counter',barX,y,z-4.59,[1.68,1.07,.74],Math.PI,true);
- }else if((spec.kind==='grocer'||spec.kind==='records')&&globalThis.ShoreShops){
-  ShoreShops.install(r,y,spec.kind,lit);
- }else{
-  const x0=nearNorth?r.x0+17.7:r.x0+4.68;
-  for(let k=0;k<3;k++){
-   const x=x0+k*4.02,z=at(5.3);
-   if(spec.kind==='records'){
-    worksModel('record-browser',x,y,z,[1.0,1.055,.57],yaw);
-    worksModel('record-browser',x,y,z+(nearNorth?1.74:-1.74),[1.0,1.055,.57],yaw+Math.PI);
-   }else if(spec.kind==='grocer'){
-    worksModel('produce-crate',x,y,z,[.69,.44,.46],yaw);
-    worksModel('pantry-shelf',x+.33,y,at(7.89),[1.55,1.83,.52],yaw);
-   }else{
-    worksModel('diner-table',x,y,z,[1.125,.914,.768],yaw);
-    for(const s of [-1,1])worksFurniture(B,'seat',x,y,z+s*.84,.50,.87,.49,s<0?0:Math.PI);
-   }
-   worksModel('enamel-pendant',x,2.73,z,[.32,.22,.32],0,false);
-   INTERIORS.emitters.push({x,y:2.80,z,floorY:y,cool:spec.kind==='records'});
-  }
-  const x=r.x1-3.69,z=at(9.69),sign=nearNorth?-1:1;
-  if(spec.kind==='arcade'){
-   StreetFurniture.furnish(RetailFixtures,'coffee-counter',x,y,z,yaw,{site:'marina-coffee-counter'});
-  }else{
-   worksFurniture(B,'counter',x,y,z,3.32,.95,.73,yaw);
-   worksModel('shop-register',x,y+.955,z,[.43,.37,.29],Math.PI+yaw,false);
-  }
-  if(spec.kind==='records'){
-   worksModel('record-browser',x-.61,y,at(13.02),[1.03,1.06,.56],yaw);
-   cornerCounterSale(x,y,z+sign*.99,'LP','Coastal Vinyl LP',14,0);
-  }else if(spec.kind==='grocer'){
-   worksModel('grocery-cooler',r.x1-1.19,y,at(13.11),[1.40,2.14,.82],-Math.PI/2);
-   cornerCounterSale(x,y,z+sign*.99,'FRUIT','Seasonal fruit',5,8);
-  }else{
-   worksModel('patisserie-case',x-3.39,y,z,[2.10,1.33,.84],yaw);
-   cornerCounterSale(x,y,z+sign*.99,'COFFEE','House coffee',4,5);
-  }
- }
+ const cz=(r.z0+r.z1)/2,nearNorth=spec.front==='N',yaw=nearNorth?Math.PI:0;
+ // One tenant owns its actual layout, interactions and delivery route.
+ // Keep the sidewalk newspaper, board and planting with this shared shell.
+ if(spec.kind==='diner'||spec.kind==='arcade')PalmHospitality.install(B,r,y,spec,lit);
+ else ShoreShops.install(r,y,spec.kind,lit);
  if(spec.kind==='arcade'){
   PROPSPOTS.push({type:'menu',x:r.x0+3.25,z:r.z1+.72,ry:-.12,variant:0,site:'marina-coffee-board'});
  }

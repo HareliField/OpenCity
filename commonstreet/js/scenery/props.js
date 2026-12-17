@@ -88,6 +88,7 @@ function streamProp(p){
  PROPS.active.add(p);
  b.addEventListener('collide',e=>{
   const impact=e.contact.getImpactVelocityAlongNormal();
+  if(impact>3.6)globalThis.ShopShifts?.disturb?.(b.position.x,b.position.y,b.position.z);
   if(impact<=1||!e.body.car)return;
   const first=!p.moved;
   p.moved=true;
@@ -111,6 +112,7 @@ function updProps(dt,px,pz){
    if(!p.body&&d2<62**2)streamProp(p);
    else if(p.body&&!p.held&&d2>83**2&&(!p.moved||p.body.sleepState===CANNON.Body.SLEEPING)){
     physRemove(p.body);
+    if(p.inWater){p.inWater=false;p.sea=null;}
     p.body=null;
     PROPS.active.delete(p);
    }
@@ -131,6 +133,7 @@ function updProps(dt,px,pz){
    if(p.moved&&p.mesh){p.mesh.userData.displaced=true;p.mesh.visible=true;}
    syncPropMesh(p);
   }
+  if(p.t==='sealed-bottle')globalThis.Soundings?.update(p.node,dt,b);
   p.wasAwake=awake;
   if(p.spray>0){
    const head=globalThis.Waterworks?.hydrantHead(p)??1;

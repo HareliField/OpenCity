@@ -18,6 +18,12 @@ class StreetBroadphase extends CANNON.SAPBroadphase {
  wheelCandidates=[];
  wheelValid=false;
 
+ // Use the same filter for the ordinary narrowphase candidates and sweeps.
+ needBroadphaseCollision(a,b){
+  if((a.shoreBoundary||b.shoreBoundary)&&globalThis.CoastalFloat?.passBarrier(a.shoreBoundary?b:a))return false;
+  return super.needBroadphaseCollision(a,b);
+ }
+
  firstOverlap(left){
   let l=0,u=this.axisList.length;
   while(l<u){const mid=(l+u)>>1;if(this.rightEdge[mid]<left)l=mid+1;else u=mid;}
@@ -360,6 +366,7 @@ function physStep(dt){
   globalThis.QuayReview?.step(PHYS_DT,time-PH.accumulator+PHYS_DT);
   if(typeof updateFreightCranes==='function')updateFreightCranes(time-PH.accumulator+PHYS_DT,PHYS_DT);
   globalThis.Handling?.step(PHYS_DT);
+  if(globalThis.CoastalFloat&&typeof time==='number')CoastalFloat.step(PHYS_DT,time-PH.accumulator+PHYS_DT);
   PH.w.step(PHYS_DT);
   sweepRigidContacts(PH.w.broadphase);
   // Cannon samples before integration. Refresh the broken-road contact

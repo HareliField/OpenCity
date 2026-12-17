@@ -253,6 +253,9 @@ function buildBooksellerFront(block,M,u0,u1,storey,depth){
  }
  for(const [x,y,z] of Bookseller.lamps){
   const p=lpt(M,center+x,-z);
+  // The shade is below a raised shoulder camera and above head height.
+  addRoomCollider(block,M,center+x-.214,center+x+.214,-z-.214,-z+.214,y+.115,y-.147);
+  addRoomCollider(block,M,center+x-.021,center+x+.021,-z-.021,-z+.021,3.52,y+.115);
   INTERIORS.emitters.push({x:p.x,y,z:p.z,colour:0xffcc89,intensity:.86,reach:2.80,display:true});
  }
  const at=lpt(M,u0+.94,-.68);

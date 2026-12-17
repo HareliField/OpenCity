@@ -399,7 +399,7 @@ globalThis.StreetFurniture=(()=>{
     for(const c of rig.chunks) {
      if(!c.parts[0].node.userData.litter)continue;
      const b=c.body;
-     if(!b||b.prop?.held)continue;
+     if(!b||b.prop?.held||b.prop?.inWater)continue;
      if((b.position.x-x)**2+(b.position.z-z)**2>30**2)continue;
      const wind=globalThis.CoastalGround?.air(b.position);
      if(wind&&wind.wind>3.2&&wind.exposed) {

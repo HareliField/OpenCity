@@ -47,12 +47,12 @@ globalThis.ResidentMotion = (() => {
     c.residentTake = { key, repeat, elapsed: 0 };
     return true;
   }
-  function bind(root, nodes, c) {
+  function bind(root, nodes, c, reference = nodes) {
     root.updateMatrixWorld(true);
     const bones = Object.fromEntries(Object.entries(nodes).filter(([, n]) => n.isBone)),
       native = {};
-    for (const [name, bone] of Object.entries(bones)) {
-      const child = bones[kids[name]];
+    for (const name of Object.keys(bones)) {
+      const bone = reference[name], child = reference[kids[name]];
       native[name] = {
         q: bone.getWorldQuaternion(new THREE.Quaternion()),
         point: bone.getWorldPosition(new THREE.Vector3()),

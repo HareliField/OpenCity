@@ -202,6 +202,11 @@ function canEnter(c,m,gap,dt,emergency=false){
  }
  if(gap>Math.max(14,c.speed*c.speed/(5*weather.trafficPace)+1))return true;
  if(crossingOccupied(m,c) || riderConflict(c,m))return false;
+ for(const o of roadObstructions(m.x,m.z)){
+  if(o.top<=c.pos.y+.16||o.pos.y>=c.pos.y+c.spec.r)continue;
+  if(m.points.some(p=>Math.abs(o.pos.x-p.x)<o.spec.W*.5+c.spec.W*.54&&
+   Math.abs(o.pos.z-p.z)<o.spec.L*.5+c.spec.W*.54))return false;
+ }
  if(emergency&&gap>3&&gap<c.speed**2/7+2)return false;
  for(const o of cars){
   if(o===c || Math.abs(o.pos.y-c.pos.y)>1.6 ||
@@ -232,7 +237,7 @@ function followingSpeed(gap,lead,pace){
  const room=Math.max(0,gap-1.25);
  return Math.min(Math.sqrt(lead*lead+5.6*pace*room),lead+.58*(room*pace-1.45*lead));
 }
-function obstacleSpeed(c,target,m=null,progress=0){
+function obstacleSpeed(c,target,m=null,progress=0,pass=null){
  const fx=Math.sin(c.h),fz=Math.cos(c.h),pace=weather.trafficPace;
  const range=9+Math.max(c.speed,4)*2.65/pace;
  const projection=m?.turn&&m.committed?{}:null;
@@ -259,7 +264,9 @@ function obstacleSpeed(c,target,m=null,progress=0){
   const gap=forward-(c.spec.L+length*Math.abs(cos)+width*sin)*.5;
   target=Math.min(target,followingSpeed(gap,Math.max(0,speed*cos),pace));
  }
- for(const o of cars)if(o!==c)limit(o.pos,o.spec.W,o.spec.L,o.h,o.speed,.23);
+ for(const o of cars)if(o!==c&&o!==pass?.blocker)limit(o.pos,o.spec.W,o.spec.L,o.h,o.speed,.23);
+ for(const o of roadObstructions(c.pos.x,c.pos.z))if(o!==pass?.blocker&&o.top>c.pos.y+.16&&o.pos.y<c.pos.y+c.spec.r)
+  limit(o.pos,o.spec.W,o.spec.L,0,0,.32);
  const ride=globalThis.CycleRide?.current;
  if(ride)limit(ride.pos,ride.item.size[0],ride.item.size[2],ride.yaw,ride.speed,.65);
  else if(!player.car)limit(player.pos,.52,.6,null,0,.45);
@@ -313,6 +320,14 @@ function aiTraffic(c,dt,response=null){
  const ai=c.ai,exit=response?responseExit(ai,response):null;
  const current=ai.movement;
  if(!current||exit&&!current.committed&&approachGap(c,current)>14&&(current.exit[0]!==exit[0]||current.exit[1]!==exit[1]))ai.movement=planMovement(ai,exit,!response);
+ if(!response&&c.driver==='ai'&&!ai.movement.committed){
+  // Reconsider an originally clear exit if its queue spills back while
+  // approaching. Scripted turns and emergency responses stay on course.
+  if(!current||current.autonomous&&time>=current.reviewAt&&approachGap(c,current)>2){
+   ai.movement=routeAroundQueue(c,ai.movement);
+   ai.movement.autonomous=true;ai.movement.reviewAt=time+2.5;
+  }
+ }
  const m=ai.movement;
  if(c.clearing && (c.pos.x-c.clearing.x)*c.clearing.ex+(c.pos.z-c.clearing.z)*c.clearing.ez>
    STREET_DESIGN.crossing+STREET_DESIGN.crossWidth/2+c.spec.L/2)c.clearing=null;
@@ -354,7 +369,14 @@ function aiTraffic(c,dt,response=null){
   ai.movement=null;followGradeRoad(c,dt);return;
  }
  c.indicating=gap<18 || m.committed?m.turn:0;
- trafficDrive(c,obstacleSpeed(c,target,m,s+c.spec.wb),pathTarget(m,s+look),dt,rear);
+ const aim=pathTarget(m,s+look);
+ const pass=!response&&c.driver==='ai'?passingLine(c,m,gap):null;
+ if(pass){
+  aim.x-=m.dz*pass.offset;aim.z+=m.dx*pass.offset;
+  target=Math.min(target,4.2);
+  c.indicating=Math.sign(pass.offset);
+ }
+ trafficDrive(c,obstacleSpeed(c,target,m,s+c.spec.wb,pass),aim,dt,rear);
  if(c.phys && c.upY<.4 && c.driver==='ai'){
   c.flipT=(c.flipT||0)+dt;
   if(c.flipT>3){const exit=carDoorSpot(c);if(exit){c.driver=null;ejectPed(exit.x,exit.z,c.pos.x,c.pos.z,exit.y);}}
@@ -443,7 +465,9 @@ function tryCrosswalk(p){
  p.cross=crossingRoute(ni,nj,acrossX?0:-sx,acrossX?-sz:0,acrossX?sx:0,acrossX?0:sz,far);
 }
 function trafficEntrySpeed(c){
- const m=c.ai.movement=planMovement(c.ai),speed=m.section.speed*.8*weather.trafficPace;
+ const planned=planMovement(c.ai);
+ const m=c.ai.movement=c.driver==='ai'?routeAroundQueue(c,planned):planned,speed=m.section.speed*.8*weather.trafficPace;
+ if(c.driver==='ai'){m.autonomous=true;m.reviewAt=time+2.5;}
  const signal=m.rule==='signal' && phaseForGroup(signalGroup(...m.node),time)[m.axis].vehicle!=='G';
  if(signal || mustStop(m.rule,m.axis)){
   const room=Math.max(0,approachGap(c,m)-.65);
@@ -473,4 +497,118 @@ function parkServiceVehicles(place,type,count){
   if(type==='police'){car.stationFleet=place;headings.add(p.h);}
   count--;
  }
+}
+
+function trafficPopulation(){
+ return globalThis.DistrictTest?12:QUALITY.level>=2?42:28;
+}
+
+// Share the physics broad phase across all drivers. Only take the part of
+// a live prop that could occupy the roadway, including toppled street lamps.
+const propSectors=new Map(),noDebris=[];
+let propScanAt=-Infinity;
+function sectorOf(x,z){return Math.floor(x/32)*1024+Math.floor(z/32);}
+function roadObstructions(x,z){
+ if(typeof PROPS==='undefined'&&!globalThis.trafficBodies)return noDebris;
+ if(time>=propScanAt&&time-propScanAt<.1)return propSectors.get(sectorOf(x,z))||noDebris;
+ propScanAt=time;
+ for(const list of propSectors.values())list.length=0;
+ function index(b){
+  if(!b?.collisionResponse)return;
+  if(b.aabbNeedsUpdate)b.updateAABB();
+  const {lowerBound:a,upperBound:d}=b.aabb;
+  if(d.y-a.y<.16||d.x-a.x>64||d.z-a.z>64||!Number.isFinite(a.x+a.z+d.x+d.z))return;
+  const o={pos:{x:(a.x+d.x)*.5,y:a.y,z:(a.z+d.z)*.5},top:d.y,
+   spec:{W:d.x-a.x,L:d.z-a.z},h:0,speed:0};
+  for(let i=Math.floor((a.x-40)/32);i<=Math.floor((d.x+40)/32);i++)
+   for(let j=Math.floor((a.z-40)/32);j<=Math.floor((d.z+40)/32);j++){
+    const k=i*1024+j;
+    if(!propSectors.has(k))propSectors.set(k,[]);
+    propSectors.get(k).push(o);
+   }
+ }
+ if(typeof PROPS!=='undefined')for(const p of PROPS.active)if(!p.held)index(p.body);
+ if(globalThis.trafficBodies)for(const b of globalThis.trafficBodies())index(b);
+ return propSectors.get(sectorOf(x,z))||noDebris;
+}
+function clearTrafficSpawn(x,z){
+ const y=groundY(x,z);
+ for(const o of roadObstructions(x,z))if(o.top>y+.16&&o.pos.y<y+2&&
+  Math.abs(x-o.pos.x)<3.2+o.spec.W/2&&Math.abs(z-o.pos.z)<3.2+o.spec.L/2)return false;
+ return !peds.some(p=>!p.dead&&Math.abs(p.pos.y-y)<2&&Math.abs(x-p.pos.x)<3.6&&Math.abs(z-p.pos.z)<3.6);
+}
+function blockedRoute(c,m){
+ if(m.ramp)return false;
+ const end=m.points.at(-1);
+ function covers(o){
+  if(o===c||Math.abs(o.pos.y-c.pos.y)>1.5||Math.abs(o.speed)>1)return false;
+  const dx=o.pos.x-end.x,dz=o.pos.z-end.z;
+  if(Math.abs(dx)>CELL||Math.abs(dz)>CELL)return false;
+  if(exitIsBlocked(c,m,o))return true;
+  if(o.driver&&!o.dead)return false;
+  if(m.points.some(p=>bodyInsideCar(o,{x:p.x,z:p.z,y:c.pos.y},c.spec.W*.54)))return true;
+  const ahead=dx*m.ex+dz*m.ez;
+  if(ahead<0||ahead>CELL-2*TURN_EXTENT)return false;
+  const width=Math.abs(Math.sin(o.h)*m.ex+Math.cos(o.h)*m.ez)*o.spec.W+
+   Math.abs(Math.sin(o.h)*m.ez-Math.cos(o.h)*m.ex)*o.spec.L;
+  return Math.abs(dx*m.ez-dz*m.ex)<(width+c.spec.W)*.5+.2;
+ }
+ return cars.some(covers)||roadObstructions(end.x,end.z).some(covers);
+}
+// Pick another legal movement while still on the approach. Forced exits,
+// emergency routes and cars already inside the conflict area are immutable.
+function routeAroundQueue(c,m){
+ if(!blockedRoute(c,m))return m;
+ const {a,b}=c.ai;
+ for(const n of neighbors(b)){
+  if(n[0]===a[0]&&n[1]===a[1]||n[0]===m.exit[0]&&n[1]===m.exit[1])continue;
+  const alt=planMovement(c.ai,n,false);
+  if(Math.abs(alt.u-m.u)>.1||blockedRoute(c,alt))continue;
+  return alt;
+ }
+ return m;
+}
+// A partial obstruction can be passed only if the whole swept corridor
+// fits in the motor carriageway. Include following traffic in the adjacent
+// lane so a slower vehicle cannot simply pull across a faster driver.
+function passingLine(c,m,gap){
+ if(m.committed||gap<1||!m.section.motorEdge||m.section===ROAD_SECTIONS.viaduct)return null;
+ const {dx,dz,u}=m;
+ const along=p=>(p.x-c.pos.x)*dx+(p.z-c.pos.z)*dz;
+ const lateral=p=>(p.z-m.z)*dx-(p.x-m.x)*dz-u;
+ const left=-u+c.spec.W/2+.17,right=m.section.motorEdge-u-c.spec.W/2-.17;
+ let blocker=null,nearest=Infinity,offset=0,clear=0;
+ function inspect(o){
+  if(o===c||o.driver&&!o.dead||Math.abs(o.pos.y-c.pos.y)>1.5||Math.abs(o.speed)>.6)return;
+  const ahead=along(o.pos),side=lateral(o.pos);
+  if(ahead>Math.min(21,gap-1)||ahead< -7||Math.abs(side)>4.8||ahead>=nearest)return;
+  const cos=Math.abs(Math.sin(o.h)*dx+Math.cos(o.h)*dz),sin=Math.abs(Math.sin(o.h)*dz-Math.cos(o.h)*dx);
+  const room=(o.spec.W*cos+o.spec.L*sin+c.spec.W)*.5+.48;
+  const half=(o.spec.L*cos+o.spec.W*sin+c.spec.L)*.5;
+  if(Math.abs(side)>room-.2||ahead< -half-.4)return;
+  const choices=[side-room,side+room].filter(v=>v>=left&&v<=right).sort((a,b)=>Math.abs(a)-Math.abs(b));
+  if(!choices.length)return;
+  blocker=o;nearest=ahead;offset=choices[0];clear=half;
+ }
+ for(const o of cars)inspect(o);
+ for(const o of roadObstructions(c.pos.x,c.pos.z))inspect(o);
+ if(!blocker)return null;
+ const low=Math.min(offset,0)-c.spec.W*.5-.29,high=Math.max(offset,0)+c.spec.W*.5+.29;
+ function occupied(o){
+  if(o===blocker||o===c||Math.abs(o.pos.y-c.pos.y)>1.5)return false;
+  const ahead=along(o.pos);
+  if(ahead< -6-Math.abs(o.speed||0)*1.6||ahead>nearest+clear+6)return false;
+  if(ahead< -5&&o.ai?.movement?.u===u&&o.ai.movement.dx===dx&&o.ai.movement.dz===dz)return false;
+  const width=o.spec?(Math.abs(Math.sin(o.h)*dx+Math.cos(o.h)*dz)*o.spec.W+
+   Math.abs(Math.sin(o.h)*dz-Math.cos(o.h)*dx)*o.spec.L)*.5:.57;
+  const side=lateral(o.pos);
+  return side+width>low&&side-width<high;
+ }
+ const rider=globalThis.CycleRide?.current;
+ if(cars.some(occupied)||peds.some(occupied)||roadObstructions(c.pos.x,c.pos.z).some(occupied)||
+    !player.car&&occupied(player)||rider&&occupied(rider))return null;
+ // A late lane change with the front corner already against the obstacle
+ // would cut through it. Hold there for clearance instead.
+ if(nearest<clear+1+Math.abs(lateral(c.pos)-offset)*1.6&&Math.abs(lateral(c.pos)-offset)>.42)return null;
+ return {blocker,offset};
 }

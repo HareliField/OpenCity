@@ -60,7 +60,7 @@ function planUpperRooms(block){
  }
 }
 function suiteParts(l,add){
- if(!l.rooms?.length)return;
+ if(!l.rooms?.length&&!l.residential)return;
  const c=l.owner.core,m=INTERIORS.materials;
  for(const room of l.rooms){
   const finish=constructionFinish(room.office?m.tile:m.wood);

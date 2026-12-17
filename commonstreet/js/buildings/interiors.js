@@ -123,6 +123,8 @@ function buildInterior(room){
    }else{
     cyl(m.black,x,3.03,z,.019,.019,.49,7,{M});
     worksModel('enamel-pendant',lamp.x,2.865,lamp.z,[.46,.216,.46],0,false);
+    addRoomCollider(block,M,x-.23,x+.23,-z-.23,-z+.23,3.081,2.854);
+    addRoomCollider(block,M,x-.012,x+.012,-z-.012,-z+.012,3.52,3.081);
     cyl(roomLightMaterial(m.warm,lighting),x,2.87,z,.183,.183,.031,14,{M,shadow:false});
    }
   }
@@ -225,7 +227,8 @@ function buildInterior(room){
   fixture('seat',u1-.81,-1.22,[.63,.90,.63],-Math.PI/2);
  }else if(passageWindow){
   for(let x=u0+.91;x<u1-2.1;x+=1.59)fixture('bookcase',x,back+.54,[1.45,2.35,.44]);
-  for(const x of [u0+1.53,u1-1.53]){
+  const atlas=globalThis.AtlasDesk?.place(block,M,u0,u1,depth,lighting);
+  for(const x of (atlas?[u1-1.53]:[u0+1.53,u1-1.53])){
    fixture('reading-table',x,-2.65,[.95,.78,.95]);
    fixture('seat',x,-3.62,[.49,.81,.50]);
   }
@@ -386,6 +389,7 @@ function updateInteriors(dt,x,z,levelY=player.pos.y){
   if(room.juniper)JuniperTailor.setPower(room.juniper,room.uniforms.shopPower.value,weather.lamps);
   if(room.ferris)FerrisMarket.setPower(room.ferris,room.uniforms.shopPower.value,weather.lamps);
   if(room.verve)VerveStudio.setPower(room.verve,room.uniforms.shopPower.value,weather.lamps);
+  if(room.atlasDesk)AtlasDesk.setPower(room.atlasDesk,room.uniforms.shopPower.value);
   if(room.bookseller)Bookseller.setPower(room.bookseller,room.uniforms.shopPower.value,weather.lamps);
  }
  globalThis.FittedHomes?.refresh(x,levelY,z);

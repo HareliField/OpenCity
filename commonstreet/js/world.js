@@ -371,13 +371,15 @@ function fillDistrict(B,R,dist){
  const cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2,dc=Math.min(Math.hypot(cx-281,cz-230),Math.hypot(cx-605,cz-463));
  if(dist==='suburb'){if(R.x1-R.x0>=21&&R.z1-R.z0>=29)houses(B,R);return;}
  if(dist==='docks'){warehouses(B,R);return;}
- const lots=splitLots(R,dist==='downtown'?14:dist==='beach'?10:9);
+ const layout=globalThis.Peninsula?.parcels(B,R,dist);
+ const lots=layout||splitLots(R,dist==='downtown'?14:dist==='beach'?10:9);
  for(const L0 of lots){const L={x0:L0.x0+srange(0,.6),x1:L0.x1-srange(0,.6),z0:L0.z0+srange(0,.6),z1:L0.z1-srange(0,.6)};
   const palmFront=(B.i===9||B.i===10)&&B.j>=6&&B.j<=9;
-  if(dist==='oldtown'){const fh=3.3,fl=palmFront?cityInteger(1,3):cityInteger(4,7);const oldTown=building(B,L,4.4+fl*fh,{mat:MAT.fac[spick(FACLIST.oldtown)],style:1,fh,bay:2.6,shops:true,cornice:true,kind:'old'});oldTown.escapeCandidate=srnd()<.6;}
+  if(dist==='oldtown'){const fh=3.3,fl=palmFront?cityInteger(1,3):layout?cityInteger(2,6):cityInteger(4,7);const oldTown=building(B,L,4.4+fl*fh,{mat:MAT.fac[spick(FACLIST.oldtown)],style:1,fh,bay:2.6,shops:true,cornice:true,kind:'old'});oldTown.escapeCandidate=srnd()<.6;}
   else if(dist==='beach'){
-   const fh=3.2,fl=cityInteger(2,5),h=4.4+fl*fh,tint=spick(PASTEL),industrial=B.i===14&&B.j>=13;
-   const finish=industrial?(L.x0>cx?MAT.fac.brick_red:MAT.fac.brick_factory):MAT.fac.stucco;
+   const shoreTower=layout&&B.i===15&&[2,6,11].includes(B.j)&&L0===lots[0];
+   const fh=3.2,fl=shoreTower?({2:12,6:16,11:10})[B.j]:cityInteger(2,5),h=4.4+fl*fh,tint=spick(PASTEL),industrial=B.i===14&&B.j>=13;
+   const finish=industrial?(L.x0>cx?MAT.fac.brick_red:MAT.fac.brick_factory):layout?spick([MAT.fac.stucco,MAT.fac.plaster,MAT.fac.stone_light]):MAT.fac.stucco;
    building(B,L,h,{mat:finish,style:industrial?1:4,fh,bay:industrial?2.63:3.2,shops:true,tint:industrial?0xd4c8b9:tint,kind:'deco'});
    if(industrial)perimeterBand(MAT.stone,L,h-.15,h,.10);
    else for(let y=4.4+fh;y<h-.5;y+=fh)perimeterBand(MAT.whiteMetal,L,y-.10,y,.13);
@@ -417,63 +419,38 @@ function fillDistrict(B,R,dist){
     roofDressing(T3,h3,'tower',podiumShell.core?.opening);
    }}
 
-  else{const fh=3.4,fl=palmFront?cityInteger(1,4):cityInteger(3,12),h=4.4+fl*fh;building(B,L,h,{mat:MAT.fac[spick(FACLIST.midtown)],style:srnd()<.5?0:1,fh,bay:srnd()<.5?3:2.7,shops:true,cornice:srnd()<.4,tint:spick([0xffffff,0xf0e6d8,0xe0e4e8,0xe8d8c8]),kind:'mid'});}}}
+  else{const fh=3.4,fl=palmFront?cityInteger(1,4):layout?(B.j>=13?cityInteger(2,5):B.j<=1?cityInteger(3,7):cityInteger(3,11)):cityInteger(3,12),h=4.4+fl*fh;building(B,L,h,{mat:MAT.fac[spick(FACLIST.midtown)],style:srnd()<.5?0:1,fh,bay:srnd()<.5?3:2.7,shops:true,cornice:srnd()<.4,tint:spick([0xffffff,0xf0e6d8,0xe0e4e8,0xe8d8c8]),kind:'mid'});}}}
 const HOUSE_WALLS=new Map();
 function houseWall(tint){
  if(!HOUSE_WALLS.has(tint))HOUSE_WALLS.set(tint,pbr('plaster',2.3,{color:tint,rough:.89,ns:.68}));
  return HOUSE_WALLS.get(tint);
 }
-function houses(B,R){const lots=[];const per=3;for(const side of['N','S']){for(let k=0;k<per;k++){const w=(R.x1-R.x0)/per;const x0=R.x0+k*w+1.2,x1=x0+w-2.4;const z0=side==='N'?R.z0+5:R.z1-14,z1=z0+9;lots.push({x0,x1,z0,z1,side});}}
- topQuad(MAT.grass,R.x0,R.x1,.16,R.z0,R.z1,4,null,false);
- for(const L of lots){const tint=spick(HOUSEC),h=srnd()<.5?6.4:3.4;const wall=houseWall(tint);
-  const ceiling=h>3.4?3.08:h,seed=h>3.4?srnd():0;
-  const tier={rect:L,h,mat:MAT.fac.plaster,style:1,fh:3.2,bay:2.8,tint,top:h+.6,seed};
+function houses(B,R){
+ const lots=Residential.parcels(B,R);
+ // The lawn used to be 4 mm higher than the finished boards.
+ for(const r of subtractCityOpenings(R,lots))topQuad(MAT.grass,r.x0,r.x1,.16,r.z0,r.z1,4,null,false);
+ for(const L of lots){
+  const tint=spick(HOUSEC),two=srnd()<.5,seed=two?srnd():0;
+  const h=two?6.4:3.4,ceiling=two?3.08:h;
+  const wall=L.style===3?INTERIORS.materials.brick:houseWall(tint);
+  const tier={rect:L,h,mat:MAT.fac.plaster,style:1,fh:3.2,bay:2.63+.24*(L.style%4),tint,top:h+.6,seed};
   const house=createStoreys(B,L,.15,ceiling,[tier],{pitched:true});
-  if(h>3.4)facadeBox(tier.mat,L.x0,L.x1,ceiling,h,L.z0,L.z1,{...tier,block:B});
+  if(two)facadeBox(tier.mat,L.x0,L.x1,ceiling,h,L.z0,L.z1,{...tier,block:B});
   buildAccessibleShell(B,L,{height:ceiling,ceiling,kind:'home',selected:[L.side],wall,structure:house,
-   ceilingOpenings:house.core?[house.core.opening]:[]});
-  if(B.i===2&&B.j===4&&L.side==='S')frontPorch(L);
+   rooms:false,bay:Residential.bays(L),ceilingOpenings:house.core?[house.core.opening]:[]});
   dressReferenceHouse(B,L,h);
-  const w=L.x1-L.x0,d=L.z1-L.z0,rh=d*.30;const sh=new THREE.Shape();sh.moveTo(-d/2-.5,0);sh.lineTo(d/2+.5,0);sh.lineTo(0,rh);sh.lineTo(-d/2-.5,0);const g=new THREE.ExtrudeGeometry(sh,{depth:w+.8,bevelEnabled:false});
-  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.2,uv.getY(i)/2.2);g.rotateY(Math.PI/2);g.translate(L.x0-.4,h,(L.z0+L.z1)/2);addGeo(MAT.roofClay,g,true);
-  const fz=L.side==='N'?L.z0-.05:L.z1+.05;
-  const hz0=L.side==='N'?R.z0+.2:R.z1-.5,mid=(L.x0+L.x1)/2;
-  for(const [a,b] of [[L.x0,mid-1.35],[mid+1.35,L.x1]]){
-   for(let x=a+1.18;x<b-1;x+=2.32)PROPSPOTS.push({type:'fence',x,z:hz0,ry:0});
-  }
-  const path0=Math.min(hz0,fz),path1=Math.max(hz0,fz);
-  topQuad(MAT.sidewalk,mid-.64,mid+.64,.175,path0,path1,2.25,null,false);
-  for(const x of [L.x0+.4,L.x1-.4]){
-   plainBox(MAT.trim,x-.33,x+.33,.16,.28,fz-.25,fz+.25,{uvm:1});
-  }
-
-  TREES.push([L.x0-1.5,L.side==='N'?R.z0+2.5:R.z1-2.5,srange(.8,1.1)]);}}
+  Residential.fit(house,L,wall);
+  frontPorch(L);
+  TREES.push([L.x0-.86,L.side==='N'?R.z0+2.5:R.z1-2.5,srange(.8,1.1)]);
+ }
+}
 function frontPorch(lot){
- const {matrix:M}=lotFace(lot,lot.side);
- const box=(mat,x0,x1,y0,y1,z0,z1)=>plainBox(mat,x0,x1,y0,y1,z0,z1,{M,uvm:2});
- for(const [half,z0,z1,top] of [[3.15,0,2.6,.35],[1.12,2.6,3.06,.24]]){
-  box(MAT.planks,-half,half,.16,top,z0,z1);
-  STREET.steps.push({...lrect(M,-half,half,-z1,-z0),y:top});
- }
- for(const side of [-1,1]){
-  const x=side*2.93;
-  box(MAT.trim,x-.085,x+.085,.35,2.8,2.33,2.5);
-  STATIC.push({...lrect(M,x-.085,x+.085,-2.5,-2.33),y0:.35,h:2.8});
-  const a=Math.min(x,side*1.15),b=Math.max(x,side*1.15);
-  for(let u=a+.12;u<b;u+=.29)box(MAT.whiteMetal,u-.018,u+.018,.35,1.03,2.38,2.43);
-  box(MAT.trim,a,b,1,1.1,2.34,2.48);
-  STATIC.push({...lrect(M,a,b,-2.48,-2.34),y0:.35,h:1.1});
- }
- const roof=new THREE.BoxGeometry(6.68,.15,2.9);
- roof.rotateX(.115);
- roof.translate(0,2.92,1.39);
- roof.applyMatrix4(M);
- addGeo(MAT.roofClay,roof,true);
+ Residential.porch(lot);
 }
 
 function warehouses(B,R){
  if(globalThis.RepairYard?.install(B,R))return;
- for(const lot of splitLots(R,16)){
+ for(const lot of globalThis.Peninsula?.parcels(B,R,'docks')||splitLots(R,16)){
   const h=srange(8,14);
   const mat=srnd()<.5?MAT.fac.corrugated:MAT.fac.brick_factory;
   const sides=streetSides(B,lot);
@@ -816,6 +793,7 @@ function buildBeachSection(section){
 }
 function buildPublicPier(pz,saltTimber,trial,section){
  const galvanized=new THREE.MeshStandardMaterial({color:lin(0xa3a59c),metalness:.59,roughness:.51});
+ trial?.rail(galvanized);
  const pile=pierPileMaterial();
  trial?.pile(pile);
  const stairLo=W+35.86,going=(W+40-stairLo)/9,rise=(1.60-.02)/9;
@@ -928,14 +906,16 @@ function skyline(){
  // Continue the inland street grid below the skyline. From a high window the strip
  // between the last playable intersection and the outer districts is visible.
  const mainland=pbr('street-asphalt',7,{rough:.94,env:.28,color:0xaaa396});
- topQuad(mainland,-940,W+HALF,-.048,-940,-HALF,1,null,false);
+ const inlet=globalThis.Peninsula;
+ if(inlet)inlet.northBay();
+ topQuad(mainland,-940,inlet?0:W+HALF,-.048,-940,-HALF,1,null,false);
  topQuad(mainland,-940,-HALF,-.048,-HALF,FREIGHT.z0,1,null,false);
  const occupied=new Set();
  for(let k=0;k<130;k++){
   const a=srange(Math.PI*.6,Math.PI*1.9),r=srange(S*.62+30,S*.62+260);
   const i=Math.floor((W/2+Math.cos(a)*r)/CELL),j=Math.floor((W/2+Math.sin(a)*r)/CELL);
   const x=(i+.49)*CELL,z=(j+.51)*CELL,key=i+','+j;
-  if(i>=N)continue;
+  if(i>=N||inlet&&i>=0&&j<0)continue;
   const w=srange(16,38),d=srange(16,38),h=Math.round(srange(14,110)/4)*4;
   const mat=spick([MAT.fac.concrete,MAT.fac.tiles,MAT.fac.panels,MAT.fac.brick_red]),style=spick([0,1,2]);
   if(z+d/2>FREIGHT.z0||i>=0&&j>=0||occupied.has(key))continue;
@@ -955,7 +935,7 @@ function skyline(){
   }
  }
  for(let i=-7;i<N;i++)for(let j=-7;j<N;j++){
-  if(i>=0&&j>=0)continue;
+  if(i>=0&&(inlet||j>=0))continue;
   const x=i*CELL,z=j*CELL;
   topQuad(MAT.curb,x+HALF,x+CELL-HALF,.058,z+HALF,z+CELL-HALF,1.7,null,false);
   if(occupied.has(i+','+j))continue;

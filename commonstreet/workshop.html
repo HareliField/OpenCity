@@ -36,6 +36,7 @@
       <option value="bank">Bank of the Coast</option><option value="water">Waterworks and market</option>
       <option value="court">Seabright Court</option><option value="wharf">Wharf garage</option>
       <option value="diner">Palm Street and Marina Arcade</option>
+      <option value="quay">South Shore Harbor</option>
      </select></label>
      <label>Activity<select name="activity">
       <option value="walk">Light traffic</option><option value="quiet">No passing traffic</option>
@@ -58,6 +59,28 @@
   </section>
   <section id="roomControls" hidden>
    <h2>Operations</h2>
+   <div id="tideControls" hidden>
+    <label class="row">Water
+     <select id="waterSite"><option value="open">Open shore</option><option value="harbor">Harbor</option><option value="beach">Wet sand</option></select>
+    </label>
+    <label class="row">Object
+     <select id="payload"><option value="parcel">Carton</option><option value="bottle">Capped bottle</option><option value="block">Ballast</option></select>
+    </label>
+    <div class="actions"><button id="releaseSample">Drop</button><button id="liftSample">Reset</button></div>
+    <div class="actions"><button id="tidePause">Pause</button><button id="tideStep">Step 1/90 s</button></div>
+    <label class="row" for="fallHeight">Drop height <output id="fallLabel">1.00 m</output></label>
+    <input id="fallHeight" type="range" min="12" max="250" value="100">
+    <label class="row" for="breeze">Onshore wind <output id="breezeLabel">4 m/s</output></label>
+    <input id="breeze" type="range" min="0" max="25" value="4">
+    <dl>
+     <dt>State</dt><dd id="tidePhase">Ready</dd>
+     <dt>Mass</dt><dd id="tideMass"></dd>
+     <dt>Water depth</dt><dd id="tideDepth"></dd>
+     <dt>Submerged</dt><dd id="tideVolume"></dd>
+     <dt>Speed</dt><dd id="tideSpeed"></dd>
+     <dt>Time</dt><dd id="tideClock"></dd>
+    </dl>
+   </div>
    <div id="plantControls" hidden>
     <label class="row" for="wind">Wind speed <output id="windLabel">6 m/s</output></label>
     <input id="wind" type="range" min="0" max="35" value="6">
@@ -109,6 +132,7 @@
    <label class="row" for="draft">Draft <output id="draftLabel">1 m/s</output></label>
    <input type="range" min="0" max="6" step=".1" id="draft" value="1">
    <div class="actions"><button id="workerPause">Pause</button><button id="workerSlow">¼ speed</button><button id="workerStep">Step</button></div>
+   <button id="workerCue" hidden>Door closes</button>
    <p id="workerStatus" role="status"></p>
   </section>
   <section id="person" hidden>
@@ -152,7 +176,7 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/cannon.js"></script>
 <script src="js/vehicles/phys.js"></script>
-<script>const V3=THREE.Vector3, LOWSHADOW=false, clamp=THREE.MathUtils.clamp;</script>
+<script>const V3=THREE.Vector3, LOWSHADOW=false, clamp=THREE.MathUtils.clamp, CELL=64, W=16*CELL, HALF=8;</script>
 <script src="js/vehicles/cargen.js"></script>
 <script src="js/vehicles/fleet.js"></script>
 <script src="js/vehicles/vehicle-components.js"></script>
@@ -165,6 +189,8 @@
 <script src="js/residents/ivy.js"></script>
 <script src="js/residents/ida-study.js"></script>
 <script src="js/residents/suki.js"></script>
+<script src="js/residents/mavis-hands.js"></script>
+<script src="js/residents/mavis.js"></script>
 <script src="js/scenery/scenery-library.js"></script>
 <script src="js/scenery/assemblies.js"></script>
 <script src="js/scenery/esplanade.js"></script>
@@ -176,6 +202,7 @@
 <script src="js/buildings/bank-hall.js"></script>
 <script src="js/buildings/bookseller.js"></script>
 <script src="js/buildings/shop-geometry.js"></script>
+<script src="js/buildings/atlas-desk.js"></script>
 <script src="js/buildings/civic-lobby.js"></script>
 <script src="js/buildings/verve-studio.js"></script>
 <script src="js/buildings/market-stock.js"></script>
@@ -192,12 +219,19 @@
 <script src="js/scenery/city-vegetation.js"></script>
 <script src="js/buildings/building-construction.js"></script>
 <script src="js/buildings/glazing.js"></script>
-<script src="js/ui/room-tour.js"></script>
-<script src="js/ui/workshop-light.js"></script>
+<script src="js/environment/microclimate.js"></script>
+<script src="js/places/harbor.js"></script>
+<script src="js/environment/coast.js"></script>
+<script src="js/environment/flotation.js"></script>
+<script src="js/scenery/soundings.js"></script>
+<script src="js/ui/tide-bench.js"></script>
 <script src="js/buildings/retail-fixtures.js"></script>
 <script src="js/places/exercise-room.js"></script>
 <script src="js/places/fitness.js"></script>
-<script src="js/environment/microclimate.js"></script>
+<script src="js/places/seabright-hall.js"></script>
+<script src="js/places/palm-hospitality.js"></script>
+<script src="js/ui/room-tour.js"></script>
+<script src="js/ui/workshop-light.js"></script>
 <script src="js/ui/workshop-impact.js"></script>
 <script src="js/ui/motion-capture.js"></script>
 <script src="js/ui/workshop.js"></script>

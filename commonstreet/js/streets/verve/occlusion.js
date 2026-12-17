@@ -4,6 +4,7 @@
  * a wall. Run after CityView.prepare and restore in each eye's finally. */
 globalThis.VerveOcclusion=(()=>{
  const T=THREE,cache=new WeakMap(),hidden=[],trimmed=[],walls=[];
+ const bays=typeof qp==='undefined'||qp.get('bays')!=='off';
  const view=new T.Frustum(),world=new T.Frustum(),vp=new T.Matrix4(),inverse=new T.Matrix4(),relative=new T.Matrix4();
  const eye=new T.Vector3(),scratch=new T.Box3(),corner=new T.Vector3(),page=128*3;
  let camera,root,sun;
@@ -125,7 +126,7 @@ globalThis.VerveOcclusion=(()=>{
    const box=new T.Box3();
    box.expandByPoint(corner.fromArray(p,a));
    box.expandByPoint(corner.fromArray(p,d));
-   faces.push({box,axis:k?'z':'x',across:k?'x':'z',q,sign:Math.sign(k?-h*w:h*w)});
+   faces.push({box,axis:k?'z':'x',across:k?'x':'z',q,normal:Math.sign(k?-h*w:h*w)});
   }
   return faces;
  }
@@ -148,7 +149,7 @@ globalThis.VerveOcclusion=(()=>{
  }
  function data(m,shell){
   const g=m.geometry,p=g.attributes.position,i=g.index;
-  if(!i||!p||p.itemSize!==3||p.isInterleavedBufferAttribute||p.normalized||
+  if(!i||!p||i.itemSize!==1||p.itemSize!==3||p.isInterleavedBufferAttribute||p.normalized||p.isFloat16BufferAttribute||
    p.usage!==T.StaticDrawUsage||i.usage!==T.StaticDrawUsage||p.version||i.version||
    g.groups.length||g.morphAttributes.position||g.drawRange.start||g.drawRange.count<i.count)return;
   let s=cache.get(m);
@@ -169,12 +170,16 @@ globalThis.VerveOcclusion=(()=>{
  function collect(m){
   if(!eligible(m)||!m.matrixWorld.equals(root.matrixWorld))return;
   const a=m.material;
-  if(a.transparent||a.alphaTest||a.alphaMap||a.opacity!==1||a.transmission||a.clippingPlanes?.length||
-   a.side!==T.FrontSide||!a.depthWrite||!a.colorWrite||a.stencilWrite||!world.intersectsObject(m))return;
+  if(a.transparent||a.alphaTest||a.alphaMap||a.alphaToCoverage||a.opacity!==1||a.transmission||a.clippingPlanes?.length||
+   (a.side!==T.FrontSide&&!(bays&&a.side===T.DoubleSide))||!a.depthWrite||!a.colorWrite||a.stencilWrite||
+   (a.blending!==T.NormalBlending&&a.blending!==T.NoBlending)||!world.intersectsObject(m))return;
   const s=data(m,true);
   if(!s)return;
   for(const face of s.faces){
-   const {box,axis,across,q,sign}=face,d=(eye[axis]-q)*sign;
+   const {box,axis,across,q}=face;
+   // Maré uses two-sided plaster. Only use its large wall panels.
+   if(a.side===T.DoubleSide&&box.max[across]-box.min[across]<2)continue;
+   const sign=a.side===T.DoubleSide?Math.sign(eye[axis]-q):face.normal,d=(eye[axis]-q)*sign;
    if(d<=.12||!view.intersectsBox(box))continue;
    // Oblique mirror clip planes need not coincide with camera.near.
    // The entire occluder must survive both depth planes.
@@ -185,7 +190,7 @@ globalThis.VerveOcclusion=(()=>{
     if(!(plane.distanceToPoint(corner)>.02))clipped=true;
    }
    if(clipped)continue;
-   face.d=d;
+   face.d=d;face.sign=sign;
    face.l=(box.min[across]+.015-eye[across])/d;
    face.r=(box.max[across]-.015-eye[across])/d;
    face.b=(box.min.y+.015-eye.y)/d;
@@ -201,14 +206,51 @@ globalThis.VerveOcclusion=(()=>{
   if(!view.intersectsBox(box))return true;
   const {min,max}=box;
   for(const f of walls){
-   const {axis,sign,across,l,r,b,t}=f;
-   const near=(eye[axis]-(sign>0?max:min)[axis])*sign;
+   const {sign,l,r,b,t}=f,x=f.axis==='x';
+   const p=x?eye.x:eye.z,u=x?eye.z:eye.x;
+   const near=sign>0?p-(x?max.x:max.z):(x?min.x:min.z)-p;
    if(near<=f.d+.10)continue;
-   const far=(eye[axis]-(sign>0?min:max)[axis])*sign;
-   if(min[across]-eye[across]>l*(l>0?far:near)&&max[across]-eye[across]<r*(r>0?near:far)&&
+   const far=sign>0?p-(x?min.x:min.z):(x?max.x:max.z)-p;
+   if((x?min.z:min.x)-u>l*(l>0?far:near)&&(x?max.z:max.x)-u<r*(r>0?near:far)&&
     min.y-eye.y>b*(b>0?far:near)&&max.y-eye.y<t*(t>0?near:far))return true;
   }
   return false;
+ }
+ // Long runs of hidden garments or stock can sit between two visible
+ // pieces of the same finish. Reuse one private index buffer per mesh,
+ // preserving triangle order. Skip the upload for small savings and
+ // when exactly the same pages are still visible.
+ function sparse(s,lo,hi){
+  const ids=s.ids??=new Uint32Array(s.parts.length);
+  let n=0,changed=false;
+  for(let i=lo;i<hi;i++){
+   if(i!==lo&&i!==hi-1&&outside(s.parts[i]))continue;
+   if(s.live?.[n]!==i)changed=true;
+   ids[n++]=i;
+  }
+  if(hi-lo-n<16||n*4>3*(hi-lo))return;
+  const g=s.source,src=g.index.array;
+  if(!s.sparse){
+   s.sparse=geometryWithBounds(g,g.boundingSphere);
+   s.sparse.setIndex(new T.BufferAttribute(new src.constructor(src.length),1).setUsage(T.DynamicDrawUsage));
+   s.live=new Uint32Array(ids.length);
+   g.addEventListener('dispose',()=>s.sparse.dispose());
+  }
+  if(changed||s.count!==n){
+   const dst=s.sparse.index;
+   let size=0;
+   for(let j=0;j<n;j++){
+    const start=ids[j]*page;
+    while(j+1<n&&ids[j+1]===ids[j]+1)j++;
+    const end=Math.min((ids[j]+1)*page,src.length);
+    dst.array.set(src.subarray(start,end),size);
+    size+=end-start;
+   }
+   s.live.set(ids);s.count=n;
+   dst.updateRange.offset=0;dst.updateRange.count=size;dst.needsUpdate=true;
+   s.sparse.setDrawRange(0,size);
+  }
+  return s.sparse;
  }
  function test(m){
   if(!eligible(m)||sun&&m.castShadow)return;
@@ -223,6 +265,10 @@ globalThis.VerveOcclusion=(()=>{
    while(lo<hi&&outside(parts[lo]))lo++;
    while(hi>lo&&outside(parts[hi-1]))hi--;
    if(lo<hi){
+    if(bays&&hi-lo>=32&&!m.material.transparent){
+     const packed=sparse(s,lo,hi);
+     if(packed){trimmed.push(m);m.geometry=packed;return;}
+    }
     if(lo===0&&hi===parts.length)return;
     // A private range shares the original GPU buffers. Even a second
     // mesh using the same geometry retains its full range and order.
@@ -237,6 +283,38 @@ globalThis.VerveOcclusion=(()=>{
    }
   }
   hidden.push(m);m.visible=false;
+ }
+ // Wash House and Paper & Pine use buildInterior. Their real wall
+ // triangles are static CityView batches in world space. Discover those
+ // batches once, then recheck the live draw range, transform and material
+ // for each eye. No use of the room envelope or the passage collider.
+ const batches=new WeakMap();
+ function interiors(scene,c){
+  const {materials,fixtures}=INTERIORS;
+  if(!materials?.plaster||!fixtures||typeof ROOM_LIGHT_MATERIALS==='undefined')return;
+  let list=batches.get(scene);
+  if(!list){
+   const finishes=new Set();
+   for(const mat of [materials.plaster,materials.brick]){
+    const variants=ROOM_LIGHT_MATERIALS.get(mat);
+    if(variants)for(const [room,variant] of variants)if(room.uniforms)finishes.add(variant);
+   }
+   list={panels:[],shelves:[]};
+   for(const m of scene.children){
+    if(finishes.has(m.material))list.panels.push({m,material:m.material});
+    else if(m.material?.userData?.verveShelfStock)list.shelves.push(m);
+   }
+   if(list.panels.length)batches.set(scene,list);
+  }
+  root=scene;
+  view.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).multiply(root.matrixWorld));
+  inverse.copy(root.matrixWorld).invert();
+  eye.setFromMatrixPosition(c.matrixWorld).applyMatrix4(inverse);
+  walls.length=0;
+  for(const {m,material} of list.panels)if(m.parent===scene&&m.material===material)collect(m);
+  for(const m of list.shelves)if(m.parent===scene&&m.material?.userData?.verveShelfStock)test(m);
+  for(const room of SHOP_ROOMS)if(room.atlasDesk?.parent===scene)room.atlasDesk.traverseVisible(test);
+  for(const f of fixtures)if(f.node.parent===scene)f.node.traverseVisible(test);
  }
  // Query only after the separate sun draw. If r128 will build shadow
  // maps inside this render, pass true to leave all casters untouched.
@@ -262,6 +340,7 @@ globalThis.VerveOcclusion=(()=>{
    for(const parts of [d.chairs,d.leaves])if(parts)for(const node of parts)if(node.parent===scene)node.traverseVisible(test);
    if(d.chair?.parent===scene)d.chair.traverseVisible(test);
   }
+  if(bays&&typeof INTERIORS!=='undefined')interiors(scene,c);
   if(globalThis.CityView?.bounded||globalThis.CityView?.full){
    view.copy(world);eye.copy(cityEye);walls.length=0;
    cityWalls.sort((a,b)=>b.score-a.score);

@@ -130,6 +130,11 @@
    sky.position.copy(background);
   }
  }
+ function immersion(p){
+  if(!p.inWater||!p.sea||!p.body)return {};
+  const {x,y,z}=p.body.position;
+  return {water:{center:{x,y,z},surface:p.sea.height,submerged:p.sea.fraction,mass:p.body.mass}};
+ }
  function destinations() {
   return [
    globalThis.DistrictTest?{id:'start',name:DistrictTest.name,...DistrictTest.start}:{id:'start',name:'Verve Nail Studio',...STREET_START},
@@ -156,9 +161,10 @@
    case 'pickups': return pickups.map(p=>({id:id(p),position:point(p),kind:p.type,amount:p.amount,available:!(p.cool>0)}));
    case 'doors': return ACCESS.doors.map(d=>({id:id(d),position:{x:d.ox,y:d.base,z:d.oz},kind:d.kind,openFraction:d.phase,target:d.target}));
    case 'props': return PROPS.list.concat(globalThis.StreetFurniture?.nearbyRooms()||[]).map(p=>({id:id(p),position:point(p.renderPosition),kind:p.t,broken:p.broken,moved:p.moved,
+    ...immersion(p),
     ...(p.kit?{site:p.site,finish:p.variant,yaw:p.ry,owner:p.record?.owner,plate:p.record?.plate,
      active:!!p.body,detached:p.rig?.broken.slice()||[],
-     loose:p.loose?.filter(f=>f.body).map(f=>({id:id(f),kind:f.t,position:point(f.body.position),held:!!f.held}))}:{} )}));
+     loose:p.loose?.filter(f=>f.body).map(f=>({id:id(f),kind:f.t,position:point(f.body.position),held:!!f.held,...immersion(f)}))}:{} )}));
    case 'blocks': return (globalThis.DistrictTest?.lots()||blocks).map(b=>({id:id(b),position:{x:(b.x0+b.x1)/2,y:0,z:(b.z0+b.z1)/2},
     i:b.i,j:b.j,district:b.dist,park:b.park,buildingBounds:b.bld.map(r=>({x0:r.x0,z0:r.z0,x1:r.x1,z1:r.z1,height:r.h,base:r.y0||0}))}));
    case 'junctions': {

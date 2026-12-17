@@ -247,6 +247,10 @@ function storeyGroundAt(block,x,z,ref,street){
  let y=street;
  for(const s of block.structures){
   if(!withinRect(s,x,z)||ref<s.y0-.48)continue;
+  if(s.lift&&withinRect(s.shaft,x,z)&&ref<s.lift.levels.at(-1)+2.56){
+   if(Math.abs(s.lift.y-ref)<1.1)y=Math.max(y,s.lift.y);
+   continue;
+  }
   for(const l of s.levels){
    if(l.y0>ref+.43)break;
    if(!withinRect(l.rect,x,z))continue;
@@ -271,7 +275,7 @@ function addStairParts(l,add){
  const solid=(r,b,t,k,m)=>add(partBox(r,b,t,k,m));
  solid(R(c.u0,c.u1,c.v1,c.v1+c.landing),mid-.14,mid,'floor',MAT.stone);
  for(const second of [false,true]){
-  const a=second?c.uc+.057:c.u0,b=second?c.u1:c.uc-.057;
+  const a=second?c.uc:c.u0,b=second?c.u1:c.uc;
   const at=f=>second?c.v1-c.run*f:c.v0+c.run*f;
   const lo=second?mid:l.y0;
   for(let k=0;k<steps;k++){
@@ -292,6 +296,12 @@ function addStairParts(l,add){
    const p=partBox(R(rail-.035,rail+.035,coord-.035,coord+.035),lo+halfRise/2+.88,lo+halfRise/2+.95,'trim',MAT.darkMetal);
    p.beam={axis,length:Math.hypot(c.run,halfRise),slope:Math.atan2((second?-1:1)*halfRise,c.run)};add(p);
   }
+ }
+ // Return both outer guards around the half landing. Without these a
+ // diagonal step at the turn can leave the slab and miss both flights.
+ for(const u of [c.u0+.035,c.u1-.035]){
+  solid(R(u-.023,u+.023,c.v1,c.v1+c.landing),mid,mid+.91,'barrier',null);
+  solid(R(u-.026,u+.026,c.v1,c.v1+c.landing),mid+.88,mid+.94,'trim',MAT.darkMetal);
  }
  const end=c.v1+c.landing-.035;
  solid(R(c.u0,c.u1,end-.023,end+.023),mid,mid+.91,'barrier',null);
@@ -359,6 +369,7 @@ function storeyParts(l){
  const s=l.owner,r=l.rect,t=l.tier,parts=[];
  l.sashes=[];l.modified=s.modified;const add=p=>parts.push(p);
  const holes=hasStair(l)?[s.core.opening]:[];
+ if(s.lift&&l.index<s.lift.levels.length-1)holes.push(s.shaft);
  for(const p of subtractCityOpenings(r,holes))add(partBox(p,l.h-.14,l.h,'floor',l.index===s.levels.length-1?MAT.roof:INTERIORS.materials.ceiling));
  if(hasStair(l))addStairParts(l,add);
  suiteParts(l,add);

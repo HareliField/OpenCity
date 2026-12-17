@@ -204,7 +204,7 @@ globalThis.Portico=(()=>{
   const [base,trim]=l.swatch,s=width/2,first=face===l.front;
   // Mark window bays with different uses. The sill and mullions are real,
   // leaving clear views into the upper part of each occupied space.
-  if(!first){
+  if(!first&&l.type!=='home'){
    for(const e of [-1,1]){
     const u=(1.176+s)*.5*e,w=Math.min(3.68,(s-1.36)*.71);
     if(l.type==='office'||l.type==='home'||l.type==='lodge'){
@@ -216,7 +216,10 @@ globalThis.Portico=(()=>{
     }else{
      const edge=1.941+r()*.337;
      for(const q of [-1,1])d.bar(black,[u+q*.36,4.31,-.216],[u+q*.36,edge+.488,-.216],.008);
-     art(d,M,u,edge,-.22,.752,1.018,2+(Math.abs(l.seed)+face.charCodeAt(0)+(e+1))%5)
+     // Choose shop prints independently of the promenade campaign.
+     const i=l.type==='lighting'?(e<0?4:6):l.type==='camera'?(e<0?7:0):
+      l.type==='radio'?6:(l.seed+face.charCodeAt(0)+e+1)%8;
+     art(d,M,u,edge,-.22,.752,1.018,i)
     }
    }
   }

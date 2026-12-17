@@ -42,7 +42,8 @@ globalThis.VerveDepth=(()=>{
   });
   return meshes.length;
  }
- const enabled=main=>!!main&&!main.isWebGLMultisampleRenderTarget&&main.width*main.height>2100000;
+ const wide=qp.get('depth')==='all'?0:2100000;
+ const enabled=main=>!!main&&!main.isWebGLMultisampleRenderTarget&&main.width*main.height>wide;
  function draw(r,world,eye,main){
   if(!enabled(main)||!r.autoClear||world.overrideMaterial||
     !globalThis.VerveSite||QUALITY.level!==2||!collect(world,eye))return false;

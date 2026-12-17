@@ -67,6 +67,26 @@ run(`
   }
  }
  assert.equal(followOffset(null,false,null),0);
+ // A streamed reading-room case blocks the follow camera but its old
+ // position must become completely clear when the real body moves away.
+ const actual={position:new V3(x,1.369,z-2),boundingRadius:1.5,collisionResponse:true,
+  aabbNeedsUpdate:true,updateAABB(){
+   this.aabbNeedsUpdate=false;
+   this.aabb={lowerBound:this.position.clone().sub(new V3(.725,1.195,.215)),
+    upperBound:this.position.clone().add(new V3(.725,1.195,.215))};
+  }};
+ const shelf={body:actual};
+ globalThis.PROPS={active:new Set([shelf])};
+ function obstructed(){return cameraClearance(x,1.77,z,x,2.31,z-3.78);}
+ assert(obstructed()>.35&&obstructed()<.44,'case before the target eye');
+ shelf.held=true;assert.equal(obstructed(),1);
+ shelf.held=false;actual.position.x+=6.7;actual.aabbNeedsUpdate=true;assert.equal(obstructed(),1);
+ actual.position.x=x;actual.position.y=.39;actual.aabbNeedsUpdate=true;assert.equal(obstructed(),1);
+ actual.position.y=1.37;actual.aabbNeedsUpdate=true;
+ const eyeBehindShelf=new V3(x,2.31,z-3.78);
+ assert(constrainEye(target,1.77,eyeBehindShelf,new V3(x+2,2.31,z-3.78)));
+ assert(eyeBehindShelf.z>z-1.67);
+ PROPS.active.clear();
  // A thin wall can be between the just-interpolated eye and the subject
  // even after the new goal has cleared it.
  const slab={x0:x-.37,x1:x+.37,z0:z-2.1,z1:z-2,y0:.1,h:4};

@@ -2,14 +2,23 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const THREE=require('../lib/three.min.js');
 const source=name=>fs.readFileSync(path.join(__dirname,'../js/environment',name+'.js'),'utf8');
-const sky=source('atmosphere'),query='?district=diner&hospitality=review';
+const sky=source('atmosphere'),core=source('../core'),query='?district=diner&hospitality=review';
 function load(hostname,search){
- const ctx=vm.createContext({THREE,V3:THREE.Vector3,URLSearchParams,location:{hostname,search},
+ const ctx=vm.createContext({THREE,V3:THREE.Vector3,URLSearchParams,location:{hostname,search},REFL:{uniforms:{}},
   blocks:[],STREET:{steps:[]},STATIC:[],CITY_WORKS:{floors:[]},GRADE_ROADS:{routes:[]},stampCoveRoof(){}});
  const run=s=>vm.runInContext(s,ctx);
  for(const id of ['weather','weather-cover','microclimate'])run(source(id));
  run(sky.slice(sky.indexOf('const climateUniforms='),sky.indexOf('scene.fog=')));
- return run('({initWeatherCover,weatherCeilings,CoastalGround,COVER_SHADER,u:climateUniforms.uCover,map:()=>weatherCover,detail:WEATHER_DETAIL})');
+ run(core.slice(core.indexOf('const WETCODE='),core.indexOf('/* ---- post:')));
+ return run('({initWeatherCover,weatherCeilings,CoastalGround,COVER_SHADER,makeWet,climateUniforms,u:climateUniforms.uCover,map:()=>weatherCover,detail:WEATHER_DETAIL})');
+}
+function fragment(f,opt={paving:true}){
+ const mat=f.makeWet(new THREE.MeshStandardMaterial(),opt);
+ const sh={...THREE.ShaderLib.standard,uniforms:{}};
+ mat.onBeforeCompile(sh);
+ assert.equal(sh.uniforms.uWind,f.climateUniforms.uWind);
+ mat.dispose();
+ return sh.fragmentShader;
 }
 const ordinary=load('localhost','?district=diner');
 for(const [host,q] of [['example.org',query],['localhost','?hospitality=review'],
@@ -35,6 +44,18 @@ for(const f of [ordinary,trial]){
  assert.equal(f.COVER_SHADER.match(/texture2D\(uCover/g).length,2,'one lookup each for shelter and drain');
 }
 const base=ordinary.map(),map=trial.map();
+// The material follows both real stamp axes. It never softens the shelter
+// test for snow or rain impacts, nor adds cover taps for the splash margin.
+const walk=fragment(trial);
+assert(!fragment(ordinary).includes('wetHem'));
+for(const opt of [{},{road:true},{paving:true,inst:true}])assert(!fragment(trial,opt).includes('wetHem'));
+assert.equal(walk.match(/wetHem\(vWP/g).length,2);
+assert(walk.includes('wetHem(vWP.xz,uWind.xy,vec4(611.3100,617.4800,624.1500,625.2850)'));
+assert(walk.includes('wetHem(vWP.zx,uWind.yx,vec4(596.5000,603.6000,626.8000,627.3100)'));
+assert.equal(walk.match(/coverHeight\(vWP/g).length,1);
+assert(walk.includes('exposed=step(roof-.25,vWP.y)'));
+assert(walk.includes('if(pud*uRain*exposed>.014)')&&walk.includes('uSnowCover>.015 && exposed'));
+assert(walk.indexOf('wetHem(vWP')<walk.indexOf('groundDrain(vWP'));
 assert.equal(base.pixels.byteLength,4194304);
 assert.equal(map.pixels.byteLength-base.pixels.byteLength,524288);
 assert.equal(trial.u.value.image.height,1152);
@@ -80,6 +101,7 @@ let disposed=0;
 trial.u.value.addEventListener('dispose',()=>disposed++);
 trial.weatherCeilings.length=0;
 trial.initWeatherCover();
+assert(!fragment(trial).includes('wetHem'));
 assert.equal(disposed,1);
 assert.equal(trial.map().heightAt(627,599),0);
 assert.equal(trial.map().heightAt(619,625.5),0);

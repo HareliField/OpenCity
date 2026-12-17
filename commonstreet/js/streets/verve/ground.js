@@ -25,7 +25,9 @@ globalThis.VerveGround=(()=>{
       vec3 sodden=diffuseColor.rgb*(.27+.23*stone)+vec3(.012,.005,.002);
       vec3 clay=mix(crumbs,sodden,compact);
       diffuseColor.rgb=mix(diffuseColor.rgb,clay,min(.96,residue+.24*printMask.g));
-      roughnessFactor=mix(roughnessFactor,.70+.17*stone-.40*compact,residue);
+      // A transferred print is a film of silty particles. Its dry
+      // ridges scatter light even when the shoe left a damp centre.
+      roughnessFactor=mix(roughnessFactor,.78+.14*stone-.19*compact,residue);
       }
      }
      #include <lights_physical_fragment>`);

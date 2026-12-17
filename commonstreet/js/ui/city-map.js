@@ -104,6 +104,18 @@
   destinations.push({kind:'lighthouse',name:'Lighthouse Cove',x:COVE.x-6,z:COVE.z,yaw:Math.PI/2});
   destinations.push({kind:'harbor',name:HARBOR.name,x:HARBOR.quay.x0+2,z:(HARBOR.approach.z0+HARBOR.approach.z1)/2});
   for(const gate of FREIGHT.gates)destinations.push({kind:'port',name:gate.name,x:gate.x,z:FREIGHT.z0+10});
+  if(!area){
+   const label=document.createElement('label'),list=document.createElement('select');
+   label.className='street-selector';label.append('Travel to',list);
+   list.add(new Option('Choose a place',''));
+   const options=destinations.concat(globalThis.Peninsula?.destinations||[]).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+   options.forEach((place,i)=>list.add(new Option(place.name,String(i))));
+   list.onchange=()=>{
+    if(list.value!=='')choose(options[Number(list.value)],list);
+    list.value='';
+   };
+   weatherChoices.closest('.city-map-controls').prepend(label);
+  }
   for(const target of destinations){
    if(globalThis.DistrictTest&&!DistrictTest.inside(target.x,target.z,1))continue;
    legend.add(target.kind);
@@ -209,7 +221,7 @@
   return null;
  }
  opener.addEventListener('click',open);
- if(guide)addEventListener('keydown',e=>{
+ addEventListener('keydown',e=>{
   if(e.code!=='KeyM'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||
      e.target.matches?.('input,textarea,select,[contenteditable]'))return;
   if(cityMap.open)cityMap.close();

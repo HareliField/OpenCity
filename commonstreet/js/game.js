@@ -42,6 +42,14 @@ function pushOut(p,r,R){
  if(d2<1e-8){const l=p.x-R.x0,rr=R.x1-p.x,t=p.z-R.z0,b=R.z1-p.z,m=Math.min(l,rr,t,b);if(m===l){p.x=R.x0-r;return[-1,0];}if(m===rr){p.x=R.x1+r;return[1,0];}if(m===t){p.z=R.z0-r;return[0,-1];}p.z=R.z1+r;return[0,1];}
  const d=Math.sqrt(d2);dx/=d;dz/=d;p.x=cx+dx*r;p.z=cz+dz*r;return[dx,dz];}
 function indexStatic(){
+ // The boardwalk lip is a step even on the sand side. Use the same rise
+ // for continuous and discrete contact before the static pages are built.
+ for(const r of STATIC){
+  if(r.x0===W+HALF+.5&&r.x1===W+HALF+6&&r.h===.25&&r.y0===.177)r.walkRise=.27;
+ }
+ // The long freight walls end at the visible concrete cap.
+ if(typeof FREIGHT!=="undefined")for(const r of FREIGHT.solids||[])if(r.z0===FREIGHT.z0&&r.z1===FREIGHT.z1&&
+  Math.abs(r.x1-r.x0-.9)<.001&&r.h===1.14)r.h=.89;
  for(const B of blocks)B.residual=[];
  for(const B of blocks){
   for(const R of B.bld){
@@ -143,7 +151,7 @@ function sweepFootprint(x,z,dx,dz,r,cx,cz,hx,hz,yaw=0){
 function sweepWalk(pos,r,motion,probe=false){
  let x=motion.startX,z=motion.startZ,dx=pos.x-x,dz=pos.z-z,result=null;
  if(!Number.isFinite(dx+dz)||(!motion.continuous&&dx*dx+dz*dz<(.65*r)**2))return null;
- const y=groundY(x,z,pos.y??null);
+ const y=typeof player!=='undefined'&&pos===player?.pos&&(player.jump||player.support)?pos.y:groundY(x,z,pos.y??null);
  for(let pass=0;pass<3;pass++){
   const x0=Math.min(x,x+dx)-r,x1=Math.max(x,x+dx)+r;
   const z0=Math.min(z,z+dz)-r,z1=Math.max(z,z+dz)+r;
@@ -204,7 +212,8 @@ function collideWorld(p,r,motion=null){
  let hit=walking?globalThis.Pavement?.playerContact(p,r,motion):null;
  if(motion)hit=sweepWalk(p,r,motion)||hit;
  const key=cellKey(p.x,p.z),i=Math.floor(key/N),j=key%N;
- const y=groundY(p.x,p.z,p.y??null);
+ const floor=motion?.feet??groundY(p.x,p.z,p.y??null);
+ const y=walking&&(player.jump||player.support||p.y-floor>.39)?p.y:floor;
  for(let a=Math.max(0,i-1);a<=Math.min(N-1,i+1);a++){
   for(let b=Math.max(0,j-1);b<=Math.min(N-1,j+1);b++){
    const block=blocks[a*N+b];
@@ -327,6 +336,7 @@ function neighbors(n){
  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const i=n[0]+a,j=n[1]+b;
   if(i<0||j<0||i>N||j>N||globalThis.DistrictTest&&!DistrictTest.node(i,j))continue;
+  if(globalThis.Peninsula?.blocked(...n,i,j))continue;
   // Keep the two junctions available to cross traffic during the closure.
   if(globalThis.VerveSite?.closed&&VerveSite.boundary(i,j,a,b))continue;
   r.push([i,j]);
@@ -344,10 +354,13 @@ function physWorld(){
   physBox(FREIGHT.x0,FREIGHT.x1,-1,1.85,FREIGHT.z1,FREIGHT.z1+.85);
   physBox(-HALF-1.2,-HALF-.2,0,2,-HALF,W+HALF);
  }
- physBox(W+64,W+66,-2,3,-HALF,W*.42-4);
- physBox(W+64,W+66,-2,3,W*.42+4,HARBOR.basin.z0);
+ // Mark only the artificial walking limits. Physical rocks, walls, piers
+ // and boat hulls keep the same collision response for every loose body.
+ const boundary=(...bounds)=>{physBox(...bounds).shoreBoundary=true;};
+ boundary(W+64,W+66,-2,3,-HALF,W*.42-4);
+ boundary(W+64,W+66,-2,3,W*.42+4,HARBOR.basin.z0);
  const shore=[HARBOR.basin.z0,HARBOR.quay.z0,...HARBOR.docks.flatMap(d=>[d.z0,d.z1]),HARBOR.quay.z1,W+HALF];
- for(let i=0;i+1<shore.length;i++){const end=harborWalkingLimit((shore[i]+shore[i+1])/2);physBox(end+.1,end+1,-1,.47,shore[i],shore[i+1]);}
+ for(let i=0;i+1<shore.length;i++){const end=harborWalkingLimit((shore[i]+shore[i+1])/2);boundary(end+.1,end+1,-1,.47,shore[i],shore[i+1]);}
 }
 
 function refreshPhysicalWorld(x,z){
@@ -418,15 +431,19 @@ function initSkids(){const g=new THREE.BufferGeometry();g.setAttribute('position
 function skid(c,i,pos){const L=c.skidLast||(c.skidLast=[null,null,null,null]);const last=L[i];const y=pos.y+.018;if(last&&Math.hypot(pos.x-last.x,pos.z-last.z)<3){const dx=pos.x-last.x,dz=pos.z-last.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*.11,nz=dx/l*.11;const P=SKID.mesh.geometry.attributes.position,k=(SKID.n++%SKID.max)*4;
  P.setXYZ(k,last.x+nx,last.y,last.z+nz);P.setXYZ(k+1,last.x-nx,last.y,last.z-nz);P.setXYZ(k+2,pos.x+nx,y,pos.z+nz);P.setXYZ(k+3,pos.x-nx,y,pos.z-nz);P.needsUpdate=true;}L[i]={x:pos.x,y,z:pos.z};}
 /* ---- audio ---- */
-let ac=null,master,nbuf,engO,engO2,engG,engF,sirO,sirG,heliG,scrG,scrF;
-function initAudio(){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
- nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- engO=ac.createOscillator();engO.type='sawtooth';engO2=ac.createOscillator();engO2.type='square';engF=ac.createBiquadFilter();engF.type='lowpass';engF.frequency.value=420;engG=ac.createGain();engG.gain.value=0;const g2=ac.createGain();g2.gain.value=.35;engO.connect(engF);engO2.connect(g2).connect(engF);engF.connect(engG).connect(master);engO.start();engO2.start();
- sirO=ac.createOscillator();sirO.type='triangle';sirG=ac.createGain();sirG.gain.value=0;sirO.connect(sirG).connect(master);sirO.start();
- const hs=ac.createBufferSource();hs.buffer=nbuf;hs.loop=true;const bp=ac.createBiquadFilter();bp.type='lowpass';bp.frequency.value=180;const amp=ac.createGain();amp.gain.value=.5;const lfo=ac.createOscillator();lfo.frequency.value=13;const ld=ac.createGain();ld.gain.value=.5;lfo.connect(ld).connect(amp.gain);heliG=ac.createGain();heliG.gain.value=0;hs.connect(bp).connect(amp).connect(heliG).connect(master);hs.start();lfo.start();
- const ss=ac.createBufferSource();ss.buffer=nbuf;ss.loop=true;scrF=ac.createBiquadFilter();scrF.type='bandpass';scrF.frequency.value=1800;scrF.Q.value=6;scrG=ac.createGain();scrG.gain.value=0;ss.connect(scrF).connect(scrG).connect(master);ss.start();initWeatherSound();}catch(e){ac=null;}}
-function noise(dur,freq,vol){if(!ac||vol<.01)return;const s=ac.createBufferSource();s.buffer=nbuf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random()*.5);s.stop(t+dur);}
-function beep(f,dur,vol,type='square'){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=ac.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur);}
+let ac=null,master,nbuf;
+function initAudio(){
+ try{
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=0;
+  nbuf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
+  const d=nbuf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  globalThis.Soundscape.init(ac,master,nbuf);
+ }catch(e){ac?.close();ac=null;}
+}
+function noise(dur,freq,vol){if(!ac||!master.gain.value||vol<.01)return;const s=ac.createBufferSource();s.buffer=nbuf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random()*.5);s.stop(t+dur);}
+function beep(f,dur,vol,type='square'){if(!ac||!master.gain.value)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=ac.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur);}
 let player;const distVol=(x,z,v)=>v*clamp(1-Math.hypot(x-player.pos.x,z-player.pos.z)/110,0,1);
 /* ---- roster ---- */
 let CAST={},ROLE={};
@@ -436,7 +453,7 @@ function pedRoleFor(B){const d=B?B.dist:'midtown';const r=Math.random();if(d==='
 const peds=[],cops=[],gang=[],guards=[],pickups=[],helis=[],cars=[];let clerk=null;
 let heat=0,wanted=0,evadeT=0,state='loading',deadT=0,deadKind='',shake=0,camYaw=0,lookYaw=0,lookPitch=0,time=0,robbing=null,lastShot=-99,shopOpen=false,heliT=0,hurtT=0;
 const TH=[0,10,62,155,380,1150];
-const LV={acc:[0,.34,.40,.47,.52,.57],dmg:[0,6,7,9,11,13],evade:[0,40,58,60,80,105],sees:[0,31,41,52,64,74],
+const LV={acc:[0,.34,.40,.47,.52,.57],dmg:[0,6,7,9,11,13],evade:[0,65,90,110,135,165],sees:[0,31,41,52,64,74],
  desc:['','LOCAL CHECK|A patrol is checking the report','MISDEMEANOR SEARCH|Patrols are canvassing the area','PRIORITY RESPONSE|Patrol supervisor · vehicle search','SWAT + HELICOPTER|Armored vans · searchlight tracking','CITYWIDE ALERT|Metro SWAT · air support']};
 const WEAP={fist:{n:'FISTS',rate:.42},pistol:{n:'PISTOL',rate:.27,dmg:34,acc:.85,range:45},smg:{n:'SMG',rate:.085,dmg:17,acc:.7,range:40},shotgun:{n:'SHOTGUN',rate:.9,dmg:30,acc:.9,range:18,pel:6}};
 /* ---- HUD helpers ---- */
@@ -576,14 +593,14 @@ function onCarHit(h){const c=h.car,o=h.other;if(!cars.includes(c))return;const o
  }
  if(iv>4.5&&c.mesh.visible){c.mesh.updateMatrixWorld();_inv.copy(c.mesh.matrixWorld).invert();_lp.set(h.px,h.py,h.pz).applyMatrix4(_inv);if(c.components)impactVehicleGlass(c,_lp,closing);_lp.y=clamp(_lp.y,c.spec.gc+.2,c.spec.r-.1);carDent(c,_lp.x*1.05,_lp.y,_lp.z*1.02,Math.min(.28,Math.max(0,(closing-1.2)*.018)));
   if(iv>7)for(let k=0;k<6;k++)emit(h.px,h.py+.3,h.pz,rnd(-3,3),rnd(1,4),rnd(-3,3),.4,.06,.05,0xffd29a,true,9);}
- if(iv>5){noise(.25+Math.min(iv,25)*.015,700+iv*30,distVol(h.px,h.pz,Math.min(1,iv/16)));if(c===player.car||oc===player.car){shake=Math.max(shake,Math.min(1,iv/20));if(c===player.car&&iv>16)damagePlayer((iv-16)*.9);}}
+ if(iv>5){globalThis.Soundscape?.event('crash',{x:h.px,y:h.py,z:h.pz},iv/16);if(c===player.car||oc===player.car){shake=Math.max(shake,Math.min(1,iv/20));if(c===player.car&&iv>16)damagePlayer((iv-16)*.9);}}
  if(oc&&(c===player.car||oc===player.car)){const other=c===player.car?oc:c;if(other.driver==='police'&&iv>7&&(playerDroveInto||otherPlayerDroveIn))crime(22,other.pos.x,other.pos.z,true,{kind:'Ramming patrol',threat:iv>11});if(other.driver==='ai'&&iv>6)other.angry=4;}}
 function onPropHit(p,iv,c){
  if(c===player.car&&iv>2.4){
   fileWitnessReport(iv>7?24:16,p.renderPosition.x,p.renderPosition.z,false,true);
   if(Math.hypot(c.vel.x,c.vel.z)>1.5)reportTrafficDamage('property',p,p.renderPosition,'Struck a '+p.t.replaceAll('-',' ')+'.');
  }
- noise(.2,p.t==='lamp'||p.t==='hydrant'?500:1200,distVol(p.x,p.z,Math.min(.7,iv/14)));
+ globalThis.Soundscape?.event(p.t==='lamp'||p.t==='hydrant'?'metal':'wood',p.renderPosition,iv/14);
 }
 function explode(c){c.burn=0;c.wreckT=0;c.mats[0]=burntMat;c.mats[1]=burntMat;c.body3.material=c.mats.slice();if(c.bar){c.bar.r.material=SIREN.offR;c.bar.b.material=SIREN.offB;}c.beam.visible=c.rearGlow.visible=false;
  if(c.hero){for(const root of [c.hero.shell,...(c.components?.joints.values()||[])].map(p=>p.part||p))root.traverse(o=>{if(o.isMesh){o.material.dispose();o.material=burntMat;}});}
@@ -668,7 +685,7 @@ function aiPolice(c,dt){
  const nearAccess=access&&!street&&dist2(c.pos,access.goal)<8;
  const queued=Math.abs(c.speed)<.8&&blockedAhead(c)&&distance<135;
  c.policeWait=queued?(c.policeWait||0)+dt:0;
- const walkFromQueue=!tracking&&c.policeWait>4.5;
+ const walkFromQueue=!tracking&&c.policeWait>2.4;
  if(pedestrian&&Math.abs(c.pos.y-target.y)<3&&(!tracking&&distance<19||clear&&distance<15||nearAccess||walkFromQueue)){
   const door=carDoorSpot(c);
   if(door){
@@ -677,7 +694,7 @@ function aiPolice(c,dt){
    return;
   }
  }
- const top=see||LAW.seen?[0,23,28,32,35,38][L]:distance>45?18:10;
+ const top=see||LAW.seen?[0,26,31,35,38,40][L]:distance>45?25:12;
  const aim=port||destination&&c.pos.z>W-8?patrolWaypoint(c,target):target;
  const diff=wrapA(Math.atan2(aim.x-c.pos.x,aim.z-c.pos.z)-c.h);
  const direct=port||destination&&c.pos.z>W-8||see&&player.car&&street&&!street.restricted&&distance<34&&
@@ -687,7 +704,7 @@ function aiPolice(c,dt){
  }
  const blocked=Math.abs(c.speed)<.7&&distance>13&&(Math.abs(diff)>1.7||!blockedAhead(c));
  c.stuck=blocked?c.stuck+dt:0;
- if(c.stuck>2.7){c.stuck=0;c.rev=.9;c.ai=null;}
+ if(c.stuck>1.9){c.stuck=0;c.rev=.9;c.ai=null;}
  if(direct){
   c.ai=null;
   const speed=Math.abs(diff)>.48?Math.min(top,10):top;
@@ -811,7 +828,7 @@ function relocatePed(p,stand){
  return false;
 }
 function attachPed(p){p.cross=null;p.crossAfter=time+4;const B=blocks[clamp(Math.floor(p.pos.x/CELL),0,N-1)*N+clamp(Math.floor(p.pos.z/CELL),0,N-1)];p.R=perim(B);p.t=perimT(p.R,p.pos.x,p.pos.z);p.mode='walk';}
-function newPedChar(p,B){newStreetIdentity(p);if(p.c)removeChar(p.c);let role=pedRoleFor(B);if(role==='mb')role=ROLE.mb?'mb':'m';if(role==='fb')role=ROLE.fb?'fb':'f';const name=pickChar(role);p.c=makeChar(name,{});p.c.root.visible=false;p.tough=CAST[name]==='m'&&Math.random()<.3||CAST[name]==='gang';p.fem=/Female/.test(name);}
+function newPedChar(p,B){delete p.streetHome;newStreetIdentity(p);if(p.c)removeChar(p.c);let role=pedRoleFor(B);if(role==='mb')role=ROLE.mb?'mb':'m';if(role==='fb')role=ROLE.fb?'fb':'f';const name=pickChar(role);p.c=makeChar(name,{});p.c.root.visible=false;p.tough=CAST[name]==='m'&&Math.random()<.3||CAST[name]==='gang';p.fem=/Female/.test(name);}
 function placePed(p,B,stand,{t=rnd(0,200),visible=false}={}){newPedChar(p,B);globalThis.ResidentCast?.assign(p,B.dist);assignCivilianIdentity(p);p.cross=null;p.crossAfter=time+3;p.R=perim(B);p.t=t;const [x,z]=perimPos(p.R,t);p.pos.set(x,groundY(x,z),z);p.c.root.position.copy(p.pos);p.c.root.visible=visible;p.mode='walk';p.dead=false;p.hp=60;p.dir=Math.random()<.5?1:-1;p.spd=rnd(1.15,1.55)*(p.c.resident?.performance?.gait||(p.fem?.95:1));p.cash=rint(5,80);p.fleeT=0;p.downT=0;p.c.talk=0;
  if(dist2(p.pos,player.pos)>55&&Math.random()<.045&&!peds.some(other=>other!==p&&other.bag&&dist2(other.pos,p.pos)<65))givePedestrianBag(p);
  if(stand){p.mode='stand';p.standT=rnd(8,25);p.c.yaw=rnd(0,6);}
@@ -856,8 +873,15 @@ function carHitsBody(pos,r,sx=pos.x,sz=pos.z){
 function bodyInsideCar(k,pos,r){if(pos.y>k.pos.y+k.spec.r||pos.y+1.6<k.pos.y)return false;const dx=pos.x-k.pos.x,dz=pos.z-k.pos.z;const fx=Math.sin(k.h),fz=Math.cos(k.h);const f=dx*fx+dz*fz,l=dx*fz-dz*fx;return Math.abs(f)<k.spec.L/2+r&&Math.abs(l)<k.spec.W/2+r;}
 function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
  for(const p of peds){const c=p.c;const dP=dist2(p.pos,pp);
+  if(c.streetAsleep&&(p.dead||c.body)){scene.add(c.root);c.streetAsleep=false;}
   if(p.dead){p.downT+=dt;if(c.body){p.pos.set(c.body.position.x,Math.max(0,c.body.position.y-.55),c.body.position.z);}updChar(c,0,dt,dP<95);if(p.downT>30&&dP>132&&!streetPedReserved(p))relocatePed(p,false);continue;}
-  if(dP>240&&!streetPedReserved(p)&&!LAW.recognition.has(p.personId)&&relocatePed(p,Math.random()<.22))continue;
+  if(p.streetHome&&dP>155&&(p.mode==='walk'||p.mode==='stand')&&!streetPedReserved(p)){
+   c.root.visible=false;
+   if(c.root.parent===scene){scene.remove(c.root);c.streetAsleep=true;}
+   continue;
+  }
+  if(c.streetAsleep){scene.add(c.root);c.streetAsleep=false;}
+  if(dP>240&&!p.streetHome&&!streetPedReserved(p)&&!LAW.recognition.has(p.personId)&&relocatePed(p,Math.random()<.22))continue;
   const ox=p.pos.x,oz=p.pos.z;
   const walking=p.mode==='walk';
   if(p.mode==='stand'&&dP<32&&!p.c.talk)Pavement.glance(p,dt);
@@ -899,7 +923,7 @@ function spawnUnit(kind,x,z,team,transfer=false,y=0,member=null){
   PoliceDepartment.bindings.set(member.personId,'Foot patrol');
   if(!transfer&&wanted>0)LAW.spent++;
  }
- const c=makeChar(member?officerModel(member):pickChar(role),{gun:1,shadow:false});
+ const c=makeChar(member?officerModel(member):pickChar(role),{gun:1,style:kind==='swat'||kind==='army'?'smg':'pistol',shadow:false});
  if(member){equipOfficer(c,kind==='swat');personalizeOfficer(c,member);fitIssuedEquipment(c,member);}
  const hp={swat:180,army:220,gang:90,guard:120,cop:100}[role];
  const u={c,officer:member,personId:member?.personId,kind:role,pos:new V3(x,y,z),hp,cd:rnd(.6,1.4),team:team||'law',hostile:team!=='gang',dead:false,downT:0};if(member)globalThis.ResidentCast?.bind(c,member.personId,true);else globalThis.ResidentCast?.assign(u,role);PoliceDepartment.identify(u);collideWorld(u.pos,.35);c.root.position.copy(u.pos);(team==='gang'?gang:team==='guard'?guards:cops).push(u);return u;}
@@ -914,7 +938,16 @@ function unitShootFrom(x,y,z,acc,dmg,officer){const tgt=player.car?player.car.po
    return t>0&&t<1&&Math.hypot(p.pos.x-a.x-dx*t,p.pos.z-a.z-dz*t)<.65;
   }))return;
   globalThis.commonstreetAgentEvent?.('policeFire',{officer:officer.callSign,hit:hit&&clear>=1});
- }if(clear<1)b.lerpVectors(a,b,clear);tracer(a,b);emit(a.x,a.y,a.z,0,0,0,.06,.5,.8,0xffd080,true);noise(.15,2200,distVol(a.x,a.z,.35));
+ }if(clear<1)b.lerpVectors(a,b,clear);tracer(a,b);emit(a.x,a.y,a.z,0,0,0,.06,.5,.8,0xffd080,true);if(officer){
+  // Cosmetic response only. Keep simulation outcomes and timing unchanged.
+  const level=distVol(a.x,a.z,.31);
+  noise(.065,3400+Math.random()*280,level);
+  noise(.31,510,level*.68);
+  noise(.5,930,level*.18);
+  if(typeof muzzleL!=='undefined'){muzzleL.position.copy(a);muzzleL.intensity=6;}
+  const actor=globalThis.ResidentCast?.active?.(officer.personId);
+  if(actor)actor.flashTime=.18;
+ }else noise(.15,2200,distVol(a.x,a.z,.35));
  if(hit&&clear>=1&&state==='play'){if(player.car)damageCar(player.car,dmg*.6);else damagePlayer(dmg);}}
 function unitShoot(u,acc,dmg){if(u.team==='gang')reportGunfire(u);u.c.aim=.5;unitShootFrom(u.pos.x,u.c.root.position.y+1.45,u.pos.z,acc,dmg,u.officer);}
 function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
@@ -939,7 +972,7 @@ function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
     const surrender=confirmed&&!player.car&&player.weapon==='fist'&&player.spd<.65;
     const armed=confirmed&&lawCanFire()&&!surrender;
     const hold=armed?10:confirmed?(player.car?4:1.16):1.8;
-    if(range>hold)spd=movePoliceFoot(u,goal,confirmed?(armed?7.2:7.65):4.4,dt);
+    if(range>hold)spd=movePoliceFoot(u,goal,confirmed?(armed?7.6:8.1):5.65,dt);
     else{
      const dx=goal.x-u.pos.x,dz=goal.z-u.pos.z;
      const yaw=range>.2?Math.atan2(dx,dz):c.yaw;
@@ -1097,10 +1130,12 @@ function updHelis(dt){const tgt=player.car?player.car.pos:player.pos;
 function laneSpot(minD,maxD,origin=player.pos,allow=()=>true){const node=nearestNode(origin),lim=Math.max(1,Math.ceil(maxD/CELL));
  for(let t=0;t<65;t++){const a=[rint(Math.max(0,node[0]-lim),Math.min(N,node[0]+lim)),rint(Math.max(0,node[1]-lim),Math.min(N,node[1]+lim))];
  if(globalThis.DistrictTest&&!DistrictTest.node(...a))continue;
- const nb=pick(neighbors(a)),dx=nb[0]-a[0],dz=nb[1]-a[1],f=rnd(.34,.66),section=segmentSection(a,nb),lane=section.outer&&Math.random()<.58?1:0,offset=laneCenter(section,dx,dz,lane);const x=(a[0]+dx*f)*CELL-dz*offset,z=(a[1]+dz*f)*CELL+dx*offset,d=Math.hypot(x-origin.x,z-origin.z);
- if(d<minD||d>maxD||!allow(x,z))continue;if(cars.some(c=>Math.hypot(c.pos.x-x,c.pos.z-z)<10))continue;return{x,z,h:Math.atan2(dx,dz),a,b:nb,lane};}return null;}
+ const nb=pick(neighbors(a));if(!nb)continue;const dx=nb[0]-a[0],dz=nb[1]-a[1],f=rnd(.34,.66),section=segmentSection(a,nb),lane=section.outer&&Math.random()<.58?1:0,offset=laneCenter(section,dx,dz,lane);const x=(a[0]+dx*f)*CELL-dz*offset,z=(a[1]+dz*f)*CELL+dx*offset,d=Math.hypot(x-origin.x,z-origin.z);
+ if(d<minD||d>maxD)continue;
+ if(allow===clearTrafficSpawn&&t<44&&Math.random()>(section.rank===0?.31:section.rank===1?.81:1))continue;
+ if(!allow(x,z))continue;if(cars.some(c=>Math.hypot(c.pos.x-x,c.pos.z-z)<10))continue;return{x,z,h:Math.atan2(dx,dz),a,b:nb,lane};}return null;}
 function spawnTraffic(minD,maxD){
- const s=laneSpot(minD,maxD);if(!s)return;
+ const s=laneSpot(minD,maxD,player.pos,clearTrafficSpawn);if(!s)return;
  const c=spawnCar(pick(CITY_FLEET.traffic),s.x,s.z,s.h,'ai');
  c.ai={a:s.a,b:s.b,lane:s.lane};c.speed=trafficEntrySpeed(c);
 }
@@ -1200,10 +1235,13 @@ function drivePoliceClosure(car,dt){
 }
 let lastClosureAt=-Infinity;
 let spawnT=0;
-function manage(dt){spawnT-=dt;if(spawnT>0)return;spawnT=1;
- const ai=cars.filter(c=>c.driver==='ai');if(ai.length<(QUALITY.level>=2?22:15))spawnTraffic(70,170);
- for(const c of ai)if(dist2(c.pos,player.pos)>215){const s=laneSpot(85,160);if(s){physCarOff(c);c.pos.set(s.x,0,s.z);c.h=s.h;c.ai={a:s.a,b:s.b,lane:s.lane};c.clearing=null;c.vel.set(0,0,0);c.speed=trafficEntrySpeed(c);}}
- serviceDispatch();
+function manage(dt){
+ // Dispatch has its own deadline. Keep the one-second traffic population
+ // tick from delaying an acknowledged report or rounding every backup wave.
+ if(wanted&&time>=LAW.dispatchAt)serviceDispatch();
+ spawnT-=dt;if(spawnT>0)return;spawnT=1;
+ const ai=cars.filter(c=>c.driver==='ai');for(let i=0;i<Math.min(3,trafficPopulation()-ai.length);i++)spawnTraffic(63,164);
+ for(const c of ai)if(dist2(c.pos,player.pos)>215){const s=laneSpot(82,158,player.pos,clearTrafficSpawn);if(s){physCarOff(c);c.pos.set(s.x,0,s.z);c.h=s.h;c.ai={a:s.a,b:s.b,lane:s.lane};c.clearing=null;c.vel.set(0,0,0);c.speed=trafficEntrySpeed(c);}}
  if(!wanted){
   const patrols=cars.filter(c=>c.driver==='police');
   if(patrols.length+cops.filter(u=>!u.dead&&u.car).length<2)spawnPolice();

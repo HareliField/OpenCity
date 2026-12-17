@@ -194,7 +194,7 @@ run(`weather.hour=4.99;reset();
 
 // Switch to the ordinary city; keep the live Quay Market collision
 // shapes. Test the other passages against their actual parcel envelopes.
-run(source('streets/compact-fronts'));
+run(source('streets/compact-fronts'));run(source('streets/home-entrances'));
 ctx.clothing=require('../models/cast.json');
 run(`
  SEED=1337;qp.set('arrival','verve');player={pos:new V3()};

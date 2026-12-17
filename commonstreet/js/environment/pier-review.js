@@ -4,14 +4,27 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
  const start=W+40,z0=W*.42,stations=19;
  const marks=Array.from({length:stations*2},()=>new THREE.Vector4(-1,-1,0,0));
  const samples={},towels=[];
+ const view=new THREE.Frustum(),clip=new THREE.Matrix4();
+ const nearLinen=p=>Math.hypot(p.x-W-27,p.z-z0)<=110;
  let installed=false,path,lastTide;
  function onDeck(x,z){return path&&x>=path.x0&&x<=path.x1&&z>=path.z0&&z<=path.z1;}
+ function turnover(w,eye){
+  const open=busy(w);
+  if(!towels.length||towels[0].visible===open)return;
+  // A distant player can still be watching through a long lens.
+  if(nearLinen(eye))return;
+  if(typeof camera!=='undefined'){
+   if(nearLinen(camera.position))return;
+   view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   if(towels.some(m=>view.intersectsSphere(m.geometry.boundingSphere)))return;
+  }
+  for(const cloth of towels)cloth.visible=open;
+ }
  function tide(dt,w,t,eye){
   if(!installed)return;
   // Lay out or collect beach linen only out of sight. Chairs, cleanup
   // point, the crossing and their collision remain in place overnight.
-  if(Math.hypot(eye.x-W-27,eye.z-z0)>110)
-   for(const cloth of towels)cloth.visible=busy(w);
+  turnover(w,eye);
   if(!globalThis.CoastalSea||Math.abs(eye.z-z0)>200)return;
   // The review can leave the beach for minutes. Drain across the skipped
   // interval too, without replaying all the unseen waves on return.
@@ -160,6 +173,33 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   c.model.updateWorldMatrix(true,true);
  }
  function busy(w){return w.hour>=8&&w.hour<18.5&&w.rain<.2&&w.temperature>12;}
+ // Keep the existing tubes and sleeves on the same zinc finish. The sky
+ // probe follows the city's hemisphere light, including in a blackout.
+ function zincFinish(mat){
+  mat.customProgramCacheKey=()=>'pier-zinc';
+  mat.onBeforeCompile=sh=>{
+   sh.uniforms.zincWet=climateUniforms.uWetness;
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 zincPoint;')
+    .replace('#include <project_vertex>',`#include <project_vertex>
+     zincPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec3 zincPoint;
+    uniform float zincWet;
+    ${WETCODE}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     vec2 zincUV=vec2(zincPoint.x+zincPoint.z,zincPoint.y+.33*(zincPoint.x-zincPoint.z));
+     float fleckPass=1.-smoothstep(.003,.013,length(fwidth(zincUV)));
+     if(zincPoint.y>1.59){
+      float up=max(0.,inverseTransformDirection(normal,viewMatrix).y);
+      float rub=smoothstep(2.608,2.65,zincPoint.y)*up;
+      float spangle=fleckPass*(vnoise(zincUV*89.)-.5);
+      float film=zincWet*(.48+.52*up);
+      diffuseColor.rgb*=vec3(.99,1.015,1.12)*(1.+.46*spangle+.13*rub-.13*film);
+      roughnessFactor=mix(.55-.13*rub,.29-.075*rub,film)+.11*spangle;
+      metalnessFactor=mix(.53+.12*rub,.39,film);
+     }`);
+  };
+ }
  function nosings(timber){
   // Keep the walking plane and the fitted board tops. Each projecting
   // timber edge sits under the first board with a 6 mm sloping arris.
@@ -197,6 +237,33 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
     }`);
   };
  }
+ function bathLinen(){
+  const mat=new THREE.MeshStandardMaterial({name:'Pier cotton',vertexColors:true,roughness:.94,side:THREE.DoubleSide});
+  mat.customProgramCacheKey=()=>'pier-linen';
+  mat.onBeforeCompile=sh=>{
+   sh.uniforms.uCover=climateUniforms.uCover;
+   sh.uniforms.linenWet=climateUniforms.uWetness;
+   const common='#include <common>\nvarying vec2 linenUV;varying vec3 linenPoint;';
+   sh.vertexShader=sh.vertexShader.replace('#include <common>',common)
+    .replace('#include <project_vertex>',`#include <project_vertex>
+     linenUV=uv*vec2(.848,1.61);
+     linenPoint=position;`);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',common+'\nuniform float linenWet;\n'+COVER_SHADER)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     vec2 hem=min(linenUV,vec2(.848,1.61)-linenUV);
+     float edge=min(hem.x,hem.y);
+     float pitch=max(.0004,fwidth(hem.y));
+     float stripe=1.-smoothstep(.007-pitch,.007+pitch,min(abs(hem.y-.108),abs(hem.y-.139)));
+     stripe*=1.-smoothstep(.012,.056,pitch);
+     diffuseColor.rgb=mix(vec3(.77,.67,.52),diffuseColor.rgb,.77*stripe);
+     float thread=1.-smoothstep(.0006,.002,length(fwidth(linenUV)));
+     float seam=1.-smoothstep(.001,.003,abs(edge-.012));
+     float soaked=linenWet*step(coverHeight(linenPoint.xz)-.25,linenPoint.y);
+     diffuseColor.rgb*=1.-.24*soaked+thread*(.083*cos(2020.*linenUV.x)*cos(2430.*linenUV.y)-.19*seam);
+     roughnessFactor-=.13*soaked;`);
+  };
+  return mat;
+ }
  function landing(timber){
   // The cut sits at .020 m. The path stands 34 mm above the sand,
   // then meets the first tread at .196 m (142 mm above the path).
@@ -205,6 +272,7 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   plainBox(timber,path.x0,path.x1,path.soffit,path.y-.009,path.z0,path.z1,{uvm:2.7});
   PROPSPOTS.push({type:'bin',x:W+12.86,z:z0+4.32,ry:-Math.PI/2});
   const canvas=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
+  const cotton=bathLinen();
   for(const [dx,offset,tint] of [[24.6,-2.94,0x4f8584],[30.8,2.84,0xb56241]]){
    const x=W+dx,z=z0+offset;
    beachUmbrella(x,z,tint);
@@ -216,20 +284,25 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
    b.metal(tint,0,.396,.05,.536,.038,.413);
    b.metal(tint,0,.709,-.22,.536,.673,.042,[-.292,0,0]);
    for(const a of [-.296,.296])for(const s of [-1,1])
-    b.metal(0x997150,a,.30,s*.06,.039,.91,.042,[-s*.84,0,0]);
+    b.metal(0x997150,a,.31933,s*.06,.039,.91,.042,[-s*.84,0,0]);
    b.finish();scene.add(seat);
    beachChair(sx,z,tint,0,seat);
    // Follow the sampled sand at every vertex, including curled hems.
    const g=new THREE.PlaneGeometry(.848,1.61,10,30).rotateX(-Math.PI/2);
-   const pos=g.attributes.position,colors=[];
+   const pos=g.attributes.position,colors=[],c=lin(tint),side=Math.sign(offset);
    for(let i=0;i<pos.count;i++){
-    const u=pos.getX(i),v=pos.getZ(i),px=x-1.12+u+.06*v,pz=z+v-.06*u;
-    pos.setXYZ(i,px,coastalSandHeight(px,pz)+.004+.009*(1+Math.sin(v*8+u*17))*Math.exp(-((v+.49)**2)*46),pz);
-    const c=lin(Math.abs(Math.abs(v)-.65)<.063?tint:0xe6d6bd);
+    const u=pos.getX(i),v=pos.getZ(i);
+    const px=x-1.12+u+.06*v+.012*Math.sin(8*v+side),pz=z+v-.06*u+.014*Math.sin(10*u+side);
+    const edge=Math.min(.424-Math.abs(u),.805-Math.abs(v));
+    const fold=.014*(1+Math.sin(v*8+side*u*17))*Math.exp(-((v+side*.49)**2)*46);
+    const hem=.022*Math.exp(-((u+.228)**2+(v-side*.805)**2)*74);
+    const height=.0009+(.004+fold)*THREE.MathUtils.smoothstep(edge,0,.058)+hem;
+    pos.setXYZ(i,px,coastalSandHeight(px,pz)+height,pz);
     colors.push(c.r,c.g,c.b);
    }
    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();
-   const mesh=new THREE.Mesh(g,canvas);mesh.name='Pier bathing towel';mesh.receiveShadow=true;
+   g.computeBoundingSphere();
+   const mesh=new THREE.Mesh(g,cotton);mesh.name='Pier bathing towel';mesh.receiveShadow=true;
    mesh.visible=busy(weather);towels.push(mesh);scene.add(mesh);
   }
  }
@@ -256,6 +329,7 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   nosings(timber);
   const {batch}=ShopGeometry.create({blank:[0,0,1,1],stone:[0,0,1,1],width:1,height:1});
   const metal=new THREE.MeshStandardMaterial({name:'Weathered zinc',vertexColors:true,metalness:.56,roughness:.48});
+  zincFinish(metal);
   const wood=new THREE.MeshStandardMaterial({name:'Salt-darkened braces',vertexColors:true,roughness:.86});
   const parts=batch(scene,{metal,wood},'Pier knees and saddles'),rail=batch(scene,{metal},'Pier rail sleeves');
   const silver=0x98978b,aged=0x787568,head=0xaaa796;
@@ -308,6 +382,12 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
     if(az.x>${(W+15.49).toFixed(2)}&&az.x<${(W+16.51).toFixed(2)}&&az.z<${globalThis.CompactCity?HARBOR.basin.z0:880}.){
      float bearing=az.z*.482+az.x*.63;
      float age=.5+.5*sin(bearing);
+     if(abs(az.z-${z0.toFixed(2)})<48.&&position.y<.38){
+      float root=1.-smoothstep(-.05,.38,position.y);
+      vec2 radial=position.xz/max(length(position.xz),.001);
+      float flute=sin(5.*radial.x+bearing)*cos(5.*radial.y);
+      transformed.xz*=1.+root*root*(.15+.046*flute);
+     }
      float taper=smoothstep(2.55,10.24,position.y);
      vec2 east=vec2(normalize(instanceMatrix[0].xz).x,normalize(instanceMatrix[2].xz).x);
      vec2 arm=position.xz-vec2(.51,-.16);
@@ -320,6 +400,17 @@ if(globalThis.CoastalSwellReview)globalThis.PierReview=(()=>{
   const z=p[1];
   if(Math.abs(z-z0)<2.2)p[1]=z0+(z>z0?2.2:-2.2);
   p[2]=Math.max(.79,Math.min(1.31,p[2]*(.958+.157*Math.sin(.69*z))));
+  // The open beach stair is wider than the path. Keep even the largest
+  // root and a strip of sand beyond the last tread at x=W+15.481.
+  if(z>z0-12.58&&z<z0+4.42)p[0]=Math.max(p[0],W+15.98);
  }
- return {build,boards,tide,pile,growth,planting,onDeck,footing,unpose};
+ function seatPalm([x,z,size]){
+  if(Math.abs(x-W-16)>=.51||Math.abs(z-z0)>=48)return false;
+  // The source bole starts at 249 mm. Include the low fluting and
+  // match the wider axis of the growth transform in loadForestSpecies.
+  const v=Math.sin(x*7.513+z*3.19),radius=.30*size*Math.max(1+.08*v,1+.06*v);
+  STATIC.push({x0:x-radius,x1:x+radius,z0:z-radius,z1:z+radius,h:4.1*size,radius});
+  return true;
+ }
+ return {build,boards,tide,pile,rail:zincFinish,growth,planting,seatPalm,onDeck,footing,unpose};
 })();

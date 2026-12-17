@@ -3,7 +3,7 @@
  * collision, door obstruction and release. Grip strength and timing are estimates. */
 globalThis.Handling=(()=>{
  const V=THREE.Vector3,Q=THREE.Quaternion,clamp=THREE.MathUtils.clamp;
- const names={'receiving-carton':'CARTON',Cup:'CUP',Receipt:'RECEIPT'};
+ const names={'receiving-carton':'CARTON','sealed-bottle':'BOTTLE',Cup:'CUP',Receipt:'RECEIPT'};
  const sides=['Left','Right'],world=b=>b.getWorldPosition(new V());
  let grip=null;
  // A fitted loose item can supply its own prompt. The same physical
@@ -11,7 +11,7 @@ globalThis.Handling=(()=>{
  function caption(row){return row.node?.userData?.carryLabel||names[row.t];}
  function portable(row){
   if(row.node?.userData?.carryLabel)return true;
-  return row.t==='receiving-carton'||row.fragment&&row.body?.assembly?.parts[0].node.userData.litter&&
+  return row.t==='receiving-carton'||row.t==='sealed-bottle'||row.fragment&&row.body?.assembly?.parts[0].node.userData.litter&&
    (row.t==='Cup'||row.t==='Receipt');
  }
  function available(p){

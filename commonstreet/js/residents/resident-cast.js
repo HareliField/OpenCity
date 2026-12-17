@@ -139,14 +139,21 @@ globalThis.ResidentCast = (() => {
     if (old?.row === row && old.uniform === uniform) return row;
     unbind(c);
     c.resident = row;
-    bindings.set(c, { c, row, uniform, instance: null, wanted: false });
+    const binding={ c, row, uniform, instance: null, wanted: false };
+    if(globalThis.StreetWardrobe?.ready){
+      StreetWardrobe.dress(c,row,uniform);
+      if(!c.seated)binding.animate=StreetWardrobe.motion(c);
+    }
+    bindings.set(c,binding);
     lease(c, row);
     return row;
   }
   function assign(actor, key = 'any', personId) {
+    const female=actor.routeBody>=20||actor.routeBody%2===0;
+    const unsuitable=id=>excluded(id)||(female?/\b(he|himself)\b/i:/\b(she|herself)\b/i).test(roster.get(id)?.life||'');
     const row = personId
       ? roster.get(personId)
-      : choose(key, excluded) ||
+      : (actor.routeBody!==undefined&&(choose(key,unsuitable)||choose('any',unsuitable)))||choose(key, excluded) ||
         (['guard', 'clerk', 'bank', 'gang'].includes(key) ? null : choose('any', excluded));
     if (!row || !bind(actor.c, row.personId)) return null;
     if ('tough' in actor) {
@@ -257,6 +264,18 @@ globalThis.ResidentCast = (() => {
   }
   function tick(dt, focus, limit) {
     clock += dt;
+    if(globalThis.StreetWardrobe?.ready){
+      for(const b of bindings.values()){
+        const c=b.c;
+        if(b.animate&&c.root.visible&&!c.body&&
+           (c.residentTake||b.performing||c.root.position.distanceToSquared(focus)<36*36)){
+          b.animate(dt);
+          b.performing=!!c.residentTake;
+        }
+        globalThis.ResidentMotion?.tick(c,dt);
+      }
+      return;
+    }
     if (clock >= nextSelection) {
       nextSelection = clock + 0.15;
       select(focus, limit);
@@ -363,11 +382,11 @@ globalThis.ResidentCast = (() => {
   }
   function status(c) {
     const b = bindings.get(c);
-    return b ? (b.instance ? 'fitted' : 'distant') : undefined;
+    return b ? (globalThis.StreetWardrobe?.ready || b.instance ? 'fitted' : 'distant') : undefined;
   }
   function search(term) {
     const q = String(term).trim().toLowerCase();
-    return [...roster.values()].filter(
+    return [...roster.values()].filter(r=>!globalThis.StreetWardrobe?.population||StreetWardrobe.listed(r.personId)||fixed.has(r.personId)||r.personId.startsWith("ah-pd-")||["AH-R0046","AH-R0101","AH-R0384","AH-R0061"].includes(r.personId)).filter(
       (r) =>
         !q ||
         [r.name, r.occupation, r.home, r.personId, r.residentId, r.episode].some((v) =>
@@ -382,9 +401,11 @@ globalThis.ResidentCast = (() => {
     return leases.get(id)?.values().next().value || null;
   }
   function modelRoot(c) {
+    if(globalThis.StreetWardrobe?.ready && bindings.has(c))return c.model;
     return bindings.get(c)?.instance?.root;
   }
   function bones(c) {
+    if(globalThis.StreetWardrobe?.ready && bindings.has(c))return StreetWardrobe.nodes(c.model);
     return bindings.get(c)?.instance?.bones;
   }
   function conversation() {

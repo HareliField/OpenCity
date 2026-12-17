@@ -94,7 +94,7 @@ globalThis.VerveSoilContact=(()=>{
      if(name!==ankle.name&&name!==toe.name)continue;
      point.fromBufferAttribute(p,i).multiplyScalar(ps).applyMatrix4(mesh.bindMatrix).sub(origin);
      const h=point.dot(up),z=point.dot(along),x=point.dot(cross);
-     const v={i,layer,h,z,x};
+     const v={i,layer,h,z,x,side:feet.length};
      vertices.push(v);
      if(sole&&layer!==sole)continue;
      low=Math.min(low,h);front=Math.max(front,z);back=Math.min(back,z);
@@ -115,6 +115,22 @@ globalThis.VerveSoilContact=(()=>{
     const depth=h-low,edge=unit(Math.max(Math.abs(w-1),Math.abs(2*u/(rows-1)-1)));
     const contact=unit(1.15-depth/.036),spray=unit(1-depth/.12)*(.26+.49*edge);
     if(contact||spray)layer.shoes.push({i,side:feet.length,k:r*3+c,a:u-r,b:w-c,contact,spray});
+   }
+   if(globalThis.VerveShoeEarth){
+    const byMesh=new Map();
+    for(const v of vertices){
+     if(sole&&v.layer!==sole)continue;
+     if(!byMesh.has(v.layer))byMesh.set(v.layer,[]);
+     byMesh.get(v.layer).push(v);
+    }
+    for(const [layer,region]of byMesh){
+     const sk=layer.mesh.skeleton;
+     const bind=b=>new V().setFromMatrixPosition(sk.boneInverses[sk.bones.indexOf(b)].clone().invert());
+     const up=bind(sk.bones.find(b=>/^(head|Bip01_Head)$/.test(b.name)))
+      .sub(bind(sk.bones.find(b=>/^(pelvis|Bip01_Pelvis)$/.test(b.name)))).normalize();
+     const forward=bind(toe).sub(bind(ankle)).projectOnPlane(up).normalize();
+     VerveShoeEarth.rim(region,low,new V().crossVectors(up,forward),up,forward);
+    }
    }
    const offset=(front+back)/2;
    const points=[...samples.values()].filter(v=>v.h-low<.032);
@@ -195,6 +211,7 @@ globalThis.VerveSoilContact=(()=>{
    if(mask.array[index]!==value){mask.array[index]=value;changed=true;}
   }
   if(changed)mask.needsUpdate=true;
+  layer.clods?.update();
  }
  function attach(layer,state){
   if(layer.mask)return layer.mask;
@@ -220,7 +237,10 @@ globalThis.VerveSoilContact=(()=>{
   mat.customProgramCacheKey=()=>original.customProgramCacheKey()+'|verve-soil-'+frequency;
   mesh.material=mat;mesh.geometry=view;
   layer.mask=mask;
+  layer.clods=globalThis.VerveShoeEarth?.make(layer,state);
+  layer.clods?.update();
   layer.restore=()=>{
+   layer.clods?.release();layer.clods=null;
    if(mesh.geometry===view){
     // Wardrobe actions can toggle a glove colour attribute on the fitted
     // (unshared) scan while this material is installed.
@@ -508,6 +528,7 @@ globalThis.VerveSoilContact=(()=>{
    const {load,wet}=state;
    load.value.set(0,0,1);wet.value.setScalar(0);
    Object.assign(state,fresh(state.identity),{load,wet,last:null,recoat:0});
+   for(const layer of state.rig.layers)layer.clods?.update();
    for(const foot of state.rig.feet)for(const v of foot.points)v.gap=undefined;
    for(const layer of state.rig.layers){
     layer.stained=false;

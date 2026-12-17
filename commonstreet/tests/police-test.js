@@ -84,11 +84,12 @@ console.log('Police roster, evidence, casework, bulletins, booking and reload pa
 
 // Exercise the dispatch entry points with independent sight, hearing and game clocks.
 const THREE=require('../lib/three.min.js');
+const liveLevels=fs.readFileSync(path.join(__dirname,'../js/game.js'),'utf8').match(/const LV=([\s\S]+?);\n/)[1];
 const sim=vm.createContext({window:{},V3:THREE.Vector3,assert});
 const run=source=>vm.runInContext(source,sim);
 run(fs.readFileSync(path.join(__dirname,'../js/police/department.js'),'utf8'));
 run(`let time=0,state='play',wanted=0,heat=0,evadeT=0,visible=false;
- const TH=[0,10,62,155,380,1150],LV={sees:[0,31,41,52,64,74],evade:[0,40,58,60,80,105]};
+ const TH=[0,10,62,155,380,1150],LV=${liveLevels};
  const levelOf=h=>TH.filter(t=>h>=t).length-1,los=()=>visible;
  const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const cars=[],cops=[],departmentPeople=[],helis=[],player={personId:'ah-player',pos:new V3(),hp:95};
@@ -131,7 +132,7 @@ run(`
  fileWitnessReport(26,0,0,true,false,{kind:'Assault on patrol'});
  clearAt(56);assert.equal(wanted,2);
  visible=false;
- clearAt(60);clearAt(61,58);
+ clearAt(60);clearAt(61,LV.evade[2]);
  assert.equal(wanted,2,'the quiet period alone does not end a search');
  LAW.checked.add('lead');LAW.checked.add('1:1');LAW.checked.add('1:2');
  clearAt(62);
@@ -142,7 +143,7 @@ run(`
  assert.equal(LAW.checked.size,1);
  assert(dist2(unitSearchTarget(patrol),first)>10,'the unit moves to another sector');
  clearAt(63,12);assert.equal(wanted,1);
- LAW.checked.add('sector');clearAt(100,29);assert.equal(wanted,0);
+ LAW.checked.add('sector');clearAt(100,29);assert.equal(wanted,1,'search persists beyond forty seconds');clearAt(119,25);assert.equal(wanted,0);
 
  time=120;visible=true;
  player.car={plate:'AH 9912',pos:new V3(0,0,12)};
@@ -176,5 +177,43 @@ run(`
  clearAt(178);
  assert.equal(LAW.anchor.x,45);
  assert.equal(evadeT,.05,'a fresh sighting renews the search');
+ assert.equal(LAW.incidentKind,'Property damage');
+ LAW.checked.add('stale');
+ const contact=new V3(85,0,42);
+ confirmContact(contact);
+ const rev=LAW.revision;
+ visible=false;player.pos.set(500,0,500);
+ clearAt(179);
+ assert.equal(LAW.revision,rev+1);
+ assert.equal(LAW.checked.size,0);
+ assert(unitSearchTarget(patrol).equals(contact),'lead patrol searches the last confirmed position');
+ assert(!LAW.anchor.equals(player.pos));
+ assert(LV.evade[1]>=60&&LV.evade[3]>=100);
+ resetDispatch();heat=wanted=0;
+ fileWitnessReport(16,1,1,true,false,{kind:'Disturbance'});
+ assert(LAW.dispatchAt-time<.3,'immediate reports receive prompt dispatch');
+`);
+// Exercise the real scheduling entry point between population updates.
+const gameSource=fs.readFileSync(path.join(__dirname,'../js/game.js'),'utf8');
+const manageStart=gameSource.indexOf('function manage(dt)');
+const population=gameSource.indexOf(' const ai=cars.filter',manageStart);
+assert(manageStart>=0&&population>manageStart);
+run('let spawnT=1;'+gameSource.slice(manageStart,population)+'}');
+run(`
+ PoliceDepartment.duty=()=>true;
+ PoliceDepartment.available=()=>false;
+ for(const fps of [24,30,60,120]){
+  resetDispatch();heat=wanted=time=0;spawnT=1;
+  cars.length=0;
+  for(const z of [-78,-23])cars.push({pos:new V3(1,0,z),driver:'police',officer:{personId:'unit'+z,callSign:'Patrol '+z},h:0});
+  fileWitnessReport(16,1,1,true,false,{kind:'Disturbance'});
+  wanted=levelOf(heat);
+  const deadline=LAW.dispatchAt;
+  while(!LAW.spent&&time<.7){time+=1/fps;manage(1/fps);}
+  assert.equal(LAW.spent,1);
+  assert(cars[1].dispatched&&!cars[0].dispatched,'nearer patrol gets the call');
+  assert(time>=deadline&&time<=deadline+1/fps+1e-9,'dispatch should not wait for population tick');
+  assert(spawnT>0);
+ }
 `);
 console.log('911 identification, corroboration, escalation, extended searches, plate recognition and threat rules passed.');

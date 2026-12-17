@@ -86,8 +86,10 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Tailor, coffee and hospital | `node tests/juniper-tailor-test.js`, `node tests/mare-coffee-test.js`, `node tests/civic-lobby-test.js` |
 | Lobby seat contacts and table service | `node tests/hospitality-review-test.js`, `node tests/civic-lobby-test.js --hospitality` |
 | [Maré handoff](engineering/verve-review.md#additional-local-trials) | `node tests/coffee-pickup-test.js`, `node tests/handling-test.js` |
+| Shore and container | `node tests/flotation-test.js`, `node tests/tide-bench-test.js`, `node tests/soundings-test.js`, `node tests/handling-test.js` |
+| Catalog desk and first block | `node tests/atlas-desk-test.js`, `node tests/first-block-test.js`, `node tests/district-test.js` |
 | Camera clearance, framing and scenery memory | `node tests/follow-camera-test.js`, `node tests/scenery-pool-test.js` |
-| Full-city High reflections, visibility, light reuse and compressed texture fallback | `node tests/full-city-test.js`, `node tests/street-layer-test.js` |
+| Full-city High reflections, visibility, light reuse and compressed texture fallback | `node tests/full-city-test.js`, `node tests/street-layer-test.js`, `node tests/static-buffers-test.js` |
 | Frame timing and automatic quality | `node tests/frame-test.js`, `node tests/frame-profile-test.js` |
 | Thin panels, compound bodies, walking and moving doors | `node tests/contact-stress-test.js`, `node tests/contact-motion-test.js` |
 | Title loading, controls and debug controller | `node tests/launch-test.js`, `node tests/agent-test.js`, `node tests/motion-capture-test.js` |
@@ -107,7 +109,13 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | [Market Flats and Tidewater service routes](engineering/verve-review.md#market-flats-and-tidewater) | `node tests/supply-review-test.js` |
 | Water plant, wharf buildings, ground and wheel contacts | `node tests/waterworks-test.js`, `node tests/repair-yard-test.js`, `node tests/microclimate-test.js`, `node tests/wheel-query-test.js` |
 | [Character studio](../commonstreet/player-studio.html), anatomical controls, mirrored adjustments and extra joints | `node tests/player-studio-test.js`, `node tests/player-anatomy-test.js`, `node tests/player-shoulders-test.js`, `node tests/player-mirror-test.js`, `node tests/player-atlas-test.js` |
-| Single outfit, calibrated motion and opt-in street fitting | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js` |
+| Original studio motion and playable player fit | `node tests/player-wardrobe-test.js`, `node tests/player-study-test.js`, `node tests/player-fit-test.js` |
+| Aim controls and camera | `node tests/aim-view-test.js`, `node tests/follow-camera-test.js` |
+| Street cast and shop shifts | `node tests/street-wardrobe-test.js`, `node tests/mavis-test.js` |
+| Player animations, driving and equipment | `node tests/player-actions-test.js`, `node tests/player-driver-test.js`, `node tests/player-equipment-test.js`, `node tests/player-ground-actions-test.js`, `node tests/player-tailor-test.js` |
+| Walking controls, stairs and vehicle avoidance | `node tests/keyboard-travel-test.js`, `node tests/traversal-test.js`, `node tests/fleet-avoidance-test.js` |
+| Houses and staffed interiors | `node tests/residential-test.js`, `node tests/seabright-hall-test.js`, `node tests/palm-breakfast-test.js`, `node tests/palm-hospitality-test.js`, `node tests/palm-return-test.js` |
+| City sound and mixer | `node tests/soundscape-test.js` |
 | [Road deck and kerb contact](engineering/verve-review.md#grades-and-tyre-support) | `node tests/road-review-test.js`, `node tests/kerb-review-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js`, `node tests/traffic-flow-test.js`, `node tests/traffic-conflict-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js`, `node tests/road-mirrors-test.js` |

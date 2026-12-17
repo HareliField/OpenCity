@@ -333,6 +333,69 @@ globalThis.VervePaving=(()=>{
  slope=slope*.2+margin*rimBand*d*39.;
  `;
 
+ // Anisotropic material field for receding pavement. Generate albedo,
+ // roughness, slopes and tar in world metres while loading. The close
+ // field, painted stripes, displaced panels and the two junctions retain
+ // their complete procedural finishes. No light, weather or shadow is stored.
+ let prepared=null,surface=null;
+ const useAtlas=typeof qp!=='undefined'&&qp.get('coat')==='on'&&GL2;
+ function prime(){
+  if(!prepared||surface||!useAtlas||!POST||renderer.capabilities.maxTextureSize<3072)return;
+  const {source:m,ready,uniforms,declarations}=prepared;
+  if(!ready.value||!m.map?.image||!m.roughnessMap?.image)return;
+  const shader=fsq(`
+   #define VERVE_ASPHALT 1
+   varying vec2 vUv;
+   uniform sampler2D oldCourse;
+   uniform sampler2D oldRoughness;
+   uniform vec3 binderTint;
+   uniform float roadRoughness;
+   ${declarations}
+   void main(){
+    vec3 vWP=vec3(248.+16.*fract(vUv.x*2.),0.,328.+48.*vUv.y);
+    vec2 original=vWP.xz*vec2(1.,-1.)/7.;
+    vec4 diffuseColor=sRGBToLinear(texture2D(oldCourse,original))*vec4(binderTint,1.);
+    float roughnessFactor=roadRoughness*texture2D(oldRoughness,original).g;
+    ${grain+carriageway+wearing}
+    gl_FragColor=vUv.x<.5?vec4(sqrt(max(diffuseColor.rgb,vec3(0.))),roughnessFactor):
+     vec4(slope*.9+.5,sealed,course);
+   }`,{...uniforms,oldCourse:{value:m.map},oldRoughness:{value:m.roughnessMap},
+     binderTint:{value:m.color},roadRoughness:{value:m.roughness}});
+  const prev=renderer.getRenderTarget(),before=PP.quad.material;
+  const atlas=new THREE.WebGLRenderTarget(2048,3072,{minFilter:THREE.LinearMipmapLinearFilter,
+   magFilter:THREE.LinearFilter,stencilBuffer:false,depthBuffer:false});
+  atlas.texture.generateMipmaps=true;atlas.texture.anisotropy=8;atlas.texture.name='Verve • pavement mix';
+  try{
+   pass(shader,atlas);surface=atlas;
+   m.customProgramCacheKey=()=>prepared.variant+'-coat';
+   m.needsUpdate=true;
+  }finally{renderer.setRenderTarget(prev);PP.quad.material=before;shader.dispose();}
+ }
+ function receding(source){
+  const near=source.replace('vec2 site=vWP.xz-vec2(256.,328.);','')
+   .replace('vec2 slope=','slope=').replace('float course=','course=').replace('float sealed=','sealed=');
+  return `
+   vec2 site=vWP.xz-vec2(256.,328.);
+   float areaStep=sqrt(abs(dFdx(site.x)*dFdy(site.y)-dFdx(site.y)*dFdy(site.x)));
+   // At a distance the crystal pattern falls below the footprint of
+   // one pixel. Keep the close shader through the change of samples.
+   float materialLod=smoothstep(.010,.019,areaStep)*smoothstep(.48,.94,min(site.y,48.-site.y));
+   vec2 slope=vec2(0.);
+   float course=0.,sealed=0.;
+   if(materialLod<1.){
+    ${near}
+   }
+   if(materialLod>0.){
+    vec2 at=(site+vec2(8.,0.))/vec2(32.,48.);
+    vec4 groundMix=texture2D(verveCoat,at),reliefMix=texture2D(verveCoat,at+vec2(.5,0.));
+    diffuseColor.rgb=mix(diffuseColor.rgb,groundMix.rgb*groundMix.rgb,materialLod);
+    roughnessFactor=mix(roughnessFactor,groundMix.a,materialLod);
+    slope=mix(slope,(reliefMix.xy-.5)/.9,materialLod);
+    sealed=mix(sealed,reliefMix.z,materialLod);
+    course=mix(course,reliefMix.w,materialLod);
+   }
+  `;
+ }
  function materials(){
   if(palette)return palette;
   const plan=VerveWorksPlan,{cover,drains}=plan;
@@ -388,6 +451,15 @@ globalThis.VervePaving=(()=>{
     const declarations=shared+
      (road?'uniform sampler2D verveBreaks;\n':'')+
      (asphalt?'uniform vec3 verveCover;uniform sampler2D verveMix;uniform float verveMixReady;\n':'');
+    let finishCode=grain+code,header=declarations;
+    if(asphalt&&useAtlas&&!shader.verveDamage){
+     if(!prepared)prepared={source:m,ready:mixReady,uniforms:{...shader.uniforms},declarations,variant:m.customProgramCacheKey()};
+     if(surface){
+      finishCode=receding(finishCode);
+      header+='uniform sampler2D verveCoat;\n';
+      shader.uniforms.verveCoat={value:surface.texture};
+     }
+    }
     if(asphalt){
      // One projection for the street, the exposed collar and both junctions.
      shader.vertexShader=shader.vertexShader.replace('vWP=wp4.xyz;',`vWP=wp4.xyz;
@@ -402,8 +474,8 @@ globalThis.VervePaving=(()=>{
     }
     // Stage the relief before makeWet flattens normals under pools and snow.
     shader.fragmentShader=shader.fragmentShader
-     .replace('#include <common>','#include <common>\n'+declarations)
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+grain+code)
+     .replace('#include <common>','#include <common>\n'+header)
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+finishCode)
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
        normal=normalize(normal+mat3(viewMatrix)*${name==='curb'?'vec3(sign(site.x)*slope.x,slope.x,slope.y)':'vec3(slope.x,0.,slope.y)'});`);
    };
@@ -419,5 +491,5 @@ globalThis.VervePaving=(()=>{
   });
   return palette;
  }
- return Object.freeze({materials});
+ return Object.freeze({materials,prime,atlas:()=>!!surface});
 })();

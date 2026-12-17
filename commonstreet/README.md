@@ -14,21 +14,23 @@ python3 tools/serve.py
 
 Open [Commonstreet](http://127.0.0.1:8765/index.html). Morning is the default. Choose **Settings** to set an hour, weather front and graphics quality. **Play** builds the city and enters it when ready. The title screen can also open the **Workshop** without loading the world or the resident roster. The game and its assets load locally. Graphics quality is available before and during play. Auto starts at Medium and lowers rendering resolution or switches to Low when frames repeatedly run slow. Your selection is saved in this browser. The launch parameters `?q=0`, `?q=1`, and `?q=2` override the saved setting for that URL.
 
-Click the round radar to open the city map. Choose a landmark or a point on the map, then confirm to travel. The time slider and weather buttons update the scene as you use them. Close the map with **×** or **Escape** to return to the radar.
+Click the round radar or press **M** to open the city map. Choose a destination under **Travel to**, a landmark, or a point on the map, then confirm to travel. The time slider and weather buttons update the scene as you use them. Close the map with **×** or **Escape** to return to the radar.
 
 | Action | Desktop |
 | --- | --- |
 | Walk or drive | Arrow keys |
-| Enter, exit, open, close, nudge, pick up or set down | C |
-| Gently toss a carried item | Hold X and press C |
+| Automatic movement | Tap Shift to toggle auto-run on foot or auto-drive in a car. On foot, Control cycles walk → run → off. Steer with ← and →. In a car, ↓ cancels auto-drive and brakes. |
+| Main action | X jumps on foot, tosses a held object, boosts a bicycle or applies the handbrake in a car |
+| Interact | The C prompt shows the available action by name. Tap C to perform it. With no icon, tapping C does nothing. Hold C to open the actions menu. Arrows select, Enter confirms and Esc cancels. |
 | Brake while moving | Press the opposite arrow. Once stopped, release it and press again to change direction. |
-| Sprint or use the handbrake | X |
 | Punch or shoot | Space |
+| Aim on foot | With a ranged item equipped, hold S until the reticle appears, then release it. Use W/S to look up/down and A/D to turn left/right. Aim stays on until you tap Q or toggle Aim. Space fires. Auto movement keeps its heading while you aim, at a slower pace. You can also hold Q or the right mouse button and drag, or tap Aim. The SMG has a zoomed Scope view. |
+| City map, destinations and weather | M or the minimap |
 | Look around | Drag the view |
 | Cycle follow, low, aerial and cockpit on the Coastal Coupe or MX-5 | V |
 | Signal left or right | [ or ]. Press the same key again to cancel |
 | Hide or restore the HUD and world markers | H |
-| Cycle weapons | Z |
+| Cycle equipment | Tap Z to switch or hold Z to choose |
 | Exit a car beside a garage service or shutter | E |
 
 Touch devices show an on-screen stick, action controls, camera and HUD buttons. To sell or respray a car, open the garage shutter, stop on the marker inside, and press the action button.
@@ -57,7 +59,9 @@ Walk from the [Cove boardwalk](http://127.0.0.1:8765/index.html?district=cape&ac
 
 ## Handling objects
 
-Approach a receiving carton at the port, or a loose cup or receipt by a litter bin. Face it and stop close enough to reach it. Use **C** to pick it up. Hold **X** and press **C** for a short toss, or use **C** by itself to lower the object. On touch, hold the toss modifier and press the action button together. Large fixtures retain their regular nudge and interaction controls. The existing body stays in the simulation, so a door or narrow gap can interrupt the movement.
+Approach a receiving carton at the port, the capped Soundings bottle on the South Shore quay, or a loose cup or receipt by a litter bin. Face it and stop close enough to reach it. Use **C** to pick it up. Press **X** for a short toss, or use **C** by itself to lower the object. On touch, hold the toss modifier and press the action button together. Large fixtures retain their regular nudge and interaction controls. The existing body stays in the simulation, so a door or narrow gap can interrupt the movement.
+
+The [harbor test](http://127.0.0.1:8765/index.html?district=quay&activity=quiet&q=2) opens beside the bottle. Toss it clear of the timber rail and watch it turn onto its side. The [shoreline test](http://127.0.0.1:8765/workshop.html?item=tide) compares this bottle with a carton and a sinking weight. Reset the isolated test to repeat a drop.
 
 ## Time and weather
 
@@ -212,19 +216,19 @@ Dispatch assigns existing patrols and station cruisers. At one star, officers dr
 
 Witnesses who recognize the suspect can call again. Officers can link a plate when they see the suspect enter the car or receive a witness report. A known plate can restart a search after the stars clear. An unseen car switch leaves police following the previous lead.
 
-A star can clear after the searches below and a quiet period with no fresh leads. An unresolved search can run up to twice that quiet period before winding down, for example if no units are available. New reports and confirmed sightings restart the quiet period.
+A star can clear after the searches below and a quiet period with no fresh leads. An unresolved search can run up to twice that quiet period before winding down, for example if no units are available. New reports and confirmed sightings restart the quiet period. After losing contact, patrols begin a fresh sweep around the last confirmed sighting.
 
 | Wanted level | Search areas checked | Minimum time without a lead |
 | --- | --- | --- |
-| 1 | 2 | 40 seconds |
-| 2 | 3 | 58 seconds |
-| 3 | 3 | 60 seconds |
-| 4 | 4 | 80 seconds |
-| 5 | 4 | 105 seconds |
+| 1 | 2 | 65 seconds |
+| 2 | 3 | 90 seconds |
+| 3 | 3 | 110 seconds |
+| 4 | 4 | 135 seconds |
+| 5 | 4 | 165 seconds |
 
 ## City residents
 
-Open **Residents** during play. Search 1,500 people by name, occupation, neighborhood or ID. Each profile includes its casting photograph, a render of the standing Blender model, family links, work, agenda and three decisions under pressure. **Meet in the city** finds a resident on foot or in their assigned vehicle. **Watch movement** plays a selected motion on that resident in the game. Ida works at the Wash House.
+Use the resident directory in the agent controller. Search 1,500 people by name, occupation, neighborhood or ID. Each profile includes its casting photograph, a render of the standing Blender model, family links, work, agenda and three decisions under pressure. **Meet in the city** finds a resident on foot or in their assigned vehicle. **Watch movement** plays a selected motion on that resident in the game. Ida works at the Wash House.
 
 The city streams fitted appearances around the player. Officers retain their department IDs, issued gear and active assignments. Civilian drivers keep their identity when they leave a vehicle. At conversational distance, face a resident and use **Action**. The shared movement library includes greeting, carrying, cleaning, evasion and injury recovery. [Browse the written stories](stories/residents/directory.md) · [Open the native character directory](../Character%20Sources/Directory.md) · [Watch Lev at the port](films/lev-bellamy-at-the-port.mp4)
 
@@ -242,6 +246,7 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | Turn, sprint or handbrake, fire, or look around | `{"op":"step","ticks":5,"turn":0.5,"sprint":true,"fire":false,"lookYaw":0.3}` |
 | Use the current interaction or a listed menu action | `{"op":"act","action":"interact"}` |
 | Inspect or release a carried object | `{"op":"observe"}` includes `handling`. Use the listed `interact` or `toss` action. A bin's `loose` entries report its individual pieces. |
+| Check an object in the sea | `{"op":"world","group":"props","radius":9}` includes a wet body's `water` record with its centre, surface height, submerged fraction and mass. Check the event stream for `splash`. |
 | Find the nearest doors, people, vehicles, props, pickups, helicopters, junctions or blocks | `{"op":"world","group":"doors","radius":40,"limit":10}` |
 | Inspect cases, evidence, police staffing and radio calls | `{"op":"police"}` |
 | Set up a test with health, armor, money or a wanted level | `{"op":"stats","health":100,"armor":50,"cash":1600,"wanted":2}` |
@@ -249,6 +254,7 @@ Start the local server and open [agent mode](http://127.0.0.1:8765/index.html?ag
 | Read timestamped commands, messages, damage, collisions, dispatch and errors | `{"op":"events","after":0}` |
 | Resume real-time play or pause for inspection | `{"op":"clock","paused":false}` or `{"op":"clock","paused":true}` |
 | Run for a fixed time and pause automatically | `{"op":"clock","paused":false,"seconds":14}` accepts 1–60 seconds. Add `&profile=1` to the game URL for a [frame report](../docs/engineering/runtime.md#measure-active-frames). |
+| Repeat a recorded route without the video encoder | Give the timed clock the same `moves`, `lookYaw` and `lookPitch` as the film. Start in the same position with the same settings. Both support up to 16 moves. |
 | Read the complete timed sample, including an early stall | `{"op":"profile"}` after the timed run. Include `"offset":0,"limit":60` for individual frame intervals in milliseconds. |
 | Check locations, inventory and loaded room furnishings | `{"op":"fixtures"}` |
 | Count submissions and triangles in the last main camera pass | `{"op":"draws"}` |

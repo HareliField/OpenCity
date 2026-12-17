@@ -80,6 +80,16 @@ assert(records.sprint.options.moves[0].sprint);
 assert(records.turn.options.moves.some(m=>m.turn&&m.sprint));
 assert(!records.turn.commands.some(c=>c.action==='slip'));
 assert.equal(records.fall.commands.at(-1).action,'slip');
+assert.equal(records.brace.commands.at(-1).action,'slip');
+assert.deepEqual(records.stride.options.moves,records.walk.options.moves);
+ctx.player={pos:{x:249.8,y:.12,z:350}};
+ctx.caseCamera={enabled:false};ctx.VerveSite.endPass=()=>{};
+const start=ctx.VerveReview.select('mud-stride',()=>assert.fail('observer must not move the player'));
+ctx.player.pos.x+=3.25;ctx.player.pos.y-=.2;
+const end=ctx.VerveReview.state();
+assert.equal(end.eye[0]-start.eye[0],3.25);
+assert.equal(end.aim[0]-start.aim[0],3.25);
+assert.equal(end.eye[1],start.eye[1]);assert.equal(end.aim[2],start.aim[2]);
 for(const [i,id] of ['dig','dig-edge','dig-high'].entries()){
  const r=records[id];assert(!r.vehicle);
  assert.equal(r.commands.filter(c=>c.op==='act').length,i+1);

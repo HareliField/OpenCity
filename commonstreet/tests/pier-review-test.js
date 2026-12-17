@@ -13,24 +13,28 @@ const ctx=vm.createContext({location:{hostname:'localhost',search:'?swell=review
 const run=src=>vm.runInContext(src,ctx);
 run(`
  const W=1024,HALF=8,CELL=64,COVE={z:838.8},QUALITY={level:2},V3=THREE.Vector3;
- const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp,srange=(a,b)=>(a+b)/2,spick=a=>a[0];
- const scene=new THREE.Scene(),WATERT={value:0},climateUniforms={},COVER_SHADER='';
- const STATIC=[],PROPSPOTS=[],PALMS=[],MAT={},STREET={materials:{},steps:[]};
+ const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp;
+ const scene=new THREE.Scene(),WATERT={value:0},camera=new THREE.PerspectiveCamera(28,1.78,.12,2600);
+ const STATIC=[],PROPSPOTS=[],PALMS=[],TREES=[],MAT={},STREET={materials:{},steps:[],lights:[]};
  const REFL={uniforms:{},hide:[],waterBounds:[]},TLD={load:()=>new THREE.Texture()};
  const noop=()=>{},pbr=()=>new THREE.MeshStandardMaterial(),lin=v=>new THREE.Color(v);
- const strips=[],plainBox=noop,worksBeam=noop,topQuad=noop,placeScenery=noop;
+ const strips=[],guards=[],plainBox=noop,worksBeam=(m,a,b,r)=>guards.push({m,a,b,r}),topQuad=noop,placeScenery=noop;
  const addGeo=(m,g)=>{if(g.parameters?.width===.006)strips.push({m,g});};
  const lighthouse=noop,beachAreas=noop,offshoreCruiser=noop;
  let piles;
  const cyl=(m,x,y,z,r)=>{if(r===.256)piles=m;};
 `);
-const core=read('js/core.js'),world=read('js/world.js');
+const core=read('js/core.js'),world=read('js/world.js'),streets=read('js/streets/streets.js');
+const sky=read('js/environment/atmosphere.js');
+run(core.slice(core.indexOf('let SEED='),core.indexOf('const cityInteger=')));
 run(core.slice(core.indexOf('const WETCODE='),core.indexOf('/* ---- post:')));
 for(const id of ['environment/weather','environment/weather-cover','environment/microclimate','places/harbor','places/quay-review',
  'buildings/shop-geometry','buildings/suite-interiors','environment/swell-review','environment/pier-review',
  'environment/coast','scenery/city-vegetation'])run(read('js/'+id+'.js'));
+run(sky.slice(sky.indexOf('const climateUniforms='),sky.indexOf('let weatherCover=')));
 run('const weather=new CoastalWeather(172,12,"clear",()=>.5),weatherCover=new WeatherCoverMap();');
 run(world.slice(world.indexOf('function beach(){'),world.indexOf('function beachAreas(')));
+run(streets.slice(streets.indexOf('function finishStreetDetails('),streets.indexOf('function updateStreetLighting(')));
 const game=read('js/game.js');
 run(game.slice(0,game.indexOf('function traceBox(')));
 run(`
@@ -41,11 +45,54 @@ run(`
  const coveFloorAt=(x,z,y,h)=>h,storeyGroundAt=(b,x,z,y,h)=>h,truckFloorAt=(x,z,y,h)=>h,worksFloorAt=(x,z,y,h)=>h;
  const gardenRoofHeight=(x,z,y,h)=>h,mosaicFloorAt=(x,z,h)=>h;
  const pz=W*.42;
+ const close=(a,b,eps=.00001)=>assert(Math.abs(a-b)<eps,a+" vs "+b);
  const oceanBuilder=buildCoastalWater;
  buildCoastalWater=()=>sampleBeachRelief();
- buildHarbor=noop;beach();
+ // In the Pier Beach district the last city lot is omitted after the
+ // normal seed assignment. Run the actual 80 m section and palm pass.
+ const section={bounds:{z0:376,z1:456}},i=N-1,j=N-1;
+ const seed=()=>{${read('js/main.js').match(/SEED=4242\+i\*7381[^;]*;/)[0]}};
+ // Check the two integration points without the local trial. No new
+ // material bindings, landing path or circular tree solids in this mode.
+ const active=globalThis.PierReview;
+ globalThis.PierReview=null;
+ seed();buildBeachSection(section);finishStreetDetails();
+ assert(guards.length===6&&guards.every(g=>g.m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile));
+ assert(!STREET.steps.some(s=>s.x0===1039.48));
+ assert(STATIC.slice(-PALMS.length).every((b,k)=>!b.radius&&Math.abs(b.x1-PALMS[k][0]-.13-PALMS[k][2]*.05)<1e-6));
+ assert(!scene.getObjectByName('Pier bathing towel'));
+ scene.clear();BUILDING_FITTINGS.outdoor.clear();
+ for(const list of [STATIC,PALMS,STREET.lights,STREET.steps,guards])list.length=0;
+ globalThis.PierReview=active;
+ seed();buildBeachSection(section);
+ const firstPalm=STATIC.length;
+ finishStreetDetails();
+ const trunks=STATIC.slice(firstPalm);
+ assert.equal(trunks.length,PALMS.length);
+ const stepEnd=1039.481;
+ let clearance=Infinity,wood=Infinity;
+ for(const [k,[x,z,size]] of PALMS.entries()){
+  const base=trunks[k];
+  if(Math.abs(z-pz)>=48){assert(!base.radius);continue;}
+  assert(base.radius>.26*size&&base.radius<.33*size);
+  close(x,(base.x0+base.x1)/2);close(z,(base.z0+base.z1)/2);
+  close(groundY(x,z),coastalSandHeight(x,z));
+  clearance=Math.min(clearance,Math.abs(z-pz)-1.19-base.radius);
+  if(z>417.5&&z<434.5)wood=Math.min(wood,base.x0-stepEnd);
+  for(const side of [-1,1]){
+   const foot=new V3(x,.02,z+side*.1);
+   assert(pushOut(foot,.36,base));close(Math.abs(foot.z-z),base.radius+.36);
+  }
+ }
+ assert(clearance>.58&&wood>.06&&Number.isFinite(wood));
+ console.log('Pier section nearest trunk clearance (m)',{clearance,wood});
+ assert.equal(guards.length,6);
+ for(const [k,{a,b,r,m}] of guards.entries()){
+  assert.equal(m,guards[0].m);
+  close(a[1],b[1]);close(r,k%2?.032:.023);
+  if(k<4)close(b[0],guards[4].a[0]);
+ }
  const route=STREET.steps.filter(q=>q.z0<pz&&q.z1>pz).sort((a,b)=>a.x0-b.x0);
- const close=(a,b,eps=.00001)=>assert(Math.abs(a-b)<eps,a+' vs '+b);
  for(let i=1;i<route.length;i++){
   assert(Math.abs(route[i-1].x1-route[i].x0)<.002);
   assert(Math.abs(route[i-1].y-route[i].y)<.19);
@@ -124,13 +171,49 @@ run(`
  }
  const cloth=scene.children.filter(m=>m.name==='Pier bathing towel');
  assert.equal(cloth.length,2);assert(cloth.every(m=>m.visible));
- PierReview.tide(.1,{...weather,hour:22},2,{x:1043,z:pz});assert(cloth.every(m=>m.visible));
- PierReview.tide(.1,{...weather,hour:22},2,{x:823,z:pz});assert(cloth.every(m=>!m.visible));
+ let lo=1,hi=0;
+ for(const [i,m] of cloth.entries()){
+  const pts=m.geometry.attributes.position,seat=legs[i].farModel;
+  const feet=new THREE.Box3().setFromObject(seat);
+  close(feet.min.y,legs[i].y);
+  for(let j=0;j<pts.count;j++){
+   const x=pts.getX(j),z=pts.getZ(j),gap=pts.getY(j)-coastalSandHeight(x,z);
+   lo=Math.min(lo,gap);hi=Math.max(hi,gap);
+   assert(x<feet.min.x&&Math.abs(z-pz)>1.95);
+  }
+ }
+ assert(lo>.0006&&lo<.001&&hi<.034&&hi>.028);
+ console.log('Pier linen distance to sand (m)',{lo,hi});
+ const far={x:823,z:pz},nearby={x:1043,z:pz},night={...weather,hour:22};
+ const look=x=>{camera.position.set(far.x,4,pz);camera.lookAt(x,0,pz);camera.updateMatrixWorld();};
+ for(const hz of [24,30,60]){
+  const hold=(sky,pos,state,dt=1/hz)=>{
+   PierReview.tide(dt,sky,2,pos);
+   assert(cloth.every(m=>m.visible===state));
+   assert(legs.every(m=>m.farModel.visible));
+  };
+  look(1051);
+  for(let k=0;k<=hz;k++)hold({...weather,hour:18+k/hz},nearby,true);
+  hold(night,far,true,.37);
+  look(600);hold(night,{x:941,z:pz},true);hold(night,far,false);
+  hold(night,nearby,false);hold({...weather,rain:.9},far,false);
+  look(1051);hold(weather,far,false);look(600);hold(weather,far,true);
+ }
  function shader(m){
   const sh={...THREE.ShaderLib.standard,uniforms:{}};
   m.onBeforeCompile(sh);assert(!sh.fragmentShader.includes('undefined'));return sh;
  }
  const edgeShader=shader(strips[0].m);
+ const tube=shader(guards[0].m),sleeve=shader(scene.getObjectByName('Pier rail sleeves').children[0].material);
+ const linen=shader(cloth[0].material);
+ for(const sh of [tube,sleeve]){
+  assert.equal(sh.uniforms.zincWet,climateUniforms.uWetness);
+  assert(sh.fragmentShader.includes('fwidth(zincUV)')&&sh.fragmentShader.includes('roughnessFactor=mix('));
+  assert(!sh.fragmentShader.includes('uLamp'));
+ }
+ assert.equal(linen.uniforms.linenWet,climateUniforms.uWetness);
+ assert.equal(linen.uniforms.uCover,climateUniforms.uCover);
+ assert(linen.fragmentShader.includes('coverHeight(linenPoint.xz)'));
  assert(edgeShader.fragmentShader.includes('grainWear')&&edgeShader.vertexShader.includes('vWP='));
  const pileShader=shader(piles);
  assert(pileShader.fragmentShader.includes('pileTide')&&/^#define STANDARD/m.test(pileShader.fragmentShader));
@@ -160,8 +243,17 @@ run(`
   close(local.x,local.y);
   console.log('Pier time, water level and retained wet height',log);
  }else assert(pileShader.fragmentShader.includes('tideAt('));
- const tree=new THREE.MeshStandardMaterial(),depth=new THREE.MeshDepthMaterial();
- for(const m of [tree,depth]){forestSurface(m,'fronds');assert(shader(m).vertexShader.includes(PierReview.growth));}
+ for(const kind of ['palm','fronds']){
+  const tree=new THREE.MeshStandardMaterial(),depth=new THREE.MeshDepthMaterial();
+  for(const m of [tree,depth]){
+   forestSurface(m,kind);
+   const sh={...THREE.ShaderLib[m===tree?'standard':'depth'],uniforms:{}};
+   m.onBeforeCompile(sh);
+   assert(sh.vertexShader.includes(PierReview.growth));
+   assert(sh.vertexShader.includes('smoothstep(1.4,10.57,position.y)'));
+   assert.equal(sh.uniforms.uWind,climateUniforms.uWind);
+  }
+ }
  buildSandTiles=noop;globalThis.northBeachSpit=noop;
  const water=shader(oceanBuilder().material);
  assert(water.fragmentShader.includes('quayFrame[4]'));
@@ -216,6 +308,44 @@ function solePoints(c){
 async function crossing(){
  require('./player-wardrobe-test.js');
  const V=THREE.Vector3,loader=new THREE.GLTFLoader(),trial=ctx.PierReview;
+ const seat=(await loader.loadAsync('models/scenery/canvas-deckchair.glb')).scene;
+ const bounds=new THREE.Box3().setFromObject(seat),size=bounds.getSize(new V()),centre=bounds.getCenter(new V());
+ let rubber;
+ seat.traverse(m=>{if(m.material?.name==='Black rubber ferrule')rubber=m;});
+ assert(rubber);
+ for(const f of run('legs')){
+  const supports=new Set(),points=rubber.geometry.attributes.position;
+  for(let i=0;i<points.count;i++){
+   const p=new V().fromBufferAttribute(points,i).applyMatrix4(rubber.matrixWorld);
+   if(p.y>bounds.min.y+.0001)continue;
+   p.sub(centre).divide(size).multiply(new V(...f.dims));
+   const y=f.y+p.y+f.dims[1]/2;
+   assert(Math.abs(y-ctx.coastalSandHeight(f.x+p.x,f.z+p.z))<.001);
+   supports.add([Math.sign(p.x),Math.sign(p.z)].join(','));
+  }
+  assert.equal(supports.size,4);
+ }
+ run(read('js/scenery/urban-planting.js'));
+ for(const id of ['coastal-date-palm','palm-distant']){
+  const palm=(await loader.loadAsync('models/scenery/'+id+'.glb')).scene;
+  let bark;
+  palm.traverse(m=>{if(m.material?.name==='Palm trunk scars')bark=m.geometry;});
+  const points=ctx.UrbanPlanting.trunk(bark,true,id==='coastal-date-palm').attributes.position;
+  for(const [k,[x,z,s]] of run('PALMS').entries()){
+   const radius=run('trunks')[k].radius;
+   if(!radius)continue;
+   const v=Math.sin(x*7.513+z*3.19),wide=s*Math.max(1+.08*v,1+.06*v);
+   let below=0;
+   for(let i=0;i<points.count;i++){
+    const y=points.getY(i);
+    if(y>.38)continue;
+    const flare=1+.196*(1-THREE.MathUtils.smoothstep(y,-.05,.38))**2;
+    assert(Math.hypot(points.getX(i),points.getZ(i))*wide*flare<=radius+.005);
+    if(y<-.04)below++;
+   }
+   assert(below>=8);
+  }
+ }
  ctx.anim=await loader.loadAsync('models/anim_x.json');ctx.avatar=await loader.loadAsync('models/Male_Adult_07.json');
  run('const CV=V3,LOWSHADOW=false;');run(read('js/residents/chars.js'));run(read('js/residents/player-study.js'));
  run("addAnimSource('x',anim,0,null);addTemplate('Male_Adult_07',avatar,'player','x',{idle:'idle',walk:'walk',run:'run',talk:'agree'})");

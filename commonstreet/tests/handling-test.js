@@ -92,13 +92,19 @@ async function main(){
   assert(h.held===row&&row.body===b&&shape===b.shapes[0]&&b.mass===mass&&b.world===PH.w);
   assert.equal(h.status().phase,'hold');
   assert(!h.busy);
-  for(const side of row.fragment?['Right']:['Left','Right']){
+  for(const side of row.t==='receiving-carton'?['Left','Right']:['Right']){
    const delta=world(p.c.bones[side+'Knuckle']).sub(b.position).applyAxisAngle(new V(0,1,0),-p.yaw);
    assert(Math.abs(Math.abs(delta.x)-shape.halfExtents.x-.018)<.007,'knuckle on side of '+row.t);
    assert(Math.abs(delta.z)<.006&&Math.abs(delta.y)<.045);
   }
  }
  frame();
+ const bottle=carton(0,.58,0,[.067,.210,.067],0,.196);
+ bottle.t='sealed-bottle';
+ assert.equal(h.interaction(p).label,'PICK UP BOTTLE');
+ carry(bottle);h.interaction(p).fn(true);advance(.55);
+ assert(!h.held&&bottle.moved&&bottle.body.position.z>.94);
+ cleanup(bottle);
  const row=carton();
  const wall=physBox(-.5,.5,0,2,.30,.309);
  h.interaction(p).fn();assert(!h.held,'a thin panel blocks reaching');
@@ -144,7 +150,8 @@ async function main(){
   }
   h.drop();physRemove(panel);cleanup(obstructed);
  }
- assert.equal(events.filter(e=>e.data.action==='toss').length,3);
+ assert.equal(events.filter(e=>e.data.action==='toss'&&e.data.kind==='receiving-carton').length,3);
+ assert.equal(events.filter(e=>e.data.action==='toss'&&e.data.kind==='sealed-bottle').length,1);
  assert.equal(events.filter(e=>e.data.action==='set-down').length,3);
  const struck=carton();carry(struck);
  struck.body.velocity.x=6;frame();

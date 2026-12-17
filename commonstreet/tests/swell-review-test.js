@@ -71,6 +71,14 @@ for(const level of [0,2]){
  for(const fragment of ['rippleSlope(p,uTime)','foamEdge(p,d,uTime,lace)'])
   assert(test.water.fragmentShader.includes(fragment));
  assert(test.sand.fragmentShader.includes('pressureAt(printPoint)'));
+ const sea=test.water.fragmentShader,beach=test.sand.fragmentShader;
+ assert(sea.includes('uv.w*(1.-pileShade)'));
+ assert(sea.includes('sunHit=p+uSun.xz')&&sea.includes('moonHit=p+uMoon.xz'));
+ assert(!sea.includes('gl_FragColor.rgb*=1.-.39*pierCover'));
+ assert(beach.includes('float driftLine=entrance*strand*(1.-wet)*(1.-press.b)'));
+ assert(beach.includes('float rise=smoothstep(.025,.18,vGround.y)'));
+ assert(beach.indexOf('flake*bed*driftLine')<beach.indexOf('float snow='));
+ assert(!base.sand.fragmentShader.includes('driftLine'));
  let checked=0;
  // The contact sampler belongs to the floating-body extension when present.
  if(test.sea){
@@ -80,8 +88,8 @@ for(const level of [0,2]){
    for(let i=0;i<3*hz;i++){
     time+=i===hz?.37:1/hz;
     const w={gust,windX:gust*Math.cos(time),windZ:gust*Math.sin(time)};
-    for(const z of [325,838.8,879.992,960]){
-     const x=1085.4+Math.sin(time*2.6)*4+3;
+    for(const z of [325,426.48,433.68,838.8,879.992,960]){
+     const x=Math.abs(z-430.08)<4?1088:1085.4+Math.sin(time*2.6)*4+3;
      const actual=test.sea.sample(x,z,time,w);
      assert.deepEqual({...actual},{...base.sea.sample(x,z,time,w)});
      assert(Object.values(actual).every(Number.isFinite)&&actual.depth>=0);

@@ -26,7 +26,7 @@ EXTRA = {
     "scenery/city-vegetation":("scenery/compact-foliage",),
     "places/freight-review":("places/coast-transit",),
     "main":("places/quay-market","streets/lantern-services","streets/lantern-gardens",
-            "streets/lantern-lane","streets/compact-fronts","places/public-reception",
+            "streets/lantern-lane","streets/compact-fronts","streets/home-entrances","places/public-reception",
             "places/pier-beach","places/market-street","places/civic-fronts","places/ferry-courts","places/park-pavilion","places/tide-florist","places/bay-verandas","residents/compact-neighbors","streets/portico","streets/verve-commons","places/urban-works",
             "streets/compact-render","places/compact-facilities","ui/compact-guide"),
 }

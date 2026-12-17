@@ -183,6 +183,36 @@ async function test(){
  step(guest);assert(!jobs.meet(tech.id)&&!world.size);
  assert.equal(jobs.solids.length,0);assert.equal(released,next);
  assert(jobs.available(clerk.id));assert(jobs.available(id));
- console.log('Three split shifts, ticket, album and swatches, visitor directions, unique leases and district release passed.');
+ delete ctx.DistrictTest;
+ const reader=jobs.records.find(r=>r.id==='AH-R0061');
+ const bookseller=JSON.parse(read('assets/residents/cast.json')).find(r=>r.personId===reader.id);
+ assert.equal(bookseller.name,reader.name);
+ ctx.MavisYeo=ctx.MiroQuade;ctx.rayWorld=()=>1;
+ cast.prepare([bookseller],'http://127.0.0.1/assets/residents/cast.json');
+ for(const [h,works] of [[8.999,false],[9,true],[12.499,true],[12.5,false],[13.5,true],[18,false]]){
+  weather.hour=h;assert.equal(jobs.available(reader.id),works);
+ }
+ weather.hour=10;
+ assert(jobs.meet(reader.id));
+ const maps=meeting.pos.clone();
+ step(maps);await ready();await ready();step(maps);
+ assert.deepEqual(Array.from(jobs.roster(),r=>r.personId),[tech.id,reader.id]);
+ assert(history.at(-1).near&&Math.abs(history.at(-1).yaw)<.21);
+ assert.equal(world.size,2);
+ assert.equal(cast.bind({},reader.id),null);
+ const cue=(x,y,z)=>{jobs.disturb(x,y,z);step(maps);return history.at(-1).startle;};
+ assert.equal(cue(reader.x+8,1,reader.z),false,'distant click');
+ assert.equal(cue(reader.x+2,4,reader.z),false,'storey above');
+ assert.equal(cue(NaN,1,reader.z),false);
+ ctx.rayWorld=()=>.5;
+ assert.equal(cue(reader.x+2,1,reader.z),false,'party wall');
+ ctx.rayWorld=()=>1;
+ assert.equal(cue(reader.x+2,1,reader.z),true,'latch');
+ assert.equal(cue(reader.x+2,1,reader.z),false,'contact bounce');
+ for(let k=0;k<70;k++)step(maps);
+ assert.equal(cue(reader.x+2,1,reader.z),true,'recovered');
+ step(maps);assert.equal(history.at(-1).startle,false);
+ step(far);assert(!world.size&&!jobs.roster().length);assert.equal(released,next);
+ console.log('Four split shifts, ticket, album, swatches and atlas, latch recovery, continuity and district release passed.');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

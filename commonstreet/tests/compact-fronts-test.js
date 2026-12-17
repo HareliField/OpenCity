@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../lib/three.min.js');
 const source=id=>fs.readFileSync(path.join(__dirname,'../js',id+'.js'),'utf8');
-const scripts=['streets/compact-fronts','streets/portico','streets/verve-commons','places/urban-works'];
+const scripts=['streets/compact-fronts','streets/home-entrances','streets/portico','streets/verve-commons','places/urban-works'];
 for(const id of scripts){
  const off={};
  vm.runInNewContext(source(id),off);

@@ -313,6 +313,7 @@ function animateDoorBodies(dt){
   body.angularVelocity.set(0,(q.yaw-p.yaw)/dt,0);
   body.aabbNeedsUpdate=true;
   d.phase=next;
+  if(next===0)globalThis.ShopShifts?.disturb?.(d.ox,d.base+1.1,d.oz);
   d.dirty=true;
  }
 }
@@ -338,7 +339,9 @@ function buildAccessibleShell(block,R,settings={}){
     (!settings.hospital||!globalThis.CivicLobby?.fits(R,settings)))
   markGroundLight(topQuad(face(kind==='home'?m.wood:m.tile),R.x0,R.x1,base+.006,R.z0,R.z1,2.4,null,false),room);
  if(base>.20)STREET.steps.push({...R,y:base});
- for(const r of settings.openRafters?[]:subtractCityOpenings(R,settings.ceilingOpenings||[])){
+ const shaft=globalThis.Traversal?.reserve(settings.structure,settings);
+ const holes=settings.ceilingOpenings||[];
+ for(const r of settings.openRafters?[]:subtractCityOpenings(R,shaft?[...holes,shaft]:holes)){
   weatherCeilings.push({...r,h:ceiling});
   markGroundLight(plainBox(face(m.ceiling),r.x0,r.x1,ceiling-.10,ceiling,r.z0,r.z1,{uvm:2.6,shadow:false}),room);
  }
@@ -369,7 +372,7 @@ function buildAccessibleShell(block,R,settings={}){
    }
    // A level lobby has a low threshold under the two tracks. Preserve the
    // plinth on raised entries, shops, small bays and furnished window cases.
-   const from=l+.42,to=r-.42,top=ceiling-.54;
+   const {from,to,top}=settings.bay?.(side,l,r,ceiling)??{from:l+.42,to:r-.42,top:ceiling-.54};
    const levelEntry=kind==='lobby'&&rooms&&!settings.bank&&base===.15&&run>=4.5&&top-base>2.18&&to-from>=2;
    const sill=base+(kind==='home'?.81:levelEntry?.043:.36);
    box(wall,l,from,base,ceiling,-.16,.024);
@@ -400,6 +403,7 @@ function buildAccessibleShell(block,R,settings={}){
  }
  // Keep the approach inside every entrance clear, including doors on the side walls.
  const entries=sides.map(side=>lrect(lotFace(R,side).matrix,-gap/2-.36,gap/2+.36,-.4,2.15));
+ if(shaft)entries.push({x0:shaft.x0-.65,x1:shaft.x1+.65,z0:shaft.z0-.52,z1:shaft.z1+1.55});
  if(settings.structure?.core)entries.push(settings.structure.core.approach);
  function furnish(kind,u,v,dims){
   const [w,,d]=dims,area=lrect(M,u-w/2,u+w/2,v-d/2,v+d/2);

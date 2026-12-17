@@ -57,8 +57,42 @@ globalThis.CompactFacilities=(()=>{
   }
   return bikes
  }
+ // Preserve an unobstructed route from the curb to the most-used civic
+ // entrances. Planting moves before pavement wells and static contacts are
+ // built. The original seeded choices and number of street trees survive.
+ function arrivals(B,key){
+  if(typeof TREES==='undefined'||typeof PROPSPOTS==='undefined')return;
+  const horizontal=key==='4,3'||key==='4,2';
+  const edge=key==='5,1'?B.x0:key==='2,2'?B.x1:horizontal?B.z1:null;
+  if(edge==null)return;
+  const at=horizontal?(B.x0+B.x1)*.5:(B.z0+B.z1)*.5;
+  const front=(x,z,pad=0)=>Math.abs((horizontal?z:x)-edge)<3.81&&Math.abs((horizontal?x:z)-at)<5.31+pad;
+  for(const tree of TREES){
+   if(!front(tree[0],tree[1]))continue;
+   for(const shift of [-7.9,8.06,-6.79,6.85]){
+    const x=horizontal?at+shift:tree[0],z=horizontal?tree[1]:at+shift;
+    if(TREES.some(t=>t!==tree&&Math.hypot(x-t[0],z-t[1])<3.86)||
+     LAMPS.some(t=>Math.hypot(x-t.x,z-t.z)<1.8))continue;
+    tree[0]=x;tree[1]=z;break
+   }
+  }
+  for(let j=PROPSPOTS.length-1;j>=0;j--){
+   const p=PROPSPOTS[j];
+   if(!p.site&&front(p.x,p.z,.4)&&['bench','bin','news','meter','mailbox'].includes(p.type))PROPSPOTS.splice(j,1)
+  }
+ }
+ function declutter(){
+  if(typeof PROPSPOTS==='undefined')return;
+  const bins=[];
+  for(let k=PROPSPOTS.length-1;k>=0;k--){
+   const p=PROPSPOTS[k];if(p.type!=='bin'||p.site)continue;
+   if(bins.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<13.42))PROPSPOTS.splice(k,1);
+   else bins.push(p)
+  }
+ }
  function build(B){
   const key=B.i+','+B.j,swap=corners[key];
+  arrivals(B,key);
   if(swap){
    const [source,name,shop]=swap,spec=CITY_WALKUPS[source];
    // Do not mutate the shared plans used by the ordinary city and workshop.
@@ -94,6 +128,7 @@ globalThis.CompactFacilities=(()=>{
   return globalThis.CompactFronts?.block?.(B)??false;
  }
  function finish(){
+  declutter();
   globalThis.LanternLane?.finish();
   globalThis.PierBeach?.build?.();
   globalThis.CompactFronts?.finish?.();
@@ -128,5 +163,5 @@ globalThis.CompactFacilities=(()=>{
   globalThis.CompactGuide?.tick?.(dt,p);
  }
  function interaction(p){return globalThis.TideFlorist?.interaction?.(p)||globalThis.CompactFronts?.interaction?.(p)}
- return {build,finish,start,places,tick,interaction,cycles};
+ return {build,finish,start,places,tick,interaction,cycles,arrivals,declutter};
 })();

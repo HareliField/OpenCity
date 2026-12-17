@@ -1,0 +1,185 @@
+[
+  {
+    "file": "01.glb",
+    "sha256": "c109b4d0f60ef19fad26d033a7a5ca7abe9c1f1dd11f7d11a557b2357555a388",
+    "faces": 33372,
+    "vertices": 22551
+  },
+  {
+    "file": "02.glb",
+    "sha256": "17c9012c1d2802310179113af84d07e886a90f28181a93dfeb23cc22d4735a97",
+    "faces": 32100,
+    "vertices": 20952
+  },
+  {
+    "file": "03.glb",
+    "sha256": "363bc353fbdc8af93defc25e8276e92376acb23cf7c332145b6364fb4b482097",
+    "faces": 32056,
+    "vertices": 20585
+  },
+  {
+    "file": "04.glb",
+    "sha256": "81ac1430c43813a9e1f99a0ef7bcc9b9c8f3e76a625a10d0761174c3ce234f87",
+    "faces": 32264,
+    "vertices": 21790
+  },
+  {
+    "file": "05.glb",
+    "sha256": "664e1033e0287ae1e52044cdf27fe8f959c0cb5a0e685c01d44b7e0ac9524193",
+    "faces": 32078,
+    "vertices": 21004
+  },
+  {
+    "file": "06.glb",
+    "sha256": "4e9e954d94b2a2b9ee5d86cdfec5fecc824f945da11c1cc4dfd1e966d35779e8",
+    "faces": 34138,
+    "vertices": 22503
+  },
+  {
+    "file": "07.glb",
+    "sha256": "6b316190ad66e4de53102957a26f56abf7b7f97dac2fc0b6f0c5561f745913e6",
+    "faces": 32534,
+    "vertices": 21462
+  },
+  {
+    "file": "08.glb",
+    "sha256": "81115847a94c52735e8cc4c82064be0fd56c2492b1123c6509d82d1378d87df9",
+    "faces": 32084,
+    "vertices": 21379
+  },
+  {
+    "file": "09.glb",
+    "sha256": "6e86af032ac9d1ef00a13c6b75aaf5f49424b4c1fe15603a305da19668ddaf3b",
+    "faces": 33322,
+    "vertices": 22126
+  },
+  {
+    "file": "10.glb",
+    "sha256": "9ef1c8fada405fc65159913378c750dba7b3d487bdddc26731e81ebcbf981a03",
+    "faces": 32102,
+    "vertices": 21553
+  },
+  {
+    "file": "11.glb",
+    "sha256": "9f40f37815e4b51a7c9fa1935a50e7c574360d5adce828bd4ab1425113029381",
+    "faces": 32314,
+    "vertices": 22471
+  },
+  {
+    "file": "12.glb",
+    "sha256": "58e892b55500e4b21fdbfe6499aa68aa5ea1dde9753a4e241eb0f9d8da8794e4",
+    "faces": 32082,
+    "vertices": 20269
+  },
+  {
+    "file": "13.glb",
+    "sha256": "aae3cb81dda68e8e071ba3fbc506998467f4edd5c0c623038a10ed003395f243",
+    "faces": 32926,
+    "vertices": 24106
+  },
+  {
+    "file": "14.glb",
+    "sha256": "f9ae79c6c2cb104c3a8af32d652f1f514a1a7c1a8dcca41fceb90037a72ae9db",
+    "faces": 32122,
+    "vertices": 21251
+  },
+  {
+    "file": "15.glb",
+    "sha256": "dc986568f1be0170c379773244ca01c2d3b74ac9077c818607dbcf546b08f105",
+    "faces": 32076,
+    "vertices": 22011
+  },
+  {
+    "file": "16.glb",
+    "sha256": "05406926372e84fc0602b79853fd11ad621d25350e94ed7176d3eb58c9c2f609",
+    "faces": 32052,
+    "vertices": 21622
+  },
+  {
+    "file": "17.glb",
+    "sha256": "333033a46369a4839b14896bf63815a6c6d903847f1e5f56be9aa4675cceaefb",
+    "faces": 33442,
+    "vertices": 22870
+  },
+  {
+    "file": "18.glb",
+    "sha256": "faf2ff1c5de6847f55d6202369ae7db4a8dcebd81dcbb9908d1ee54079154103",
+    "faces": 32146,
+    "vertices": 21126
+  },
+  {
+    "file": "19.glb",
+    "sha256": "03e0c6b62f9a8a64dc0ab4ab71e9650cb4010913907cecade969bc7782b19ac1",
+    "faces": 32122,
+    "vertices": 20528
+  },
+  {
+    "file": "20.glb",
+    "sha256": "a555953b699fee869c616047d32dac43f865b56357e2bbc7a3e4fcbb49055fb8",
+    "faces": 33194,
+    "vertices": 22291
+  },
+  {
+    "file": "21.glb",
+    "sha256": "b4fef0b998b0b8f55a136ba297d930439f2ac4522cdfec62d2188e9f79b932ea",
+    "faces": 32326,
+    "vertices": 21129
+  },
+  {
+    "file": "22.glb",
+    "sha256": "dbc6d1c8e7a2822a8d27bf073bfbfab27a734ef0ea6e6dd3dfe0d61d5a124a7e",
+    "faces": 32008,
+    "vertices": 20739
+  },
+  {
+    "file": "23.glb",
+    "sha256": "8afcc45ed7e8cbbc179200535b0c239344803761f7495dbf93cadb214a272d6b",
+    "faces": 66814,
+    "vertices": 43132,
+    "portrait": "ida",
+    "body": 9,
+    "source": "11729f6ab93464d7f60e9b86c21bb6f3eb9dc0bcc5841333466106556512119f"
+  },
+  {
+    "file": "24.glb",
+    "sha256": "dc55cf1a1c19098deff4cdbaefd53069ef4e0f9e52ada077a197daadde5ba0dd",
+    "faces": 49406,
+    "vertices": 32946,
+    "portrait": "miro",
+    "body": 3,
+    "source": "e9c441031ec559cb828e9abf0d81af355582cd28ab33d4d00fff7b821f3d4400"
+  },
+  {
+    "file": "25.glb",
+    "sha256": "3b2bc72107d815bb5c32ebe37ee7273b0b104b8c48683abd9f2607e3609353db",
+    "faces": 72507,
+    "vertices": 55374,
+    "portrait": "mavis",
+    "body": 5,
+    "source": "9cd7a4c0233ab0d837dc0f8bf2d2c0dadd882d4beeed251684c093d043ccea2e"
+  },
+  {
+    "file": "26.glb",
+    "sha256": "32c0b13b191c26255bbf5815b28b9fe5746549361c9dfb77f16956f1d43c0462",
+    "faces": 48158,
+    "vertices": 30763,
+    "portrait": "suki",
+    "body": 15,
+    "source": "254205a2f01cf82d9fca5680b4eb4687821424b1983b7dfc6f59f536361c34eb"
+  },
+  {
+    "file": "27.glb",
+    "sha256": "32c378bee12035696273c2a7a42dc31ebf3b9658a9bc347e17f9abd2768a41ec",
+    "faces": 67739,
+    "vertices": 49120,
+    "portrait": "ivy",
+    "body": 17,
+    "source": "4dfd9686658e2a357ff37cbcaf5da2e1d0b7dfc70faebc99f927f42ef864e57d"
+  },
+  {
+    "file": "28.glb",
+    "sha256": "b77021d5c2ac2bdf53273f7715e030a03eff5b850b1240a7dd0a04d1944dfa8c",
+    "faces": 32080,
+    "vertices": 21314
+  }
+]

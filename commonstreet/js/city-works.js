@@ -115,10 +115,16 @@ function installWorksPhysics(){
  // The shaft mouths and sheltered basin cut through the common street surface.
  PH.w.removeBody(PH.ground);
  const basin=HARBOR.basin;
- for(const r of subtractCityOpenings(worksRect(-4096,4096,-4096,4096),[...STREET_OPENINGS,basin,...(globalThis.VerveSite?.groundCut||[])])){
+ // The original flat foundation extended over the whole ocean. Leave room
+ // below the wet sand where loose objects can now follow the seabed.
+ const shelf=worksRect(W+64,4096,-4096,basin.z0);
+ for(const r of subtractCityOpenings(worksRect(-4096,4096,-4096,4096),[...STREET_OPENINGS,basin,shelf,...(globalThis.VerveSite?.groundCut||[])])){
   physBox(r.x0,r.x1,-.13,0,r.z0,r.z1,PH.mat.ground);
  }
- physBox(basin.x0,basin.x1,basin.bed-.19,basin.bed,basin.z0,basin.z1,PH.mat.sand);
+ // A reduced test world can put the shelf directly under a shaft.
+ // Keep the same clear openings in every level of the foundation.
+ for(const b of [basin,...subtractCityOpenings(shelf,STREET_OPENINGS)])
+  physBox(b.x0,b.x1,basin.bed-.19,basin.bed,b.z0,b.z1,PH.mat.sand);
  for(const lift of CITY_WORKS.lifts){
   const shaft=lift.shaft,x=(shaft.x1-shaft.x0)*.5,z=(shaft.z1-shaft.z0)*.5;
   const body=new CANNON.Body({mass:0,type:CANNON.Body.KINEMATIC,material:PH.mat.concrete,collisionFilterGroup:PHYS_GROUP.world});
@@ -197,7 +203,10 @@ function worksWall(block,R,side,bottom,top,material,doors=[],windows=true){
  for(let i=0;i<breaks.length-1;i++){
   const l=breaks[i],r=breaks[i+1];
   if(i%2){
-   const leaf=globalThis.CompactCity&&block.i===6&&block.j===3&&side==='S'&&bottom<1?1.58:1.63;
+   // Seabright's deep returns need room for the last two degrees of
+   // opening. The mesh and physical hinge share this measured span.
+   const court=block.i===14&&block.j===5||globalThis.CompactCity&&block.i===6&&block.j===3;
+   const leaf=court&&side==='S'&&bottom<1?1.58:1.63;
    opaque(l,r,bottom+2.56,top);registerDoor(M,(l+r)/2,.04,bottom,leaf,2.49,'glass');continue;
   }
   if(!windows||r-l<2.4){opaque(l,r,bottom,top);continue;}
@@ -693,14 +702,16 @@ function buildCityWalkup(B,spec){
    continue;
   }
   if(i===0){
-   const stock=mill?'pantry-shelf':coastal?'bakery-counter':'bookcase';
-   for(let k=0;k<3;k++){
-    const x=r.x0+18+k*4,z=r.z1-9.6;
-    if(stock==='bookcase')worksFurniture(B,stock,x,y,z,2.25,2.10,.47);
-    else worksModel(stock,x,y,z,[2.4,coastal?1.34:2.10,coastal?.83:.53]);
+   if(!coastal||!globalThis.SeabrightHall){
+    const stock=mill?'pantry-shelf':coastal?'bakery-counter':'bookcase';
+    for(let k=0;k<3;k++){
+     const x=r.x0+18+k*4,z=r.z1-9.6;
+     if(stock==='bookcase')worksFurniture(B,stock,x,y,z,2.25,2.10,.47);
+     else worksModel(stock,x,y,z,[2.4,coastal?1.34:2.10,coastal?.83:.53]);
+    }
+    worksFurniture(B,'counter',r.x1-3.22,y,r.z1-9.5,2.5,.96,.78);
+    worksModel('shop-register',r.x1-3.22,y+.98,r.z1-9.5,[.44,.37,.30],Math.PI,false);
    }
-   worksFurniture(B,'counter',r.x1-3.22,y,r.z1-9.5,2.5,.96,.78);
-   worksModel('shop-register',r.x1-3.22,y+.98,r.z1-9.5,[.44,.37,.30],Math.PI,false);
    const counterX=r.x1-3.22,counterZ=r.z1-8.68;
    const item=mill?'WORK LIGHT':coastal?'COFFEE':'BOOK',price=mill?18:coastal?4:8;
    if(mill){
@@ -715,7 +726,10 @@ function buildCityWalkup(B,spec){
     if(player.cash<price)return toast('Insufficient cash',1300);
     player.cash-=price;
     if(mill)w.workLight=true;
-    if(coastal)player.hp=Math.min(100,player.hp+5);
+    if(coastal){
+     player.hp=Math.min(100,player.hp+5);
+     globalThis.SeabrightHall?.ordered(counterX,counterZ);
+    }
     toast((mill?'Portable work light':coastal?'House coffee':'Used paperback')+' · $'+price,1400);
    });
   }else{
@@ -757,6 +771,7 @@ function buildCityWalkup(B,spec){
  if(mill||spec.kind==='brick')worksRoofTank(r.x1-6.6,top,r.z1-8.2);
  if(coastal){
   globalThis.Fitness?.install(B,r);
+  globalThis.SeabrightHall?.install(B,r);
   PROPSPOTS.push({type:'bench',x:r.x1-8,y:top,z:r.z1-3.6,ry:Math.PI,elevated:true});
   worksModel('salon-plant',r.x1-4.8,top,r.z1-3.6,[.62,1.4,.62]);
  }

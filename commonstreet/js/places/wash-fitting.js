@@ -1,11 +1,7 @@
 /* One local fitting at No. 107. Reuse the Wash House's shelves, light,
  * directory and shop actions, but never acquire its normal shift here. */
 globalThis.WashFitting=(()=>{
- const url=globalThis.location;
- if(!url||!['localhost','127.0.0.1','[::1]'].includes(url.hostname))return null;
- const q=new URLSearchParams(url.search);
- if(q.get('district')!=='verve'||q.get('revision')!=='street'||q.get('laundry')!=='trial'||
-    q.get('ida')!=='review'||!globalThis.WashTrial||!globalThis.IdaStudy)return null;
+ if(!globalThis.IdaStudy||!globalThis.StreetWardrobe)return null;
  const V=THREE.Vector3,floor=.174;
  const bearing=(p,at,yaw=0)=>wrapA(Math.atan2(p.x-at.x,p.z-at.z)-yaw);
 

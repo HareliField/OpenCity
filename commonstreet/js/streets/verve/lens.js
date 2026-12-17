@@ -75,6 +75,7 @@ globalThis.VerveLens=(()=>{
  // advancing a clock, painting the screen, or altering the simulation.
  async function prepare(r,world,eye){
   if(QUALITY.level!==2)return;
+  globalThis.VervePaving?.prime?.();
   // In a connected city the complete scene holds thirty blocks' worth
   // of future shops and fittings. Three.compile visits invisible objects
   // too. Prime the actual street views below without compiling the city.
@@ -161,7 +162,7 @@ globalThis.VerveLens=(()=>{
   const m=PP.main;
   return {width:m.width,height:m.height,scale:QUALITY.scale,quality:QUALITY.level,
    sunPrograms:globalThis.VerveSunFilter?.count?.()||0,radiance:globalThis.VerveRadiance?.report(),early:!!globalThis.VerveDepth?.enabled(m),
-   variants:variants.slice(),streetItems:prepared,aoChannels:4,
+   backdrop:globalThis.VerveBackdrop?.report(),atlas:globalThis.VervePaving?.atlas?.(),variants:variants.slice(),streetItems:prepared,aoChannels:4,mirrors:globalThis.VerveFrame?.report?.(),
    skin:globalThis.VerveSkinPass?.report?.(),instances:globalThis.VerveShells?.report?.(),
    fittings:globalThis.VerveFittingView?.report?.(),
    timer:measure?ext?'GPU':'unavailable':'off',

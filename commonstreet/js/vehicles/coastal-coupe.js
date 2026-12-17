@@ -768,7 +768,7 @@ globalThis.CoastalCoupe=(()=>{
    const bind=[shoulder,elbow,wrist,...fingers.flat()].map(b=>[b,b.quaternion.clone()]);
    return {sign,shoulder,elbow,wrist,fingers,bind,middle:fingers[2][0]};
   });
-  c.seatedDriver={role:'player',model,name,bones,angle:NaN,arms};
+  c.seatedDriver={role:'player',model,name,bones,angle:NaN,arms};globalThis.StreetWardrobe?.dress(c.seatedDriver);
   steering(c);
  }
  // Seat the palms at nine and three. Determine the elbow using the forearm

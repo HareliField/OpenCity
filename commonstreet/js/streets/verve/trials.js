@@ -8,6 +8,7 @@ globalThis.VerveTrials=(()=>{
  const choices=[
   ['turn','Running turn',5.6,'mud-back'],['walk','Across the mud',5.2,'mud-walk'],
   ['foot','Heel and toe',5.2,'mud-sole'],['fall','Slip and recover',5.3,'mud-fall'],
+  ['stride','Follow the shoes',4.3,'mud-stride'],['brace','Hands and jacket',4.7,'mud-brace'],
   ['dig','Lift a scoop',5.2,'dig'],['dig-edge','Blade contact',4.8,'dig-edge'],
   ['dig-high','Third scoop',5.2,'dig-high'],['impact','Pavement impact',5,'road-event'],
   ['plan','Impact from above',5,'road-plan'],['wheel','Wheel crossing',5.4,'road-wheel'],
@@ -35,7 +36,7 @@ globalThis.VerveTrials=(()=>{
   rapid:[{seconds:1.82,forward:1},{seconds:1.6,forward:0},{seconds:1.25,forward:-1}],
   rolling:[{seconds:3.12,forward:.35}]
  };
- route.foot=route.walk;route.plate=route.axle=route.lip=route.wheel;
+ route.foot=route.stride=route.walk;route.plate=route.axle=route.lip=route.wheel;
  const broken=new Set(['wheel','axle','lip','rapid','plate','back']);
  const drive=new Set(['drive','rolling',...broken]);
  function prepare(id,command){
@@ -72,13 +73,13 @@ globalThis.VerveTrials=(()=>{
    jump(250.5,349.20);step(16);
    const count=id==='dig-high'?2:id==='dig-edge'?1:0;
    for(let i=0;i<count;i++){use();step(112);}
-  }else if(['walk','foot','turn','fall'].includes(id)){
-   if(id==='fall')jump(250.04,350,-Math.PI/2);
+  }else if(['walk','foot','turn','fall','stride','brace'].includes(id)){
+   if(id==='fall'||id==='brace')jump(250.04,350,-Math.PI/2);
    else jump(id==='turn'?248.05:248.96,350,Math.PI/2);
    step(16);
   }
   if(station)run('survey',{station,...(to?{to,seconds}:{})});
-  if(id==='fall')work('slip');
+  if(id==='fall'||id==='brace')work('slip');
   if(id==='impact'||id==='plan')work('impact');
   if(id.startsWith('dig'))use();
   return {id,label,seconds,moves:route[id]||[],lookPitch:.1,lookYaw:0};

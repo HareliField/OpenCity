@@ -886,7 +886,10 @@ globalThis.Fitness=(()=>{
    if(moving)ExerciseFit.stop(active);
    return ExerciseFit.step(active,dt,preview,ride,leave);
   }
-  site.elapsed=Math.min(site.duration,site.elapsed+dt);
+  // A fitted player may still be stepping onto the belt or reaching the
+  // press. Keep the mechanism at rest and the full exercise time available.
+  if(!globalThis.PlayerStudy?.entering?.(site.id))
+   site.elapsed=Math.min(site.duration,site.elapsed+dt);
   if(site.elapsed>=site.duration-1e-8){site.elapsed=site.duration;leave(p,'Set complete');return false;}
   preview(site.model,site.elapsed);
   ride(active,dt);

@@ -6,6 +6,28 @@ globalThis.VerveFrame=(()=>{
  const T=THREE,area=new T.Box3(),view=new T.Frustum(),vp=new T.Matrix4();
  const candidates=[],crop=new T.Matrix4(),point=new T.Vector4();
  let sunAt=-Infinity,wetAt=-Infinity;
+ const slots=new WeakMap(),stats={};
+ const steadyPass=typeof qp!=='undefined'&&qp.get('spacing')==='even';
+ function report(){return stats;}
+ function measure(world,r,c,f){
+  if(typeof qp==='undefined'||qp.get('probeFaces')!=='1')return;
+  const eye=f?'glass':c===camera?'main':'road';
+  const list=r.renderLists.get(world,0),bins=new Map();
+  for(const {object:o,geometry:g,material:m,group}of [...list.opaque,...list.transparent]){
+   if(!g?.attributes.position)continue;
+   let parent=o;while(parent.parent&&parent.parent!==world)parent=parent.parent;
+   const first=Math.max(g.drawRange.start,group?.start??0);
+   const last=Math.min((g.index||g.attributes.position).count,g.drawRange.start+g.drawRange.count,
+    group?group.start+group.count:Infinity);
+   const tris=Math.max(0,(last-first)/3)*(o.isInstancedMesh?o.count:1);
+   const label=[o.isSkinnedMesh?'skin':o.isInstancedMesh?'batch':m.transparent?'clear':'mesh',
+    parent.name||o.name||parent.userData.personId||o.userData.partKind||m.type,m.name||m.map?.name||m.map?.image?.src?.split('/').pop()||m.id].join(' ').slice(0,72);
+   const record=bins.get(label)||[label,0,0];
+   record[1]+=Math.floor(tris);record[2]++;bins.set(label,record);
+  }
+  stats[eye]={origin:c.position.toArray().map(v=>Number(v.toFixed(2))),region:slots.get(c),
+   draws:list.opaque.length+list.transparent.length,largest:[...bins.values()].sort((a,b)=>b[1]-a[1]).slice(0,15)};
+ }
  function begin(c){
   view.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   candidates.length=0;
@@ -52,9 +74,20 @@ globalThis.VerveFrame=(()=>{
  function waterReach(r,c,film){
   if(film!==0||!r?.waterBounds?.length)return null;
   let distance=Infinity,rise=0;
+  // renderReflection just fitted this frustum to the dry main view.
+  // A fountain behind the eye cannot widen a distant sea reflection.
+  // Include the complete box, 8 m of wet sand, 0.78 m of travel,
+  // 2*acos(.9994) of rotation and up to 1.4 degrees of FOV drift.
+  const guard=r.frustum instanceof T.Frustum&&c.isPerspectiveCamera&&c.aspect<=2.5&&
+   c.fov>=24&&c.fov<=90&&c.zoom===1&&!c.view?.enabled&&!c.filmOffset;
   for(const b of r.waterBounds){
-   // Include a margin for the wet sand just inland of the water bounds.
-   distance=Math.min(distance,b.distanceToPoint(c.position)-8);
+   const d=b.distanceToPoint(c.position);
+   if(guard&&d>12&&!r.frustum.intersectsBox(b)){
+    const margin=11+.14*(d+b.max.distanceTo(b.min)+8);
+    area.copy(b).expandByScalar(margin);
+    if(!r.frustum.intersectsBox(area))continue;
+   }
+   distance=Math.min(distance,d-8);
    rise=Math.max(rise,Math.abs(b.min.y),Math.abs(b.max.y));
   }
   if(!Number.isFinite(distance)||distance<96)return null;
@@ -86,10 +119,13 @@ globalThis.VerveFrame=(()=>{
   const updateSun=sunAt===t;
   if(full){
    const limit=steady?(film<.33?.155:.105):(film<.33?.108:.074);
-   if(uptodate(r,c,t,limit+(updateSun?.016:0),film<.33?.78:.48,film))return false;
+   // The first wet road frame can need rows outside the dry sea band.
+   const newlyWet=r.film===0&&film>0;
+   if(!newlyWet&&uptodate(r,c,t,limit+(updateSun?.016:0),film<.33?.78:.48,film))return false;
    r.film=film;wetAt=t;return true;
   }
   if(globalThis.CompactCity&&usePrevious(r,c,t,updateSun?.161:film<.3?.136:steady?.114:.097,1.32))return false;
+  if(steadyPass&&updateSun&&usePrevious(r,c,t,film<.33?.172:.14,2.54))return false;
   if(usePrevious(r,c,t,exposure+(updateSun?.033:0),film<.33||updateSun?1.8:1.38))return false;
   wetAt=t;
   return true;
@@ -100,6 +136,7 @@ globalThis.VerveFrame=(()=>{
   // A new facade must have its own capture, even if it is coplanar.
   if(full)return f!==r.front||!usePrevious(r,c,t,moved?.071:shared?.14:.105,.42);
   if(globalThis.CompactCity&&usePrevious(r,c,t,shared?.177:.116,1.37))return false;
+  if(steadyPass&&shared&&usePrevious(r,c,t,.164,2.67))return false;
   if(!moved&&c.aspect===r.cam.aspect&&Math.abs(c.fov-r.cam.fov)<.25)return t-r.last>(shared?.151:.101);
   // Prefer a pane on a frame without a road or sun refresh. A different
   // plane or turning past the rim still refreshes without delay.
@@ -155,6 +192,7 @@ globalThis.VerveFrame=(()=>{
   const rows=full&&!f&&QUALITY.level===2&&typeof REFL!=='undefined'&&
    distantRows(rc,H,waterReach(REFL,camera,climateUniforms.uWetness.value));
   const box=f?windowFor(f,m,W,H):rows?{l:0,w:W,...rows}:roadWindow(rc,W,H);
+  slots.set(rc,{W,H,...box,plane:f?[f.normal.x,f.normal.z,f.center.x,f.center.z,f.half]:null});
   if(!box)return;
   const {l,b,w,h}=box;
   crop.set(W/w,0,0,(W-2*l-w)/w,0,H/h,0,(H-2*b-h)/h,0,0,1,0,0,0,0,1);
@@ -166,5 +204,5 @@ globalThis.VerveFrame=(()=>{
   rt.viewport.set(l,b,w,h);
   return ()=>rt.viewport.copy(viewport);
  }
- return {begin,collect,matches,sunlight,lighting,wet,glass,windowFor,roadWindow,waterReach,distantRows,fit};
+ return {begin,collect,matches,sunlight,lighting,wet,glass,windowFor,roadWindow,waterReach,distantRows,fit,measure,report};
 })();

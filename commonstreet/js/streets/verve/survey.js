@@ -101,6 +101,8 @@ globalThis.VerveReview=(()=>{
   'road-axle':{object:'excavated-lane',eye:[261.6,1.15,356.96],aim:[258.08,.49,355.48],fov:54},
   'road-event':{object:'road',eye:[256.96,1.19,351.45],aim:[258.45,.42,355.52],fov:55},
   'road-wheel':{object:'excavated-lane',eye:[260.35,.57,354.94],aim:[258.37,.367,355.51],fov:56},
+  'mud-stride':{object:'earth',eye:[.31,.294,-1.59],aim:[0,.209,0],fov:42,follow:true},
+  'mud-brace':{object:'earth',eye:[1.99,1.50,1.84],aim:[.34,.65,0],fov:50,follow:true},
   'mud-back':{object:'earth',eye:[249.29,1.25,353.27],aim:[250.92,.66,350],fov:46},
   'mud-sole':{object:'earth',eye:[250.92,.221,348.83],aim:[250.78,.142,350],fov:43},
   'mud-grade':{object:'earth',eye:[250.78,2.92,349.84],aim:[250.76,.016,350],fov:46},
@@ -119,7 +121,13 @@ globalThis.VerveReview=(()=>{
   'crossing-pass':{object:'municipal-cover',eye:[247.18,2.02,371.36],aim:[253.9,.37,366],fov:64}
  };
  let current=null,restoreAvatar=false,track=null;
- const state=()=>({id:current?.id??null,eye:current?.eye||null,aim:current?.aim||null,
+ // A moving inspection view follows the actor's actual travel. The lens
+ // stays level when a foot settles in the ground. It cannot steer movement.
+ function coordinates(station,key){
+  const v=station?.[key];if(!v)return null;
+  return station.follow?[player.pos.x+v[0],v[1],player.pos.z+v[2]]:v;
+ }
+ const state=()=>({id:current?.id??null,eye:coordinates(current,'eye'),aim:coordinates(current,'aim'),
   fov:current?.fov||null,operatorVisible:!current||!!current.object,revision:qp.get('revision')||'survey'});
  function select(id,jump,options={}){
   const {to,seconds}=options;
@@ -153,7 +161,7 @@ globalThis.VerveReview=(()=>{
  }
  function beforeDraw(){
   if(!current){globalThis.VerveSite?.lighting();return;}
-  let {eye,aim,fov}=current;
+  let eye=coordinates(current,'eye'),aim=coordinates(current,'aim'),fov=current.fov;
   if(track){
    const u=Math.min(1,Math.max(0,(time-track.start)/track.seconds)),t=u*u*(3-2*u);
    const mix=(a,b)=>a+(b-a)*t;

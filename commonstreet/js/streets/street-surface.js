@@ -514,6 +514,9 @@ function buildStreetNetwork(district=null){
    if(globalThis.VerveSite?.owns(axis,line,block)){
     VerveSite.start();VerveSite.paint();continue;
    }
+   if(globalThis.Peninsula?.closed(axis,line,block)){
+    Peninsula.promenade(axis,line,block);continue;
+   }
    buildCarriageway(axis,line,block);stripeSegment(axis,line,block);utilityHardware(axis,line,block);
   }
   for(let j=0;j<=N;j++)if(!district||district.node(line,j))intersectionMarkings(line,j);

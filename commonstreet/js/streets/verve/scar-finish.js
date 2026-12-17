@@ -108,6 +108,7 @@ globalThis.VerveScarFinish=(()=>{
   m.userData={...source.userData};m.name='Verve road / exposed pavement courses';
   m.customProgramCacheKey=()=>source.customProgramCacheKey()+'+verve-scar-v3';
   m.onBeforeCompile=(shader,renderer)=>{
+   shader.verveDamage=true;
    source.onBeforeCompile(shader,renderer);
    shader.vertexShader=shader.vertexShader
     .replace('#include <common>','#include <common>\nattribute vec3 groundState;\nvarying vec3 scarState;')

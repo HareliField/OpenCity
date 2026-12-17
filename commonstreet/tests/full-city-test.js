@@ -145,9 +145,11 @@ async function passes(){
  vm.runInContext(code('city-view'),test);
  const home=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  assert(home.includes('src="js/streets/opaque-layer.js"')&&home.indexOf('js/city-view.js')<home.indexOf('js/streets/opaque-layer.js'));
+ assert(home.indexOf('js/streets/static-buffers.js')>home.indexOf('js/city-view.js'));
+ vm.runInContext(code('streets/static-buffers'),test);
  vm.runInContext(code('streets/opaque-layer'),test);
  await test.CityView.prepareReview(null);
- for(const name of ['VerveFrame','VerveCrowd','CompactRender','VerveBounds','VerveShells','VerveFittingView','VerveOcclusion','StreetLayer'])
+ for(const name of ['VerveFrame','VerveCrowd','CompactRender','VerveBounds','VerveShells','VerveFittingView','VerveOcclusion','StreetLayer','CityBuffers'])
   assert(test[name],name);
  const actor=new T.Group();
  actor.position.set(0,0,18);
@@ -163,7 +165,7 @@ async function passes(){
   test.VerveOcclusion.restore();test.VerveShells.restore();
   assert(actor.visible);
  }
- console.log('All eight drawing modules loaded, selected and restored.');
+ console.log('All full-city drawing modules loaded, selected and restored.');
 }
 passes().catch(e=>{console.error(e);process.exitCode=1;});
 
@@ -221,6 +223,27 @@ passes().catch(e=>{console.error(e);process.exitCode=1;});
  assert.equal(frame.waterReach(waters,c,.00001),null);
  c.position.z=-601;assert.equal(frame.waterReach(waters,c,0),null);
  c.position.z=0;
+ // A pool behind the viewer should not widen a distant sea capture.
+ // Keep the full window for an object at the edge of a moving view,
+ // and refuse to reuse the dry texture once the street starts to get wet.
+ const pool=new T.Box3(new T.Vector3(-4,0,33),new T.Vector3(4,2,42));
+ const reflection={waterBounds:[pool,sea],frustum:new T.Frustum()};
+ const setView=()=>{
+  c.updateMatrixWorld();c.updateProjectionMatrix();
+  reflection.frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+ };
+ setView();assert.equal(frame.waterReach(reflection,c,0).distance,672);
+ c.rotation.y=Math.PI;setView();assert.equal(frame.waterReach(reflection,c,0),null);
+ c.rotation.y=0;setView();
+ pool.translate(new T.Vector3(41,0,-75));
+ assert.equal(frame.waterReach(reflection,c,0),null);
+ pool.translate(new T.Vector3(-41,0,75));
+ const dry={cam:c.clone(),last:0,eye:c.position.clone(),orientation:c.quaternion.clone(),film:0};
+ ctx.climateUniforms.uWetness.value=0;
+ assert.equal(frame.wet(dry,c,.035),false);
+ ctx.climateUniforms.uWetness.value=.012;
+ assert.equal(frame.wet(dry,c,.035),true);
+ assert.equal(frame.wet(dry,c,.04),false);
  let tested=0,clipped=0;
  const point=new T.Vector3(),r=c.clone(),h=590;
  for(const width of [.7,1.6,2.1])for(const height of [.3,2.2,15,38])for(const pitch of [-.24,-.07,.04,.22]){

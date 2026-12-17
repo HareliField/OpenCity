@@ -79,7 +79,10 @@ function buildGradeRoads(){
    const station=data.axis==='ew'?middle.x:middle.z;
    const clearBelow=Math.abs(station-Math.round(station/CELL)*CELL)>14;
    if(i%10===7&&middle.y>3.28&&clearBelow){
-    const isHarbor=data.axis==='ew';
+    // The diagonal spans land on garden lots. Keep supports clear of
+    // the two through lanes that flank the ramps at either end.
+    if(data.diagonal&&Math.abs(middle.z-Math.round(middle.z/CELL)*CELL)<13)continue;
+    const isHarbor=data.axis==='ew'&&!data.diagonal;
     const feet=isHarbor?[new V3(middle.x,0,704)]:
      [-1,1].map(direction=>middle.clone().addScaledVector(side,direction*(half-.50)));
     for(const p of feet){

@@ -553,7 +553,38 @@ function applyPerformance(actor, v, dt, strength) {
 
   // Native Fabric Lab caches live next to the GLB. Their positions are
   // in actor coordinates, with one discrete sample every 1/24 second.
-  async function resolvedCloth(actor, url, digest) {
+  // All dimensions are metres in the Coastal Player's standing cut.
+  // Use the original pattern to keep the waist adjustment off swinging arms.
+  function silhouette(cut,name) {
+    const delta=new Float32Array(4*cut.count);
+    const coat=name==='Field',shirt=name==='Crew';
+    for(let i=0;i<cut.count;i++){
+      const x=cut.getX(i),y=cut.getY(i),z=cut.getZ(i),side=Math.abs(x);
+      const sleeve=(coat&&i>=1357)||(name==='Crew'&&i>=1326);
+      const torso=sleeve?0:(coat||shirt)?1:smooth(.255,.202,side);
+      const waist=torso*smooth(.64,.89,y)*smooth(1.29,1.015,y);
+      const seat=torso*smooth(.69,.87,y)*smooth(1.09,.94,y)*smooth(.01,-.125,z);
+      const cap=smooth(1.225,1.415,y)*smooth(1.56,1.46,y)*
+        smooth(.052,.185,side)*smooth(.366,.249,side);
+      const chest=smooth(1.14,1.34,y)*smooth(1.56,1.45,y)*smooth(.32,.24,side);
+      // Keep the collar against the nape and carry the back panel down
+      // past the lumbar hollow instead of ballooning over the waistband.
+      const back=torso*smooth(-.025,-.135,z),front=torso*smooth(.02,.14,z);
+      const lumbar=back*smooth(.995,1.11,y)*smooth(1.3,1.135,y);
+      const neck=back*smooth(1.42,1.59,y);
+      const jacket=coat||shirt;
+      const hem=front*smooth(.81,.91,y)*smooth(1.23,.95,y);
+      delta[4*i]=-.10*x*waist+Math.sign(x)*cap*(coat?.015:.013);
+      delta[4*i+1]=cap*(coat?.011:.009)-.024*neck+(jacket?.014:0)*hem;
+      delta[4*i+2]=(coat?.039:shirt?.034:.017)*seat-.045*z*waist
+        -.019*lumbar+.029*neck-(coat?.037:shirt?.024:.012)*hem
+        +chest*(front*.005+back*.008);
+      delta[4*i+3]=torso*smooth(1.39,1.005,y);
+    }
+    return delta;
+  }
+
+  async function resolvedCloth(actor, url, digest, liveFit) {
     const loader=new THREE.FileLoader().setResponseType('arraybuffer');
     const source=new URL('fabric.bin',new URL(url,document.baseURI));
     const raw=await loader.loadAsync(source.href);
@@ -575,8 +606,54 @@ function applyPerformance(actor, v, dt, strength) {
       for(let i=0;i<count;i++)weights[4*i]=1;
       geometry.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(4*count),4));
       geometry.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
-      return {name,mesh,base,count,skinIndex,skinWeight,cut:position.clone()};
+      return {name,mesh,base,count,skinIndex,skinWeight,cut:position.clone(),shape:liveFit?silhouette(position,name):null};
     });
+    // Body and trousers are skinned normally. Apply their offsets once,
+    // in bind space, without modifying the shared GLB or its UVs.
+    if(liveFit)for(const name of ['Body','Twill']){
+      const g=actor.model.getObjectByName(name).geometry;
+      const pos=g.attributes.position,shape=silhouette(pos,name);
+      if(name==='Twill'){
+        // The bench and saddle fits use the original contact surface.
+        g.userData.seatedCut=pos.clone();
+        // Ease the trouser crease over the knee. Adjacent points along
+        // each pattern column share a smooth thigh-to-shin transition.
+        const {skinWeight,skinIndex}=g.attributes;
+        const raw=pos.clone();
+        for(let i=0;i<pos.count;i++){
+          const y=raw.getY(i);
+          if(y<.31||y>.78)continue;
+          const side=raw.getX(i)>0?73:77;
+          const f=smooth(.385,.621,y);
+          const bend=smooth(.31,.425,y)*smooth(.78,.59,y);
+          // Original influences are not sorted by joint. Preserve every
+          // weight at the ends of the blend, including the shared inseam.
+          const weights=new Map();
+          for(let j=4*i;j<4*i+4;j++){
+            const joint=skinIndex.array[j];
+            weights.set(joint,(weights.get(joint)||0)+skinWeight.array[j]*(1-bend));
+          }
+          weights.set(side,(weights.get(side)||0)+f*bend);
+          weights.set(side+1,(weights.get(side+1)||0)+(1-f)*bend);
+          const list=[...weights].filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]).slice(0,4);
+          const sum=list.reduce((total,[,w])=>total+w,0);
+          for(let j=0;j<4;j++){
+            skinIndex.array[4*i+j]=list[j]?.[0]||0;
+            skinWeight.array[4*i+j]=(list[j]?.[1]||0)/sum;
+          }
+          if(y>.65)continue;
+          for(const axis of [0,2]){
+            const j=i*3+axis,a=raw.array;
+            const mean=(a[j-192]+2*a[j-96]+2*a[j+96]+a[j+192])/6;
+            pos.array[j]+=.78*bend*(mean-a[j]);
+          }
+        }
+      }
+      for(let i=0;i<pos.count;i++){
+        for(let axis=0;axis<3;axis++)pos.array[3*i+axis]+=shape[4*i+axis];
+      }
+      pos.needsUpdate=true;
+    }
     const skeleton=parts[0].mesh.skeleton;
     const fitting=state.get(actor.model);
     const binds=skeleton.boneInverses.map(m=>m.clone().invert());
@@ -690,6 +767,13 @@ function applyPerformance(actor, v, dt, strength) {
       actor.closure=eyes[a]*w+eyes[b]*mix;
       if(keys)actor.closure=keys.reduce((v,[at,influence])=>v+eyes[at]*influence,0);
       fitting.blink(actor.closure);
+      // Dampen horizontal travel only in the walk component of the blend.
+      // Keep the recorded vertical weight transfer and foot contacts.
+      const [walkStart,walkCount]=meta.clips.walk;
+      const isWalk=index=>index>=walkStart&&index<walkStart+walkCount;
+      const walking=!liveFit?0:keys?keys.reduce((sum,[at,k])=>sum+(isWalk(at)?k:0),0):
+        (isWalk(a)?w:0)+(isWalk(b)?mix:0);
+      let dx=0,dz=0;
       for(let i=0;i<skeleton.bones.length;i++) {
         const bone=skeleton.bones[i],m=worlds[i],parent=parents[i];
         const left=(a*skeleton.bones.length+i)*16,right=(b*skeleton.bones.length+i)*16;
@@ -703,6 +787,23 @@ function applyPerformance(actor, v, dt, strength) {
         }
         if(i===0)inverse.copy(m).invert();
         m.multiply(binds[i]);
+        const e=m.elements;
+        if(liveFit&&i===1){
+          dx=-.54*walking*e[12];
+          dz=-.36*walking*(e[14]+.01);
+        }
+        if(i>=1&&i<=3){
+          const weight=i===1?1:i===2?.95:.52;
+          e[12]+=dx*weight;e[14]+=dz*weight;
+        }else if(walking&&(i===73||i===77)){
+          // Fade the hip translation to zero at each knee.
+          const knee=binds[i+1].elements,thigh=binds[i].elements;
+          const height=thigh[13]-knee[13];
+          for(let c=0;c<16;c+=4){
+            const influence=(binds[i].elements[c+1]-(c===12?knee[13]:0))/height;
+            e[c]+=dx*influence;e[c+2]+=dz*influence;
+          }
+        }
         bone.matrixAutoUpdate=false;
         if(parent<0)bone.matrix.copy(m);
         else bone.matrix.copy(worlds[parent]).invert().multiply(m);
@@ -714,7 +815,7 @@ function applyPerformance(actor, v, dt, strength) {
       // samples unchanged. The same piecewise linear join is swept in tests.
       const shifts=sideClearance(keys);
       const peak=1-Math.abs(2*mix-1);
-      for (const {name,mesh,base,count} of parts) {
+      for (const {name,mesh,base,count,shape} of parts) {
         const key=name==='Crew'&&fitting.flags.jacket?'Lining':name;
         const start=meta.parts[key][0],correction=wrap&&meta.wrap[wrap]?.[key];
         const pos=mesh.geometry.attributes.position;
@@ -732,6 +833,13 @@ function applyPerformance(actor, v, dt, strength) {
         }
         if(keys&&key==='Crew') supportJersey(pos.array,keys.sprint,keys.start);
         if(name==='Field') supportSleeves(pos.array,keys?.sprint||0,keys?.start||0,shifts);
+        // Recorded cloth bypasses skinning, so match the same correction
+        // after sampling and before converting to the root's local space.
+        if(shape)for(let j=0,k=0;j<count*3;j+=3,k+=4){
+          pos.array[j]+=shape[k]+dx*shape[k+3];
+          pos.array[j+1]+=shape[k+1];
+          pos.array[j+2]+=shape[k+2]+dz*shape[k+3];
+        }
         pos.applyMatrix4(inverse);
         pos.needsUpdate=true;
         mesh.geometry.computeVertexNormals();
@@ -769,7 +877,7 @@ function applyPerformance(actor, v, dt, strength) {
         foot.ready=false;foot.low=1;foot.offset.setScalar(0);
       }
     }
-    function lockSoles(dt,amount) {
+    function lockSoles(dt,amount,belt) {
       actor.root.getWorldPosition(origin);
       actor.root.getWorldQuaternion(actorRotation);
       localFromWorld.copy(actorRotation).invert();
@@ -821,6 +929,8 @@ function applyPerformance(actor, v, dt, strength) {
           state.offset.applyQuaternion(turnDelta).multiplyScalar(Math.exp(-Math.min(1.75*turn,5*dt)));
         }else{
           delta.fromArray(state.old,nearest).sub(position.fromArray(state.next,nearest)).sub(inset);
+          // The contact surface of a treadmill travels under a stationary parent.
+          if(belt)delta.addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(actorRotation),-belt);
           delta.y=0;
           const contact=height<.005 && state.low<(stopping?.024:.008);
           if(contact)state.offset.copy(delta).clampLength(0,stopping||amount<.99?.285:.18);
@@ -873,7 +983,7 @@ function applyPerformance(actor, v, dt, strength) {
       actor.root.updateMatrixWorld(true);
     }
     let walkClearance=0;
-    function stride(clock,walk,run,moving,running,dt){
+    function stride(clock,walk,run,moving,running,dt,belt){
       walkClearance=moving*(1-running);
       const keys=[];
       for(const [name,time,weight] of [['idle',clock,1-moving],['walk',walk,moving*(1-running)],['run',run,moving*running]]){
@@ -894,7 +1004,7 @@ function applyPerformance(actor, v, dt, strength) {
         surface(0,0,0,null,keys);
       }
       walkClearance=0;
-      lockSoles(dt,moving);
+      lockSoles(dt,moving,belt);
     }
     return {
       stride,releaseSoles,clips:meta.clips, duration:meta.duration, digest:meta.sha256,
@@ -922,7 +1032,7 @@ function applyPerformance(actor, v, dt, strength) {
       }
     };
   }
-  async function preview({url=playerURL, animation='models/anim_x.json',native=true,allowUnsupported=false}={}) {
+  async function preview({url=playerURL, animation='models/anim_x.json',native=true,liveFit=false,allowUnsupported=false}={}) {
     const loader = new THREE.GLTFLoader();
     globalThis.CityTextures?.attach(loader);
     const file=new THREE.FileLoader().setResponseType('arraybuffer');
@@ -947,7 +1057,7 @@ function applyPerformance(actor, v, dt, strength) {
 
     actor.travel={};
     for(const name of ['walk','run']) actor.travel[name]=solveTravel(model,mixer,clips[name],fitting.shoes);
-    actor.native=native ? await resolvedCloth(actor,url,digest) : null;
+    actor.native=native ? await resolvedCloth(actor,url,digest,liveFit) : null;
     if(actor.native){
       fitting.fabric=null;
       for(const key of Object.keys(clips))clips[key].duration=actor.native.duration[key];
@@ -1015,8 +1125,8 @@ function applyPerformance(actor, v, dt, strength) {
       actor.native?.releaseSoles();
       pose('idle',0);
     }
-    function advance(dt,speedMPS) {
-      if(!Number.isFinite(dt)||dt<0||!Number.isFinite(speedMPS))throw new RangeError('Finite time and speed required');
+    function advance(dt,speedMPS,beltSpeed=0) {
+      if(!Number.isFinite(dt)||dt<0||!Number.isFinite(speedMPS)||!Number.isFinite(beltSpeed))throw new RangeError('Finite time and speed required');
       if(!actor.native)throw new Error('Speed control requires the calibrated performance');
       const elapsed=Math.min(dt,.12);
       const speed=Math.abs(speedMPS);
@@ -1041,7 +1151,7 @@ function applyPerformance(actor, v, dt, strength) {
       if(blendingIdle)motion='idle-to-walk';
       else if(blendingRun)motion='walk-to-run';
       const time=motion==='idle'?drive.clock%clips.idle.duration:motion==='run'?rt:wt;
-      actor.native.stride(drive.clock,wt,rt,drive.moving,drive.running,elapsed);
+      actor.native.stride(drive.clock,wt,rt,drive.moving,drive.running,elapsed,beltSpeed*elapsed);
       return {motion,time,rate:speedMPS/metres,referenceSpeed:actor.travel[motion]?.speed||0,transition:blendingIdle||blendingRun};
     }
     function dispose() {

@@ -524,7 +524,7 @@ globalThis.CompactNeighbors=(()=>{
    if(p.dead)continue;
    const d=dist2(p.pos,pos);
    if(d<58)near++;
-   if(d<=range||p.bag||!available(p)||p.c.root.visible)continue;
+   if(p.streetHome||d<=range||p.bag||!available(p)||p.c.root.visible)continue;
    far=p;range=d;
   }
   if(far&&personInView(far.pos.x,far.pos.y,far.pos.z))far=null;

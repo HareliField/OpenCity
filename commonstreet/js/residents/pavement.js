@@ -226,7 +226,7 @@ globalThis.Pavement=(()=>{
   // An errand supplies the next point on this block. The ordinary path
   // planner still owns every step and resumes crossings at the exit.
   const stop=globalThis.CompactNeighbors?.target?.(p,dt);
-  if(!stop)tryCrosswalk(p);
+  if(!stop&&!p.streetHome)tryCrosswalk(p);
   const {x,y,z}=p.pos,bodies=nearby(p);
   if(distance<32)glance(p,dt,bodies);
   else p.pavementLook=0;

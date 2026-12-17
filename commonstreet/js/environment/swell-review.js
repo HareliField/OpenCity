@@ -97,6 +97,35 @@ globalThis.CoastalSwellReview=(()=>{
     float corrugation=sin(ridge)*(1.-smoothstep(.71,2.67,fwidth(ridge)));
     diffuseColor.rgb*=mix(vec3(1.),vec3(.59,.55,.48),deposits);
     diffuseColor.rgb*=1.+(1.-wet)*fine*(.18+.081*corrugation);
+    // Follow the grade of the existing beach triangles. The winding
+    // troughs and deposits are fixed in the ground, even as wind turns.
+    vec2 beach=shoreP-vec2(${width+14}.,${pierZ});
+    float strand=(1.-smoothstep(34.,48.,abs(beach.y)))*smoothstep(-.7,2.,aboveTide);
+    float span=max(length(dFdx(beach)),length(dFdy(beach)));
+    if(strand>.0){
+     float entrance=mix(smoothstep(1.19,1.8,abs(beach.y)),1.,smoothstep(21.86,25.,beach.x));
+     float shelf=1.-smoothstep(.25,3.5,beach.x+1.38*(lee-.5));
+     float rise=smoothstep(.025,.18,vGround.y);
+     float drift=vnoise(vec2(beach.x*.94+beach.y*.29+irregular*2.,beach.y*.105));
+     float trough=smoothstep(.39,.81,drift+.16*(lee-.5))*(1.-.66*rise);
+     float driftLine=entrance*strand*(1.-wet)*(1.-press.b);
+     diffuseColor.rgb*=1.+driftLine*(.087*rise-.19*trough-shelf*(.11+.21*grit));
+     // Shell chips in intermittent strands near the boardwalk and
+     // high-water line. Subpixel flecks merge into the existing grit.
+     float bed=max(shelf*.75,max(deposits,wrack))*smoothstep(.35,.73,wash+.27*grit);
+     if(bed>.05&&span<.026){
+      vec2 cell=beach*vec2(9.37,10.61);
+      vec2 tile=floor(cell);
+      float seed=hash21(tile);
+      vec2 chip=fract(cell)-.5-.56*(vec2(hash21(tile+17.),hash21(tile-9.))-.5);
+      chip.x+=chip.y*(seed*1.6-.8);
+      float rim=abs(length(chip*vec2(1.,1.41))-(.059+.061*seed));
+      float flake=1.-smoothstep(.027,.067+span*2.,rim);
+      flake*=smoothstep(-.07,.04,chip.y*sign(seed-.75))*(1.-smoothstep(.005,.026,span));
+      flake*=smoothstep(.53,.68,seed);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.706,.56),flake*bed*driftLine*.82);
+     }
+    }
     `;
  // The road and sea share this capture. On High, ease an escaping ripple
  // back to the undistorted ray on that axis. Clamping every escaping ripple
@@ -106,7 +135,9 @@ globalThis.CoastalSwellReview=(()=>{
     if(reflOn>.5&&vMirror.w>=.001){
      vec4 uv=vMirror;
      vec3 perturbed=(viewMatrix*vec4(seaNormal-vec3(0.,1.,0.),0.)).xyz;
-     uv.xy+=perturbed.xy*.046*uv.w;
+     // Keep the specular contact at a pile foot. Let the undisturbed
+     // projection take over smoothly within its narrow meniscus.
+     uv.xy+=perturbed.xy*.046*uv.w*(1.-pileShade);
      vec2 inFrame=uv.xy/uv.w;
      vec2 margin=min(inFrame,1.-inFrame);
      float edge=min(margin.x,margin.y),capture=1.;
@@ -130,9 +161,19 @@ globalThis.CoastalSwellReview=(()=>{
     float spread=mix(206.,64.,blur);
     float sunTrail=pow(max(dot(rayToSky,uSun),0.),spread)*smoothstep(-.012,.075,uSun.y);
     float moonTrail=pow(max(dot(rayToSky,uMoon),0.),spread*.75);
+    // The sea already receives the normal shadow pass. Only the added
+    // solar/lunar glint bypasses it. Test the light path against the
+    // deck underside, leaving the captured beam and pile colours alone.
+    if(sunTrail+moonTrail>.0001){
+     vec2 sunHit=p+uSun.xz*((1.527-vSea.y)/max(.001,uSun.y));
+     vec2 moonHit=p+uMoon.xz*((1.527-vSea.y)/max(.001,uMoon.y));
+     vec2 sunGap=abs(sunHit-vec2(${width+95}.,${pierZ}))-vec2(55.,4.);
+     vec2 moonGap=abs(moonHit-vec2(${width+95}.,${pierZ}))-vec2(55.,4.);
+     sunTrail*=smoothstep(-.065,.065,max(sunGap.x,sunGap.y));
+     moonTrail*=smoothstep(-.065,.065,max(moonGap.x,moonGap.y));
+    }
     vec3 shine=uSunlight*sunTrail*1.62+vec3(.19,.25,.35)*moonTrail*uMoonLight*(1.-uDay);
     gl_FragColor.rgb+=shine*(1.-bubbles)*(1.-.73*uMist)*(spread/206.);
-    gl_FragColor.rgb*=1.-.39*pierCover-.15*pileShade;
     `;
  return {foam,slopes,sand,reflection,glint};
 })();

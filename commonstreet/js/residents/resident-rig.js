@@ -228,5 +228,5 @@ globalThis.ResidentRig = (() => {
       }
     };
   }
-  return { install };
+  return { install, pairs };
 })();

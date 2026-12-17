@@ -30,6 +30,32 @@ function addDomesticFittings(c,l,room,yaw,place){
   place('breakfast-tray',u,v,yaw,[.50,.244,.319],.244,.74);
   if(breadth>3.62)place('seat',u-sign*.77,v,yaw+Math.PI,[.47,.85,.49],.48);
  }
+ // In the narrow attic flats leave a continuous aisle against the
+ // central partition. The window desk stays beyond the hall door swing.
+ if(l.owner?.pitched&&l.owner.levels[0]?.residential&&breadth<=3.3&&v1-v0>10){
+  const mid=(v0+v1)/2,u=edge-sign*.496,at=suitePoint(c,u,mid);
+  const variant=(l.owner.address+(sign===1?1:0))%3;
+  if(variant===1){
+   const desk=place('workstation',u,mid,yaw,[1.34,1.28,.71],.76);
+   const shade=appliancePoint(desk,.435,-.096);
+   desk.light={...shade,y:l.y0+1.21,floorY:l.y0,colour:0xffdfaf,reach:4.72,intensity:1.1};
+  }else{
+   const top=l.y0+.775,planks=INTERIORS.materials.wood;
+   const board=(a,b,r,s,y,h)=>{
+    const x=u-sign*a,z=u-sign*b;
+    const bounds=orientedRect(c.alongX,Math.min(x,z),Math.max(x,z),mid+r,mid+s);
+    (l.fittedSolids??=[]).push(partBox(bounds,y,h,'furniture',planks));
+   };
+   board(-.342,.342,-.842,.842,top-.051,top);
+   for(const end of [-.74,.74])board(-.279,.279,end-.029,end+.029,l.y0,top-.051);
+   const set=variant?['cactus','laptop','phone']:['lamp','book','mug'];
+   for(const [i,kind] of set.entries()){
+    const p=appliancePoint({...at,yaw},(i-1)*.536,-.033);
+    globalThis.CityObjects?.place({kind,...p,y:top,yaw:yaw+.12*(i-1)});
+   }
+  }
+  place('seat',u-sign*.728,mid,yaw+Math.PI,[.46,.87,.51],.48);
+ }
  const depth=BATH_DEPTH,width=1.90,direction=bathroomDirection(breadth,doorV,v0,v1);
  if(!direction)return;
  const end=direction===1?v0:v1;

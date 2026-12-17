@@ -14,9 +14,15 @@
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/launch.css">
 <link rel="icon" href="tex/harbor-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/residents.css"></head><body>
+<link rel="stylesheet" href="css/residents.css">
+<link rel="stylesheet" href="css/play-controls.css"></head><body>
 <canvas id="c" tabindex="-1"></canvas>
+<div id="choicePanel" hidden>
+ <strong id="choiceTitle"></strong><div role="listbox" id="choiceList" aria-labelledby="choiceTitle"></div>
+ <small>← → Select　 Enter Confirm　 Esc Cancel</small>
+</div>
 <div id="ui" hidden>
+  <div id="aimOverlay" hidden aria-hidden="true"></div>
   <div id="tl">
    <div class="balance">
     <div id="cash">$0</div>
@@ -31,17 +37,16 @@
    <a id="districtReturn" href="workshop.html#streets" hidden><b></b><span></span></a>
   </div>
   <div id="hudTools" role="group" aria-label="City controls">
-    <button id="residentsButton" type="button" aria-label="Residents" title="Residents"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.5"/><path d="M2 20c0-7.6 15-7.6 15 0M16 4.8a3.5 3.5 0 0 1 0 6.5M17.6 14.9q4.4 1.2 4.4 5.1"/></svg><span>Residents</span></button>
     <select id="graphicsHud" aria-label="Graphics quality" title="Graphics quality"></select>
-    <button id="sound" type="button" aria-label="Sound" aria-pressed="false" title="Sound off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-mute" d="m16 10 4 4m0-4-4 4"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span id="soundState" hidden>Sound off</span></button>
+    <button id="sound" type="button" aria-label="Sound" aria-pressed="false" title="Sound off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-mute" d="m16 10 4 4m0-4-4 4"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span id="soundState">Sound off</span></button>
   </div>
-  <div id="tr"><div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div id="heat"><i></i></div><div id="evade"><i></i></div><button id="mapOpen" type="button" aria-label="Open city map" aria-haspopup="dialog" aria-controls="cityMap" title="Open city map"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas></button><div id="streetName" aria-live="off"></div><div id="wep">FISTS <small></small></div></div>
+  <div id="tr"><div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div id="heat"><i></i></div><div id="evade"><i></i></div><button id="mapOpen" type="button" aria-label="Open city map" aria-haspopup="dialog" aria-controls="cityMap" title="Open city map"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas></button><div id="streetName" aria-live="off"></div><div id="wep" role="button" tabindex="0" aria-label="Switch equipment">Fists <small></small></div><button type="button" id="aimToggle" hidden aria-pressed="false" title="Hold Q or right-click, or tap to toggle">Aim</button></div>
   <div id="toast"></div><div id="banner"></div>
   <div id="prog"><span>ROBBING…</span><div class="bar"><i></i></div></div>
   <div id="speedo">0<small>KM/H<span id="roadLimit"></span></small><div id="driveIdentity"><button id="signalLeft" type="button" aria-label="Left turn signal" aria-pressed="false" title="Left turn signal ([)">◀</button><span id="vehicleName"></span><button id="signalRight" type="button" aria-label="Right turn signal" aria-pressed="false" title="Right turn signal (])">▶</button></div></div>
   <div id="joy"><div id="knob"></div></div>
-  <div id="interaction" hidden><kbd>C</kbd><span></span></div>
-  <div id="btns"><button id="bSprint">SPRINT</button><button id="bWep">WEAPON</button><button id="bAct">ENTER</button><button id="bFire">PUNCH</button></div>
+  <div id="interaction" hidden><kbd>C</kbd><span id="actionName"></span></div>
+  <div id="btns"><button id="bSprint">SPRINT</button><button id="bWep">WEAPON</button><button id="bAct" hidden>C</button><button id="bFire">PUNCH</button></div>
 </div>
 <button id="caseReturn" hidden type="button">Return to player</button>
 <div id="caseCaption" hidden><strong></strong><span></span></div>
@@ -72,7 +77,7 @@
     <p id="mapQuestion" aria-live="polite"></p>
     <div class="map-confirm-actions">
      <button id="mapCancel" type="button">Cancel</button>
-     <button id="mapGo" type="button">Yes, travel</button>
+     <button id="mapGo" type="button">Travel</button>
     </div>
    </div>
    <p id="mapStatus" role="status"></p>
@@ -134,15 +139,19 @@
    <header><h2 id="keyGuideTitle">Controls</h2><button class="dismiss" aria-label="Close controls">×</button></header>
    <p>Use the arrow keys or on-screen stick to walk and drive. Turn with left and right. Drag to look around.</p>
    <dl>
-    <div><dt>Interact, enter or leave</dt><dd>C</dd></div>
-    <div><dt>Set down or gently toss</dt><dd>C / X + C</dd></div>
-    <div><dt>Sprint or handbrake</dt><dd>X</dd></div>
+    <div><dt>Auto-run / auto-drive</dt><dd>Tap Shift to toggle</dd></div>
+    <div><dt>Walk → run → stop on foot</dt><dd>Tap Control</dd></div>
+    <div><dt>Steer / cancel auto-drive</dt><dd>← → / ↓ brakes</dd></div>
+    <div><dt>Jump / toss / handbrake</dt><dd>X</dd></div>
+    <div><dt>Aim</dt><dd>Hold S, release, WASD · Q exits</dd></div>
+    <div><dt>Interact / more</dt><dd>Tap / hold C</dd></div>
+    <div><dt>Choose</dt><dd>Arrows · Enter · Esc</dd></div>
     <div><dt>Camera view</dt><dd>V</dd></div>
     <div><dt>Show or hide HUD</dt><dd>H</dd></div>
     <div><dt>Turn signals</dt><dd>[ &nbsp; ]</dd></div>
     <div><dt>Exit a car at a service bay</dt><dd>E</dd></div>
     <div><dt>Punch or shoot</dt><dd>Space</dd></div>
-    <div><dt>Switch weapon</dt><dd>Z</dd></div>
+    <div><dt>Switch / choose equipment</dt><dd>Tap / hold Z</dd></div>
    </dl>
    <p>Open the radar to travel, set the time or change the weather.</p>
   </form>
@@ -172,6 +181,7 @@
 <script src="js/residents/resident-assets.js"></script>
 <script src="js/residents/resident-motion.js"></script>
 <script src="js/residents/resident-rig.js"></script>
+<script src="js/residents/street-wardrobe.js"></script>
 <script src="js/residents/resident-cast.js"></script>
 <script src="js/residents/resident-contact.js"></script>
 <script src="js/residents/pavement.js"></script>
@@ -180,6 +190,8 @@
 <script src="js/residents/miro.js"></script>
 <script src="js/residents/ivy.js"></script>
 <script src="js/residents/suki.js"></script>
+<script src="js/residents/mavis-hands.js"></script>
+<script src="js/residents/mavis.js"></script>
 <script src="js/residents/resident-directory.js"></script>
 <script src="js/places/wash-trial.js"></script>
 <script src="js/residents/ida-study.js"></script>
@@ -192,6 +204,7 @@
 <script src="js/core.js"></script>
 <script src="js/ui/district-test.js"></script>
 <script src="js/city-view.js"></script>
+<script src="js/streets/static-buffers.js"></script>
 <script src="js/streets/opaque-layer.js"></script>
 <script src="js/city-textures.js"></script>
 <script src="js/environment/atmosphere.js"></script>
@@ -205,7 +218,11 @@
 <script src="js/residents/chars.js"></script>
 <script src="js/residents/stock-stride.js"></script>
 <script src="js/residents/player-wardrobe.js"></script>
+<script src="js/residents/player-transfers.js"></script>
+<script src="js/residents/player-driver.js"></script>
+<script src="js/residents/player-actions.js"></script>
 <script src="js/residents/player-study.js"></script>
+<script src="js/buildings/residential.js"></script>
 <script src="js/world.js"></script>
 <script src="js/places/harbor.js"></script>
 <script src="js/places/quay-review.js"></script>
@@ -224,6 +241,7 @@
 <script src="js/streets/roads.js"></script>
 <script src="js/streets/road-review.js"></script>
 <script src="js/streets/street-plan.js"></script>
+<script src="js/streets/peninsula.js"></script>
 <script src="js/streets/street-surface.js"></script>
 <script src="js/streets/street-signals.js"></script>
 <script src="js/streets/city-traffic.js"></script>
@@ -236,6 +254,7 @@
 <script src="js/buildings/bank-hall.js"></script>
 <script src="js/buildings/bookseller.js"></script>
 <script src="js/buildings/shop-geometry.js"></script>
+<script src="js/buildings/atlas-desk.js"></script>
 <script src="js/places/hospitality-review.js"></script>
 <script src="js/buildings/civic-lobby.js"></script>
 <script src="js/buildings/verve-studio.js"></script>
@@ -259,6 +278,8 @@
 <script src="js/places/exercise-room.js"></script>
 <script src="js/places/exercise-fit.js"></script>
 <script src="js/places/fitness.js"></script>
+<script src="js/places/seabright-hall.js"></script>
+<script src="js/places/palm-hospitality.js"></script>
 <script src="js/places/vinyl-lift.js"></script>
 <script src="js/places/shore-shops.js"></script>
 <script src="js/places/palm-corner.js"></script>
@@ -277,10 +298,13 @@
 <script src="js/environment/swell-review.js"></script>
 <script src="js/environment/pier-review.js"></script>
 <script src="js/environment/coast.js"></script>
+<script src="js/environment/flotation.js"></script>
+<script src="js/scenery/soundings.js"></script>
 <script src="js/places/coastal-scenery.js"></script>
 <script src="js/places/dock-yard.js"></script>
 <script src="js/places/lighthouse.js"></script>
 <script src="js/places/door-reach.js"></script>
+<script src="js/environment/soundscape.js"></script>
 <script src="js/game.js"></script>
 <script src="js/police/department.js"></script>
 <script src="js/places/headquarters.js"></script>
@@ -292,6 +316,8 @@
 <script src="js/police/case-camera.js"></script>
 <script src="js/ui/frame-profile.js"></script>
 <script src="js/ui/launch.js"></script>
+<script src="js/ui/aim-view.js"></script>
+<script src="js/buildings/traversal.js"></script>
 <script src="js/main.js"></script>
 <script src="js/ui/city-map.js"></script>
 <script src="js/ui/draw-audit.js"></script>

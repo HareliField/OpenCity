@@ -61,7 +61,7 @@ async function simulate(query){
  for(const name of ('initAwnings initSigns initStreetMaterials initPaving initInteriors initWorksMaterials '+
   'initRetailFascias initShopArchitecture plainBox setSurfaceRepeat streetProps streetDetails '+
   'planUpperRooms installFireEscapes finishBuildingProxies flushBuckets setLoad buildWorksGallery '+
-  'buildServiceGraph updateServiceGraph installCityServices sampleBeachRelief buildCityDetail buildBeachSection beach '+
+  'buildServiceGraph updateServiceGraph installCityServices sampleBeachRelief buildCityDetail buildBeachSection beach buildHarbor buildCoastalWater '+
   'skyline buildFreightTerminal buildDockYard installDecorations finishCityDetail buildGradeRoads '+
   'finishStreetDetails plantTrees buildTrafficLights initializeDoorMeshes surveyDriveways '+
   'buildSidewalk buildCarriageway utilityHardware stripeSegment intersectionMarkings loadCoveLayout').split(' '))g[name]=mark(name);
@@ -109,8 +109,13 @@ async function simulate(query){
   }
  }else{
   assert(!hits.buildBeachSection);
-  assert.equal(g.STATIC.length,4);
+  assert.equal(g.STATIC.length,area.key==='quay'?3:4);
  }
+ assert.equal(!!hits.buildHarbor,area.key==='quay');
+ if(area.key==='quay'){
+  assert.equal(hits.buildCoastalWater[0][0],area.bounds);
+  assert(g.STATIC.every(r=>r.x1<=1038),'test rail closes dry paths only');
+ }else assert(!hits.buildCoastalWater);
  assert.equal(hits.ground,area.roadBounds);
  assert.equal(!!hits.loadCoveLayout,area.key==='cape');
  assert.equal(!!hits.buildWorksGallery,area.key==='water');

@@ -3,11 +3,11 @@ const LAW={
  anchor:new V3(),known:false,seen:false,lastSeen:-Infinity,scene:null,dispatchAt:0,spent:0,airSent:0,
  reports:[],incidents:[],recognition:new Map(),plates:new Map(),gunCalls:[],recentShots:new Map(),
  identityUntil:0,threatUntil:0,revision:0,checked:new Set(),nextRecognition:0,
- budgets:[0,3,5,8,11,14],activeLimit:[0,2,3,4,5,7],lastLevel:0
+ budgets:[0,4,7,10,13,16],activeLimit:[0,2,4,5,6,8],lastLevel:0
 };
 const WANTED_MAX=1350;
 const SEARCH_CHECKS=[0,2,3,3,4,4];
-const RECOGNITION_TIME=135;
+const RECOGNITION_TIME=205;
 
 function clearPoliceBlock(car){
  car.block=false;
@@ -17,7 +17,7 @@ function clearPoliceBlock(car){
 
 function resetDispatch(clearRecognition=true){
  LAW.known=LAW.seen=false;
- LAW.scene=null;LAW.reports.length=LAW.incidents.length=0;
+ LAW.incidentKind=null;LAW.scene=null;LAW.reports.length=LAW.incidents.length=0;
  if(clearRecognition){
   LAW.recognition.clear();LAW.plates.clear();LAW.gunCalls.length=0;LAW.recentShots.clear();
  }
@@ -74,10 +74,10 @@ function rememberPlate(plate){
 function recordOffence(amount,x,z,property,y,threat=false){
  heat=Math.min(WANTED_MAX,Math.max(TH[1],heat+amount));
  const at=new V3(x,y,z);
- if(!LAW.known)LAW.dispatchAt=time+(property?1.4:.7);
+ if(!LAW.known)LAW.dispatchAt=time+(property?.45:.18);
  LAW.scene=at;
  updateSearchLead(at);
- LAW.identityUntil=time+12;
+ LAW.identityUntil=time+24;
  if(threat)LAW.threatUntil=time+55;
 }
 
@@ -98,8 +98,9 @@ function offenceReport(incident,from,at,plate,primary=false,lead=at){
  if(!first&&incident.threat)LAW.threatUntil=time+55;
  if(plate)rememberPlate(plate);
  if(first){
+  LAW.incidentKind=incident.kind;
   updateSearchLead(lead);
-  LAW.identityUntil=time+12;
+  LAW.identityUntil=time+24;
  }
 }
 
@@ -126,7 +127,7 @@ function trackWitness(ped,plate){
 function queueOffenceCall(incident,ped,lead,plate){
  if(!ped.personId||incident.queued.has(ped.personId))return;
  incident.queued.add(ped.personId);
- LAW.reports.push({incident,ped,id:ped.personId,lead,plate,due:time+(incident.property?3.1:2.2)});
+ LAW.reports.push({incident,ped,id:ped.personId,lead,plate,due:time+(incident.property?1.45:1.05)});
 }
 
 function fileWitnessReport(amount,x,z,immediate=false,property=false,options={}){
@@ -171,7 +172,7 @@ function reportGunfire(shooter){
  const call={at:{x:at.x,y:at.y,z:at.z},subject:identified?id:null,caller,callerId:caller?.personId,
   from:observation.officers?'Patrol observation':'911',plate:identified?shooter.car?.plate:null};
  if(observation.officers){receiveGunfire(call);return;}
- LAW.gunCalls.push({...call,due:time+2.2});
+ LAW.gunCalls.push({...call,due:time+1.1});
 }
 
 function receiveGunfire(call){
@@ -221,8 +222,9 @@ function searchSector(anchor,radius,sector){
 function unitSearchTarget(unit){
  let search=unit.search;
  if(search?.revision!==LAW.revision){
-  const first=unit.sceneLead&&LAW.scene?LAW.scene:LAW.anchor;
-  search=unit.search={revision:LAW.revision,phase:0,goal:first.clone(),key:unit.sceneLead?'scene':'lead'};
+  const sceneCheck=unit.sceneLead&&LAW.scene&&!Number.isFinite(LAW.lastSeen);
+  const first=sceneCheck?LAW.scene:LAW.anchor;
+  search=unit.search={revision:LAW.revision,phase:0,goal:first.clone(),key:sceneCheck?'scene':'lead'};
  }
  return search.goal;
 }
@@ -287,8 +289,8 @@ function updateRecognition(){
   witness.wasVisible=recognized&&!plate;
   const newPlate=plate&&!LAW.plates.has(plate);
   if(!recognized||time<witness.next||LAW.seen||wanted&&!newPlate&&dist2(witness.last,target)<24)continue;
-  witness.next=time+18;witness.last=target.clone();
-  LAW.reports.push({ped,id,lead:target.clone(),plate,due:time+2.1});
+  witness.next=time+12;witness.last=target.clone();
+  LAW.reports.push({ped,id,lead:target.clone(),plate,due:time+.85});
  }
  for(const [id,until] of LAW.plates)if(until<=time)LAW.plates.delete(id);
  if(!wanted&&plate&&LAW.plates.has(plate)&&activePatrolSees(target,1)){
@@ -313,7 +315,7 @@ function deliverLawCalls(){
    if(!wanted)recordOffence(TH[1],call.lead.x,call.lead.z,false,call.lead.y);
    if(!LAW.seen)updateSearchLead(call.lead);
    if(call.plate)rememberPlate(call.plate);
-   LAW.identityUntil=time+12;
+   LAW.identityUntil=time+24;
    PoliceDepartment.radio('911','Witness recognized the suspect'+(call.plate?' in '+call.plate:'')+'. Updating the search.','sighting');
   }
  }
@@ -329,7 +331,7 @@ function activePatrolSees(target,level){
 
 function updateLaw(dt){
  deliverLawCalls();
- if(time>=LAW.nextRecognition){LAW.nextRecognition=time+.5;updateRecognition();}
+ if(time>=LAW.nextRecognition){LAW.nextRecognition=time+.25;updateRecognition();}
  wanted=levelOf(heat);
  if(wanted>LAW.lastLevel){banner(wanted);beep(500,.20,.09,'sawtooth');}
  LAW.lastLevel=wanted;
@@ -337,6 +339,9 @@ function updateLaw(dt){
  const target=player.car?.pos||player.pos;
  if(activePatrolSees(target,wanted)||wanted>=4&&helis.some(h=>!h.dead&&h.spotted))confirmContact(target);
  else{
+  // Every fresh loss of contact starts a new sweep. A cleared sector from
+  // the previous report cannot count towards this one.
+  if(LAW.seen){LAW.checked.clear();LAW.revision++;evadeT=0;}
   LAW.seen=false;
   if(!LAW.reports.length)evadeT+=dt;
   const quiet=LV.evade[wanted];
@@ -375,11 +380,11 @@ function serviceDispatch(){
  const closerStation=parked&&(!patrol||approachCost(parked)+22<approachCost(patrol));
  const responder=needMetro?stationResponder('swat')||patrol||stationResponder('police'):
   closerStation?stationResponder('police',parked)||patrol:patrol||stationResponder('police');
- LAW.dispatchAt=time+(wanted===1?4:2.5);
+ LAW.dispatchAt=time+(wanted===1?1.85:1.1);
  if(!responder)return;
  LAW.spent++;
  responder.dispatched=true;responder.sceneLead=active===0;responder.search=null;
- responder.radioAckAt=time+.9;
+ responder.radioAckAt=time+.35;
  PoliceDepartment.bindings.set(responder.officer.personId,'Responding');
- PoliceDepartment.radio('Dispatch',responder.officer.callSign+' · respond to the last reported location.',needMetro?'backup':'report');
+ PoliceDepartment.radio('Dispatch',responder.officer.callSign+' · '+(LAW.incidentKind||'Patrol request')+' · respond to the last reported location.',needMetro?'backup':'report');
 }

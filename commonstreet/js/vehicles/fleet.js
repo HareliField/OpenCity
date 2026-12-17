@@ -301,11 +301,11 @@ function updateDriverSteering(c){
 }
 
 function updateSeatedDriver(c){
- const role=c.driver && !c.dead && c.phys?c.driver:null;
+ const role=c.driver==='player' && !c.dead && c.phys?c.driver:null;
  if((c.seatedDriver?.role||null)===role){if(role)updateDriverSteering(c);return;}
  removeSeatedDriver(c);
  if(!role)return;
- const name=role==='player'?player.c.name:(c.civilianDriverName ||= pickChar('m'));
+ const name=player.c.name;
  const model=THREE.SkeletonUtils.clone(TPL[name].scene);
  model.updateMatrixWorld(true);
  const bones=nodeMap(model);
@@ -326,7 +326,7 @@ function updateSeatedDriver(c){
   if(name==='Construction_Male_01' && ['m111_tools','m111_opacity'].includes(o.material.name))o.visible=false;
  });
  c.mesh.add(model);
- c.seatedDriver={role,name,model,bones,angle:NaN};updateDriverSteering(c);globalThis.ResidentCast?.seat(c,c.seatedDriver);
+ c.seatedDriver={role,name,model,bones,angle:NaN};globalThis.StreetWardrobe?.dress(c.seatedDriver);updateDriverSteering(c);globalThis.ResidentCast?.seat(c,c.seatedDriver);
 }
 
 function addNeighborhoodCars(){

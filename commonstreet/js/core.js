@@ -83,7 +83,10 @@ function capturePlanar(rc,target,matrix,normal,point,windowFace){
   globalThis.VerveCrowd?.select(scene,rc);globalThis.VerveFittingView?.select(scene,rc);
   globalThis.CompactRender?.select?.(scene,rc,false);
   globalThis.CityView?.selectFull?.(rc,false);
-  renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);
+  if(!globalThis.VerveBackdrop?.draw(renderer,scene,rc,target,time)){
+   renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,rc);
+  }
+  globalThis.VerveFrame?.measure?.(scene,renderer,rc,windowFace);
   globalThis.VerveLens?.note(scene,windowFace?'glass':'wet');
  }
  finally{if(globalThis.CityView?.full)CityView.restoreEye();globalThis.CompactRender?.restore?.();globalThis.VerveFittingView?.restore();globalThis.VerveCrowd?.restore();globalThis.VerveOcclusion?.restore();globalThis.VerveShells?.restore();undo?.();renderer.setRenderTarget(prev);for(const o of hidden)o.visible=true;renderer.shadowMap.autoUpdate=shadow;}
@@ -118,8 +121,42 @@ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h
 float fbm2(vec2 p){return vnoise(p)*.55+vnoise(p*2.1+7.3)*.3+vnoise(p*4.3+3.1)*.15;}`;
 function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,REFL.uniforms,climateUniforms);sh.uniforms.uWet={value:opt.wet==null?1:opt.wet};
+  // Marina's static awnings are registered by palm-corner before first draw.
+  // Orient each strip along the hem, with positive y towards the street.
+  let hems='';
+  if(opt.paving&&!opt.inst&&typeof WEATHER_DETAIL!=='undefined'&&WEATHER_DETAIL){
+   for(const s of WEATHER_DETAIL.strips){
+    const r=weatherCeilings.find(b=>!b.radius&&b.x0>=s.x&&b.z0>=s.z&&
+     b.x1<=s.x+s.width*s.step&&b.z1<=s.z+s.depth*s.step);
+    if(!r)continue;
+    const south=s.dx===1,rect=south?[r.x0,r.x1,r.z0,r.z1]:[r.z0,r.z1,r.x0,r.x1];
+    hems+=`
+    wetHem(vWP.${south?'xz':'zx'},uWind.${south?'xy':'yx'},vec4(${rect.map(n=>n.toFixed(4))}),${r.h.toFixed(4)},roof,grain,facingUp,film,pool);`;
+   }
+  }
+  const splash=hems?`
+  uniform vec2 uWind;
+  void wetHem(vec2 p,vec2 wind,vec4 cloth,float top,float roof,float grit,float up,inout float film,inout float pool){
+   // Keep glass returns, higher decks and everything but the footway dry.
+   float left=cloth.x-p.x,right=p.x-cloth.y,side=max(left,right);
+   float front=p.y-cloth.w,depth=cloth.w-cloth.z;
+   float d=max(side,front/min(1.,depth));
+   if(d<-.4||d>.28||p.y<=cloth.z||vWP.y<.10||vWP.y>.24||up<=0.||uWetness<=0.)return;
+   if(roof>vWP.y+.25&&abs(roof-top)>.032)return;
+   // Wind drives splash under the lip. Coarser runoff paths and fine
+   // speckling stay fixed on the slab as it dries or the camera moves.
+   float inflow=mix(left>right?wind.x:-wind.x,-wind.y,smoothstep(-.06,.06,front-side));
+   float drive=uRain*smoothstep(0.,10.,inflow);
+   float paths=vnoise(p*vec2(4.3,6.1)),spots=vnoise(p*17.3);
+   float fringe=(paths-.5)*.20+(spots-.5)*.105+(grit-.5)*.046;
+   float soak=smoothstep(-.12,.09,d+fringe+.08*drive);
+   float drip=uRain*smoothstep(.48,.84,paths*.73+spots*.27)*(1.-smoothstep(.02,.19,abs(d)));
+   float margin=smoothstep(.04,.22,p.y-cloth.z);
+   film=mix(film,uWet*up*uWetness*soak,margin);
+   pool+=margin*(.13*drip-.15*(1.-soak));
+  }`:'';
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec4 vRU;uniform mat4 reflMat;').replace('#include <fog_vertex>','#include <fog_vertex>\nvec4 wp4=modelMatrix*vec4(transformed,1.);'+(opt.inst?'wp4=modelMatrix*instanceMatrix*vec4(transformed,1.);':'')+'vWP=wp4.xyz;vRU=reflMat*wp4;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec4 vRU;uniform sampler2D tRefl;uniform float reflOn;uniform float uWet,uWetness,uRain,uSnowCover,uSeconds,uLamp;'+COVER_SHADER+WETCODE)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec4 vRU;uniform sampler2D tRefl;uniform float reflOn;uniform float uWet,uWetness,uRain,uSnowCover,uSeconds,uLamp;'+COVER_SHADER+WETCODE+splash)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     float big=${opt.tint?'fbm2(vWP.xz*.06)':'.5'};
     float grain=${opt.paint?'vnoise(vWP.xz*34.)':'.5'};
@@ -135,9 +172,9 @@ function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
     float gutter=1.-smoothstep(.0,2.2,abs(min(grid.x,grid.y)-7.35));
     float pool=fbm2(tangent*vec2(.18,.39)+big*2.1)+big*.19+gutter*.15;
     pool+=.026*vnoise(tangent*vec2(1.6,3.4));
-    exposed=step(coverHeight(vWP.xz)-.25,vWP.y);
+    ${hems?'float roof=coverHeight(vWP.xz);exposed=step(roof-.25,vWP.y);':'exposed=step(coverHeight(vWP.xz)-.25,vWP.y);'}
     facingUp=smoothstep(.30,.87,inverseTransformDirection(normalize(vNormal),viewMatrix).y);
-    float film=uWet*exposed*facingUp*uWetness;
+    float film=uWet*exposed*facingUp*uWetness;${hems}
     pud=smoothstep(.49,.652,pool)*film;
     damp=film*(.74+.26*big);
     ${opt.road?`// Water collects in aggregate hollows first. As the road dries, each pool recedes at its edges.
@@ -175,7 +212,7 @@ function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
     diffuseColor.rgb*=mix(.46,.87,smoothstep(.30,.78,aggregate))*(1.-.26*trafficWear);`:''}`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     normal=normalize(mix(normal,normalize(vNormal),max(pud*.90,snow*.67)));
-    if(pud*uRain>.014){
+    if(pud*uRain${hems?'*exposed':''}>.014){
      vec2 tile=vWP.xz*3.5,cell=floor(tile),local=fract(tile)-.5;
      local-=.45*(vec2(hash21(cell+23.),hash21(cell+5.))-.5);
      float phase=fract(uSeconds*(1.65+.65*hash21(cell))+hash21(cell+49.));
@@ -272,9 +309,11 @@ function renderFrame(t){
   CityView.selectFull?.(camera,standardSun);
   if(!POST){renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
   if(!globalThis.StreetLayer?.draw(renderer,scene,camera,PP.main,t)&&
+     !globalThis.VerveBackdrop?.draw(renderer,scene,camera,PP.main,t,true)&&
      !globalThis.VerveDepth?.draw(renderer,scene,camera,PP.main)){
    renderer.setRenderTarget(PP.main);renderer.clear();renderer.render(scene,camera);
   }
+  globalThis.VerveFrame?.measure?.(scene,renderer,camera);
   globalThis.VerveLens?.note(scene,'main');
   mark?.(standardSun?'mainAndSun':'main');
  }finally{

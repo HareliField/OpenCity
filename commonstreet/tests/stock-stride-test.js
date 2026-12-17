@@ -5,7 +5,7 @@ const T=require('../lib/three.min.js'),V=T.Vector3;
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const main=read('js/main.js'),html=read('index.html'),source=read('js/residents/stock-stride.js');
 const ctx=vm.createContext({THREE:T,V3:V,CV:V,URLSearchParams,TextDecoder,window:{},self:{URL},console,
- scene:new T.Scene(),LOWSHADOW:false,cars:[],state:'play',play:true,W:1024,
+ scene:new T.Scene(),LOWSHADOW:false,cars:[],autoMove:null,state:'play',play:true,W:1024,
  carHitsBody:()=>null,collideWorld:()=>false,groundY:()=>.15});
 const run=s=>vm.runInContext(s,ctx);
 for(const [hostname,search] of [['localhost',''],['example.org','?stride=review'],['localhost','?stride=review&study=player']]){
@@ -22,7 +22,7 @@ function section(start,end){
  assert(i>0&&j>i);return main.slice(i,j);
 }
 const advance=run('(function(player,dt,jy,jx,sprint){globalThis.StockStride?.unpose();'+
- section('const yawTarget=Math.abs(jx)','if(play)globalThis.PierReview')+'})');
+ section('const yawTarget=Math.abs(jx)','if(play&&!player.jump)globalThis.PierReview')+'})');
 const loop=run('(function(elapsed,callback){'+section('const dt=Math.min(elapsed,.10)','step(dt/steps,window.commonstreetAgent')+'callback(dt/steps)}})');
 function asset(name){
  const data=JSON.parse(read('models/'+name+'.json'));

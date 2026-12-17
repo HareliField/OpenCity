@@ -313,6 +313,7 @@ globalThis.CityView=(()=>{
    const first=rows[0].mesh;
    const g=merge(rows.map(r=>r.mesh.geometry));
    packSurface(g,first.material);
+   if(full)globalThis.CityBuffers?.keep(g);
    const src=g.index.array.slice();
    g.index.setUsage(THREE.DynamicDrawUsage);
    let start=0;
@@ -341,6 +342,7 @@ globalThis.CityView=(()=>{
   }
   if(perEye)for(const row of plain){
    packSurface(row.mesh.geometry,row.mesh.material);
+   if(full)globalThis.CityBuffers?.keep(row.mesh.geometry);
    eyeBatch(row.mesh,row.spans);
   }
   records.length=0;records.push(...plain);

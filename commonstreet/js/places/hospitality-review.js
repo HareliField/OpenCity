@@ -36,16 +36,20 @@ globalThis.HospitalityReview=(()=>{
   return origin(plan)+(plan.station.z+.205-origin(plan))*f*f*(3-2*f);
  }
  function blocked(site,from,to,bodies=typeof PH==='undefined'?[]:PH.w?.bodies||[]){
-  const {X,y,Z,plan}=site,x=X+plan.station.x,min=Z+travel(plan,from)-.253,max=Z+travel(plan,to)+.253;
-  // Conservative swept bounds include a thin parcel and the moving tray.
+  const {X,y,Z,plan}=site,x=X+plan.station.x;
+  const start=Z+travel(plan,from),end=Z+travel(plan,to);
+  const min=Math.min(start,end)-.253,max=Math.max(start,end)+.253;
+  // Keep the brass guide, crockery and exposed utensil inside a shared
+  // clearance volume. Both broad and narrow phase use the same heights.
+  const floor=y+1.089,top=y+1.29;
   // Static building compounds include the rail supports themselves.
   for(const body of bodies){
    if(!body.mass||body.isTrigger||!body.collisionResponse)continue;
    const p=body.position,r=body.boundingRadius;
-   if(Math.abs(p.x-x)>r+.341||p.z<min-r||p.z>max+r||Math.abs(p.y-y-1.17)>r+.09)continue;
+   if(Math.abs(p.x-x)>r+.341||p.z<min-r||p.z>max+r||p.y<floor-r||p.y>top+r)continue;
    if(body.aabbNeedsUpdate)body.updateAABB();
    const {lowerBound:a,upperBound:b}=body.aabb;
-   if(a.x<x+.341&&b.x>x-.341&&a.y<y+1.235&&b.y>y+1.089&&a.z<max&&b.z>min)return true;
+   if(a.x<x+.341&&b.x>x-.341&&a.y<top&&b.y>floor&&a.z<max&&b.z>min)return true;
   }
   return false;
  }
