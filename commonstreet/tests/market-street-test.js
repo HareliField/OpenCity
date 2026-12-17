@@ -17,7 +17,7 @@ function part(id,a,b){
 load('buildings/shop-geometry');load('places/supply-review');
 run(`
  const V3=THREE.Vector3,scene=new THREE.Scene(),unitBox=new THREE.BoxGeometry(),m=new THREE.MeshStandardMaterial();
- const N=16,CELL=64,W=448,ROAD_SECTIONS={local:{parking:7}},STATIC=[],PROPS={},PROPSPOTS=[],BUILDING_FITTINGS={lamps:[]};
+ const N=16,CELL=64,HALF=8,W=448,ROAD_SECTIONS={local:{parking:7}},STATIC=[],PROPS={},PROPSPOTS=[],BUILDING_FITTINGS={lamps:[]};
  const blocks=Array.from({length:N*N},(_,k)=>({i:k>>4,j:k%16,bld:[],residual:[]}));
  const state='play',shopOpen=false,robbing=false,player={pos:new V3(),cash:9,hp:80};
  const messages=[],toast=s=>messages.push(s),lin=c=>new THREE.Color(c).convertSRGBToLinear();

@@ -8,19 +8,18 @@ const read=url=>fs.readFileSync(fileURLToPath(new URL(url,baseURI)));
 const text=url=>read(url).toString();
 const search='?district=verve&revision=street&laundry=trial&ida=review';
 const bytes=url=>{const b=read(url);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);};
-const flags=search.slice(1).split('&');
 const site=text('js/places/wash-fitting.js');
-for(const omitted of [...flags,'remote']){
- const location={hostname:omitted==='remote'?'example.org':'localhost',search:'?'+flags.filter(f=>f!==omitted).join('&')};
- const off={THREE,location,URLSearchParams,WashTrial:{},IdaStudy:{}};
+for(const omitted of ['IdaStudy','StreetWardrobe']){
+ const off={THREE,location:{hostname:'example.org',search:''},IdaStudy:{},StreetWardrobe:{}};
+ delete off[omitted];
  vm.runInNewContext(site,off);
  assert.equal(off.WashFitting,null);
  vm.runInNewContext(text('js/places/wash-house.js'),off);
  assert.equal(off.WashHouse.prime.name,'load');
 }
 const html=text('index.html');
-const scripts=['residents/ida-study','places/wash-fitting','places/wash-house'].map(name=>html.indexOf('js/'+name+'.js'));
-assert(scripts[0]>0&&scripts[0]<scripts[1]&&scripts[1]<scripts[2]);
+const scripts=['residents/street-wardrobe','residents/ida-study','places/wash-fitting','places/wash-house'].map(name=>html.indexOf('js/'+name+'.js'));
+assert(scripts[0]>0&&scripts[0]<scripts[1]&&scripts[1]<scripts[2]&&scripts[2]<scripts[3]);
 const blank=new Proxy({},{get:()=>()=>{}});
 const fetch=async url=>({ok:true,arrayBuffer:async()=>bytes(url)});
 let powered=true,blocked=false;
@@ -54,7 +53,7 @@ section('game','function pushOut(','function indexStatic(');
 section('game','function traceBox(','function rayWorld(');
 run(text('js/world.js').split('\n').filter(s=>/^(function (sideFrame|lrect)\(|const (lpt|SIDEANG)=)/.test(s)).join('\n'));
 for(const name of ['vehicles/phys','streets/streets','buildings/access','buildings/interiors','city-works','scenery/city-fixtures',
- 'residents/resident-assets','residents/ida-study','places/wash-trial','places/wash-fitting','places/wash-house'])run(text('js/'+name+'.js'));
+ 'residents/resident-assets','residents/street-wardrobe','residents/ida-study','places/wash-trial','places/wash-fitting','places/wash-house'])run(text('js/'+name+'.js'));
 const {shop,door,panels,machines,world,block}=run(`
  PH.w=new CANNON.World();PH.mat.prop=new CANNON.Material();
  const block={i:3,j:5,bld:[],x0:200,x1:248,z0:328,z1:376},M=sideFrame(block,'E');

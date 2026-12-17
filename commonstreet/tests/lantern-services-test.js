@@ -15,7 +15,7 @@ const mounts=lane.lots.flatMap(({x0})=>[2,10,17,25,37].flatMap(dx=>
 const scene=new THREE.Scene();
 const ctx=vm.createContext({THREE,CANNON,scene,location:{hostname:'localhost',search:'?city=compact'},
  URLSearchParams,qp:new URLSearchParams('?hour=12'),matchMedia:()=>({matches:false}),
- STATIC:[],W:448,N:16,CELL:64,V3:THREE.Vector3,PROPS:{glow:null},REFL:{uniforms:{}},
+ STATIC:[],W:448,N:16,CELL:64,HALF:8,V3:THREE.Vector3,PROPS:{glow:null},REFL:{uniforms:{}},
  blocks:Array.from({length:256},(_,i)=>({i:Math.floor(i/16),j:i%16,bld:[]})),
  PH:{mat:{concrete:new CANNON.Material()},w:new CANNON.World()},PHYS_GROUP:{world:1},CV:CANNON.Vec3,
  cellKey:(x,z)=>Math.floor(x/64)*16+Math.floor(z/64),groundY:()=>lane.ground,forDoorsNear(){},

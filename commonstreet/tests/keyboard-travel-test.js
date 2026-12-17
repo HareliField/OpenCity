@@ -9,6 +9,7 @@ function section(start,end){
 const handlers={},player={car:null,yaw:0,c:{},pos:{y:0}},ctx=vm.createContext({
  player,robbing:false,keys:{},inp:{jx:0,jy:0},state:'play',shopOpen:false,caseCamera:{},cityMap:{},agentInput:null,
  addEventListener:(name,fn)=>handlers[name]=fn,HTMLSelectElement:class{},HTMLButtonElement:class{},
+ Traversal:{interaction:()=>null,jump:p=>{p.jump={}},reset:p=>{p.jump=null}},
  clamp:(v,min,max)=>Math.max(min,Math.min(max,v))
 });
 vm.runInContext(section('let autoMove=', 'function toggleHUD()')+

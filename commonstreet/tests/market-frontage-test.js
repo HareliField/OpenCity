@@ -29,7 +29,7 @@ function build(review){
  }
  run(`
   const V3=THREE.Vector3,scene=new THREE.Scene(),m=new THREE.MeshStandardMaterial(),MAT={darkMetal:new THREE.MeshStandardMaterial(),whiteMetal:m,roof:m,stone:m,metal:m};
-  const CELL=64,N=16,STATIC=[],ROAD_SECTIONS={local:{parking:7}},STREET={materials:{}},PROPSPOTS=[];
+  const CELL=64,N=16,HALF=8,W=N*CELL,STATIC=[],ROAD_SECTIONS={local:{parking:7}},STREET={materials:{}},PROPSPOTS=[];
   const blocks=Array.from({length:256},(_,i)=>({i:i>>4,j:i%16,bld:[],residual:[]}));
   const lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,lin=c=>new THREE.Color(c).convertSRGBToLinear(),groundY=()=>.17;
   const facadePlane=noop,caseCamera={focus:new V3(351,1,370)},QUALITY={level:2};
