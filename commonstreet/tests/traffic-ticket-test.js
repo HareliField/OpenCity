@@ -151,12 +151,16 @@ run(`
  const foot={team:'law',officer:PoliceDepartment.staff[0],kind:'cop',pos:new V3(125.35,0,263),
   c:{yaw:0,root:{visible:true,position:new V3()}}};
  cops.push(foot);
- let arrest=0;
+ player.c={punch:-1};player.hp=100;player.arrestT=0;
+ let arrest=0,knocked=false;
+ function knockPlayer(){knocked=true;player.down=2.6;player.spd=0;}
+
  for(let i=0;i<600&&arrest<4.2;i++){
   time+=dt;player.pos.z+=player.spd*dt;player.arrestContact=false;
   updUnits(cops,dt);
+  if(!knocked)assert(!player.arrestContact,'running past an officer cannot trigger arrest');
   arrest=player.arrestContact?arrest+dt:0;
  }
- assert(arrest>=4.2,'a one-star officer can catch and restrain a sprinting suspect');
+ assert(knocked&&arrest>=1.05,'a one-star officer must knock down a runner before restraining them');
  console.log('Vehicle and foot pursuits, threat-gated fire and timed street closure passed.');
 `);

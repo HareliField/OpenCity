@@ -133,7 +133,8 @@ globalThis.Soundscape=(()=>{
   const wind=loop('lowpass',350,.7),rainL=loop('bandpass',2950,.13),rainR=loop('bandpass',3900,.87);
   const road=loop('lowpass',720,.22),spray=loop('bandpass',3400,.41),skid=loop('bandpass',1450,.54);
   const fundamental=tone('triangle'),exhaust=tone('sine'),intake=tone('triangle');
-  const rotor=loop('lowpass',180,.67);
+  const rotor=loop('lowpass',180,.67),slush=loop('bandpass',1170,.31),body=loop('lowpass',270,.58);
+  const patrol=[tone('sine'),tone('sine')];
   const traffic=Array.from({length:5},(_,i)=>({
    motor:tone('triangle'),tyre:loop('bandpass',650,.025+i*.155),
    siren:i<2?tone('triangle'):null,car:null
@@ -149,7 +150,8 @@ globalThis.Soundscape=(()=>{
    const wet=Math.max(shelter?0:w.wetness,globalThis.VerveSite?.sample?.(p.x,p.z)?.wetness||0);
    const snow=shelter?0:w.snowCover;
    wind(outside*(.035+w.gust*.009+w.snow*.04),.18*Math.sin(t*.46),175+w.gust*24);
-   rainL(w.rain*.103*outside,-.81);rainR(w.rain*.094*outside,.81);
+   rainL(w.rain*.098*outside,-.74,2530+460*Math.sin(t*.56));rainR(w.rain*.095*outside,.74,3200+530*Math.cos(t*.37));
+   slush((w.snow*.042+w.rain*.078)*Math.sqrt(outside),.22*Math.cos(t*.8),630+w.rain*560);
    if(w.rain>.04&&t>=dropAt){
     play('drop',outside*w.rain*.074,Math.random()*2-1,.74+Math.random()*.69);
     dropAt=t+(.045+Math.random()*.21)/w.rain;
@@ -168,7 +170,7 @@ globalThis.Soundscape=(()=>{
      const strength=.11+.095*unit(player.spd/6),pitch=.94+side*.043+Math.random()*.052;
      if(!water)play('heel',strength*(1-.66*snow),side*.16,pitch);
      if(snow>.06&&!water)play('crunch',strength*snow,side*.22,pitch);
-     if(water||wet>.09)play('splash',water?.21:strength*wet*.65,side*.23,pitch*1.24);
+     if(water||wet>.09)play('splash',water?.21:strength*wet*(.66+.54*unit(player.spd/6)),side*.23,pitch*1.24);
     }
    }else stride=.65;
    const cycle=globalThis.CycleRide?.current;
@@ -179,6 +181,7 @@ globalThis.Soundscape=(()=>{
    fundamental(motor?.065+load*.052:0,0,hz);
    exhaust(motor?.055+load*.036:0,-.11,hz*.5);
    intake(motor?.015+load*.039:0,.13,hz*2.01);
+   body(motor?.108*load+.046*pace:0,0,154+hz*1.18);
    road(.19*Math.sqrt(pace),-.24,320+920*pace);
    spray(.15*pace*(wet+.15),.34,2200+1750*pace);
    skid((c?.sliding||cycle?.skid)&&speed>5?.17:0,0,1040+pace*970);
@@ -212,7 +215,7 @@ globalThis.Soundscape=(()=>{
    }
    for(let i=0;i<traffic.length;i++){
     const v=traffic[i],item=assigned[i];
-    if(!item){v.motor(0);v.tyre(0,0);v.siren?.(0);v.car=null;continue;}
+    if(!item){v.motor(0);v.tyre(0,0);v.siren?.(0);patrol[i]?.(0);v.car=null;continue;}
     const {car,d,pan,siren}=item,s=Math.abs(car.speed||0);
     const approach=v.car===car?(v.last-d)/Math.max(dt,.001):0;
     v.car=car;v.last=d;
@@ -220,8 +223,11 @@ globalThis.Soundscape=(()=>{
     const gain=outside*unit(1-d/68)/(1+d*.115);
     v.motor(gain*.075,pan,(56+Math.min(s,36)*3.8)*doppler);
     v.tyre(gain*unit(s/18)*(.14+.16*w.wetness),pan,560+unit(s/24)*(920+1300*w.wetness));
-    v.siren?.(siren?outside*.085*unit(1-d/155)/(1+d*.035):0,pan,
-     (795+275*Math.sin(t*(i?9.4:2.85)+i))*doppler);
+    const yelp=d<23||i===1,phase=t*(yelp?11.7:2.24)+i;
+    const hz=(842+306*Math.sin(phase)+32*Math.sin(phase*2))*doppler;
+    const sirenLevel=siren?outside*.073*unit(1-d/155)/(1+d*.035):0;
+    v.siren?.(sirenLevel,pan,hz);
+    patrol[i]?.(sirenLevel*.23*unit(1-d/105),pan,2.006*hz);
    }
   }
   function mute(){

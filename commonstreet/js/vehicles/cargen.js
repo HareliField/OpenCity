@@ -66,6 +66,37 @@ function carGeo(type){if(CARGEO[type])return CARGEO[type];const s=CARSPEC[type],
  /* mirrors + handles */
  const box=(m,cx,cy,cz,sx,sy,sz)=>{const g=new THREE.BoxGeometry(sx,sy,sz);g.translate(cx,cy,cz);const b0=pos.length/3,P=g.attributes.position.array,I=g.index.array;for(let i=0;i<P.length;i++)pos.push(P[i]);for(let i=0;i<P.length/3;i++)uv.push(.5,.5);for(let i=0;i<I.length;i++)idx[m].push(I[i]+b0);g.dispose();};
  if(s.form)fleetTrim(s,pr,zf,flat,box,pos,uv,idx);
+ // Batch fitted parts into the same indexed body, including the municipal fleet.
+ const freight=['van','amb','swat'].includes(type),patrol=type==='police';
+ const base=s.gc+.074;
+ for(const sign of [-1,1]){
+  box(2,sign*(W2-.028),base+.043,0,.078,.076,2*(s.wb-s.wr-.074));
+  for(let j=0;j<7;j++){
+   const z=zg0+.15+(zg3-zg0-.3)*(j+.5)/7,sec=pr.sect(z);
+   if(sec.g<.55||s.form==='roadster')continue;
+   box(2,sign*(sec.wB*.985),sec.bl+.009,z,.028,.034,(zg3-zg0-.3)/7+.003);
+  }
+  if(freight){
+   box(2,sign*.023,1.21,-h*.997,.016,1.785,.015);
+   for(const height of [.69,1.69])box(2,sign*W2*.83,height,-h*.997,.082,.095,.056);
+   box(2,sign*.25,.966,-h*.997-.018,.239,.05,.028);
+   flat(4,sign>0?.783:-.906,sign>0?.906:-.783,.69,1.47,-zf-.01,0);
+  }
+  if(patrol){
+   box(2,sign*.378,.512,zf+.079,.047,.42,.086);
+   box(4,sign*.42,.57,-zf-.018,.136,.026,.019);
+  }
+  if(!freight){
+   box(2,sign*.58,base+.057,-zf,.157,.077,.092);
+   box(1,sign*.58,base+.057,-zf-.045,.119,.046,.016);
+  }
+ }
+ if(patrol)for(const y of [.374,.619])box(2,0,y,zf+.097,.85,.043,.044);
+ if(!s.form){
+  for(let k=-5;k<=5;k++)box(2,k*.065,yN-.152,zf+.009,.025,.125,.035);
+  box(2,0,base+.151,zf+.011,.94,.086,.031);
+  if(!freight)box(4,0,s.hb+.056,zg0+.126,.238,.026,.061);
+ }
  const zm=zg3-.18,sm=pr.sect(zm);
  for(const sx of [1,-1]){
   box(2,sx*(sm.wB+.06),sm.bl+.065,zm,.14,.083,.17);

@@ -26,6 +26,20 @@ globalThis.PlayerStudy=(()=>{
   actions?.reset();
   owner=null;pose=null;
  }
+ let lastLook=null,wrist;
+ function fitLook(p){
+  const key=p.outfit||'Street jacket';
+  if(!lab||key===lastLook)return;
+  lastLook=key;
+  const dyes=key==='Canvas work coat'?[0xf5b576,0x948777]:key==='Tailored wool suit'?[0xd57087,0x676977]:null;
+  for(const name of ['Field','Collar','Twill']){
+   const mesh=lab.root.getObjectByName(name);if(!mesh?.material?.color)continue;
+   const m=mesh.material;m.userData.originalDye??=m.color.clone();
+   m.color.copy(m.userData.originalDye);
+   if(dyes)m.color.multiply(new THREE.Color(dyes[name==='Twill'?1:0]));
+   m.roughness=key==='Canvas work coat'?.94:name==='Twill'?.84:.74;
+  }
+ }
  function tick(dt,p,options){
   if(!lab)return;
   const c=p.c,seat=p.car?.seatedDriver;
@@ -44,6 +58,8 @@ globalThis.PlayerStudy=(()=>{
     (p.car?p.car.mesh:c.root).add(lab.root);
     lab.resetDrive();
    }
+   fitLook(p);
+   wrist??=lab.root.getObjectByName('Bip01_R_Hand');
    pose=extended?actions.step(dt,p,display.model,options):lab.advance(dt,p.pace||0);
    if(pose?.motion==='aim'&&c.gun?.visible){
     const hand=lab.root.getObjectByName('Bip01_R_Hand');
@@ -70,5 +86,5 @@ globalThis.PlayerStudy=(()=>{
   if(direction<0)return lab?-1.4:-1.85;
   return lab?lab.travel[sprint?'run':'walk'].speed:sprint?6.9:3.9;
  }
- return Object.freeze({prepare,tick,detach,info,speed,entering});
+ return Object.freeze({prepare,tick,detach,info,speed,entering,get hand(){return owner?wrist:null},get display(){return owner?lab.root:null}});
 })();

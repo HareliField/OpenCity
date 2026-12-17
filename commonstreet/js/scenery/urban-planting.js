@@ -189,16 +189,17 @@ globalThis.UrbanPlanting=(()=>{
    if(across.lengthSq()<.001)across.crossVectors(axis,up);
    across.setLength(span).applyAxisAngle(axis,(rnd()-.5)*2.12);
    normal.crossVectors(across,axis).normalize();
-   const bend=.088+.102*rnd(),curl=(rnd()-.5)*.31,twist=(rnd()-.5)*.32;
+   const bend=.124+.16*rnd(),curl=(rnd()-.5)*.42,twist=(rnd()-.5)*.51;
    const f=.77+rnd()*.38,gold=rnd()>.82;
    if(compact)compact.shoot(root,along,across,j/5,distant);
+   // Pinch the tip and curl the free edges away from the main stem.
    const count=near?9:5;
    for(let k=0;k<count;k++){
     const u=near?(k%3)*.5:uv.getX(j+k),t=near?Math.floor(k/3)*.5:1-uv.getY(j+k);
-    const v=u-.47;
+    const v=(u-.47)*(1-.20*t*t);
     sample.copy(root).addScaledVector(across,v).addScaledVector(along,t);
     sample.addScaledVector(normal,(4*t*(1-t)*bend+v*v*curl*1.8+v*t*twist)*span);
-    const light=f*(.73+t*.31);
+    const light=f*(.63+t*.41)*(.94+.13*axis.y);
     if(near){
      const id=near.vertex(sample.x,sample.y,sample.z,gold?0xf8e1ff:0xa4d3ff,light,u,t);
      if(k>=3&&k%3)near.quad(id-4,id-3,id,id-1);

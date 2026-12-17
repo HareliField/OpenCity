@@ -167,7 +167,7 @@ async function main(){
  cleanup(nearDoor);
  const bin=street.register(ctx.Esplanade,{type:'bin',x:20,z:8,variant:0,site:'test-bin'});
  p.pos.set(20,0,9);p.yaw=Math.PI;frame(.4);
- assert.equal(run('propInteraction(player.pos)').label,'NUDGE');
+ assert.equal(run('propInteraction(player.pos)'),null);
  for(const kind of ['Cup','Receipt']){
   const loose=bin.loose.find(r=>r.t===kind),b=loose.body;
   p.pos.set(b.position.x,0,b.position.z+.53);p.yaw=Math.PI;

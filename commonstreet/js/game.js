@@ -455,7 +455,7 @@ let heat=0,wanted=0,evadeT=0,state='loading',deadT=0,deadKind='',shake=0,camYaw=
 const TH=[0,10,62,155,380,1150];
 const LV={acc:[0,.34,.40,.47,.52,.57],dmg:[0,6,7,9,11,13],evade:[0,65,90,110,135,165],sees:[0,31,41,52,64,74],
  desc:['','LOCAL CHECK|A patrol is checking the report','MISDEMEANOR SEARCH|Patrols are canvassing the area','PRIORITY RESPONSE|Patrol supervisor · vehicle search','SWAT + HELICOPTER|Armored vans · searchlight tracking','CITYWIDE ALERT|Metro SWAT · air support']};
-const WEAP={fist:{n:'FISTS',rate:.42},pistol:{n:'PISTOL',rate:.27,dmg:34,acc:.85,range:45},smg:{n:'SMG',rate:.085,dmg:17,acc:.7,range:40},shotgun:{n:'SHOTGUN',rate:.9,dmg:30,acc:.9,range:18,pel:6}};
+const WEAP={fist:{n:'FISTS',rate:.42},pistol:{n:'PISTOL',rate:.27,dmg:34,acc:.85,range:45},smg:{n:'SMG',rate:.085,dmg:17,acc:.7,range:40},shotgun:{n:'SHOTGUN',rate:.9,dmg:30,acc:.9,range:23,pel:7},rifle:{n:"CARBINE",rate:.155,dmg:39,acc:.86,range:80},sniper:{n:"PRECISION",rate:1.35,dmg:105,acc:.98,range:164}};
 /* ---- HUD helpers ---- */
 const toastEl=$('toast');let toastT=0,bannerT=0;
 function toast(msg,ms=2000){globalThis.commonstreetAgentEvent?.('message',{text:msg});toastEl.textContent=msg;toastEl.classList.add('on');toastT=ms/1000;}
@@ -841,7 +841,7 @@ function killPed(p,vx,vy,vz,crimeIt,dropLoot=true){if(p.dead)return;p.dead=true;
 function hitPed(p,dmg,dx,dz,melee){if(p.dead)return;p.hp-=dmg;globalThis.commonstreetAgentEvent?.('damage',{target:p.personId,health:p.hp});const l=Math.hypot(dx,dz)||1;
  if(p.hp<=0){killPed(p,dx/l*(melee?3:4),melee?2:1.5,dz/l*(melee?3:4),false);registerIncident('Homicide',p.pos,{victim:p,handContact:melee,vehicle:player.car});crime(melee?30:37,p.pos.x,p.pos.z,false,{kind:'Homicide',threat:!melee});return;}
  crime(melee?3:10,p.pos.x,p.pos.z);
- if(p.c.resident&&p.hp<=30&&!p.c.body&&p.mode!=='gettingUp'&&globalThis.ResidentMotion?.duration('get_up')){
+ if((melee||p.c.resident&&globalThis.ResidentMotion?.duration('get_up'))&&p.hp<=30&&!p.c.body&&p.mode!=='gettingUp'){
   p.mode='fallen';p.downT=0;p.c.talk=p.c.guard=p.c.hands=0;delete p.c.residentTake;ragdoll(p.c,dx/l*1.4,.65,dz/l*1.4);return;
  }
  if(melee&&p.tough){p.mode='fight';p.fightCd=.6;}else{p.mode='flee';p.fleeT=rnd(5,8);const a=Math.atan2(p.pos.x-player.pos.x,p.pos.z-player.pos.z);p.fv.set(Math.sin(a),0,Math.cos(a));}p.pos.x+=dx/l*.25;p.pos.z+=dz/l*.25;}
@@ -882,6 +882,8 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
   }
   if(c.streetAsleep){scene.add(c.root);c.streetAsleep=false;}
   if(dP>240&&!p.streetHome&&!streetPedReserved(p)&&!LAW.recognition.has(p.personId)&&relocatePed(p,Math.random()<.22))continue;
+  // Accumulate elapsed animation time for distant walkers. Nearby reactions,
+  // hurt actors and street crossings still step at the physics cadence.
   const ox=p.pos.x,oz=p.pos.z;
   const walking=p.mode==='walk';
   if(p.mode==='stand'&&dP<32&&!p.c.talk)Pavement.glance(p,dt);
@@ -899,7 +901,7 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
   else if(p.mode==='fight'){const dx=player.pos.x-p.pos.x,dz=player.pos.z-p.pos.z,d=Math.hypot(dx,dz);c.guard=1;
    if(player.car||d>25||state!=='play'){p.mode='flee';p.fleeT=4;c.guard=0;}
    else if(d>1.25){p.pos.x+=dx/d*4.5*dt;p.pos.z+=dz/d*4.5*dt;collideWorld(p.pos,.3);}
-   else{p.fightCd-=dt;if(p.fightCd<=0){p.fightCd=rnd(.7,1.1);c.punch=0;if(Math.random()<.6){damagePlayer(7);noise(.12,280,.45);}}}
+   else{p.fightCd-=dt;if(p.fightCd<=0){p.fightCd=rnd(.7,1.1);c.punch=0;if(Math.random()<.6){damagePlayer(7);staggerPlayer(dx,dz);noise(.12,280,.45);}}}
    c.yaw=lerpA(c.yaw,Math.atan2(dx,dz),1-Math.exp(-12*dt));}
   else if(p.mode==='cower'){c.hands=1;p.cowerT-=dt;if(p.cowerT<=0){c.hands=0;p.mode='flee';p.fleeT=6;const from=p.startledAt||player.pos;p.startledAt=null;const a=Math.atan2(p.pos.x-from.x,p.pos.z-from.z);p.fv.set(Math.sin(a),0,Math.cos(a));}}
   else if(p.mode==='encounter'){/* The encounter owns movement and gaze until this pedestrian leaves. */}
@@ -911,7 +913,10 @@ function updPeds(dt){const pp=player.car?player.car.pos:player.pos;
   const mx=p.pos.x-ox,mz=p.pos.z-oz,spd=Math.hypot(mx,mz)/Math.max(dt,1e-4);if(spd>.2&&p.mode!=='fight')c.yaw=lerpA(c.yaw,Math.atan2(mx,mz),1-Math.exp(-9*dt));
   const gy=groundY(p.pos.x,p.pos.z,p.pos.y);p.pos.y=gy;
   const vis=globalThis.CompactNeighbors?.visible?.(p,dP)??updatePersonVisibility(c.root,p.pos,dP,125);
-  c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,dt,vis);if(vis)poseStreetProps(p);}}
+  c.root.position.set(p.pos.x,c.root.position.y+(gy-c.root.position.y)*Math.min(1,dt*12),p.pos.z);c.poseDebt=(c.poseDebt||0)+dt;
+  if(vis&&walking&&dP>31&&c.poseDebt<(dP>72?.125:.066))continue;
+  const elapsedPose=Math.min(c.poseDebt,.16);c.poseDebt=0;
+  updChar(c,p.mode==='encounter'&&p===streetIncidents.current?.offender&&streetIncidents.current.phase==='Approach'?1.6:spd,elapsedPose,vis);if(vis)poseStreetProps(p);}}
 /* ---- law, gang, guards ---- */
 function spawnUnit(kind,x,z,team,transfer=false,y=0,member=null){
  if((!team||team==='law')&&!transfer&&wanted>0&&!lawHasReserve())return null;
@@ -948,11 +953,47 @@ function unitShootFrom(x,y,z,acc,dmg,officer){const tgt=player.car?player.car.po
   const actor=globalThis.ResidentCast?.active?.(officer.personId);
   if(actor)actor.flashTime=.18;
  }else noise(.15,2200,distVol(a.x,a.z,.35));
- if(hit&&clear>=1&&state==='play'){if(player.car)damageCar(player.car,dmg*.6);else damagePlayer(dmg);}}
+ if(hit&&clear>=1&&state==='play'){if(player.car)damageCar(player.car,dmg*.6);else{damagePlayer(dmg);staggerPlayer(player.pos.x-a.x,player.pos.z-a.z,true);}}}
 function unitShoot(u,acc,dmg){if(u.team==='gang')reportGunfire(u);u.c.aim=.5;unitShootFrom(u.pos.x,u.c.root.position.y+1.45,u.pos.z,acc,dmg,u.officer);}
+function staggerPlayer(dx,dz,shot=false){
+ if(player.down||player.car||time<(player.steadyUntil||0))return;
+ if(!shot&&(player.blows=(player.blows||0)+1)<2)return;
+ const scale=(shot?2.25:1.7)/(Math.hypot(dx,dz)||1);
+ player.blows=0;player.steadyUntil=time+4.8;player.pendingPunch=null;
+ knockPlayer(dx*scale,.78,dz*scale);
+}
+function restrain(u,eligible,d,dt){
+ if(player.grabbedBy&&player.grabbedBy!==u&&player.arrestT>0)return;
+ if(!eligible||d>1.24||Math.abs(u.pos.y-player.pos.y)>.74||player.jump||player.car||
+    !los(u.pos,player.pos)){
+  u.grip=0;return;
+ }
+ if(player.down>0){player.arrestContact=true;player.arrestT=Math.max(.67,player.arrestT||0);return;}
+ if(player.spd>.85||player.c.punch>=0){
+  u.grip=0;
+  if(time>=(u.swung||0)){
+   u.swung=time+1.1;u.c.punch=0;
+   const p=player.pos;damagePlayer(6);staggerPlayer(p.x-u.pos.x,p.z-u.pos.z);
+  }
+  return;
+ }
+ u.grip=(u.grip||0)+dt;
+ u.c.guard=1;
+ if(u.grip>.42){
+  if(player.grabbedBy!==u){player.grabbedBy=u;player.arrestT=0;}
+  player.arrestContact=true;u.c.punch=.37;
+ }
+}
 function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
  for(const u of arr.slice()){const c=u.c;
   if(u.dead){u.downT+=dt;if(c.body)u.pos.set(c.body.position.x,Math.max(0,c.body.position.y-.55),c.body.position.z);updChar(c,0,dt,true);if(u.downT>16)removeUnit(u,arr);continue;}
+  if(u.fallen>0){
+   u.fallen-=dt;
+   if(c.body)u.pos.set(c.body.position.x,groundY(c.body.position.x,c.body.position.z,u.pos.y),c.body.position.z);
+   if(u.fallen>0){updChar(c,0,dt,true);continue;}
+   releaseRagdoll(c);collideWorld(u.pos,.35);c.root.position.copy(u.pos);
+  }
+  const ox=u.pos.x,oz=u.pos.z;
   const dx=tgt.x-u.pos.x,dz=tgt.z-u.pos.z,d=Math.hypot(dx,dz);const see=d<70&&los(u.pos,tgt);let spd=0,shoot=false,acc=.3,dmg=8;
   if(u.team==='law'){
    const L=wanted;
@@ -971,7 +1012,7 @@ function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
     const range=dist2(goal,u.pos);
     const surrender=confirmed&&!player.car&&player.weapon==='fist'&&player.spd<.65;
     const armed=confirmed&&lawCanFire()&&!surrender;
-    const hold=armed?10:confirmed?(player.car?4:1.16):1.8;
+    const hold=armed?10:confirmed?(player.car?4:.88):1.8;
     if(range>hold)spd=movePoliceFoot(u,goal,confirmed?(armed?7.6:8.1):5.65,dt);
     else{
      const dx=goal.x-u.pos.x,dz=goal.z-u.pos.z;
@@ -979,7 +1020,7 @@ function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
      c.yaw=lerpA(c.yaw,yaw+(!confirmed?Math.sin(time*1.8)*1.3:0),1-Math.exp(-dt*5));
     }
     if(!confirmed&&!LAW.seen)checkSearchArea(u,dt,3.7);
-    if(confirmed&&!player.car&&!armed&&d<1.52&&Math.abs(u.pos.y-tgt.y)<1.3)player.arrestContact=true;
+    c.guard=0;restrain(u,confirmed&&!armed,d,dt);
     shoot=armed&&d<35;
     acc=u.kind==='swat'?.56:LV.acc[L];
     dmg=LV.dmg[L];
@@ -991,11 +1032,16 @@ function updUnits(arr,dt){const tgt=player.car?player.car.pos:player.pos;
   else if(u.team==='guard'){acc=.35;dmg=8;if(state==='play'&&u.station===robbing?.p&&see&&d<30)shoot=true;}
   if(u.team!=='law'&&(shoot||spd>0||(u.hostile&&u.team!=='gang'&&wanted>0)))c.yaw=lerpA(c.yaw,Math.atan2(dx,dz),1-Math.exp(-10*dt));
   if(shoot){u.cd-=dt;c.aim=Math.max(c.aim,.3);if(u.cd<=0){u.cd=u.kind==='army'||u.kind==='swat'?rnd(.35,.6):rnd(.7,1.3);unitShoot(u,acc,dmg);}}
-  const hit=carHitsBody(u.pos,.35);if(hit&&(u.impactUntil||0)<=time){u.impactUntil=time+.8;hitUnit(u,Math.max(4,(Math.hypot(hit.vel.x,hit.vel.z)-2)*5),hit.vel.x,hit.vel.z,false,true,hit,hit===player.car);continue;}
+  const hit=carHitsBody(u.pos,.35,ox,oz);if(hit&&(u.impactUntil||0)<=time){u.impactUntil=time+.8;hitUnit(u,Math.max(4,(Math.hypot(hit.vel.x,hit.vel.z)-2)*5),hit.vel.x,hit.vel.z,false,true,hit,hit===player.car);continue;}
   if(!player.car&&d<.8){u.pos.x=tgt.x-dx/(d||1)*.8;u.pos.z=tgt.z-dz/(d||1)*.8;}
+  if(u.team==='law')globalThis.Pavement?.carContact(u,ox,oz);
   u.pos.y=groundY(u.pos.x,u.pos.z,u.pos.y);const vis=updatePersonVisibility(c.root,u.pos,d,105);c.root.position.copy(u.pos);updChar(c,spd,dt,vis);}}
 function hitUnit(u,dmg,dx,dz,melee,blast,car,playerCaused=true){if(u.dead)return;u.hp-=dmg;globalThis.commonstreetAgentEvent?.('damage',{target:u.personId,health:u.hp});u.attacked=true;if(playerCaused&&u.team==='gang')for(const g of gang)g.hostile=true;
  if(car && car===player.car)reportTrafficDamage('pedestrian',u,u.pos,'Vehicle struck a pedestrian.');
+ if(melee&&u.hp>0&&!u.c.body&&(u.blows=(u.blows||0)+1)>=2){
+  u.blows=u.grip=0;u.fallen=1.9;u.c.guard=0;
+  const f=1.65/(Math.hypot(dx,dz)||1);ragdoll(u.c,dx*f,.76,dz*f);
+ }
  if(u.hp<=0){u.dead=true;u.downT=0;
   if(playerCaused)registerIncident('Homicide',u.pos,{victim:u,vehicle:car||player.car,handContact:melee});
   PoliceDepartment.withdraw(u.officer);const l=Math.hypot(dx,dz)||1,s=car?Math.abs(car.speed):0;ragdoll(u.c,car?car.vel.x*1.1:dx/l*(blast?8:3),car?2+s*.25:(blast?6:1.5),car?car.vel.z*1.1:dz/l*(blast?8:3));
@@ -1290,7 +1336,7 @@ const markerObjs=[];
 function labelSprite(text,color){const[c,g]=cvs(512,128);g.font='84px Anton, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=12;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(text,256,66);g.fillStyle=color;g.fillText(text,256,66);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true,transparent:true,fog:false}));s.scale.set(8,2,1);s.renderOrder=9;return s;}
 const MCOL={store:0xffd040,bank:0xffd040,gunshop:0xff8a30,hospital:0xff4060,police:0x4a8aff,chop:0x40ff80,spray:0x40a8ff};
-function buildMarkers(){for(const p of places){if(p.kind==='police')continue;const col=new THREE.Color(MCOL[p.kind]);const at=p.road||p.interact||p.door;const r=p.road?4:1.3;const y=groundY(at.x,at.z);
+function buildMarkers(){for(const p of places){if(p.kind==='police'||p.kind==='gunshop'&&globalThis.LockLoad)continue;const col=new THREE.Color(MCOL[p.kind]);const at=p.road||p.interact||p.door;const r=p.road?4:1.3;const y=groundY(at.x,at.z);
  const ring=new THREE.Mesh(new THREE.RingGeometry(r*.78,r,40),new THREE.MeshBasicMaterial({color:col.clone().multiplyScalar(2),transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide,fog:false}));ring.rotation.x=-Math.PI/2;ring.position.set(at.x,y+.04,at.z);scene.add(ring);
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(r,r,p.road?8:3,32,1,true),new THREE.MeshBasicMaterial({color:col.clone().multiplyScalar(1.5),transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));beam.position.set(at.x,(p.road?4:1.5)+y,at.z);scene.add(beam);REFL.hide.push(beam);
  const lab={store:'ROB $',bank:'ROB BANK',gunshop:'GUNS',hospital:'HEAL',police:'POLICE',chop:'SELL CAR',spray:'RESPRAY'}[p.kind];

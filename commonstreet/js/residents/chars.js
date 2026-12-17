@@ -101,25 +101,42 @@ const gunMat=new THREE.MeshStandardMaterial({color:0x161616,roughness:.35,metaln
 const propSkins=new Map();
 function makeGun(style='pistol'){
  const root=new THREE.Group();
- function show(key){
+ function show(style,optic=false){
+  const key=style+(optic?'-optic':'');
   if(root.userData.style===key)return;
   if(!propSkins.has(key)){
    const model=new THREE.Group();
    const ink=new THREE.MeshStandardMaterial({color:0x24272b,roughness:.38,metalness:.61});
    const trim=new THREE.MeshStandardMaterial({color:key==='smg'?0x46afbc:key==='shotgun'?0xc27d43:0x454b50,roughness:.43,metalness:.56});
-   const long=key==='shotgun',compact=key==='smg';
+   const long=['shotgun','rifle','sniper'].includes(style),compact=style==='smg';
    function panel(points,width,mat){
     const path=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(-x,y)));
     const geo=new THREE.ExtrudeGeometry(path,{depth:width,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2});
     geo.translate(0,0,-width/2);geo.rotateY(Math.PI/2);
     model.add(new THREE.Mesh(geo,mat));
    }
-   const end=long?.54:compact?.36:.225;
+   const end=long?(style==='shotgun'?.49:.415):compact?.345:.253;
    panel([[-.065,.025],[-.038,.055],[end-.025,.055],[end,.034],[end,-.016],[.05,-.02],[.012,-.111],[-.047,-.11],[-.023,-.022],[-.065,-.022]],.046,ink);
    panel([[.025,.052],[end-.035,.052],[end-.052,.031],[.045,.031]],.049,trim);
    panel([[-.016,-.029],[.03,-.029],[.006,-.099],[-.032,-.099]],.048,gunMat);
    if(long||compact)panel([[.08,-.022],[end-.07,-.022],[end-.091,-.058],[.11,-.06]],.059,trim);
-   if(compact)panel([[.015,.06],[.025,.098],[.138,.098],[.151,.06]],.045,gunMat);
+   function tube(z,y,length,radius,mat){
+    const g=new THREE.CylinderGeometry(radius,radius,length,12);g.rotateX(Math.PI/2);
+    const m=new THREE.Mesh(g,mat);m.position.set(0,y,z);model.add(m);
+   }
+   if(long||compact){
+    const wood=style==='shotgun'?new THREE.MeshStandardMaterial({color:0x754428,roughness:.57}):ink;
+    panel([[-.043,.041],[-.18,.035],[-.34,.012],[-.344,-.102],[-.277,-.091],[-.134,-.026],[-.042,-.014]],.061,wood);
+    const length=style==='sniper'?.46:compact?.084:.269;
+    tube(end+length/2,.032,length,.017,gunMat);tube(end+length,.032,.052,.022,ink);
+    if(style==='shotgun')tube(.54,-.011,.29,.018,ink);
+    else panel([[.108,-.009],[.19,-.009],[.231,-.151],[.163,-.163]],.04,gunMat);
+    for(let i=0;i<7;i++)panel([[.215+i*.018,.056],[.222+i*.018,.056],[.221+i*.018,-.04],[.216+i*.018,-.04]],.06,gunMat);
+   }else for(let i=0;i<6;i++)panel([[-.049+i*.009,.048],[-.046+i*.009,.048],[-.05+i*.009,.013],[-.053+i*.009,.013]],.048,trim);
+   if(optic){
+    panel([[.01,.05],[.17,.05],[.14,.095],[.04,.095]],.035,gunMat);
+    tube(.095,.112,.234,.031,ink);tube(.20,.112,.083,.041,gunMat);tube(.241,.112,.009,.035,trim);
+   }
    propSkins.set(key,model);
   }
   root.clear();root.add(propSkins.get(key).clone());root.userData.style=key;
@@ -368,7 +385,20 @@ function updChar(c,spd,dt,vis,stride){const R=c.root;
   B.RightForeArm.rotateZ(.1*pulse);
  }
  if(c.slung)c.slung.visible=c.aim<=0;
- if(c.gun){c.gun.visible=c.aim>0;if(c.gun.visible&&B.RightHand){B.RightHand.getWorldPosition(_hp);c.gun.position.copy(_hp).addScaledVector(_fw,.08);c.gun.rotation.set(0,yaw,0);}}}
+ if(c.gun){
+  const lowered=c.carryGun&&c.aim<=0;
+  c.gun.visible=!!(c.aim>0||lowered)&&!c.hands;
+  if(c.gun.visible&&B.RightHand){
+   if(lowered){
+    pointBone(B.RightArm,B.RightForeArm,dirOf(_d1,_fw,_rt,.05,-.88,.36));
+    pointBone(B.RightForeArm,B.RightHand,dirOf(_d2,_fw,_rt,.77,-.32,.18));
+   }
+   B.RightHand.getWorldPosition(c.gun.position);
+   c.gun.rotation.set(lowered?.64:0,yaw-(lowered?.2:0),0,'YXZ');
+   c.gun.translateY(.058);c.gun.translateZ(.022);
+  }
+ }
+}
 function removeChar(c){
  globalThis.ResidentCast?.unbind(c);
  scene.remove(c.root);

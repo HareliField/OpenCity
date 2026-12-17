@@ -19,7 +19,7 @@ ctx.keys.KeyQ=true;view.tick(true);assert(view.active&&!view.scoped);
 view.frame(0);assert(Number.isFinite(view.score(-.48,1.62,10,.4)));
 assert.equal(view.score(-.48,1.62,-10,.4),Infinity);
 ctx.keys.KeyQ=false;view.tick(true);assert(overlay.hidden);
-ctx.player.weapon='smg';view.tick(true);button.handlers.click();view.tick(true);
+ctx.player.optics={smg:true};ctx.player.weapon='smg';view.tick(true);button.handlers.click();view.tick(true);
 assert(view.scoped&&overlay.classList.scoped);view.frame(0);
 view.drag(60,30);assert(ctx.player.yaw<0&&ctx.lookPitch>0);
 ctx.player.car={};view.tick(true);assert(!view.active&&button.hidden&&overlay.hidden);

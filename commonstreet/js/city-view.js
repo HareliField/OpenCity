@@ -51,7 +51,7 @@ globalThis.CityView=(()=>{
  const ranges=[
   [1150,238,114,56],
   [1450,348,172,96],
-  bounded?[990,202,97,58]:[2200,610,280,145]
+  bounded?[990,202,97,58]:full?[1550,280,118,61]:[2200,610,280,145]
  ];
  function classify(g) {
   const b=g.boundingBox;
@@ -597,7 +597,7 @@ globalThis.CityView=(()=>{
   if(lastMobileRange===mobile&&level===quality && eye.distanceToSquared(pos)<3**2&&!rotated)return;
   eye.copy(pos);quality=level;
   lastMobileRange=mobile;
-  const r=mobile||ranges[level],shadowReach=(mobile?34:[61,83,bounded?78:116][level])**2;
+  const r=mobile||ranges[level],shadowReach=(mobile?34:[61,83,bounded?78:full?72:116][level])**2;
   const x=pos.x,y=pos.y,z=pos.z;
   collectStock(pos,r);
   if(clusters.length||interiorBatches.size){

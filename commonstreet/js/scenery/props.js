@@ -108,6 +108,13 @@ function updProps(dt,px,pz){
   propT=.32;
   for(const p of PROPS.list){
    if(p.kit)continue;
+   if(p.moved&&!p.body&&!p.held&&p.mesh&&(p.P.glow||['bollard','cone','barrel','hydrant','meter','mailbox','fence'].includes(p.t))){
+    p.repairAt??=time+(globalThis.CompactCity?1800:360);
+    if(time>=p.repairAt&&Math.hypot(p.x-px,p.z-pz)>96&&Math.hypot(p.renderPosition.x-px,p.renderPosition.z-pz)>96){
+     p.renderPosition.set(p.x,p.y,p.z);p.renderQuaternion.setFromAxisAngle(_v.set(0,1,0),p.ry);
+     p.repairAt=null;p.broken=p.moved=false;p.spray=0;syncPropMesh(p);if(p.P.glow)syncLampGlow(p);
+    }
+   }
    const at=p.renderPosition,d2=(at.x-px)**2+(at.z-pz)**2;
    if(!p.body&&d2<62**2)streamProp(p);
    else if(p.body&&!p.held&&d2>83**2&&(!p.moved||p.body.sleepState===CANNON.Body.SLEEPING)){
@@ -275,7 +282,7 @@ function collideProps(pos,r,y,motion){
 function propInteraction(pos){
  let best=null,d=1.25;
  for(const p of PROPS.active){
-  if(p.body.mass>=74||globalThis.Handling?.portable(p))continue;
+  if(p.t!=='receiving-carton'||p.body.mass>=74||globalThis.Handling?.portable(p))continue;
   const at=p.body.position,distance=Math.hypot(at.x-pos.x,at.z-pos.z);
   if(distance>=d||at.y<pos.y-.23||at.y>pos.y+1.72)continue;
   if(rayWorld(pos.x,pos.z,at.x,at.z,pos.y+.86,at.y,0,true,true)<.999)continue;
@@ -283,7 +290,7 @@ function propInteraction(pos){
  }
  if(!best)return null;
  const carton=best.t==='receiving-carton';
- return {label:carton?'MOVE CARTON':'NUDGE',hot:true,fn:()=>{
+ return {label:'MOVE CARTON',hot:true,fn:()=>{
   PoliceDepartment.touch(player,best,best.body.position,carton?'Shipping carton':'Street fixture');
   const b=best.body,dx=b.position.x-pos.x,dz=b.position.z-pos.z;
   const scale=Math.min(b.mass*(carton?1.70:.69),24)/(Math.hypot(dx,dz)||1);

@@ -98,6 +98,14 @@
    }
    destinations.push(...stops);
   }
+  if(!area&&globalThis.Retail){
+   for(const [name,item] of [['Juniper Tailor','Canvas work coat'],['Coastal Vinyl','Salt & Brass'],['Ferris Market','Oranges'],['Maré Coffee','House coffee']]){
+    const shop=Retail.shops.find(s=>s.items.some(a=>a.name===item));
+    if(!shop)continue;
+    const x=(shop.bounds.x0+shop.bounds.x1)/2,z=(shop.bounds.z0+shop.bounds.z1)/2;
+    const a=shop.items[0];destinations.push({kind:'store',name,x,z,yaw:Math.atan2(a.x-x,a.z-z)});
+   }
+  }
   const washHouse=globalThis.WashHouse?.destination();
   if(washHouse)destinations.push({...washHouse,kind:'store'});
   if(globalThis.Fitness)destinations.push(Fitness.destination());

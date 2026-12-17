@@ -75,7 +75,7 @@
   // Leave the local staircase and both edge transitions to the pier fit.
   if(globalThis.PierReview&&pos.x>W&&Math.abs(pos.z-W*.42)<3)return;
   const dx=pos.x-sx,dz=pos.z-sz,distance=Math.hypot(dx,dz);
-  if(distance>dt*7.1||Math.abs(pos.y-c.root.position.y)>.18)return;
+  if(distance>dt*8.2||Math.abs(pos.y-c.root.position.y)>.18)return;
   if(!state||state.c!==c||state.frame!==frame-1||Math.hypot(sx-state.x,sz-state.z)>.04)state=fit(c);
   const s=state;
   if(!s)return;

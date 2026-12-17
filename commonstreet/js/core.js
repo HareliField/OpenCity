@@ -15,7 +15,7 @@ const qp=new URLSearchParams(location.search);
 const GRAPHICS_LEVELS=['Low','Medium','High'];
 // The public game always starts adaptive. Explicit URLs pin a diagnostic run.
 const graphicsOverride=qp.get('q');
-const graphicsMode=['0','1','2'].includes(graphicsOverride)?graphicsOverride:'auto';
+let graphicsMode=['0','1','2'].includes(graphicsOverride)?graphicsOverride:'auto';
 const QUALITY={level:graphicsMode==='auto'?1:Number(graphicsMode),scale:1};
 function applyQuality(){
  const L=QUALITY.level;
@@ -188,7 +188,12 @@ function makeWet(mat,opt){opt=opt||{};mat.userData.wet=opt;
     // Stripe paint and asphalt share the same water level along a crossing.
     float waterLevel=.828-.39*uWetness;
     pud=smoothstep(waterLevel-.031,waterLevel+.058,basin)*smoothstep(.08,.25,uWetness)*exposed*facingUp;
-    damp*=mix(.73,1.,retention);`:''}
+    float saturated=smoothstep(.46,.89,uWetness)*exposed*facingUp;
+    float line=abs(across-7.58+.035*sin(tangent.x*1.97));
+    float run=(1.-smoothstep(.075,.28,line))*midblock*smoothstep(.33,.79,uWetness);
+    float ripples=.86+.14*sin(16.*tangent.x-6.*uSeconds+grain*4.);
+    pud=max(pud,max(.37*saturated,run*ripples*exposed*facingUp));
+    damp=max(saturated,damp*mix(.73,1.,retention));`:''}
     if(vWP.y<.27 && pud>.001)pud*=1.-.93*groundDrain(vWP.xz);
     roughnessFactor=mix(roughnessFactor,.29+grain*.15,damp*.81);roughnessFactor=mix(roughnessFactor,.055,pud);diffuseColor.rgb*=mix(1.,.60,damp)*mix(1.,.44,pud);
     }

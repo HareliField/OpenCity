@@ -574,11 +574,11 @@ function applyPerformance(actor, v, dt, strength) {
       const neck=back*smooth(1.42,1.59,y);
       const jacket=coat||shirt;
       const hem=front*smooth(.81,.91,y)*smooth(1.23,.95,y);
-      delta[4*i]=-.10*x*waist+Math.sign(x)*cap*(coat?.015:.013);
+      delta[4*i]=-.067*x*waist+Math.sign(x)*cap*(coat?.015:.013);
       delta[4*i+1]=cap*(coat?.011:.009)-.024*neck+(jacket?.014:0)*hem;
       delta[4*i+2]=(coat?.039:shirt?.034:.017)*seat-.045*z*waist
         -.019*lumbar+.029*neck-(coat?.037:shirt?.024:.012)*hem
-        +chest*(front*.005+back*.008);
+        +chest*(-front*.016+back*.008);
       delta[4*i+3]=torso*smooth(1.39,1.005,y);
     }
     return delta;

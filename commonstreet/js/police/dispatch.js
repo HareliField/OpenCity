@@ -7,7 +7,10 @@ const LAW={
 };
 const WANTED_MAX=1350;
 const SEARCH_CHECKS=[0,2,3,3,4,4];
-const RECOGNITION_TIME=205;
+const searchDay=globalThis.CompactCity?7200:1440;
+const RECOGNITION_TIME=searchDay*2;
+function suspectClothes(){return player.outfit||'Street jacket';}
+function searchTime(level){return level===1?RECOGNITION_TIME:LV.evade[level];}
 
 function clearPoliceBlock(car){
  car.block=false;
@@ -16,7 +19,7 @@ function clearPoliceBlock(car){
 }
 
 function resetDispatch(clearRecognition=true){
- LAW.known=LAW.seen=false;
+ LAW.known=LAW.seen=false;LAW.description=null;LAW.contacts=new WeakMap();
  LAW.incidentKind=null;LAW.scene=null;LAW.reports.length=LAW.incidents.length=0;
  if(clearRecognition){
   LAW.recognition.clear();LAW.plates.clear();LAW.gunCalls.length=0;LAW.recentShots.clear();
@@ -75,7 +78,7 @@ function recordOffence(amount,x,z,property,y,threat=false){
  heat=Math.min(WANTED_MAX,Math.max(TH[1],heat+amount));
  const at=new V3(x,y,z);
  if(!LAW.known)LAW.dispatchAt=time+(property?.45:.18);
- LAW.scene=at;
+ LAW.scene=at;LAW.description=suspectClothes();
  updateSearchLead(at);
  LAW.identityUntil=time+24;
  if(threat)LAW.threatUntil=time+55;
@@ -120,7 +123,7 @@ function incidentAt(amount,at,kind,property,threat){
 function trackWitness(ped,plate){
  const id=ped.personId;
  const existing=LAW.recognition.get(id);
- LAW.recognition.set(id,{ped,expires:time+RECOGNITION_TIME,next:time+9,last:existing?.last||LAW.anchor.clone(),
+ LAW.recognition.set(id,{ped,outfit:suspectClothes(),expires:time+RECOGNITION_TIME,next:time+9,last:existing?.last||LAW.anchor.clone(),
   plate:plate||existing?.plate||null,wasVisible:!plate});
 }
 
@@ -247,8 +250,17 @@ function checkSearchArea(unit,dt,radius){
 
 function patrolIdentifies(pos,target,yaw,range,level){
  if(state!=='play'||!policeCanSee(pos,target,yaw,range,level))return false;
- if(!player.car)return dist2(pos,target)<(time<LAW.identityUntil?range:range*.78);
- return LAW.plates.get(player.car.plate)>time;
+ const car=player.car,dist=dist2(pos,target);
+ // Continuous pursuit survives a conspicuous change. After a clean break,
+ // require the original description or a positive plate match.
+ if(car?!(LAW.plates.get(car.plate)>time):
+    (dist>=(time<LAW.identityUntil?range:range*.78)||LAW.description&&LAW.description!==suspectClothes()&&time-LAW.lastSeen>2))return false;
+ if(!wanted||LAW.seen||evadeT<6||dist<3.6)return true;
+ const records=LAW.contacts??=new WeakMap(),id=car?.plate||suspectClothes();
+ let track=records.get(pos);
+ if(!track||track.id!==id||time-track.last>.55)records.set(pos,track={id,start:time});
+ track.last=time;
+ return time-track.start>=(car?2.6:1.25);
 }
 
 function reportVehicleEntry(car){
@@ -285,7 +297,7 @@ function updateRecognition(){
   const ped=witness.ped;
   if(witness.expires<=time||ped.dead||ped.personId!==id){LAW.recognition.delete(id);continue;}
   const visible=ped.c.root.visible&&dist2(ped.pos,target)<24&&Math.abs(ped.pos.y-target.y)<2&&los(ped.pos,target);
-  const recognized=visible&&(!plate||plate===witness.plate||witness.wasVisible&&dist2(ped.pos,target)<10);
+  const recognized=visible&&(plate?plate===witness.plate||witness.wasVisible&&dist2(ped.pos,target)<10:witness.outfit===suspectClothes());
   witness.wasVisible=recognized&&!plate;
   const newPlate=plate&&!LAW.plates.has(plate);
   if(!recognized||time<witness.next||LAW.seen||wanted&&!newPlate&&dist2(witness.last,target)<24)continue;
@@ -344,9 +356,9 @@ function updateLaw(dt){
   if(LAW.seen){LAW.checked.clear();LAW.revision++;evadeT=0;}
   LAW.seen=false;
   if(!LAW.reports.length)evadeT+=dt;
-  const quiet=LV.evade[wanted];
+  const quiet=searchTime(wanted);
   // Finite coverage when the watch is tied up, or when a lead is inaccessible.
-  if(evadeT>=quiet&&(LAW.checked.size>=SEARCH_CHECKS[wanted]||evadeT>=quiet*2)){
+  if(evadeT>=quiet&&(wanted===1||LAW.checked.size>=SEARCH_CHECKS[wanted]||evadeT>=quiet*2)){
    const before=wanted;
    heat=before===1?0:TH[before-1];
    wanted=levelOf(heat);LAW.lastLevel=wanted;

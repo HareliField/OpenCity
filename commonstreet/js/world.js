@@ -103,7 +103,9 @@ const FACMAIN=`#include <map_fragment>
     float ceilingHit=smoothstep(.947,.995,p.y),floorHit=1.-smoothstep(.055,.16,p.y);
     float corner=.46+.54*smoothstep(0.,.46,min(p.x,1.-p.x)+min(p.z,1.-p.z));
     float paint=.62+.31*vnoise(p.xy*vec2(7.,5.)+p.z*5.);
-    float lit=shop?step(.10,h1):smoothstep(-.025,.025,h1-mix(curtain?.62:.82,curtain?.66:.42,uLamp));
+    float suite=hash21(vec2(floor((cell.x+floor(seed*3.))/3.),cell.y)+seed*23.);
+    float occupied=.76*suite+.24*h1;
+    float lit=shop?step(.10,h1):smoothstep(.48,.72,occupied+uLamp*(curtain?-.092:.025));
     float strip=(1.-smoothstep(.012,.033,abs(fract(p.x*2.15+variant*.28)-.5)))
        *smoothstep(.13,.21,p.z)*(1.-smoothstep(.75,.84,p.z))*ceilingHit;
     vec3 white=mix(vec3(1.,.67,.34),vec3(.68,.82,1.),step(.83,variant));
@@ -121,7 +123,12 @@ const FACMAIN=`#include <map_fragment>
      float desk=(1.-smoothstep(.022,.070,abs(p.y-.28)))*smoothstep(.22,.28,p.x)*(1.-smoothstep(.66,.74,p.x));
      float chair=smoothstep(.10,.24,p.y)*(1.-smoothstep(.28,.37,p.y))*(1.-smoothstep(.09,.15,abs(p.x-.56)));
      room*=1.-max(desk*.62,chair*.48);
-     room+=white*strip*.78;
+     float drape=1.-smoothstep(.075,.135,min(uvw.x,1.-uvw.x)+.053*variant);
+     float shade=step(.52,variant)*smoothstep(.81-.43*h1,.84-.43*h1,uvw.y);
+     float lampGlow=exp(-8.*length((p.xy-vec2(.24+.54*variant,.38))*vec2(1.1,1.)));
+     room=room*(.39+.65*paint)+white*(.46*strip+.84*lampGlow);
+     room*=1.-.57*drape-.22*shade;
+     room*=mix(vec3(.68,.55,.47),vec3(1.,.92,.85),hash21(cell+137.*seed));
     }
     float blind=step(.68,variant)*smoothstep(.53,.66,uvw.y)*(.42+.34*step(.42,fract(uvw.y*17.)));
     if(!shop)room=mix(room,white*.16,blind*.75);
@@ -163,7 +170,7 @@ const FACMAIN=`#include <map_fragment>
    photo=mix(photo,tint,.74*glass);
   }
   diffuseColor.rgb=photo*mix(vec3(.94),vColor,.16);
-  emitW=(emitW*mix(.25,2.6,uLamp)+photo*.065)*glass;
+  emitW=(emitW*mix(.25,1.66,uLamp)+photo*.065)*glass;
   photoFace=1.;
  }`;
 function facadeMat(name,meters,o={}){const m=pbr(name,meters,Object.assign({env:.85},o));m.vertexColors=true;
@@ -304,8 +311,9 @@ const PASTEL=[0xe3d4c7,0xcdd0be,0xe6dcc3,0xc6cecd,0xe9e6dc,0xd7c1aa,0xd2c6bd,0xc
 const HOUSEC=[0xe8dcc4,0xd8c0a0,0xc4d4dc,0xf0e8d8,0xb8c8a8,0xc9918c,0xefded0];
 /* which walls of a lot face a street (for signs/awnings) */
 function streetSides(B,R){const s=[];if(R.z1>B.z1-SW-1.5)s.push('S');if(R.z0<B.z0+SW+1.5)s.push('N');if(R.x1>B.x1-SW-1.5)s.push('E');if(R.x0<B.x0+SW+1.5)s.push('W');return s;}
-function shopDressing(B,R,gH,sides){
+function shopDressing(B,R,gH,sides,shell){
  const slot=spick(shopSlots);
+ if(shell?.retail)globalThis.Retail?.generic(shell.retail,shopSlots.indexOf(slot));
  for(const side of sides){
   const {matrix:M,width}=lotFace(R,side),p=lpt(M,0,-.09);
   const w=Math.min(5.6,width-.86),ry=SIDEANG[side];
@@ -347,7 +355,8 @@ function building(B,R,h,o){
  buildAccessibleShell(B,R,{ceiling:first,height:first,structure:shell,wall,selected:shops?entries:[entries[0]],
   kind:shops?'shop':'lobby',ceilingOpenings:shell.core?[shell.core.opening]:[]});
  if(shops){
-  shopDressing(B,R,first,sides);
+  shopDressing(B,R,first,sides,shell);
+  globalThis.Frontage?.street(B,R,sides,o,h);
   perimeterBand(MAT.trim,R,first,first+.22,.09);
  }
  if(o.cornice)perimeterBand(MAT.trim,R,h-.66,h-.43,.17);
@@ -439,7 +448,7 @@ function houses(B,R){
   buildAccessibleShell(B,L,{height:ceiling,ceiling,kind:'home',selected:[L.side],wall,structure:house,
    rooms:false,bay:Residential.bays(L),ceilingOpenings:house.core?[house.core.opening]:[]});
   dressReferenceHouse(B,L,h);
-  Residential.fit(house,L,wall);
+  Residential.fit(house,L,wall);globalThis.Frontage?.home(L);
   frontPorch(L);
   TREES.push([L.x0-.86,L.side==='N'?R.z0+2.5:R.z1-2.5,srange(.8,1.1)]);
  }
@@ -459,7 +468,7 @@ function warehouses(B,R){
   facadeBox(mat,lot.x0,lot.x1,tier.wallBase,h,lot.z0,lot.z1,{...tier,block:B});
   buildAccessibleShell(B,lot,{height:tier.wallBase,ceiling:tier.wallBase,structure:shed,kind:'garage',
    openRafters:true,selected:[sides[0]||'S'],wall:MAT.corrugated});
-  roofDressing(lot,h,'ware');
+  roofDressing(lot,h,'ware');globalThis.Frontage?.warehouse(B,lot,sides,h);
  }
 }
 function containers(x0,x1,z0,z1){
@@ -594,7 +603,7 @@ function special(B,sp){const side=sp.side||'S',M=sideFrame(B,side);const door=lp
   const {bounds:r,tier}=spec;
   if(highBay)tier.wallBase=first;
   const s=createStoreys(B,r,base,highBay?tier.h:first,[tier],{warehouse:highBay});
-  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,bank:sp.kind==='bank',hospital:sp.kind==='hospital',
+  buildAccessibleShell(B,r,{base,ceiling:first,height:first,kind,wall,selected:entrances,rooms,structure:s,retailKind:sp.kind==='gunshop'?'guns':sp.kind==='jewelry'?'jewel':sp.sign,bank:sp.kind==='bank',hospital:sp.kind==='hospital',
    ceilingOpenings:s.core?[s.core.opening]:[],openRafters:highBay});
   return s;
  };

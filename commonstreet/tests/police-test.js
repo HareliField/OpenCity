@@ -143,7 +143,9 @@ run(`
  assert.equal(LAW.checked.size,1);
  assert(dist2(unitSearchTarget(patrol),first)>10,'the unit moves to another sector');
  clearAt(63,12);assert.equal(wanted,1);
- LAW.checked.add('sector');clearAt(100,29);assert.equal(wanted,1,'search persists beyond forty seconds');clearAt(119,25);assert.equal(wanted,0);
+ LAW.checked.add('sector');clearAt(100,29);assert.equal(wanted,1,'search persists beyond forty seconds');clearAt(119,25);assert.equal(wanted,1);
+ assert.equal(searchTime(1),2880);
+ clearAt(119,2880);assert.equal(wanted,0);
 
  time=120;visible=true;
  player.car={plate:'AH 9912',pos:new V3(0,0,12)};

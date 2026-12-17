@@ -24,7 +24,7 @@ run(`
   p.hp=100;t.jump(p);t.advance(p,.11);assert.equal(pos.y,.15);
   t.advance(p,.11);assert(pos.y>.15);finish(hz);
   assert.equal(p.hp,100);
-  for(const [drop,damage] of [[.26,0],[1,0],[3,18],[10,100]]){
+  for(const [drop,damage] of [[.26,0],[1,3],[3,27],[10,100]]){
    pos.y=.15+drop;p.hp=100;finish(hz);assert.equal(p.hp,100-damage);
   }
  }

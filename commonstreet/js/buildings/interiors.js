@@ -276,6 +276,13 @@ function buildInterior(room){
    fixture('seat',x,-2.35,[.48,.83,.48]);
   }
  }
+ if(globalThis.Retail){
+  const w=width/2;
+  if(row===RETAIL.books)Retail.row(M,u0,u1,depth,.174,passageWindow?[-2.43,2.18]:[w-1.32,2.4],
+   ['Tidewater','Low Water','Harbour Atlas'].map((name,i)=>[passageWindow?-w+1+i*1.59:-w+.82,passageWindow?depth-1:1.75+i*1.41,{name,price:8+3*i}]));
+  else if(row===RETAIL.tailor)Retail.row(M,u0,u1,depth,.174,[w-2.22,2.4],[[-w+1,depth-1,Retail.clothes[0]],[1,depth-1,Retail.clothes[1]]]);
+  else Retail.row(M,u0,u1,depth,.174,[1,2.99],[[-w+1.1,depth-.99,{name:row===RETAIL.laundry?'Laundry soap':row===RETAIL.studio?'Polish':row===RETAIL.barber?'Pomade':row===RETAIL.cafe?'Coffee':'Sandwich',price:5}]]);
+ }
  return lighting;
 }
 

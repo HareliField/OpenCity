@@ -136,10 +136,10 @@ globalThis.Traversal=(()=>{
   if(next>y){pos.y=next;return;}
   p.jump=null;p.landing=.24;pos.y=y;
   const drop=j.base-y;
-  if(drop>1.65){
+  if(drop>.82){
    // Damage is based on the change of supporting level, excluding the
    // launch impulse. A lethal drop must still be lethal with full armour.
-   damagePlayer(drop>=9?p.hp+(p.armor||0):Math.ceil((drop-1.65)*13));
+   damagePlayer(drop>=9?p.hp+(p.armor||0):Math.ceil((drop-.82)*12));
   }
  }
  // Both rigs are driven in world axes. Fitted joints have matrixAutoUpdate

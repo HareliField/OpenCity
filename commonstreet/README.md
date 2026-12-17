@@ -19,18 +19,18 @@ Click the round radar or press **M** to open the city map. Choose a destination 
 | Action | Desktop |
 | --- | --- |
 | Walk or drive | Arrow keys |
-| Automatic movement | Tap Shift to toggle auto-run on foot or auto-drive in a car. On foot, Control cycles walk → run → off. Steer with ← and →. In a car, ↓ cancels auto-drive and brakes. |
+| Automatic movement | Tap Shift to toggle auto-run on foot or auto-drive in a car. Steer with ← and →. In a car, ↓ cancels auto-drive and brakes. |
 | Main action | X jumps on foot, tosses a held object, boosts a bicycle or applies the handbrake in a car |
 | Interact | The C prompt shows the available action by name. Tap C to perform it. With no icon, tapping C does nothing. Hold C to open the actions menu. Arrows select, Enter confirms and Esc cancels. |
 | Brake while moving | Press the opposite arrow. Once stopped, release it and press again to change direction. |
 | Punch or shoot | Space |
-| Aim on foot | With a ranged item equipped, hold S until the reticle appears, then release it. Use W/S to look up/down and A/D to turn left/right. Aim stays on until you tap Q or toggle Aim. Space fires. Auto movement keeps its heading while you aim, at a slower pace. You can also hold Q or the right mouse button and drag, or tap Aim. The SMG has a zoomed Scope view. |
+| Aim on foot | With a ranged item equipped, hold S until the reticle appears, then release it. Use W/S to look up/down and A/D to turn left/right. Aim stays on until you tap Q or toggle Aim. Space fires. Auto movement keeps its heading while you aim, at a slower pace. You can also hold Q or the right mouse button and drag, or tap Aim. Fit optics in the bag for zoom on compatible weapons. |
 | City map, destinations and weather | M or the minimap |
 | Look around | Drag the view |
 | Cycle follow, low, aerial and cockpit on the Coastal Coupe or MX-5 | V |
 | Signal left or right | [ or ]. Press the same key again to cancel |
 | Hide or restore the HUD and world markers | H |
-| Cycle equipment | Tap Z to switch or hold Z to choose |
+| Cycle equipment | Tap Z to cycle the weapons shown on the lower strip |
 | Exit a car beside a garage service or shutter | E |
 
 Touch devices show an on-screen stick, action controls, camera and HUD buttons. To sell or respray a car, open the garage shutter, stop on the marker inside, and press the action button.
@@ -39,7 +39,13 @@ Touch devices show an on-screen stick, action controls, camera and HUD buttons. 
 
 Open the [full city with live readings](http://127.0.0.1:8765/index.html?game=1&bench=after&profile=1&hour=10&weather=clear). Use **Run before** for the original artwork and retention policy. Choose a fixed diagnostic tier for frame comparisons if adaptive graphics switch during capture. Adding `phone=1` to a `profile=1` URL exercises phone rendering budgets on a desktop without emulating the device.
 
-### Verve Street performance lab
+### Shopping and travel
+
+The speaker below the clock toggles audio. The selector underneath changes graphics for this visit. Press **B** for the bag. At participating shops, use **C** at a shelf and again at that shop’s register. Return the item at its shelf or leave with it unpaid. A stolen firearm triggers an immediate alarm. Juniper sells two outfits. Fit an optic to an SMG, carbine or precision rifle from the bag. **X** vaults obstacles and crosses clear open windows. At an open sash **C** can also climb through.
+
+Use the map to visit Pacific Steps or Marisol Terrace. Direct starts include `?visit=bluffs` and `?visit=lock-load`.
+
+## Verve Street performance lab
 
 Run `python3 tools/verve_preview.py --port 49183` from the game directory. Open [Original](http://127.0.0.1:49183/index.html?district=verve&activity=quiet&q=2&hour=10&weather=clear&revision=street&profile=1&timings=gpu&bench=before), press **Play** and keep Sound off. Stay at the starting view for 12 seconds. **Run after** reloads the game with the 512 px artwork policy. Press **Play** again and leave the view unchanged. Keep the same window dimensions, light and weather. Moving, changing the view or pausing can invalidate a run. Reload to retry. The matching results are stored in this browser on this local port.
 

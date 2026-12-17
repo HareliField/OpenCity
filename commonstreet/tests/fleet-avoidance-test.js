@@ -75,22 +75,22 @@ run(`
  parked.pos.y+=6;
  assert.equal(routeAroundQueue(a,m),m,'ignore an elevated obstruction');
  reset();
- assert.equal(trafficPopulation(),42);
+ assert.equal(trafficPopulation(),62);
  for(let i=0;i<trafficPopulation();i++){
-  const x=1+2*(i%7),z=1+2*Math.floor(i/7);
+  const x=1+2*(i%8),z=2*Math.floor(i/8);
   vehicle(40,7,false,[x,z+2],'civic',[x,z],[x,z+1]);
  }
  for(let i=0;i<180;i++)obstacle(660+(i%10)*6,540+Math.floor(i/10)*5,.35,.35);
  for(let i=0;i<100;i++)peds.push({pos:new V3(840,0,i*10)});
  const t0=performance.now();
  for(let i=0;i<180;i++)step(1/30);
- console.log('42 distant agents, 180 props, 100 walkers, ms/tick',(performance.now()-t0)/180);
+ console.log('62 distant agents, 180 props, 100 walkers, ms/tick',(performance.now()-t0)/180);
  reset();PROPS.active.clear();propScanAt=-Infinity;
  let seed=35171;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  player.pos.set(249,0,342);
  const counts=[0,0,0];
- for(let i=0;i<42;i++){
+ for(let i=0;i<trafficPopulation();i++){
   const spot=laneSpot(18,175,player.pos,clearTrafficSpawn);
   if(!spot)continue;
   const {a,b,lane,x,z,h}=spot;
@@ -120,7 +120,7 @@ run(`
    for(let m=0;m<k;m++)if(overlap(c,cars[m]))hits.add(k+'-'+m);
   }
  }
- assert.equal(cars.length,42);
+ assert.equal(cars.length,62);
  assert.equal(hits.size,0,'vehicle rectangles overlapped');
  assert(worst<55,'stalled queue');
  console.log({counts,mean:mean/cars.length/2400,worst,hits});

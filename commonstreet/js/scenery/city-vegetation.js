@@ -396,11 +396,11 @@ function loadForestSpecies(species){
   const headland=points[0]?.[4]!==undefined;
   let processed=0;
   for(const point of points){
-   if(QUALITY.mobileAuto&&processed++%256===0)await new Promise(resolve=>requestAnimationFrame(resolve));
+   if(typeof requestAnimationFrame==="function"&&processed++%192===191)await new Promise(resolve=>requestAnimationFrame(resolve));
    const [x,z,scale,type,altitude]=point;
    const block=blockOf(x,z);
    const mature=!palm&&(type==='mature'||type==='golden'||Math.sin(x*.83+z*1.27)>(block?.park?-.74:.27));
-   const v=Math.sin(x*7.513+z*3.19),wide=(type==='golden'?1.24:1)*scale;
+   const v=Math.sin(x*7.513+z*3.19),wide=(type==='golden'?1.24:palm||globalThis.CompactFoliage?1:.98+.042*Math.cos(z*2.1-x))*scale;
    const shade=type==='golden'?new THREE.Color(1.48,1.13,.68):new THREE.Color(.94+v*.089,.98+v*.051,.86+v*.066);
    const y=altitude??groundY(x,z);
    const root=forestRoot(x,y,z,(x*.157+z*.371)%6.283,wide*(1+.08*v),scale*(1-.065*v),wide*(1+.06*v),shade);
@@ -454,9 +454,9 @@ function forestShadowInView(p,frustum){
 function collectForest(pos,frustum){
  const level=QUALITY.level,high=level===2;
  const ranges=globalThis.CompactFoliage?.ranges;
- const nearTree=ranges?.tree[level]??(QUALITY.mobileAuto?15:high?48:27);
+ const nearTree=ranges?.tree[level]??(QUALITY.mobileAuto?15:high&&globalThis.CityView?.full?29:high?48:27);
  const nearPalm=ranges?.palm[level]??(QUALITY.mobileAuto?12:high?33:level===1?17:12);
- const far=ranges?.far[level]??(QUALITY.mobileAuto?66:level===0?90:high?195:130);
+ const far=ranges?.far[level]??(QUALITY.mobileAuto?66:level===0?90:high&&globalThis.CityView?.full?133:high?195:130);
  const skyline=QUALITY.mobileAuto?118:level===0?142:high?296:207;
  for(const s of CITY_FOREST.sectors){
   const {kind,tiers}=s,grate=kind==='grate',roses=kind==='roses'||kind==='understory'||kind==='mulch',palm=kind==='palm';

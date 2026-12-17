@@ -873,7 +873,8 @@ globalThis.FerrisMarket=(()=>{
    INTERIORS.emitters.push({x:p.x,y:1.609,z:p.z,colour:0xffe4ad,intensity:.47,reach:1.65,display:true});
   }
   const pay=lpt(M,center+till[0],-till[1]-.924);
-  cornerCounterSale(pay.x,F,pay.z,'FRUIT','Fresh fruit',3,5);
+  if(globalThis.Retail)Retail.row(M,u0,u1,depth,F,[4.05,2.93],[[-3.34,2.73,{name:'Oranges',price:3}],[-1,5.67,{name:'Pantry box',price:8}],[-4.09,5.34,{name:'Juice',price:4}]]);
+  else cornerCounterSale(pay.x,F,pay.z,'FRUIT','Fresh fruit',3,5);
   for(const {node,id,dims,mass} of d.loose){
    const heading=yaw+node.rotation.y;
    scene.attach(node);

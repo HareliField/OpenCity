@@ -208,7 +208,9 @@ globalThis.VerveStudio=(()=>{
   box(0x8d694c,0,.16,-4.35,10.4,.026,9.08);
   box(0xf1e5d6,0,3.592,-4.405,10.4,.144,8.97);
   for(const s of sides){
-   box(0xe6c1ab,s*5.115,1.835,-4.43,.17,3.37,8.92);
+   // The outer jamb used to share the plaster plane for the first 44 cm.
+   box(0xe6c1ab,s*5.103,1.835,-4.43,.146,3.37,8.92);
+   box(0x866958,s*5.192,1.835,-.255,.062,3.37,.49);
    box(0xc5927d,s*5.006,.238,-3.26,.048,.128,6.42);
    box(0xefcdb8,s*4.924,3.345,-3.28,.212,.35,6.45);
    solids.push([s*5.115-.085,s*5.115+.085,0,8.89,.15,3.52]);
@@ -767,6 +769,7 @@ globalThis.VerveStudio=(()=>{
   const root=room.verve=build(room),d=root.userData;
   root.position.copy(lpt(M,center,0));root.rotation.y=yaw;
   scene.add(root);root.updateMatrixWorld(true);
+  globalThis.Retail?.row(M,u0,u1,depth,F,[2.86,1.89],[[4.53,3.7,{name:'Coral polish',price:7}],[4.53,5,{name:'Rose polish',price:9}]]);
   windows(block,M,center,root);
   for(const [x0,x1,v0,v1,lo,hi] of d.solids)addRoomCollider(block,M,center+x0,center+x1,v0,v1,hi,lo);
   rememberShopGlass(M,center-3.27,center+3.27,6.421,room);

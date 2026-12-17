@@ -401,6 +401,11 @@ function buildAccessibleShell(block,R,settings={}){
   markGroundLight(plainBox(face(m.steel),lamp.x-.53,lamp.x+.53,ceiling-.225,ceiling-.10,lamp.z-.15,lamp.z+.15,{shadow:false}),room);
   markGroundLight(plainBox(face(m.neutral),lamp.x-.49,lamp.x+.49,ceiling-.246,ceiling-.224,lamp.z-.119,lamp.z+.119,{shadow:false}),room);
  }
+ if(settings.retailKind==='guns'&&globalThis.LockLoad){
+  LockLoad.build(block,M,R,base);return true;
+ }
+ const retail=kind==='shop'&&settings.structure&&globalThis.Retail?{M,base,rect:R,stock:[]}:null;
+ if(retail)settings.structure.retail=retail;
  // Keep the approach inside every entrance clear, including doors on the side walls.
  const entries=sides.map(side=>lrect(lotFace(R,side).matrix,-gap/2-.36,gap/2+.36,-.4,2.15));
  if(shaft)entries.push({x0:shaft.x0-.65,x1:shaft.x1+.65,z0:shaft.z0-.52,z1:shaft.z1+1.55});
@@ -408,6 +413,10 @@ function buildAccessibleShell(block,R,settings={}){
  function furnish(kind,u,v,dims){
   const [w,,d]=dims,area=lrect(M,u-w/2,u+w/2,v-d/2,v+d/2);
   if(entries.some(e=>e.x0<area.x1&&e.x1>area.x0&&e.z0<area.z1&&e.z1>area.z0))return;
+  if(retail){
+   if(kind==='stock')retail.stock.push(lpt(M,u,v-d/2-.16));
+   if(kind==='display')retail.till=lpt(M,u,v-d/2-.28);
+  }
   const library=globalThis.RoomFurniture?.items[kind]?RoomFurniture:
    kind==='bookcase'?globalThis.RetailFixtures:null;
   if(library&&globalThis.StreetFurniture){
@@ -431,6 +440,7 @@ function buildAccessibleShell(block,R,settings={}){
  }else{
   furnish('stock',-offset,usable*.63,[Math.min(span*.29,2.96),1.82,.44]);
   furnish('stock',offset,usable*.78,[Math.min(span*.28,2.93),1.82,.44]);
+  if(retail&&settings.retailKind)Retail.generic(retail,({jewel:4,quik:23,liquor:21})[settings.retailKind]);
  }
  if(!variants){
   INTERIORS.emitters.push({x:lamp.x,y:ceiling-.25,z:lamp.z,cool:false});

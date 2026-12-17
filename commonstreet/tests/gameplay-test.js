@@ -33,7 +33,7 @@ run(read('js/environment/coast.js'));
 run(read('js/game.js'));
 run(read('js/police/dispatch.js'));
 // The input and renderer bootstraps are driven by the browser. Load the gameplay section here.
-run(read('js/main.js').split('function renderShop()')[0]);
+run(read('js/main.js').split("$('shopX').addEventListener")[0]);
 
 run(`
  const wall={x0:4,x1:5,z0:0,z1:12,y0:0,h:3};

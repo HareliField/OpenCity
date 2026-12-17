@@ -21,6 +21,12 @@ function actionCtx(){if(state!=='play'||shopOpen||player.down>0||player.jump)ret
   return {label:'EXIT',fn:toggleCar};
  }if(robbing)return{label:'ROB…',fn:()=>{}};
  if(globalThis.Fitness?.active)return Fitness.interaction(player);
+ if(globalThis.Retail?.held){
+  const purchase=Retail.action(player.pos);
+  if(purchase)return purchase;
+  return doorInteraction(player.pos,1.83)||null;
+ }
+ const retail=!globalThis.Handling?.held&&!globalThis.CycleRide?.current&&globalThis.Retail?.action(player.pos);if(retail)return retail;
  const handle=!globalThis.CycleRide?.current&&globalThis.Handling?.interaction(player);
  if(handle)return handle;
  const groundWork=globalThis.VerveSite?.ground?.interaction(player);
@@ -31,6 +37,8 @@ function actionCtx(){if(state!=='play'||shopOpen||player.down>0||player.jump)ret
  const local=globalThis.CompactFacilities?.interaction?.(player);if(local)return local;
  const fitness=globalThis.Fitness?.interaction(player);if(fitness)return fitness;
  const serviceAction=worksAction(player.pos);if(serviceAction)return serviceAction;
+ const vault=globalThis.Traversal?.interaction(player);
+ if(vault?.label==='Climb through')return vault;
  const doorway=doorInteraction(player.pos,1.83);if(doorway)return doorway;
  const tailor=globalThis.JuniperTailor?.interaction(player.pos);if(tailor)return tailor;
  const atlas=globalThis.AtlasDesk?.interaction(player.pos);if(atlas)return atlas;
@@ -38,11 +46,11 @@ function actionCtx(){if(state!=='play'||shopOpen||player.down>0||player.jump)ret
  const unitFixture=suiteFixtureAction(player.pos);if(unitFixture)return unitFixture;
  const windowAction=constructionWindowAction(player.pos);if(windowAction)return windowAction;
  const p=nearPlace();if(p){if(p.kind==='police')return {label:'CASE DESK',hot:1,fn:()=>openPoliceDesk(p.office,globalThis.CompactCity?'Watch':undefined)};if(p.kind==='store'||p.kind==='bank')return p.cd>0?{label:'CLOSED',fn:()=>toast('ALREADY HIT — COME BACK LATER',1500)}:{label:'ROB',fn:()=>startRob(p),hot:1};
-  if(p.kind==='gunshop')return{label:'SHOP',fn:openShop,hot:1};if(p.kind==='hospital')return{label:'HEAL',fn:()=>{if(player.hp>=100)toast('YOU ARE FINE',1000);else if(player.cash<100)toast('NEED $100',1000);else{player.cash-=100;player.hp=100;toast('PATCHED UP −$100',1400);}},hot:1};}
+  if(p.kind==='hospital')return{label:'HEAL',fn:()=>{if(player.hp>=100)toast('YOU ARE FINE',1000);else if(player.cash<100)toast('NEED $100',1000);else{player.cash-=100;player.hp=100;toast('PATCHED UP −$100',1400);}},hot:1};}
  const ticketDesk=roadsideTicketAction(player.pos);if(ticketDesk)return ticketDesk;
  const c=nearestCar(4.5);
  if(c){const fitting=c.components&&vehicleServiceAction(c,player.pos);if(fitting)return fitting;
-  if(dist2(c.pos,player.pos)<3.6)return{label:c.driver?'JACK':'ENTER',fn:toggleCar,hot:1};}
+  if(dist2(c.pos,player.pos)<3.6)return{label:'ENTER',fn:toggleCar,hot:1};}
  return hqInteraction(player.pos)||meetDepartmentPerson()||globalThis.ResidentCast?.interaction(player.pos,player.yaw,peds)||propInteraction(player.pos)||{label:'ACTION',fn:()=>{}};}
 function useContextAction(toss=false){
  const a=actionCtx();
@@ -94,16 +102,49 @@ function toggleCar(){
  else{toast(c.type==='sport'?'NICE RIDE':'HOTWIRED',900);crime(11,c.pos.x,c.pos.z,false,{kind:'Vehicle theft',vehicle:c});if(Math.random()<.35){beep(900,.2,.12);beep(700,.2,.12);}}
  c.driver='player';c.ai=null;c.route=null;c.block=false;c.closure=null;c.stationFleet=null;c.keep=false;player.car=c;player.c.root.visible=false;player.c.aim=0;if(player.c.gun)player.c.gun.visible=false;camYaw=c.h;if(!c.phys)physCarOn(c);c.body.wakeUp();setCarLights(c,false);}
 function knockPlayer(vx,vy,vz){if(player.car||player.down>0)return;globalThis.Handling?.drop();globalThis.CoastTransit?.leave(player);globalThis.CycleRide?.leave(player);player.down=2.6;ragdoll(player.c,vx,vy,vz);}
-function cycleWeapon(){const order=['fist','pistol','smg','shotgun'];let i=order.indexOf(player.weapon);for(let k=1;k<=4;k++){const w=order[(i+k)%4];if(w==='fist'||(player.own[w]&&player.ammo[w]>0)){player.weapon=w;break;}}}
-function playerAttack(){if(player.fireCd>0||shopOpen||player.down>0)return;const w=player.weapon,car=player.car;
+function cycleWeapon(){
+ if(globalThis.Retail?.held)return;
+ const order=Object.keys(WEAP).filter(k=>k==='fist'||player.own[k]&&player.ammo[k]>0);
+ player.weapon=order[(order.indexOf(player.weapon)+1)%order.length];
+}
+function paintGear(w){
+ const icons={
+  fist:'M8 13V6q2-3 4 0V4q2-3 4 0v1q2-3 4 0v2q2-2 4 1v7l-4 6h-9l-5-7q-1-4 3-3l6 2-1 2-4-1z',
+  pistol:'M2 6h26v5H15l-1 4H9l-1 5H3l2-9H2zm8 5-1 3h4l1-3z',
+  smg:'M1 6h22v3h6v2h-9l1 8h-4l-2-7h-5l-2 7H4l2-8H1z',
+  shotgun:'M0 12l8-4h24v2H20v2H9l-8 5z',
+  rifle:'M0 9h15V6h3v3h9v2h5v1H18l2 5-4 1-2-6h-3l-1 5H7l1-5-8 2z',
+  sniper:'M0 11l7-2h5V7H9V5h10v2h-4v2h7v1h10v1H17v3h-4v-2H9l-1 3H6l1-3-7 4z'
+ };
+ $('wep').innerHTML='<kbd>Z</kbd>'+Object.keys(WEAP).filter(k=>k==='fist'||player.own[k]).map(k=>
+  '<span class="'+(w===k?'selected':'')+'" title="'+WEAP[k].n+'"><svg viewBox="0 0 32 24" fill="currentColor" fill-rule="evenodd"><path d="'+icons[k]+'"/></svg>'+
+  (k==='fist'?'Fists':(player.optics?.[k]?'⊕ ':'')+player.ammo[k])+'</span>').join('');
+ $('wep').setAttribute('aria-label',WEAP[w].n+(w==='fist'?'':' · '+player.ammo[w])+' · Z to switch');
+}
+function playerAttack(){if(globalThis.Retail?.held)return;if(player.fireCd>0||shopOpen||player.down>0)return;const w=player.weapon,car=player.car;
  if(w==='fist'&&!car){player.fireCd=WEAP.fist.rate;player.c.punch=0;player.c.guard=1;player.guardT=1.5;let best=null,bd=2.1;const yaw=player.yaw;const cand=[];
   for(const p of peds)if(!p.dead)cand.push([p,'ped']);for(const arr of[cops,gang,guards,departmentPeople])for(const u of arr)if(!u.dead)cand.push([u,'unit']);
   for(const[o,k]of cand){const dx=o.pos.x-player.pos.x,dz=o.pos.z-player.pos.z,d=Math.hypot(dx,dz);if(d<bd&&Math.abs(o.pos.y-player.pos.y)<1.4&&rayWorld(player.pos.x,player.pos.z,o.pos.x,o.pos.z,player.pos.y+1.4,o.pos.y+1.4)>=1&&Math.abs(wrapA(Math.atan2(dx,dz)-yaw))<1.1){bd=d;best=[o,k,dx,dz];}}
-  if(best){const[o,k,dx,dz]=best;player.yaw=Math.atan2(dx,dz);player.pendingPunch={at:time+.12,land:()=>{if(o.dead||state!=='play'||player.down>0||player.car||shopOpen||player.weapon!=='fist'||o.pos.distanceTo(player.pos)>2.1||rayWorld(player.pos.x,player.pos.z,o.pos.x,o.pos.z,player.pos.y+1.4,o.pos.y+1.4)<1)return;noise(.12,240,.6);emit(o.pos.x,o.pos.y+1.55,o.pos.z,0,1,0,.15,.15,.4,0xffffff,true);if(k==='ped')hitPed(o,20,dx,dz,true);else hitUnit(o,20,dx,dz,true);}};}else if(globalThis.WashHouse?.hit())noise(.12,240,.6);else noise(.08,600,.15);return;}
+  if(best){const[o,k,dx,dz]=best;player.yaw=Math.atan2(dx,dz);player.pendingPunch={at:time+.12,land:()=>{if(o.dead||state!=='play'||player.down>0||player.car||shopOpen||player.weapon!=='fist'||o.pos.distanceTo(player.pos)>2.1||rayWorld(player.pos.x,player.pos.z,o.pos.x,o.pos.z,player.pos.y+1.4,o.pos.y+1.4)<1)return;noise(.12,240,.6);emit(o.pos.x,o.pos.y+1.55,o.pos.z,0,1,0,.15,.15,.4,0xffffff,true);if(k==='ped')hitPed(o,20,dx,dz,true);else hitUnit(o,20,dx,dz,true);}};}else if(globalThis.Glazing?.strike){
+   player.pendingPunch={at:time+.12,land:()=>{
+    if(state!=='play'||player.down||player.car||player.weapon!=='fist')return;
+    const start=player.pos.clone();start.y+=1.28;
+    const hit=Glazing.strike(start,start.clone().add(new V3(Math.sin(yaw)*1.22,0,Math.cos(yaw)*1.22)));
+    if(hit)crime(11,hit.x,hit.z,false,{kind:'Broken window'});
+    else if(globalThis.WashHouse?.hit())noise(.12,240,.6);else noise(.08,600,.15);
+   }};
+  }else if(globalThis.WashHouse?.hit())noise(.12,240,.6);else noise(.08,600,.15);return;}
  const W2=WEAP[w==='fist'?'pistol':w];if(w!=='fist'&&player.ammo[w]<=0){toast('OUT OF AMMO',900);player.weapon='fist';return;}
  if(w==='fist'&&car){toast('SWITCH TO A GUN TO DRIVE-BY',1000);player.fireCd=.5;return;}
  player.fireCd=W2.rate;player.ammo[w]--;lastShot=time;const yaw=car?car.h:player.yaw,fx=Math.sin(yaw),fz=Math.cos(yaw);
  const o=car?new V3(car.pos.x+fx*(car.spec.L/2+.4),car.pos.y+1.2,car.pos.z+fz*(car.spec.L/2+.4)):new V3(player.pos.x+fx*.7-Math.cos(yaw)*.25,player.c.root.position.y+1.42,player.pos.z+fz*.7+Math.sin(yaw)*.25);
+ if(!car&&globalThis.Glazing?.strike){
+  // A pane between the chest and muzzle also stops a point-blank shot.
+  const start=player.pos.clone();start.y+=1.42;
+  const far=globalThis.AimView?.active?new V3(0,0,1).unproject(camera).sub(camera.position).normalize().multiplyScalar(W2.range).add(camera.position):start.clone().add(new V3(fx*W2.range,0,fz*W2.range));
+  const hit=Glazing.strike(start,far);
+  if(hit){tracer(start,hit);player.c.aim=.6;noise(.16,2600,.45);reportGunfire(player);if(!player.ammo[w])cycleWeapon();return;}
+ }
  let best=null,bs=1e9;const cone=car?.3:.55;
  const cons=(x,z,y,obj,kind)=>{const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d>(kind==='heli'?80:W2.range)||d<.4)return;const a=Math.abs(wrapA(Math.atan2(dx,dz)-yaw));const focused=globalThis.AimView?.active;
   if(!focused&&a>(kind==='heli'?.9:cone))return;
@@ -128,9 +169,9 @@ function playerAttack(){if(player.fireCd>0||shopOpen||player.down>0)return;const
  reportGunfire(player);if(player.ammo[w]<=0){toast('OUT OF AMMO',900);cycleWeapon();}}
 function staffRobbablePlaces(){
  for(const p of places){
-  if(p.kind!=='store'&&p.kind!=='bank')continue;
+  if(p.kind!=='store'&&p.kind!=='bank'&&p.kind!=='gunshop')continue;
   const base=p.interact||p.door,yaw=SIDEANG[p.side],fx=Math.sin(yaw),fz=Math.cos(yaw);
-  const spot=new V3(base.x-fx*1.16+fz*1.52,0,base.z-fz*1.16-fx*1.52);
+  const spot=p.kind==='gunshop'?new V3(base.x-fx*3.56+fz*4.54,0,base.z-fz*3.56-fx*4.54):new V3(base.x-fx*1.16+fz*1.52,0,base.z-fz*1.16-fx*1.52);
   collideWorld(spot,.32);spot.y=groundY(spot.x,spot.z);
   p.clerk=makeChar(pickChar(p.kind==='bank'?'mb':'clerk'),{});
   globalThis.ResidentCast?.assign({c:p.clerk},p.kind==='bank'?'bank':'clerk');
@@ -150,17 +191,13 @@ function updRob(dt){if(!robbing)return;const p=robbing.p;const at=p.interact||p.
  if(player.car||player.down>0||player.weapon==='fist'||!canReachPlace(player.pos,at,3.4)||state!=='play'){robbing=null;toast('ROBBERY ABANDONED',1400);if(clerk)clerk.hands=0;return;}
  robbing.t+=dt;robbing.beep-=dt;player.c.aim=.3;if(robbing.beep<=0){robbing.beep=.45;beep(robbing.t%.9<.45?1250:950,.25,.12);}
  if(robbing.t>=p.time){const cash=rint(p.cash[0],p.cash[1]);player.cash+=cash;toast(`+$${cash.toLocaleString()} SCORED!`,2200);if(p.heat2)crime(p.heat2,p.door.x,p.door.z,true,{kind:'Vault breached',threat:true});p.cd=p.kind==='bank'?300:150;robbing=null;if(clerk)clerk.hands=0;}}
-function openShop(){shopOpen=true;$('shop').style.display='flex';renderShop();}
-function renderShop(){const items=[['pistol','Pistol ammo ×36','Reliable sidearm',150],['smg',player.own.smg?'SMG ammo ×120':'SMG + 120 rounds','Includes scope',player.own.smg?300:1200],['shotgun',player.own.shotgun?'Shotgun shells ×24':'Shotgun + 24 shells','Devastating up close',player.own.shotgun?300:1600],['armor','Body armor','Absorbs 70% of damage',400]];
- const box=$('items');box.innerHTML='';for(const[id,t,s,price]of items){const row=document.createElement('div');row.className='it';const info=document.createElement('div');const b=document.createElement('b');b.textContent=t;const sp=document.createElement('span');sp.textContent=s;info.append(b,sp);
-  const btn=document.createElement('button');btn.dataset.item=id;btn.textContent='$'+price;btn.disabled=player.cash<price||(id==='armor'&&player.armor>=100);btn.addEventListener('click',()=>{if(!shopOpen||state!=='play'||player.cash<price||(id==='armor'&&player.armor>=100))return;player.cash-=price;if(id==='pistol')player.ammo.pistol+=36;else if(id==='smg'){player.own.smg=true;player.ammo.smg+=120;}else if(id==='shotgun'){player.own.shotgun=true;player.ammo.shotgun+=24;}else player.armor=100;beep(1200,.08,.15,'sine');renderShop();});row.append(info,btn);box.append(row);}}
 $('shopX').addEventListener('click',()=>{shopOpen=false;$('shop').style.display='none';});
-function gameOver(kind){if(state!=='play')return;globalThis.Handling?.drop();globalThis.CoastTransit?.leave(player);globalThis.CycleRide?.leave(player);if(policeDesk.open)policeDesk.close();if(kind==='BUSTED')PoliceDepartment.book(player.personId);shopOpen=false;$('shop').style.display='none';player.pendingPunch=null;state='dead';deadT=4.5;deadKind=kind;globalThis.commonstreetAgentEvent?.('gameOver',{kind});const b=$('big');b.textContent=kind;b.className='show'+(kind==='BUSTED'?' busted':'');robbing=null;
+function gameOver(kind){if(state!=='play')return;globalThis.Retail?.release();globalThis.Handling?.drop();globalThis.CoastTransit?.leave(player);globalThis.CycleRide?.leave(player);if(policeDesk.open)policeDesk.close();if(kind==='BUSTED')PoliceDepartment.book(player.personId);shopOpen=false;$('shop').style.display='none';player.pendingPunch=null;state='dead';deadT=4.5;deadKind=kind;globalThis.commonstreetAgentEvent?.('gameOver',{kind});const b=$('big');b.textContent=kind;b.className='show'+(kind==='BUSTED'?' busted':'');robbing=null;
  if(kind==='BUSTED')player.c.hands=1;else if(!player.car&&!player.c.body)ragdoll(player.c,rnd(-1,1),1,rnd(-1,1));noise(.8,300,.4);}
 function respawn(){globalThis.Traversal?.reset(player);globalThis.VerveSite?.ground?.clear(player);globalThis.Handling?.drop();globalThis.CoastTransit?.leave(player);globalThis.CycleRide?.leave(player);globalThis.PlayerStudy?.detach();state='play';$('big').className='';const busted=deadKind==='BUSTED';const lost=busted?Math.round(player.cash*.3):Math.min(player.cash,200);player.cash-=lost;
- if(player.car){const car=player.car;player.car=null;car.driver=null;setCarLights(car,false);}player.hp=100;player.arrestT=0;player.down=0;player.pace=0;player.turn=0;heat=0;wanted=0;evadeT=0;resetDispatch();
- if(busted){player.own.smg=player.own.shotgun=false;player.ammo={pistol:12,smg:0,shotgun:0};player.weapon='fist';player.armor=0;}
- const sp=busted?SPAWN.police:SPAWN.hospital;camInit=false;player.pos.set(sp.x,groundY(sp.x,sp.z),sp.z);player.yaw=sp.yaw;camYaw=sp.yaw;removeChar(player.c);player.c=makePlayerChar();dressPlayerHands();
+ if(player.car){const car=player.car;player.car=null;car.driver=null;setCarLights(car,false);}player.hp=100;player.arrestT=0;player.grabbedBy=null;player.blows=0;player.down=0;player.pace=0;player.turn=0;heat=0;wanted=0;evadeT=0;resetDispatch();
+ if(busted){player.own={pistol:true};player.optics={};player.ammo={pistol:12,smg:0,shotgun:0,rifle:0,sniper:0};player.weapon='fist';player.armor=0;}
+ const sp=busted?SPAWN.police:SPAWN.hospital;camInit=false;player.pos.set(sp.x,groundY(sp.x,sp.z),sp.z);player.yaw=sp.yaw;camYaw=sp.yaw;removeChar(player.c);player.c=makePlayerChar();dressPlayerHands();if(player.outfit)globalThis.Retail?.outfit(player.outfit);
  for(const u of cops.slice())removeUnit(u,cops);for(const g of gang)g.hostile=false;
  for(const c of cars.slice())if((c.type==='police'||c.type==='swat')&&!c.keep&&dist2(c.pos,player.pos)<150)removeCar(c);for(const h of helis.slice())removeHeli(h);if(clerk){clerk.hands=0;clerk=null;}
  toast(busted?`BUSTED · BAIL −$${lost} · WEAPONS TAKEN`:`HOSPITAL BILL −$${lost}`,2600);}
@@ -191,13 +228,9 @@ soundButton.addEventListener('click',async e=>{
  soundButton.title=enabled?'Sound on':'Sound off';
  $('soundState').textContent=soundButton.title;
 });
-let autoMove=null,firePressed=false,ctrlTap=null,pendingKey=null,choice=null;
+let autoMove=null,firePressed=false,pendingKey=null,choice=null;
 function travelKey(code){
- if(code==='ControlLeft'||code==='ControlRight'){
-  if(keys.ArrowDown||autoMove&&(autoMove.run||player.car))autoMove=null;
-  else if(autoMove)autoMove.run=true;
-  else autoMove={car:player.car,run:false,yaw:player.yaw};
- }else if(code==='ShiftLeft'||code==='ShiftRight'){
+ if(code==='ShiftLeft'||code==='ShiftRight'){
   if(player.car){
    if(autoMove?.car===player.car)autoMove=null;
    else autoMove={car:player.car,run:false,yaw:player.yaw};
@@ -226,16 +259,18 @@ function primaryAction(){
 }
 function actionAvailable(label){return !!label&&label!=='ACTION'&&label!=='ROB…'}
 function menuItems(code){
- if(code==='KeyZ')return ['fist','pistol','smg','shotgun'].filter(w=>w==='fist'||player.own[w]&&player.ammo[w]>0)
-  .map(w=>[w==='fist'?'Fists':WEAP[w].n+' · '+player.ammo[w],()=>player.weapon=w]);
  const items=[],a=actionCtx(),primary=primaryLabel();
  if(actionAvailable(a?.label))items.push([a.label,()=>useContextAction()]);
  if(primary&&!player.car&&!globalThis.CycleRide?.current)items.push([primary,primaryAction]);
  if(player.car&&a?.label!=='EXIT')items.push(['Exit vehicle',toggleCar]);
+ if(a?.label==='Climb through'){
+  const close=constructionWindowAction(player.pos);
+  if(close)items.push([close.label,close.fn]);
+ }
  if(player.car)items.push(['Camera',cycleCamera]);
+ else if(globalThis.Retail)items.push(['Bag',Retail.bag]);
  if(!player.jump&&!player.down&&!player.inWater&&!globalThis.CycleRide?.current&&!globalThis.Fitness?.active&&!globalThis.CoastTransit?.active){
-  items.push([player.car?'Auto drive':'Auto walk',()=>travelKey('ControlLeft')]);
-  if(!player.car)items.push(['Auto run',()=>{travelKey('ControlLeft');travelKey('ControlLeft')}]);
+  items.push([player.car?'Auto drive':'Auto run',()=>travelKey('ShiftLeft')]);
  }
  items.push(['Map',()=>$('mapOpen').click()]);
  return items;
@@ -246,7 +281,7 @@ function drawChoice(){
   const el=document.createElement('span');el.textContent=text;
   el.setAttribute('aria-selected',String(choice.index===i));el.setAttribute('role','option');return el;
  }));
- $('choiceTitle').textContent=choice.code==='KeyZ'?'Equipment':'Actions';
+ $('choiceTitle').textContent='Actions';
  $('choicePanel').hidden=false;
 }
 function closeChoice(){
@@ -266,15 +301,10 @@ function startChoice(code){
 }
 function releaseKey(code){
  keys[code]=false;
- if(code===ctrlTap){
-  ctrlTap=null;
-  if(state==='play'&&!shopOpen&&!cityMap.open&&!caseCamera.enabled&&!choice)travelKey(code);
- }
  if(pendingKey?.code!==code)return;
  closeChoice();
  if(state!=='play'||shopOpen||cityMap.open||caseCamera.enabled)return;
- if(code==='KeyZ')cycleWeapon();
- else if(actionAvailable(actionCtx()?.label)){
+ if(actionAvailable(actionCtx()?.label)){
   autoMove=null;
   useContextAction();
  }
@@ -282,7 +312,7 @@ function releaseKey(code){
 addEventListener('keydown',e=>{
  const code=e.code;
  if(e.repeat)return;
- if(code!==ctrlTap)ctrlTap=null;
+ if(shopOpen&&(code==='Escape'||code==='KeyB')){$('shopX').click();return;}
  if(state!=='play'||cityMap.open||shopOpen||caseCamera.enabled||e.metaKey||e.altKey||e.target.isContentEditable||
     /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||code==='Space'&&e.target instanceof HTMLButtonElement)return;
  if(choice){
@@ -297,14 +327,16 @@ addEventListener('keydown',e=>{
   }
   return;
  }
- if(code==='ControlLeft'||code==='ControlRight'){ctrlTap=code;return}
+ if(code==='ControlLeft'||code==='ControlRight')return;
  if(e.ctrlKey)return;
  if(code==='Space'||code.startsWith('Arrow'))e.preventDefault();
  keys[code]=true;
  travelKey(code);
  if(code==='Space')firePressed=true;
  globalThis.AimView?.press?.(code);
- if(code==='KeyC'||code==='KeyZ')startChoice(code);
+ if(code==='KeyC')startChoice(code);
+ if(code==='KeyZ'&&!player.down)cycleWeapon();
+ if(code==='KeyB')globalThis.Retail?.bag();
  if(code==='KeyX')primaryAction();
  if(code==='KeyE'&&player.car)toggleCar();
  if(code==='KeyV')cycleCamera();
@@ -321,7 +353,7 @@ $('hudMode').addEventListener('click',toggleHUD);
 $('leaveCar').addEventListener('click',()=>{if(state==='play'&&player.car)toggleCar();});
 addEventListener('keyup',e=>releaseKey(e.code));addEventListener('blur',resetGameControls);
 function resetGameControls(){
- closeChoice();ctrlTap=null;autoMove=null;firePressed=false;
+ closeChoice();autoMove=null;firePressed=false;
  globalThis.AimView?.reset();
  for(const k in keys)keys[k]=false;
  inp.fire=inp.sprint=false;inp.jx=inp.jy=0;joyId=dragId=null;knob.style.transform='';
@@ -336,6 +368,7 @@ canvas.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;if(glob
 const dragEnd=e=>{if(e.pointerId===dragId)dragId=null;};canvas.addEventListener('pointerup',dragEnd);canvas.addEventListener('pointercancel',dragEnd);
 function holdBtn(el,on,off){el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('down');try{el.setPointerCapture(e.pointerId);}catch(_){}on();});const up=()=>{el.classList.remove('down');off&&off();};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('contextmenu',e=>e.preventDefault());}
 holdBtn($('bFire'),()=>inp.fire=true,()=>inp.fire=false);holdBtn($('bSprint'),()=>inp.sprint=true,()=>inp.sprint=false);holdBtn($('bAct'),()=>useContextAction(inp.sprint));holdBtn($('bWep'),()=>{if(state==='play')cycleWeapon();});
+$('bag')?.addEventListener('click',()=>globalThis.Retail?.bag());
 $('wep').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)$('wep').click();}});
 $('wep').addEventListener('click',()=>{if(state==='play')cycleWeapon();});
 /* ================= minimap ================= */
@@ -463,10 +496,10 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
  set('roadLimit',player.car?TRAFFIC_PATROL.limit:null,v=>{$('roadLimit').textContent=v?' · LIMIT '+v:'';});
  set('w',wanted,v=>starEls.forEach((s,i)=>s.classList.toggle('on',i<v)));const L=wanted,nxt=L<5?TH[L+1]:WANTED_MAX;
  set('heat',Math.round(L<5?(heat-TH[L])/(nxt-TH[L])*100:100),v=>$('heat').firstChild.style.width=clamp(v,0,100)+'%');
- set('ev',L>0?Math.min(100,Math.round(evadeT/LV.evade[L]*100)):0,v=>{$('evade').style.opacity=v>0?1:0;$('evade').firstChild.style.width=v+'%';});set('blink',L>0&&evadeT>1,v=>$('stars').classList.toggle('blink',v));
+ set('ev',L>0?Math.min(100,Math.round(evadeT/searchTime(L)*100)):0,v=>{$('evade').style.opacity=v>0?1:0;$('evade').firstChild.style.width=v+'%';});set('blink',L>0&&evadeT>1,v=>$('stars').classList.toggle('blink',v));
  const w=player.weapon;
- if(w!=='fist')player.c.gun?.userData?.show?.(w);
- set('wep',w+(w==='fist'?'':player.ammo[w])+(player.car?'c':''),()=>{$('wep').firstChild.textContent=(w==='smg'?'SMG':WEAP[w].n[0]+WEAP[w].n.slice(1).toLowerCase())+' ';$('wep').lastChild.textContent=w==='fist'?'':player.ammo[w];$('leaveCar').hidden=!player.car;$('bFire').disabled=w==='fist'&&!!player.car;$('bFire').textContent=w==='fist'?(player.car?'UNARMED':'PUNCH'):'SHOOT';});
+ if(w!=='fist')player.c.gun?.userData?.show?.(w,!!player.optics?.[w]);
+ set('wep',w+Object.values(player.ammo).join('/')+Object.keys(player.optics||{}).join('/')+!!player.car,()=>{paintGear(w);$('leaveCar').hidden=!player.car;$('bFire').disabled=w==='fist'&&!!player.car;$('bFire').textContent=w==='fist'?(player.car?'UNARMED':'PUNCH'):'SHOOT';});
  const a=actionCtx(),carrying=!!globalThis.Handling?.held;
  const label=carrying&&!globalThis.Handling?.busy&&a?.carry&&inp.sprint?'TOSS':a?.label;
  set('act',label||'',v=>{
@@ -478,7 +511,7 @@ function hud(){const set=(k,v,f)=>{if(hudCache[k]!==v){hudCache[k]=v;f(v);}};
    $('bAct').textContent=v;
   }
  });set('hot',!!(a&&a.hot),v=>$('bAct').classList.toggle('hot',v));set('spr',player.car?'DRIFT':carrying?'TOSS':globalThis.CycleRide?.current?'BOOST':'SPRINT',v=>$('bSprint').textContent=v);
- const obj=robbing?'Stay nearby':L>0?(LAW.seen?'In pursuit':LAW.checked.size<2?'Searching nearby':'Search expanding'):'';
+ const obj=player.arrestT>0?'Cuffing · break away':robbing?'Stay nearby':L>0?(LAW.seen?'In pursuit':LAW.checked.size<2?'Searching nearby':'Search expanding'):'';
  set('obj',obj,v=>$('obj').textContent=v);
  set('prog',robbing?Math.round(robbing.t/robbing.p.time*100):-1,v=>{$('prog').style.display=v<0?'none':'block';if(v>=0){$('prog').lastChild.firstChild.style.width=v+'%';$('prog').firstChild.textContent=robbing.p.kind==='bank'?'CRACKING THE VAULT…':'EMPTYING THE REGISTER…';}});}
 /* ================= main loop ================= */
@@ -703,7 +736,7 @@ function moveCamera(dt,agentInput=null){
   want.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).applyQuaternion(rotation);
   camera.up.applyQuaternion(rotation);camera.lookAt(want.add(camera.position));
  }
- const eyes=globalThis.CompactCity&&low&&!car&&!boat&&!caseCamera.enabled&&!player.down&&
+ const eyes=tightStair&&camPos.y<gy+2.05||globalThis.CompactCity&&low&&!car&&!boat&&!caseCamera.enabled&&!player.down&&
    !globalThis.Fitness?.currentSite&&!globalThis.CycleRide?.current&&!globalThis.Handling?.held&&!player.inWater;
  if(eyes){
   const stride=Math.min(1,Math.abs(player.spd)/1.5);
@@ -713,7 +746,12 @@ function moveCamera(dt,agentInput=null){
   camera.position.set(tgt.x+.083*sx+shift*cz,eyeY,tgt.z+.083*cz-shift*sx);
   camera.lookAt(tgt.x+sx*4,eyeY-.094-2.89*lookPitch,tgt.z+cz*4);
  }
- const near=eyes?.045:tightStair&&camPos.y<gy+2.05?.54:.12;
+ const near=eyes?.045:.12;
+ if(globalThis.PlayerStudy?.display)PlayerStudy.display.visible=!(tightStair&&eyes);
+ if(player.c.model&&globalThis.Traversal&&!globalThis.PlayerStudy?.display){
+  if(tightStair&&eyes){player.c.model.visible=false;player.c.stairHidden=true;}
+  else if(player.c.stairHidden){player.c.model.visible=true;player.c.stairHidden=false;}
+ }
  if((globalThis.CompactCity||globalThis.Traversal)&&Math.abs(camera.near-near)>.001){camera.near=near;camera.updateProjectionMatrix()}
  if(globalThis.CompactCity)camera.userData.pedestrianEye=!!eyes;
  const baseFov=eyes?64:cameraMode===3?72:innerWidth<innerHeight?68:low?53:56;
@@ -813,7 +851,8 @@ function step(dt,agentInput=null){
   let pace=0;
   if(jy>.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??(sprint?6.9:3.9))*Math.min(1,jy*1.2);
   else if(jy<-.12)pace=(globalThis.PlayerStudy?.speed(jy,sprint)??-1.85)*Math.min(1,-jy);
-  pace*=groundPace;
+  pace*=groundPace*(pace>0?(sprint?1.16:1.07):1);
+  if(pace>0&&globalThis.StreetImpacts)pace*=1-StreetImpacts.wet(player.pos)*(sprint?.085:.027);
   if(globalThis.AimView?.active)pace=clamp(pace,-1.4,1.65);
   if(globalThis.Handling?.held){
    pace=clamp(pace,-2.2,2.2);
@@ -837,20 +876,20 @@ function step(dt,agentInput=null){
   if(globalThis.Traversal)Traversal.advance(player,dt);
   else player.pos.y=groundY(player.pos.x,player.pos.z,player.pos.y);
   R.position.set(player.pos.x,airborne||player.jump?player.pos.y:lerp(R.position.y,player.pos.y,Math.min(1,dt*12)),player.pos.z);
-  player.c.yaw=player.yaw;player.c.back=spd<0;
+  player.c.yaw=player.yaw;player.c.back=spd<0;player.c.carryGun=player.weapon!=='fist'&&!globalThis.Handling?.held;
   updChar(player.c,spd<0?1.2:spd,dt,true,globalThis.StockStride?.begin(player,dt,sx,sz,play));
   if(play&&!player.jump)globalThis.PierReview?.footing(player);
   if(play&&!player.jump&&!hitWall)globalThis.VerveSite?.ground?.footing(player,dt,pace);
   }
  globalThis.Handling?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);
  globalThis.TideFlorist?.fitHandle?.(dt,player);
- globalThis.CoastalGround?.step(player,dt);
+ globalThis.CoastalGround?.step(player,dt);globalThis.StreetImpacts?.frame(dt);
  if(state==='play'&&player.hp<=0)gameOver('WASTED');
  if(state==='dead'){deadT-=dt;if(player.c.body){const b=player.c.body;player.pos.set(b.position.x,b.position.y-.55,b.position.z);}updChar(player.c,0,dt,true);if(deadT<=0)respawn();}
  if(play&&!player.car&&player.weapon!=='fist'&&player.c.aim>0)for(const p of peds){if(p.mode!=='walk'&&p.mode!=='stand')continue;const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);if(d<12&&Math.abs(wrapA(Math.atan2(dx,dz)-player.yaw))<.5&&los(player.pos,p.pos)){p.mode='cower';p.c.talk=0;p.cowerT=rnd(3,6);}}
  phase?.('movement');
- player.arrestContact=false;updPeds(dt);updUnits(cops,dt);player.arrestT=player.arrestContact?player.arrestT+dt:0;
- if(state==='play'&&player.arrestT>4.2)gameOver('BUSTED');
+ player.arrestContact=false;updPeds(dt);updUnits(cops,dt);player.arrestT=player.arrestContact?player.arrestT+dt:0;if(!player.arrestContact)player.grabbedBy=null;
+ if(state==='play'&&player.arrestT>=1.05)gameOver('BUSTED');
  updUnits(gang,dt);updUnits(guards,dt);updHelis(dt);if(!globalThis.DistrictTest)manage(dt);updParts(dt);updPickups(dt);updRob(dt);
  phase?.('crowd');
  updProps(dt,player.pos.x,player.pos.z);updateStreetLighting(dt,player.pos.x,player.pos.z);updateInteriors(dt,caseCamera.focus?.x??player.pos.x,caseCamera.focus?.z??player.pos.z,caseCamera.focus?.y??player.pos.y);updateOutdoorModels(dt,player.pos.x,player.pos.z);for(const p of places)if(p.clerk){
@@ -875,6 +914,14 @@ function step(dt,agentInput=null){
  globalThis.VerveSite?.ground?.actors(dt,player,peds);
  globalThis.DoorReach?.tick(dt,player,play&&!riding&&!exercising&&!robbing&&!shopOpen);
  if(play&&!riding&&!exercising)globalThis.Traversal?.pose(player);
+ if(play)globalThis.Retail?.tick();
+ if(player.c.gun&&!player.car&&player.c.carryGun&&player.c.aim<=0&&!player.down&&!player.c.body){
+  const g=player.c.gun,hand=globalThis.PlayerStudy?.hand||player.c.bones.RightHand;
+  g.visible=true;
+  if(hand)hand.getWorldPosition(g.position);
+  else g.position.copy(player.pos).add(new V3(-.37*Math.cos(player.yaw),.84,.37*Math.sin(player.yaw)));
+  g.rotation.set(.69,player.yaw-.85,0,'YXZ');g.translateY(.058);g.translateZ(.037);
+ }
  phase?.('outfit');
  updateMarkers();
  const tgt=moveCamera(dt,agentInput);
@@ -885,13 +932,21 @@ function step(dt,agentInput=null){
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('on');}if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on');}
  phase?.('effects');
 }
+const graphicsControls=[$('graphicsHud')];
 let graphicsElapsed=0,graphicsFrames=0,graphicsSlowFrames=0,graphicsGrace=1;
+function syncGraphicsControls(){
+ const autoLabel=QUALITY.scale<1?'Auto · 80%':`Auto · ${GRAPHICS_LEVELS[QUALITY.level]}`;
+ for(const control of graphicsControls){
+  if(!globalThis.VerveSite)control.options[0].textContent=graphicsMode==='auto'?autoLabel:'Auto';
+  control.value=graphicsMode;
+ }
+}
 function resetGraphicsSample(){
  graphicsElapsed=graphicsFrames=graphicsSlowFrames=0;
  graphicsGrace=1;
 }
-function setGraphics(level,scale=1){
- if(level!==QUALITY.level||scale!==QUALITY.scale){
+function setGraphics(level,scale=1,modeChanged=false){
+ if(modeChanged||level!==QUALITY.level||scale!==QUALITY.scale){
   QUALITY.level=level;
   QUALITY.scale=scale;
   applyQuality();
@@ -902,7 +957,26 @@ function setGraphics(level,scale=1){
   }
   resize();
  }
+ syncGraphicsControls();
 }
+for(const control of graphicsControls){
+ if(globalThis.VerveSite){
+  // The dedicated street server starts this inspection at q=2. Keep
+  // test and free play matched without modifying the saved city choice.
+  control.add(new Option('High','2'));
+  control.disabled=true;
+  continue;
+ }
+ control.add(new Option('Auto','auto'));
+ GRAPHICS_LEVELS.forEach((label,level)=>control.add(new Option(label,String(level))));
+ control.addEventListener('change',()=>{
+  graphicsMode=control.value;
+  control.blur();
+  resetGraphicsSample();
+  setGraphics(graphicsMode==='auto'?1:Number(graphicsMode),1,true);
+ });
+}
+syncGraphicsControls();
 document.addEventListener('visibilitychange',resetGraphicsSample);
 function sampleGraphics(elapsed){
  // Keep High's resolution, cast and geometry. Spread secondary views across
@@ -979,7 +1053,10 @@ function initGame(){
  SPAWN.hospital=district?.start||{x:hp.door.x+Math.sin(SIDEANG[hp.side])*.6,z:hp.door.z+Math.cos(SIDEANG[hp.side])*.6,yaw:SIDEANG[hp.side]};SPAWN.police=district?.start||{x:pp.door.x+Math.sin(SIDEANG[pp.side])*.6,z:pp.door.z+Math.cos(SIDEANG[pp.side])*.6,yaw:SIDEANG[pp.side]};
  const stationVisit=qp.get('visit')==='police';
  const shopVisit=qp.get('visit')==='wash-house'&&globalThis.WashHouse?.destination();
- const start=district?.start||shopVisit|| (stationVisit?{x:pp.door.x,z:pp.door.z,yaw:SIDEANG[pp.side]+Math.PI}:STREET_START);
+ const visit=qp.get('visit');
+ const gunStore=visit==='lock-load'&&places.find(p=>p.kind==='gunshop');
+ const hill=visit==='bluffs'&&globalThis.Bluffs?.stops[0];
+ const start=district?.start||hill||(gunStore?{x:gunStore.interact.x,z:gunStore.interact.z,yaw:SIDEANG[gunStore.side]+Math.PI}:null)||shopVisit|| (stationVisit?{x:pp.door.x,z:pp.door.z,yaw:SIDEANG[pp.side]+Math.PI}:STREET_START);
  player={pos:new V3(start.x,0,start.z),yaw:start.yaw,hp:100,armor:0,cash:250,car:null,fireCd:0,arrestT:0,spd:0,guardT:0,down:0,weapon:'fist',own:{pistol:true,smg:false,shotgun:false},ammo:{pistol:36,smg:0,shotgun:0},c:null};
  player.personId='ah-player';PoliceDepartment.identify(player);player.gloves=false;
  player.c=makePlayerChar();dressPlayerHands();camYaw=player.yaw;
@@ -1125,7 +1202,8 @@ async function buildCityRest(decorationsReady,district=null){
   for(let j=0;j<N;j++){SEED=4242+i*7381+j*7793+i*j*127;
   const x0=i*CELL+HALF,x1=(i+1)*CELL-HALF,z0=j*CELL+HALF,z1=(j+1)*CELL-HALF;const B={i,j,x0,x1,z0,z1,bld:[],park:false,dist:districtOf(i,j)};blocks.push(B);
   if(district&&!district.block(i,j)){B.omitted=true;continue;}
-  streetProps(B);if(i<ORIGINAL_GRID&&j<ORIGINAL_GRID||(i+j)%3===0)streetDetails(B);if(globalThis.CompactFacilities?.build(B)||buildWorksBlock(B)||buildAuthoredBlock(B)||reserveGradeBlock(B)||globalThis.Peninsula?.garden(B))continue;const sp=SPECIAL[i+','+j];if(sp&&sp.kind==='park'){B.park=true;park(B);continue;}if(sp){special(B,sp);continue;}
+  if(globalThis.Bluffs?.reserve(B))continue;
+  streetProps(B);streetDetails(B);if(globalThis.CompactFacilities?.build(B)||buildWorksBlock(B)||buildAuthoredBlock(B)||reserveGradeBlock(B)||globalThis.Peninsula?.garden(B))continue;const sp=SPECIAL[i+','+j];if(sp&&sp.kind==='park'){B.park=true;park(B);continue;}if(sp){special(B,sp);continue;}
   const R={x0:x0+SW,x1:x1-SW,z0:z0+SW,z1:z1-SW};if(B.dist==='docks'&&(i+j)%3===0){warehouses(B,{x0:R.x0,x1:R.x1,z0:R.z0,z1:(R.z0+R.z1)/2-1});containers(R.x0+1,R.x1-1,(R.z0+R.z1)/2+1,R.z1-1);continue;}fillDistrict(B,R,B.dist);}
   for(let j=0;j<N;j++){const b=blocks[i*N+j];if(b.omitted)continue;planUpperRooms(b);globalThis.Traversal?.install(b);installFireEscapes(b);}
   finishBuildingProxies(i%4===3||i===N-1);
@@ -1153,6 +1231,7 @@ async function buildCityRest(decorationsReady,district=null){
   beach();skyline();buildFreightTerminal();buildDockYard();installDecorations(await decorationsReady);
  }
  setLoad('Connecting roads…',.79);await yieldToBrowser();
+ globalThis.Bluffs?.build();
  finishCityDetail();
  if(!district||district.key==='ridge')buildGradeRoads();
  buildStreetNetwork(district);

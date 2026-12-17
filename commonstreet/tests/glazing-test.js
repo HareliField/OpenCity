@@ -163,6 +163,14 @@ run(`
  constructionMeshes(x,z);physicalParts(holder);
  assert(solid()&&walk()&&ray()<1,'offsite maintenance completed after a shift');
  assert.equal(proxyWidth(),initialWidth);
+ const a17=new V3(x,1.46,z-.75),b17=new V3(x,1.46,z+.42);
+ const struck=Glazing.strike(a17,b17);
+ assert(struck&&panel.damage?.missing&&!solid()&&ray()===1,'close strike opens render, rays and physics together');
+ assert(!Glazing.strike(a17,b17),'missing glass cannot break twice');
+ constructionMeshes(180,180);physRemove(holder.body);holder.body=null;
+ time+=359;Glazing.step({x:180,z:180,y:.15});assert(panel.damage);
+ time+=2;Glazing.step({x:180,z:180,y:.15});constructionMeshes(x,z);physicalParts(holder);
+ assert(!panel.damage&&solid(),'six hours after leaving the area');
  impact(38);assert(panel.damage?.missing,'fixed-step sweep prevents tunnelling through a thin panel');
  // Rebuild a whole upper storey, rather than keeping the old part objects.
  constructionMeshes(180,180);

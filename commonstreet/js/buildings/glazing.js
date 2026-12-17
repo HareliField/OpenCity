@@ -78,31 +78,62 @@ globalThis.Glazing=(()=>{
    let hit=strikes.get(shape);
    if(!hit)strikes.set(shape,hit={peak:0,load:0});
    hit.load+=impulse/Math.sqrt(Math.max(1,other.mass));
-   if(impulse>hit.peak){hit.peak=impulse;hit.at=first?c.ri:c.rj;}
+   if(impulse>hit.peak){hit.peak=impulse;hit.at=first?c.ri:c.rj;hit.other=other;}
   }
   if(!strikes)return;
-  for(const [shape,{load,at}] of strikes){
+  for(const [shape,{load,at,other}] of strikes){
    const p=shape.glazingPane,body=shape.body,holder=body.windowHolder,axis=span(p);
    // Artistic response bands in solver units. One pulse per pane, with a
    // short refractory interval to reject rebounds and persistent contact.
    if(load<7||world.time-(p.damage?.last??-1)<.28)continue;
    const damage={u:clamp(body.position[axis]+at[axis]-p[axis+'0'],0,p[axis+'1']-p[axis+'0']),
     v:clamp(body.position.y+at.y-p.y0,0,p.h-p.y0),last:world.time,missing:load>17||!!p.damage};
+   damagePane(holder,p,shape,damage);
+   if(damage.missing&&globalThis.StreetImpacts){
+    const hit=new T.Vector3(body.position.x+at.x,body.position.y+at.y,body.position.z+at.z);
+    StreetImpacts.fracture(p,hit,new T.Vector3(other.velocity.x,0,other.velocity.z).normalize());
+   }
+  }
+ }
+ function damagePane(holder,p,shape,damage){
    p.damage=damage;holder.modified.set(p.paneKey,damage);
    let job=repairs.get(holder);
    if(!job)repairs.set(holder,job={keys:new Set()});
-   job.keys.add(p.paneKey);job.deadline=clock()+480;
+   job.keys.add(p.paneKey);job.deadline=clock()+(globalThis.CompactCity?1800:360);
    if(damage.missing){
     // Preserve the indices of appliance and other moving shapes. Rays,
     // sweepRigidContacts, and the narrow phase all skip this child.
-    shape.collisionResponse=false;shape.collisionFilterMask=0;removeLite(p);
+    if(shape){shape.collisionResponse=false;shape.collisionFilterMask=0;}removeLite(p);
     if(holder.glazing){
      holder.proxyDirty=true;
      if(!holder.block.partMeshes)syncProxy(holder);
     }
    }
    invalidate();
+ }
+ function strike(a,b){
+  const d=b.clone().sub(a),length=d.length();
+  if(length<.001)return false;
+  const limit=Math.min(1,rayWorld(a.x,a.z,b.x,b.z,a.y,b.y)+.025/length);
+  let found=null,t=limit;
+  function check(h){
+   for(const p of h.parts||[]){
+    if(!p.paneKey||p.damage?.missing)continue;
+    const at=traceBox(a,d,{x:p.x0,y:p.y0,z:p.z0},{x:p.x1,y:p.h,z:p.z1},0);
+    if(at>=t||at<0)continue;
+    t=at;found={p,h};
+   }
   }
+  nearbyConstruction(a.x,a.z,Math.min(24,length+1),block=>{
+   for(const h of block.lightsGlazing||[])check(h);
+   for(const s of block.structures||[])for(const h of s.levels)if(h.parts)check(h);
+  });
+  if(!found)return false;
+  const {p,h}=found,axis=span(p),hit=a.clone().addScaledVector(d,t);
+  const shape=h.body?.shapes.find(o=>o.glazingPane===p);
+  damagePane(h,p,shape,{u:hit[axis]-p[axis+'0'],v:hit.y-p.y0,last:clock(),missing:true});
+  globalThis.StreetImpacts?.fracture(p,hit,d.normalize());
+  return hit;
  }
  // One maintenance shift before a glazier replaces the unit off site. A
  // streamed-in body (including a blocked opening) must never acquire a pane.
@@ -504,5 +535,5 @@ globalThis.Glazing=(()=>{
   advance:(root,dt,index)=>root.userData.advance(dt,index),
   beginProof:root=>root.userData.beginProof()
  }};
- return {layouts,frame,reflectors,syncProxy,bind,removeLite,surface,blocked,step,invalidate};
+ return {strike,layouts,frame,reflectors,syncProxy,bind,removeLite,surface,blocked,step,invalidate};
 })();

@@ -4,6 +4,10 @@ const PAVING={};
 const DRIVEWAYS=new Map();
 const drivewayKey=(axis,line,block)=>axis+line+','+block;
 function surveyDriveways(){
+ if(globalThis.Bluffs)for(const [line,side] of [[13,1],[16,-1]])for(const block of [2,3]){
+  const key=drivewayKey('ns',line,block);
+  DRIVEWAYS.set(key,[{center:32,half:5.55,side}]);
+ }
  for(const door of ACCESS.doors){
   if(door.kind!=='shutter' || door.base>.22)continue;
   const B=blockOf(door.ox,door.oz);if(!B)continue;

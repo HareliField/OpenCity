@@ -34,14 +34,14 @@ globalThis.AimView=(()=>{
   taps.clear();
 
   if(keys.KeyQ)toggled=false;
-  const next=!!(toggled||held||keys.KeyQ),zoom=next&&item==='smg';
+  const next=!!(toggled||held||keys.KeyQ),zoom=next&&!!player.optics?.[item];
   if(active!==next||scoped!==zoom){
    active=next;scoped=zoom;
    overlay.hidden=!active;overlay.classList.toggle('scoped',scoped);
    button.setAttribute('aria-pressed',String(active));
    if(active){player.yaw+=lookYaw;camYaw=player.yaw;lookYaw=0}
   }
-  const label=item==='smg'?'Scope':'Aim';
+  const label=player.optics?.[item]?'Scope':'Aim';
   if(button.textContent!==label)button.textContent=label;
   if(active){
    player.c.aim=Math.max(player.c.aim,.2);

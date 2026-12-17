@@ -117,6 +117,8 @@ Run the relevant command below from `commonstreet/`. These scripts exercise spec
 | Houses and staffed interiors | `node tests/residential-test.js`, `node tests/seabright-hall-test.js`, `node tests/palm-breakfast-test.js`, `node tests/palm-hospitality-test.js`, `node tests/palm-return-test.js` |
 | City sound and mixer | `node tests/soundscape-test.js` |
 | [Road deck and kerb contact](engineering/verve-review.md#grades-and-tyre-support) | `node tests/road-review-test.js`, `node tests/kerb-review-test.js` |
+| Hillside roads and shop transactions | `node tests/bluffs-test.js`, `node tests/retail-test.js` |
+| Street inspection and artwork | `node tests/street-lab-test.js`, `node tests/street-textures-test.js` |
 | Street surfaces, crossings and traffic | `node tests/street-test.js`, `node tests/traffic-flow-test.js`, `node tests/traffic-conflict-test.js` |
 | Driving, vehicle components and fit | `node tests/physics-test.js`, `node tests/vehicle-components-test.js`, `node tests/roadster-test.js`, `node tests/road-mirrors-test.js` |
 | Buildings, services and interactions | `node tests/building-construction-test.js`, `node tests/gameplay-test.js` |

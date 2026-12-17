@@ -1059,6 +1059,7 @@ globalThis.JuniperTailor=(()=>{
   const root=site=room.juniper=build(room),d=root.userData;
   root.position.copy(lpt(M,center,0));root.rotation.y=yaw;
   scene.add(root);root.updateMatrixWorld(true);
+  if(globalThis.Retail)Retail.row(M,u0,u1,depth,F,[.28,3.34],[[-3.45,5.48,Retail.clothes[0]],[1.85,5.47,Retail.clothes[1]]]);
   windows(block,M,center);
   for(const [x0,x1,v0,v1,lo,hi] of d.solids)addRoomCollider(block,M,center+x0,center+x1,v0,v1,hi,lo);
   rememberShopGlass(M,center+3.649,center+4.591,6.421,room);

@@ -16,7 +16,7 @@ function planMovement(ai,forcedExit,allowRamp=true){
  const turnOf=n=>dx*(n[1]-b[1])-dz*(n[0]-b[0]);
  const legal=options.filter(n=>!section.outer || (lane?turnOf(n)>=0:turnOf(n)<=0));
  const straight=options.find(n=>n[0]-b[0]===dx && n[1]-b[1]===dz);
- const exit=forcedExit || (straight && Math.random()<.62?straight:pick(legal.length?legal:options));
+ const exit=forcedExit || (straight && Math.random()<.62?straight:pick(legal.length?legal:options))||a;
  const ex=exit[0]-b[0],ez=exit[1]-b[1],turn=turnOf(exit),out=segmentSection(b,exit);
  if(section.outer && turn)lane=turn>0?1:0;
  const exitLane=out.outer?(turn?Number(turn>0):section.outer?lane:1):0;
@@ -310,6 +310,7 @@ function resumeStreetLane(c){
  return {a,b,lane:section.outer&&Math.abs(offset-section.outer)<Math.abs(offset-section.inner)?1:0,incomingOffset:clamp(offset,-HALF,HALF)};
 }
 function aiTraffic(c,dt,response=null){
+ c.queuedFor=Math.abs(c.speed)<.32?(c.queuedFor||0)+dt:0;
  if(response&&!c.ai)c.ai=resumeStreetLane(c);
  if(!c.ai){
   const a=nearestNode(c.pos),fx=Math.sin(c.h),fz=Math.cos(c.h);
@@ -500,7 +501,7 @@ function parkServiceVehicles(place,type,count){
 }
 
 function trafficPopulation(){
- return globalThis.DistrictTest?12:QUALITY.level>=2?42:28;
+ return globalThis.DistrictTest?12:QUALITY.mobileAuto?28:QUALITY.level===2?62:QUALITY.level===1?46:32;
 }
 
 // Share the physics broad phase across all drivers. Only take the part of
@@ -579,7 +580,7 @@ function passingLine(c,m,gap){
  const left=-u+c.spec.W/2+.17,right=m.section.motorEdge-u-c.spec.W/2-.17;
  let blocker=null,nearest=Infinity,offset=0,clear=0;
  function inspect(o){
-  if(o===c||o.driver&&!o.dead||Math.abs(o.pos.y-c.pos.y)>1.5||Math.abs(o.speed)>.6)return;
+  if(o===c||o.driver&&!o.dead&&o.driver!=='player'&&!(o.queuedFor>6&&o.ai?.movement&&!o.ai.movement.committed&&approachGap(o,o.ai.movement)>9)||Math.abs(o.pos.y-c.pos.y)>1.5||Math.abs(o.speed)>.6)return;
   const ahead=along(o.pos),side=lateral(o.pos);
   if(ahead>Math.min(21,gap-1)||ahead< -7||Math.abs(side)>4.8||ahead>=nearest)return;
   const cos=Math.abs(Math.sin(o.h)*dx+Math.cos(o.h)*dz),sin=Math.abs(Math.sin(o.h)*dz-Math.cos(o.h)*dx);

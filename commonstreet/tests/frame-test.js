@@ -5,12 +5,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/main.js'), 'utf8');
-const start = source.indexOf('let graphicsElapsed=');
+const start = source.indexOf('const graphicsControls=');
 const end = source.indexOf('function setLoad(', start);
 assert(start >= 0 && end > start, 'Expected adaptive graphics and frame loop before boot');
 
 const shell=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-assert(!/graphicsHud|graphicsStart|Graphics quality/.test(shell));
+assert(shell.includes('id="graphicsHud"')&&!shell.includes('id="graphicsStart"'));
 assert(!fs.readFileSync(path.join(__dirname,'../js/core.js'),'utf8').includes('commonstreet.graphics'));
 function playback(mode = 'auto') {
   const steps = [], renders = [], changes = [];

@@ -1284,6 +1284,7 @@ globalThis.MareCoffee=(()=>{
    globalThis.CityView?.screen(node,node.userData.screenBounds,2);
   }
   const coffee=lpt(M,center+4.128,2.94),pastry=lpt(M,center+2.115,2.94);
+  if(globalThis.Retail)Retail.row(M,u0,u1,depth,F,[4.128,2.94],[[2.115,2.94,{name:'Croissant',price:3}],[5.44,2.94,{name:'House coffee',price:4}]]);
   const status=()=>d.pump.service?.status()||(d.pump.ready?'COLLECT COFFEE':d.pump.reset?'CHANGING CUP':d.pump.elapsed===null?'BUY COFFEE · $4':
    !d.powered?'AWAITING POWER':'POURING COFFEE');
   worksPanel(coffee.x,F,coffee.z,status,()=>{

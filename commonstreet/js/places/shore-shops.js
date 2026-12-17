@@ -1157,8 +1157,15 @@ globalThis.ShoreShops=(()=>{
   for(const [x,h,z] of lamps)INTERIORS.emitters.push({x:r.x0+x,y:y+h,z:r.z0+z,floorY:y,
    colour:vinyl?0xffc887:0xffe2ae,intensity:1.62,reach:8.4});
   const x=r.x0+till.x,z=r.z0+till.z+(vinyl?-.99:.99);
+  if(globalThis.Retail){
+   const rows=fixed.filter(b=>vinyl?b.kind==='records':b.kind==='fruit'||b.kind==='rack');
+   const names=vinyl?['Salt & Brass','Neon Ferry','Bayside Sessions','West of the Pier']:['Citrus','Pears','Peaches'];
+   Retail.add(r,y,{x,z},rows.flatMap((b,i)=>[-1,1].map(sign=>({
+    x:r.x0+b.x+Math.sin(b.yaw)*sign*.59,z:r.z0+b.z+Math.cos(b.yaw)*sign*.59,
+    name:b.kind==='rack'?'Pantry box':names[i%names.length],price:vinyl?14:5}))));
+  }
   if(vinyl){
-   cornerCounterSale(x,y,z,'LP','Coastal Vinyl LP',14,0);
+   if(!globalThis.Retail)cornerCounterSale(x,y,z,'LP','Coastal Vinyl LP',14,0);
    const u=r.x0+listening.x,v=r.z0+listening.z-.94;
    worksPanel(u,y,v,()=>site.root?.userData.deck.playing?'STOP LP':'SAMPLE LP',()=>{
     if(!cityPowerAt(u,v))return toast('Turntable offline',1400);
@@ -1167,7 +1174,7 @@ globalThis.ShoreShops=(()=>{
     deck.playing=!deck.playing;deck.elapsed=0;deck.beat=-1;
     toast(deck.playing?'Salt & Brass · 33⅓ RPM':'Pickup returned',1400);
    },1.29);
-  }else cornerCounterSale(x,y,z,'FRUIT','Seasonal fruit',5,8);
+  }else if(!globalThis.Retail)cornerCounterSale(x,y,z,'FRUIT','Seasonal fruit',5,8);
   return site;
  }
  function release(root){

@@ -2,6 +2,7 @@
  * material batch. Detached or moving parts keep their own transform even after
  * their local physics region is released. No distant AI or global solver here. */
 globalThis.StreetFurniture=(()=>{
+ const repairs=new Set();
  const sites=[],batches=new Map(),active=new Set();
  const matrix=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
  const obstacles=new Map(),bikeBays=[];
@@ -310,7 +311,7 @@ globalThis.StreetFurniture=(()=>{
   root.position.copy(p.renderPosition);root.quaternion.copy(p.renderQuaternion);
   root.traverse(n=>{if(n.isMesh){n.castShadow=!n.material.transparent;n.receiveShadow=true;}});
   p.rig=StreetAssembly.create(root,{resting:true,onBody:c=>attach(p,c),onBreak:c=>{
-   p.broken=true;
+   p.broken=true;repairs.add(p);p.restoreAfter=globalThis.CompactCity?1800:360;
    globalThis.commonstreetAgentEvent?.('fixture-break',{site:p.site,part:c.parts[0].name});
   }});
  }
@@ -375,6 +376,15 @@ globalThis.StreetFurniture=(()=>{
   return true;
  }
  function tick(dt,x,z,y=0) {
+  for(const p of repairs){
+   p.restoreAfter-=dt;
+   if(p.restoreAfter>0||p.riding||p.held||p.body||p.loose.some(c=>c.held||c.body)||
+      Math.hypot(x-p.x,z-p.z)<96||nearestDistance(p,x,z)<96**2)continue;
+   p.rig?.dispose();p.rig=null;p.loose.length=0;p.moved=p.broken=false;
+   p.renderPosition.set(p.x,p.y,p.z);
+   p.renderQuaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),p.ry);
+   p.P.mass=p.mass;disturbed.delete(p);repairs.delete(p);next=0;
+  }
   next-=dt;
   if(next<=0||(x-oldX)**2+(z-oldZ)**2>5**2||Math.abs(y-lastHeight)>.75){
    refresh(x,z,y);next=.24;oldX=x;oldZ=z;lastHeight=y;

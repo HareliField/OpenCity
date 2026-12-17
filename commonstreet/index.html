@@ -35,11 +35,13 @@
    <div id="conditions"></div>
    <div id="obj"></div>
    <a id="districtReturn" href="workshop.html#streets" hidden><b></b><span></span></a>
-  </div>
   <div id="hudTools" role="group" aria-label="City controls">
+    <select id="graphicsHud" aria-label="Graphics quality" title="Graphics quality"></select>
     <button id="sound" type="button" aria-label="Sound" aria-pressed="false" title="Sound off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-mute" d="m16 10 4 4m0-4-4 4"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span id="soundState">Sound off</span></button>
   </div>
-  <div id="tr"><div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div id="heat"><i></i></div><div id="evade"><i></i></div><button id="mapOpen" type="button" aria-label="Open city map" aria-haspopup="dialog" aria-controls="cityMap" title="Open city map"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas></button><div id="streetName" aria-live="off"></div><div id="wep" role="button" tabindex="0" aria-label="Switch equipment">Fists <small></small></div><button type="button" id="aimToggle" hidden aria-pressed="false" title="Hold Q or right-click, or tap to toggle">Aim</button></div>
+  </div>
+  <div id="tr"><div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div id="heat"><i></i></div><div id="evade"><i></i></div><button id="mapOpen" type="button" aria-label="Open city map" aria-haspopup="dialog" aria-controls="cityMap" title="Open city map"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas></button><div id="streetName" aria-live="off"></div><button type="button" id="aimToggle" hidden aria-pressed="false" title="Hold Q or right-click, or tap to toggle">Aim</button></div>
+  <div id="cargo" hidden></div><div id="gear"><button id="wep" type="button" aria-label="Switch equipment" title="Switch equipment (Z)"></button><button id="bag" type="button" aria-label="Open bag" title="Bag (B)"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M9 6V3h6v3M4 20V10q0-4 4-4h8q4 0 4 4v10Q12 22 4 20ZM8 20v-7h8v7M8 10h8"/></svg></button></div>
   <div id="toast"></div><div id="banner"></div>
   <div id="prog"><span>ROBBING…</span><div class="bar"><i></i></div></div>
   <div id="speedo">0<small>KM/H<span id="roadLimit"></span></small><div id="driveIdentity"><button id="signalLeft" type="button" aria-label="Left turn signal" aria-pressed="false" title="Left turn signal ([)">◀</button><span id="vehicleName"></span><button id="signalRight" type="button" aria-label="Right turn signal" aria-pressed="false" title="Right turn signal (])">▶</button></div></div>
@@ -93,7 +95,7 @@
  </div>
  <ul id="deskRows"></ul>
 </dialog>
-<div id="shop"><div class="p"><h2>LOCK &amp; LOAD</h2><div id="items"></div><button class="x" id="shopX">LEAVE</button></div></div>
+<div id="shop"><div class="p"><h2>Bag</h2><div id="items"></div><button class="x" id="shopX">LEAVE</button></div></div>
 <div id="big"></div>
 <main id="start" aria-labelledby="title">
  <div class="launch-top">
@@ -137,9 +139,9 @@
    <p>Use the arrow keys or on-screen stick to walk and drive. Turn with left and right. Drag to look around.</p>
    <dl>
     <div><dt>Auto-run / auto-drive</dt><dd>Tap Shift to toggle</dd></div>
-    <div><dt>Walk → run → stop on foot</dt><dd>Tap Control</dd></div>
+    <div><dt>Bag</dt><dd>B</dd></div>
     <div><dt>Steer / cancel auto-drive</dt><dd>← → / ↓ brakes</dd></div>
-    <div><dt>Jump / toss / handbrake</dt><dd>X</dd></div>
+    <div><dt>Jump or climb / toss / handbrake</dt><dd>X</dd></div>
     <div><dt>Aim</dt><dd>Hold S, release, WASD · Q exits</dd></div>
     <div><dt>Interact / more</dt><dd>Tap / hold C</dd></div>
     <div><dt>Choose</dt><dd>Arrows · Enter · Esc</dd></div>
@@ -148,7 +150,7 @@
     <div><dt>Turn signals</dt><dd>[ &nbsp; ]</dd></div>
     <div><dt>Exit a car at a service bay</dt><dd>E</dd></div>
     <div><dt>Punch or shoot</dt><dd>Space</dd></div>
-    <div><dt>Switch / choose equipment</dt><dd>Tap / hold Z</dd></div>
+    <div><dt>Switch equipment</dt><dd>Z</dd></div>
    </dl>
    <p>Open the radar to travel, set the time or change the weather.</p>
   </form>
@@ -209,6 +211,7 @@
 <script src="js/vehicles/phys.js"></script>
 <script src="js/vehicles/cargen.js"></script>
 <script src="js/vehicles/fleet.js"></script>
+<script src="js/vehicles/estate.js"></script>
 <script src="js/vehicles/vehicle-components.js"></script>
 <script src="js/vehicles/coastal-coupe.js"></script>
 <script src="js/vehicles/road-mirrors.js"></script>
@@ -239,6 +242,8 @@
 <script src="js/streets/road-review.js"></script>
 <script src="js/streets/street-plan.js"></script>
 <script src="js/streets/peninsula.js"></script>
+<script src="js/streets/bluffs.js"></script>
+<script src="js/streets/frontage.js"></script>
 <script src="js/streets/street-surface.js"></script>
 <script src="js/streets/street-signals.js"></script>
 <script src="js/streets/city-traffic.js"></script>
@@ -301,6 +306,7 @@
 <script src="js/places/dock-yard.js"></script>
 <script src="js/places/lighthouse.js"></script>
 <script src="js/places/door-reach.js"></script>
+<script src="js/environment/street-impacts.js"></script>
 <script src="js/environment/soundscape.js"></script>
 <script src="js/game.js"></script>
 <script src="js/police/department.js"></script>
@@ -316,6 +322,8 @@
 <script src="js/ui/launch.js"></script>
 <script src="js/ui/aim-view.js"></script>
 <script src="js/buildings/traversal.js"></script>
+<script src="js/buildings/retail.js"></script>
+<script src="js/buildings/lock-load.js"></script>
 <script src="js/main.js"></script>
 <script src="js/ui/city-map.js"></script>
 <script src="js/ui/draw-audit.js"></script>
